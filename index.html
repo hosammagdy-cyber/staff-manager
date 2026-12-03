@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-86 -->
+<!-- build: team-87 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1582,7 +1582,7 @@ function openBell(){
   const xb=ev.target.closest('[data-ext]');if(xb){const em=data.find(z=>z.id===xb.dataset.ext),lv=leaves.find(z=>z.id===xb.dataset.lid);if(em&&lv){o.remove();tab=0;render();extendLeave(em,lv)}return}
   const bb=ev.target.closest('[data-back]');if(bb){const em=data.find(z=>z.id===bb.dataset.back);if(em){o.remove();markBack(em);setTimeout(updBell,300)}return}
   const it=ev.target.closest('.nitem');if(it&&it.dataset.ov){o.remove();tab=0;render();openProf(it.dataset.ov);return}
-  if(it){o.remove();tab=4;render();openTask(it.dataset.nt)}
+  if(it){o.remove();tab=4;render();viewTask(it.dataset.nt)}
  });
 }
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bell'))openBell()});
@@ -2030,7 +2030,7 @@ $('#main').addEventListener('click',e=>{
 $('#main').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pmode]');if(b&&b.closest('.pmode')){rPay=b.dataset.pmode==='day'?'day':'month';try{localStorage.setItem('staffmanager.paymode',rPay)}catch(x){}render()}});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klist]');if(!b||e.target.closest('[data-pmode]'))return;rList=rList===b.dataset.klist?'':b.dataset.klist;render()});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klemp]');if(b)openProf(b.dataset.klemp)});
-$('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-kltask]');if(!b)return;tab=4;render();openTask(b.dataset.kltask)});
+$('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-kltask]');if(!b)return;tab=4;render();viewTask(b.dataset.kltask)});
 $('#main').addEventListener('change',e=>{
  if(e.target&&e.target.id==='impf'&&e.target.files&&e.target.files[0])importData(e.target.files[0]);
  if(e.target&&e.target.id==='fd'){rDept=e.target.value;render()}
