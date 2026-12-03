@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-69 -->
+<!-- build: team-70 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -92,6 +92,7 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 .row .del{color:var(--red);border-color:var(--red)}
 .err{color:var(--red);font-size:13px;min-height:16px;margin-top:6px}
 .chips{display:flex;gap:5px;overflow-x:auto;padding:2px 1px 10px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--mute);padding:7px 9px;border-radius:99px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}.chips button b{margin-left:4px;color:var(--ink);font-weight:700}.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}.chips button.on b{color:#fff}
+.lreq{cursor:pointer}.lc{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:88vh;overflow:auto}.lc h3{margin:12px 0 6px;font-size:14px}.lc .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}.lc .kv div{font-size:12px;color:var(--mute)}.lc .kv b{display:block;font-size:14px;color:var(--ink)}.lc .stat{background:var(--soft);border-radius:10px;padding:10px;font-size:13px;line-height:1.5}.lc .gt{position:relative;margin-top:6px}.lc .gr{margin:7px 0}.lc .gl{font-size:12px;display:flex;justify-content:space-between;gap:8px}.lc .gl span{color:var(--mute);white-space:nowrap}.lc .tr{position:relative;height:12px;background:var(--soft);border-radius:6px;margin-top:3px}.lc .bar{position:absolute;top:0;bottom:0;border-radius:6px;background:#9aa9b8}.lc .bar.me{background:var(--pri)}.lc .bar.sm{background:#e0a21b}.lc .band{position:absolute;top:0;bottom:0;background:rgba(214,69,69,.22);border-left:1px dashed #d64545;border-right:1px dashed #d64545;pointer-events:none}.lc .td{position:absolute;top:0;bottom:0;width:2px;background:#12324f55;pointer-events:none}.lc .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:4px}.lc .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mute);margin-top:8px}.lc .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .seg{display:flex;background:var(--soft);border-radius:11px;padding:3px;margin-bottom:10px}
 .seg button{flex:1;border:0;background:none;padding:8px;border-radius:9px;color:var(--mute);font-weight:600;font-size:14px;cursor:pointer}
 .seg button.on{background:var(--card);color:var(--pri-d);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -1084,6 +1085,39 @@ function leaveDays(a,b,y){let n=0;for(let d=toDate(a),end=toDate(b);d<=end;d.set
 const entitle=(id,t)=>{if(t==='emergency')t='annual';const v=bal.emp[id]&&bal.emp[id][t];return v==null?bal.def[t]:v};
 const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&(l.type===t||(t==='annual'&&l.type==='emergency')||(t==='emergency'&&l.type==='annual'))&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
 
+/* standalone card for one leave request: details, same-title coverage and a timeline of overlapping leaves; approve/reject run the normal buttons */
+function openLeaveCard(l){
+ const e=data.find(x=>x.id===l.emp)||{en:'Removed employee',no:'',title:'',dept:''},old=document.getElementById('lcard');if(old)old.remove();
+ const norm=v=>String(v||'').trim().toLowerCase(),tt=norm(e.title),titleOf=id=>norm((data.find(y=>y.id===id)||{}).title),nameOf=id=>(data.find(y=>y.id===id)||{en:'Removed employee'}).en;
+ const ov=(a,b)=>a.from<=b.to&&a.to>=b.from,addD=(d,n)=>{const x=toDate(d);x.setDate(x.getDate()+n);return ymd(x)};
+ const others=leaves.filter(x=>x!==l&&x.status!=='Rejected'&&x.emp!==l.emp);
+ const sameHead=tt?data.filter(x=>norm(x.title)===tt&&(x.status==='Active'||x.status==='On leave')).length:0;
+ const sameL=tt?others.filter(x=>titleOf(x.emp)===tt):[],sameOv=sameL.filter(x=>ov(x,l)),allOv=others.filter(x=>ov(x,l));
+ let peak=1;for(let d=l.from,i=0;d<=l.to&&i<400;d=addD(d,1),i++){const c=new Set(sameOv.filter(x=>x.from<=d&&d<=x.to).map(x=>x.emp)).size+1;if(c>peak)peak=c}
+ const n=leaveDays(l.from,l.to),y=+l.from.slice(0,4),left=entitle(l.emp,l.type)-usedDays(l.emp,l.type,'Approved',y);
+ const ws=addD(l.from,-3),we=addD(l.to,3),D=Math.round((toDate(we)-toDate(ws))/864e5)+1,ix=d=>Math.round((toDate(d)-toDate(ws))/864e5);
+ const seg=(a,b)=>{const f=Math.max(a,ws),t=Math.min(b,we);return{l:ix(f)/D*100,w:Math.max((ix(t)-ix(f)+1)/D*100,1.2)}};
+ const rows=[...sameOv.map(x=>({x,k:'sm'})),...allOv.filter(x=>!sameOv.includes(x)).map(x=>({x,k:''}))].sort((a,b)=>(a.k?0:1)-(b.k?0:1)||a.x.from.localeCompare(b.x.from)),shown=rows.slice(0,10);
+ const bands=sameOv.map(x=>({f:x.from>l.from?x.from:l.from,t:x.to<l.to?x.to:l.to}));
+ const row=(lab,sub,x,cls)=>{const g=seg(x.from,x.to);return `<div class="gr"><div class="gl"><b>${esc(lab)}</b><span>${esc(sub)}</span></div><div class="tr"><div class="bar ${cls}" style="left:${g.l}%;width:${g.w}%"></div></div></div>`};
+ const td=ymd(new Date()),tdi=td>=ws&&td<=we?`<div class="td" style="left:${(ix(td)+.5)/D*100}%"></div>`:'';
+ const w=document.createElement('div');w.id='lcard';w.className='sheet show';
+ w.innerHTML=`<div class="lc"><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' \u00b7 '+esc(e.title):''}${e.dept?' \u00b7 '+esc(e.dept):''}</small></div><span class="badge ${l.status}">${l.status}</span></div>
+ <div class="kv"><div>Type<b>${TYPES[l.type]}</b></div><div>Working days<b>${n}</b></div><div>From<b>${l.from}</b></div><div>To<b>${l.to}</b></div><div>Return to work<b>${nextWork(l.to)}</b></div><div>${TYPES[l.type==='emergency'?'annual':l.type]||'Balance'} balance ${y}<b class="${left<0?'neg':''}">${left} left</b></div></div>
+ <h3>Same job title${e.title?': '+esc(e.title):''}</h3>
+ <div class="stat">${tt?`${sameHead} active ${sameHead==1?'person holds':'people hold'} this title.<br>${sameL.length} other leave${sameL.length==1?'':'s'} booked for them (${sameL.filter(x=>x.status==='Approved').length} approved, ${sameL.filter(x=>x.status==='Pending').length} pending).<br>${sameOv.length?`<b class="neg">${sameOv.length} overlap${sameOv.length==1?'s':''} with these dates.</b> At the busiest day ${peak} of ${sameHead} would be on leave.`:'<b>No overlap with these dates.</b>'}`:'No job title set for this employee.'}${allOv.length>sameOv.length?`<br>${allOv.length-sameOv.length} other leave${allOv.length-sameOv.length==1?'':'s'} (other titles) overlap too.`:''}</div>
+ <h3>Timeline</h3><div class="gt">${row('This request',l.from+(l.to!==l.from?' \u2192 '+l.to:''),l,'me')}${shown.map(r=>row(nameOf(r.x.emp),r.x.from+(r.x.to!==r.x.from?' \u2192 '+r.x.to:'')+' \u00b7 '+r.x.status,r.x,r.k)).join('')}${rows.length>shown.length?`<small class="bl">+${rows.length-shown.length} more overlapping leaves not shown</small>`:''}${!rows.length?'<small class="bl">No other leave overlaps these dates.</small>':''}${bands.map(b=>{const g=seg(b.f,b.t);return `<div class="band" style="left:${g.l}%;width:${g.w}%"></div>`}).join('')}${tdi}</div>
+ <div class="ax"><span>${ws}</span><span>${we}</span></div>
+ <div class="lg"><span><i style="background:var(--pri)"></i>This request</span><span><i style="background:#e0a21b"></i>Same title</span><span><i style="background:#9aa9b8"></i>Other titles</span><span><i style="background:rgba(214,69,69,.35)"></i>Overlap with same title</span></div>
+ <div class="row lrow" style="margin-top:12px">${P.approve&&l.status!=='Approved'?'<button class="save" data-lc="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-lc="reject">Reject</button>':''}${P.edit?'<button data-lc="del">Delete</button>':''}<button type="button" data-lc="close">Close</button></div></div>`;
+ document.body.appendChild(w);
+ w.addEventListener('click',ev=>{
+  if(ev.target===w){w.remove();return}
+  const b=ev.target.closest('[data-lc]');if(!b)return;
+  w.remove();if(b.dataset.lc==='close')return;
+  const real=document.querySelector('#main .arow[data-id="'+(window.CSS&&CSS.escape?CSS.escape(l.id):l.id)+'"] [data-act="'+b.dataset.lc+'"]');if(real)real.click();
+ });
+}
 function renderLeave(){
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
  let h=`<div class="seg"><button data-lm="requests" class="${lMode=='requests'?'on':''}">Requests</button><button data-lm="balance" class="${lMode=='balance'?'on':''}">Balances</button></div>`;
@@ -1094,7 +1128,7 @@ function renderLeave(){
   if(me0)h+=`<div class="arow"><b>My leave balance \u00b7 ${lYear}</b><div class="times">${['annual','sick'].map(t=>{const en=entitle(me0.id,t),u=usedDays(me0.id,t,'Approved',lYear),p=usedDays(me0.id,t,'Pending',lYear);return `<div class="t"><span>${TYPES[t]}</span><b class="${en-u<0?'neg':''}">${en-u} left</b><small class="bl">used ${u}${p?' \u00b7 pending '+p:''} of ${en}</small></div>`}).join('')}</div>${P.edit?'':'<small class="bl">Tap + to request leave. An admin will approve or reject it.</small>'}</div>`;
   h+=list.length?list.map(l=>{
    const e=emps[l.emp]||{en:'Removed employee',no:''},n=leaveDays(l.from,l.to);
-   return `<div class="arow" data-id="${esc(l.id)}"><div class="ahead">${avHtml(e)}
+   return `<div class="arow lreq" data-id="${esc(l.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(e.en)}</b><small>${TYPES[l.type]} · ${l.from}${l.to!==l.from?' → '+l.to:''} · ${n} day${n==1?'':'s'}${l.status==='Approved'?' · returns '+nextWork(l.to):''}</small></div>
    <span class="badge ${l.status}">${l.status}</span></div>
    <div class="row lrow">${P.approve&&l.status!=='Approved'?'<button class="save" data-act="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-act="reject">Reject</button>':''}${P.edit?'<button data-act="del">Delete</button>':(l.status==='Pending'&&myEmp()&&myEmp().id===l.emp?'<button data-act="cancel">Cancel request</button>':'')}</div></div>`}).join('')
@@ -1154,7 +1188,8 @@ $('#lf').onsubmit=ev=>{
 
 $('#main').addEventListener('click',e=>{
  if(tab!==2)return;
- const b=e.target.closest('button');if(!b)return;
+ const b=e.target.closest('button');
+ if(!b){if(lMode!=='requests'||e.target.closest('input,select,a'))return;const rw=e.target.closest('.lreq');if(rw){const l0=leaves.find(x=>x.id===rw.dataset.id);if(l0)openLeaveCard(l0)}return}
  const D=b.dataset;
  if(D.lm)lMode=D.lm;
  else if(D.ly)lYear+= +D.ly;
