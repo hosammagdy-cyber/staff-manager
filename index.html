@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-36 -->
+<!-- build: team-37 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -459,19 +459,19 @@ function openProf(id){
  const today=ymd(new Date()),ym=today.slice(0,7);
  let p=0,l=0,a=0;{const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();
   for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,e.id);
-   if(r.in){p++;if(isLate(r,e,d))l++}
+   if(r.in){p++}
    else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}}
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
  let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(e.en)}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${e.status}</span></div></div>`;
  h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
  h+=`<div class="psec"><h3>Civil ID</h3><div class="kv"><span>Civil ID Num.</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
- h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${l} short \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
+ h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
-  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. short days ${money(c.lateAmt)}, unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
+  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  const et=tasks.filter(t=>t.emp===e.id);
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
  $('#pbody').innerHTML=h;
@@ -645,9 +645,9 @@ function printTab(){
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
    const rows=staffList().map(e=>{let p=0,l=0,a=0,o=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
-     if(r.in){p++;if(isLate(r,e,d))l++;o+=otMin(r,d)}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'\u2014':a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Friday is the weekend',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Short</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
+     if(r.in){p++;o+=otMin(r,d)}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${e.status==='On leave'?'\u2014':a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).join('');
+   openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Friday is the weekend',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
   }
  }else if(tab===2){
   if(lMode==='requests'){
@@ -671,15 +671,15 @@ function printTab(){
  }else if(tab===5){
   const ym=today.slice(0,7);
   const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)),hc=list.length;
-  let ontime=0,late=0,leave=0,notin=0;
+  let ontime=0,leave=0,notin=0;
   list.forEach(e=>{const r=rec(today,e.id);
-   if(r.in){if(isLate(r,e,today))late++;else ontime++}
+   if(r.in){ontime++}
    else if(onLeaveToday(e,today))leave++;else notin++});
   const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
   const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
   const scope=(rDept||'All departments')+' \u00b7 '+(rTeam||'All teams');
-  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>Short today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?'<th class="r">Payroll total</th>':''}</tr>
-  <tr><td>${hc}</td><td>${ontime+late}</td><td>${late}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payTotal)} ${esc(pay.rules.cur)}</td>`:''}</tr></table>`;
+  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?'<th class="r">Payroll total</th>':''}</tr>
+  <tr><td>${hc}</td><td>${ontime}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payTotal)} ${esc(pay.rules.cur)}</td>`:''}</tr></table>`;
   if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(x.e.en)}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
   openPrint('Report \u00b7 '+today,scope,b);
  }
@@ -725,9 +725,8 @@ const dayCnt=r=>{const x=spanMin(r);return x===null?1:1+Math.floor(x/1440)};
 const workedMin=r=>{const x=spanMin(r);if(x===null)return null;return dayCnt(r)===1?x-SR.b:x};
 /* overtime = worked minutes beyond (days spanned x required hours); Friday: everything worked */
 const otMin=(r,d)=>{const w=workedMin(r);if(w===null||w<=0)return 0;return isWeekend(d)?w:Math.max(0,w-dayCnt(r)*SR.h*60)};
-const isLate=(r,e,d)=>{const w=workedMin(r);return w!==null&&!isWeekend(d)&&w<dayCnt(r)*SR.h*60};
 const hm=m=>Math.floor(m/60)+'h'+(m%60?' '+pad(m%60)+'m':'');
-const shiftNote=()=>'Short day = worked less than '+SR.h+' hours after a '+SR.b+'-minute break. Overtime = hours beyond '+SR.h+' per day worked (a session of 24h or more counts '+SR.h+'h for each day it spans; break is deducted from single-day sessions); any start time is fine';
+const shiftNote=()=>'Overtime = hours beyond '+SR.h+' per day worked (a session of 24h or more counts '+SR.h+'h for each day it spans; break is deducted from single-day sessions); any start time is fine';
 /* approved leave (or status On leave) covers a date */
 const onLeaveOn=(e,d)=>e.status==='On leave'||leaves.some(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
 /* overtime hours worked in a month, taken from attendance: {n: normal days, f: Fridays} */
@@ -779,7 +778,7 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
 }
 function status(d,e,today){
  const r=rec(d,e.id);
- if(r.in){if(!r.out)return noOut(r,d)?['No check-out','absent']:['Checked in','ontime'];return isLate(r,e,d)?['Short','late']:['Full day','ontime']}
+ if(r.in){if(!r.out)return noOut(r,d)?['No check-out','absent']:['Checked in','ontime'];return ['Present','ontime']}
  if(isWeekend(d))return['Weekend','wk'];
  if(onLeaveOn(e,d))return['On leave','wk'];
  if(d>today)return['',''];
@@ -797,12 +796,12 @@ function renderAtt(){
   $('#sub').textContent='Attendance · '+aDate;
   {let pr=0,fl=0,sh=0,op=0,ab=0,lv=0,ni=0;
    list.forEach(e=>{const r=rec(aDate,e.id);
-    if(r.in){pr++;if(!r.out){if(noOut(r,aDate))op++}else if(isLate(r,e,aDate))sh++;else fl++}
+    if(r.in){pr++;if(!r.out){if(noOut(r,aDate))op++}else fl++}
     else if(isWeekend(aDate))return;
     else if(onLeaveOn(e,aDate))lv++;
     else if(aDate>today)return;
     else if(aDate===today)ni++;else ab++});
-   h+=`<div class="arow" id="dsum"><b>Daily summary \u00b7 ${aDate}${aShift?' \u00b7 '+shiftName({shift:aShift}):''}</b><div class="times" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><div class="t"><span>Present</span><b>${pr}</b></div><div class="t"><span>Absent</span><b>${ab}</b></div><div class="t"><span>Short</span><b>${sh}</b></div><div class="t"><span>On leave</span><b>${lv}</b></div><div class="t"><span>${aDate===today?'Not in yet':'No check-out'}</span><b>${aDate===today?ni:op}</b></div><div class="t"><span>Staff</span><b>${list.length}</b></div></div></div>`}
+   h+=`<div class="arow" id="dsum"><b>Daily summary \u00b7 ${aDate}${aShift?' \u00b7 '+shiftName({shift:aShift}):''}</b><div class="times" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><div class="t"><span>Present</span><b>${pr}</b></div><div class="t"><span>Absent</span><b>${ab}</b></div><div class="t"><span>On leave</span><b>${lv}</b></div><div class="t"><span>${aDate===today?'Not in yet':'No check-out'}</span><b>${aDate===today?ni:op}</b></div><div class="t"><span>Staff</span><b>${list.length}</b></div></div></div>`}
   h+=`<div class="dnav"><button data-step="-1" aria-label="Previous day">‹</button><input type="date" id="ad" value="${aDate}"><button data-step="1" aria-label="Next day">›</button></div>`;
   if(isWeekend(aDate))h+='<div class="note">Friday is the weekend. Lateness is not applied.</div>';
   h+=list.length?list.map(e=>{
@@ -818,12 +817,12 @@ function renderAtt(){
    let p=0,l=0,a=0,o=0;
    for(let i=1;i<=dim;i++){
     const d=aMonth+'-'+pad(i),r=rec(d,e.id);
-    if(r.in){p++;if(isLate(r,e,d))l++;o+=otMin(r,d)}
+    if(r.in){p++;o+=otMin(r,d)}
     else if(!isWeekend(d)&&d<today&&!onLeaveOn(e,d))a++;
    }
-   return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)} · ${shiftName(e)}</small></td><td>${p}</td><td>${l}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
+   return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)} · ${shiftName(e)}</small></td><td>${p}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
   h+=`<div class="dnav"><button data-mstep="-1" aria-label="Previous month">‹</button><input type="month" id="am" value="${aMonth}"><button data-mstep="1" aria-label="Next month">›</button></div>`;
-  h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Short</th><th>Absent</th><th>OT</th></tr>${rows}</table>
+  h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Absent</th><th>OT</th></tr>${rows}</table>
   <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend.</div>`:'<div class="empty">No active employees.</div>';
  }
  $('#main').innerHTML=h;
@@ -979,12 +978,6 @@ function savePay(){try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}
 const r2=n=>Math.round((+n||0)*100)/100;
 const money=n=>r2(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const monthLabel=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleString('en-US',{month:'long',year:'numeric'})};
-function lateCount(id,ym){
- const e0=data.find(x=>x.id===id);
- const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0;
- for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,id);if(isLate(r,e0,d))n++}
- return n;
-}
 function unpaidDays(id,ym){ // approved unpaid leave, working days (Sat–Thu) inside the month
  return leaves.filter(l=>l.emp===id&&l.type==='unpaid'&&l.status==='Approved').reduce((s,l)=>{
   let n=0;for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&ymd(d).slice(0,7)===ym)n++;
@@ -1009,10 +1002,10 @@ function calc(e,ym){
  const allow=alSum;
  const inc=(mo.inc||[]).filter(x=>x&&(x.n||+x.a)),incSum=r2(sumL(inc));
  const au=autoOt(e.id,ym),otN=mo.ot!=null?+mo.ot||0:au.n,otF=mo.otf!=null?+mo.otf||0:au.f,otHol=+mo.oth||0,hr=basic/208,otNAmt=r2(otN*hr*1.25),otFAmt=r2(otF*hr*1.5),otHolAmt=r2(otHol*hr*2),otAmt=r2(otNAmt+otFAmt+otHolAmt);
- const daily=basic/(R.div>0?R.div:30),wd=workDays(ym),adaily=basic/(wd||1),late=lateCount(e.id,ym),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
- const lateAmt=0,unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*adaily):0;
- const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+lateAmt+unpAmt+absAmt);
- return{auN:au.n,auF:au.f,otNAuto:mo.ot==null,otFAuto:mo.otf==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),adaily:r2(adaily),wd,late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
+ const daily=basic/(R.div>0?R.div:30),wd=workDays(ym),adaily=basic/(wd||1),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
+ const unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*adaily):0;
+ const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+unpAmt+absAmt);
+ return{auN:au.n,auF:au.f,otNAuto:mo.ot==null,otFAuto:mo.otf==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),adaily:r2(adaily),wd,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
 }
 const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
 function lstGet(id,k,make){
@@ -1028,7 +1021,7 @@ function renderPay(){
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
   <div class="t"><span>Absence deducts pay</span><select data-r="absent" ${PD}><option value="1" ${R.absent?'selected':''}>Yes</option><option value="0" ${R.absent?'':'selected'}>No</option></select></div>
   <div class="t"><span>Unpaid leave divisor (days)</span><input type="number" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
-  <small class="bl">Absence deduction = monthly salary / working days in the month (all days except Fridays) \u00d7 absence days. Absence day = past working day with no check-in and no approved leave. There is no deduction for short days. Unpaid leave days = approved Unpaid leave in the month, deducted at basic salary / ${R.div}.</small></div>`;
+  <small class="bl">Absence deduction = monthly salary / working days in the month (all days except Fridays) \u00d7 absence days. Absence day = past working day with no check-in and no approved leave. Unpaid leave days = approved Unpaid leave in the month, deducted at basic salary / ${R.div}.</small></div>`;
  h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button>${P.payroll?'<button data-otprint="1" style="margin-left:auto;width:auto;padding:0 14px">Print overtime</button>':''}</div>`;
  const rows=list.map(e=>({e,c:calc(e,pMonth)})),tot=rows.reduce((s,x)=>s+x.c.net,0);
  h+=`<div class="sum"><div><small>Total net salaries · ${rows.length} employee${rows.length==1?'':'s'}</small><b>${money(tot)} ${cur}</b></div></div>`;
@@ -1243,26 +1236,25 @@ function renderDash(){
  const depts=[...new Set(data.map(e=>e.dept).filter(Boolean))].sort(),teams=[...new Set(data.map(e=>e.team).filter(Boolean))].sort();
  const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)),hc=list.length,filtered=!!(rDept||rTeam);
  $('#sub').textContent='Dashboard · '+today;
- let ontime=0,late=0,leave=0,notin=0;
+ let ontime=0,leave=0,notin=0;
  list.forEach(e=>{
   const r=rec(today,e.id);
-  if(r.in){if(isLate(r,e,today))late++;else ontime++}
+  if(r.in){ontime++}
   else if(onLeaveToday(e,today))leave++;
   else notin++;
  });
- const present=ontime+late;
+ const present=ontime;
  const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
  const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
  let h=`<div class="filters"><select id="fd"><option value="">All departments</option>${depts.map(d=>`<option ${d===rDept?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="ft2"><option value="">All teams</option>${teams.map(t=>`<option ${t===rTeam?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
  <div class="grid">
  ${kpi('Headcount',hc,filtered?'of '+data.length+' total':(data.length-hc)+' inactive not counted')}
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount')}
- ${kpi('Short today',late,'worked under '+SR.h+'h')}
  ${kpi('On leave',leave,'today, not checked in')}
  ${kpi('Open tasks',openT.length,overdue+' overdue')}
  ${P.payroll?kpi('Payroll total',money(payTotal),cur+' · net, '+monthLabel(ym)):''}
  </div>`;
- const seg=[['On time',ontime,'--ok'],['Short',late,'--warn'],['On leave',leave,'--pri'],['Not in',notin,'--off']];
+ const seg=[['On time',ontime,'--ok'],['On leave',leave,'--pri'],['Not in',notin,'--off']];
  h+=`<div class="arow"><b>Today's attendance</b>
  <div class="stack">${hc?seg.map(s=>s[1]?`<i style="width:${s[1]/hc*100}%;background:var(${s[2]})"></i>`:'').join(''):''}</div>
  <div class="legend">${seg.map(s=>`<span style="--c:var(${s[2]})">${s[0]} ${s[1]}</span>`).join('')}</div>
