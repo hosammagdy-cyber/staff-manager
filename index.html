@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-39 -->
+<!-- build: team-40 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -789,7 +789,7 @@ function status(d,e,today){
 }
 function renderAtt(){
  const today=ymd(new Date());
- let h=`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
+ let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button></div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
  const list=staffList().filter(e=>!aShift||shiftOf(e)===aShift);
  h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${aShift===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
  h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
@@ -1233,6 +1233,76 @@ $('#main').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!b.dataset.tf)return;
  tFilter=b.dataset.tf;render();
 });
+/* ===== Attendance PDF import (In / Out report) ===== */
+let pdfjsP=null;
+function loadPdfJs(){
+ if(window.pdfjsLib&&pdfjsLib.GlobalWorkerOptions.workerSrc)return Promise.resolve();
+ if(!pdfjsP)pdfjsP=(async()=>{
+  if(!window.pdfjsLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  const w=await(await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')).text();
+  pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}));
+ })().catch(e=>{pdfjsP=null;throw e});
+ return pdfjsP;
+}
+async function pdfLines(buf){
+ const doc=await pdfjsLib.getDocument({data:buf}).promise,out=[];
+ for(let p=1;p<=doc.numPages;p++){
+  const tc=await(await doc.getPage(p)).getTextContent(),rows=[];
+  tc.items.forEach(it=>{const s=(it.str||'').trim();if(!s)return;const x=it.transform[4],y=it.transform[5];
+   let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,items:[]};rows.push(r)}r.items.push({x,s})});
+  rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.items.sort((a,b)=>a.x-b.x);out.push(r)});
+ }
+ return out;
+}
+function parseAttPdf(lines){
+ const res=[];let cur=null,name='',cols=null;
+ lines.forEach(r=>{
+  const it=r.items,iN=it.findIndex(i=>/^Name$/i.test(i.s)),iU=it.findIndex(i=>/^Number$/i.test(i.s));
+  if(iN>=0){const j=it.findIndex((i,k)=>k>iN&&/^Company$/i.test(i.s));name=it.slice(iN+1,j>0?j:it.length).map(i=>i.s).join(' ');return}
+  if(iU>=0&&it[iU+1]){cur={no:it[iU+1].s,name,days:[]};res.push(cur);cols=null;return}
+  if(it.some(i=>/^Date$/i.test(i.s))&&it.some(i=>/^Out$/i.test(i.s))){
+   const fx=re=>{const i=it.find(i=>re.test(i.s));return i?i.x:null};
+   cols={in:fx(/^In$/i),out:fx(/^Out$/i),act:fx(/^Actual/i),late:fx(/^Late/i)};return}
+  const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(it[0]&&it[0].s);
+  if(!m||!cur)return;
+  const times=it.filter(i=>/^\d{1,2}:\d{2}$/.test(i.s)),d=m[3]+'-'+m[2]+'-'+m[1];
+  const row={d,in:'',out:''};
+  const pick=x=>{let best=null,bd=1e9;for(const k of ['in','out','act','late']){if(cols&&cols[k]!=null){const dd=Math.abs(x-cols[k]);if(dd<bd){bd=dd;best=k}}}return best};
+  if(cols&&cols.in!=null&&cols.out!=null)times.forEach(t=>{const k=pick(t.x);if(k==='in'&&!row.in)row.in=t.s.padStart(5,'0');else if(k==='out'&&!row.out)row.out=t.s.padStart(5,'0')});
+  cur.days.push(row);
+ });
+ return res;
+}
+async function importAttPdfs(files){
+ if(!P.edit)return;
+ try{await loadPdfJs()}catch(e){alert('Could not load the PDF reader. Check the internet connection and try again.');return}
+ toast('Reading PDF…');
+ const found=[];
+ try{for(const f of files){const ls=await pdfLines(await f.arrayBuffer());parseAttPdf(ls).forEach(x=>found.push(x))}}
+ catch(e){console.warn(e);alert('Could not read this PDF.');return}
+ if(!found.length){alert('No attendance report found in this PDF (expected an "In / Out report").');return}
+ const unmatched=[],plan=[];let nNew=0,nRep=0,nSame=0;
+ found.forEach(x=>{
+  const e=data.find(y=>String(y.no).trim()===String(x.no).trim())||data.find(y=>x.name&&String(y.en||'').trim().toLowerCase()===x.name.trim().toLowerCase());
+  if(!e){unmatched.push(x.no+(x.name?' ('+x.name+')':''));return}
+  x.days.filter(d=>d.in).forEach(d=>{
+   const old=rec(d.d,e.id);
+   if(!old.in)nNew++;else if(old.in===d.in&&(old.out||'')===d.out)nSame++;else nRep++;
+   plan.push({id:e.id,d:d.d,in:d.in,out:d.out});
+  });
+ });
+ if(!plan.length){alert('Nothing to import. '+(unmatched.length?'Employees not found in the app: '+unmatched.join(', ')+'.':'No days with a check-in were found.'));return}
+ const emps=new Set(plan.map(p=>p.id)).size;
+ if(!confirm('Import attendance from PDF?\n\n'+emps+' employee(s), '+plan.length+' day(s) with a check-in.\nNew days: '+nNew+'. Replacing an existing record: '+nRep+'. Already identical: '+nSame+'.\nDays marked Absent in the PDF are skipped.'+(unmatched.length?'\nNot found in the app (skipped): '+unmatched.join(', ')+'.':'')))return;
+ plan.forEach(p=>{att[p.d]=att[p.d]||{};const o={in:p.in};if(p.out)o.out=p.out;att[p.d][p.id]=o});
+ logAct('add','attendance import (PDF)',emps+' employee(s)',plan.length+' day(s)');
+ saveAtt();render();
+ toast('Imported '+plan.length+' day(s) from PDF');
+}
+
+{const inp=document.createElement('input');inp.type='file';inp.id='impdf';inp.accept='.pdf,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);
+ inp.addEventListener('change',()=>{const fs=[...inp.files];inp.value='';if(fs.length)importAttPdfs(fs)});
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-impdf]');if(b){if(!P.edit)return;inp.click()}});}
 /* ===== Reports dashboard ===== */
 const onLeaveToday=(e,today)=>e.status==='On leave'||leaves.some(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=today&&today<=l.to);
 const kpi=(l,v,s)=>`<div class="kpi"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
@@ -1274,6 +1344,7 @@ function renderDash(){
  if(P.payroll)h+=`<div class="arow"><b>Net pay by employee</b><small class="bl">${monthLabel(ym)} · ${cur}</small>${pays.length?pays.map(x=>hbar(esc(x.e.en),money(x.net),x.net/pm*100,'--pri')).join(''):'<div class="empty">No active employees.</div>'}</div>`;
  h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
  <div class="row lrow"><button class="save" data-exp="1">Export data</button><button data-imp="1">Import data</button></div>
+ <div class="row lrow"><button data-impdf="1">Import attendance PDF</button></div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
  h+='<div class="foot">Headcount = Active and On leave employees. Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Payroll uses the current month and the rules on the Payroll tab.</div>';
  $('#main').innerHTML=h;
