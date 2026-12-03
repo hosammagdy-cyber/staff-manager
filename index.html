@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-42 -->
+<!-- build: team-43 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -317,7 +317,7 @@ const tabs=[['Employees','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 
 let tab=0,q='',editId=null,resOnly=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const allow=i=>i==3?P.payroll:(i==6||i==7)?P.admin:true;
+const allow=i=>i==3?P.payroll:(i==6||i==7)?P.admin:i==5?!P.self:true;
 function nav(){if(!allow(tab))tab=0;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending').length:0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}${i==2&&pl?` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${pl}</b>`:''}</button>`:'').join('')}
 function resAlerts(){
  const t=ymd(new Date()),out=[];
@@ -352,7 +352,7 @@ function resCell(e,k){const d=e[k]||'';if(!d)return'\u2014';
 const resAlertOf=e=>{if(isOut(e))return null;const t=ymd(new Date());let w=null;[['civilExp','Civil ID']].forEach(pr=>{const d=e[pr[0]];if(!d)return;const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30&&(!w||days<w.days))w={days,lbl:pr[1]}});return w};
 function render(){
  nav();updUndoBtn();resBanner();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6)?'':'none';
- $('#fab').style.display=((tab==0||tab==4)&&P.edit)||(tab==2&&(P.edit||myEmp()))?'':'none';
+ $('#fab').style.display=((tab==0&&P.edit)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp()))?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
  if(tab==3){renderPay();return}
@@ -377,7 +377,7 @@ $('#main').onclick=e=>{
  const mn=e.target.closest('[data-mynum]');if(mn){askEmpNo(true);return}
  const c=e.target.closest('.card');if(!c)return;
  if(tab===0)openProf(c.dataset.id);
- else if(tab===4&&P.edit)openTask(c.dataset.tid);
+ else if(tab===4&&P.att)openTask(c.dataset.tid);
 };
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 /* ===== Search box on every list tab (Employees keeps its own) ===== */
@@ -811,8 +811,8 @@ function renderAtt(){
    const r=rec(aDate,e.id),[t,c]=status(aDate,e,today);
    return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' · '+esc(e.title):''} · ${shiftName(e)}${(()=>{const w=workedMin(r);return w===null?'':' · worked '+hm(Math.max(0,w))+(otMin(r,aDate)?' · OT '+hm(otMin(r,aDate)):'')})()}</small></div>${t?`<span class="badge ${c}">${t}</span>`:''}</div>
-   <div class="times"><div class="t"><span>Check-in</span><div><input type="time" data-f="in" value="${r.in||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="in">Now</button>':''}</div></div>
-   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="out">Now</button>':''}</div>${r.out&&(r.out<=r.in||r.on)?`<small class="bl" style="margin-top:4px;display:block">Next day (worked ${hm(Math.max(0,workedMin(r)))})</small>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
+   <div class="times"><div class="t"><span>Check-in</span><div><input type="time" data-f="in" value="${r.in||''}" ${P.att?'':'disabled'}>${P.att?'<button data-now="in">Now</button>':''}</div></div>
+   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out||''}" ${P.att?'':'disabled'}>${P.att?'<button data-now="out">Now</button>':''}</div>${r.out&&(r.out<=r.in||r.on)?`<small class="bl" style="margin-top:4px;display:block">Next day (worked ${hm(Math.max(0,workedMin(r)))})</small>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  }else{
   $('#sub').textContent='Attendance · '+aMonth;
   const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
@@ -830,7 +830,7 @@ function renderAtt(){
  }
  $('#main').innerHTML=h;
 }
-function applyRec(id,f,v){if(!P.edit)return;const err=setRec(aDate,id,f,v);if(err)alert(err);render()}
+function applyRec(id,f,v){if(!P.att)return;const err=setRec(aDate,id,f,v);if(err)alert(err);render()}
 $('#main').addEventListener('click',e=>{
  if(tab!==1)return;
  const b=e.target.closest('button');if(!b)return;
@@ -1216,13 +1216,13 @@ $('#tlead').addEventListener('change',()=>{const L=new Set([...document.querySel
 $('#tcancel').onclick=closeTask;
 $('#tsheet').onclick=e=>{if(e.target.id=='tsheet')closeTask()};
 $('#tdel').onclick=()=>{
- if(!P.edit)return;
+ if(!P.att)return;
  const t=tasks.find(x=>x.id===tEditId);
  if(t&&confirm('Delete this task?')){logAct('delete','task',t.title);tasks=tasks.filter(x=>x!==t);saveTasks();closeTask();render()}
 };
 $('#tf').onsubmit=ev=>{
  ev.preventDefault();
- if(!P.edit)return;
+ if(!P.att)return;
  const f=ev.target.elements,ld=[...document.querySelectorAll('#tlead input:checked')].map(x=>x.value),o={title:f.title.value.trim(),leaders:ld,emp:ld[0]||'',due:f.due.value,status:f.status.value,team:[...document.querySelectorAll('#tmem input:checked')].map(x=>x.value).filter(id=>!ld.includes(id))};
  if(!o.title){$('#terr').textContent='Enter a task title.';return}
  if(!o.emp){$('#terr').textContent='Choose at least one leader.';return}
@@ -1346,7 +1346,7 @@ function renderDash(){
  const pm=Math.max(1,...pays.map(x=>x.net));
  if(P.payroll)h+=`<div class="arow"><b>Net pay by employee</b><small class="bl">${monthLabel(ym)} · ${cur}</small>${pays.length?pays.map(x=>hbar(esc(x.e.en),money(x.net),x.net/pm*100,'--pri')).join(''):'<div class="empty">No active employees.</div>'}</div>`;
  h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
- <div class="row lrow"><button class="save" data-exp="1">Export data</button><button data-imp="1">Import data</button></div>
+ <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}</div>
  <div class="row lrow"><button data-impdf="1">Import attendance PDF</button></div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
  h+='<div class="foot">Headcount = Active and On leave employees. Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Payroll uses the current month and the rules on the Payroll tab.</div>';
@@ -1419,6 +1419,7 @@ async function xlsxPhotos(buf,sheetName){
  return out;
 }
 function importData(file){
+ if(!P.owner){alert('Only the Owner can import data (it replaces everything).');return}
  const bad=()=>alert('This file is not a valid Staff Manager backup.');
  if(/\.json$/i.test(file.name||'')){ // legacy JSON backups
   const rd=new FileReader();
@@ -1545,7 +1546,7 @@ function importData(file){
 $('#main').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.exp)exportData();
- else if(b.dataset.imp){if(!P.edit)return;const f=$('#impf');if(f)f.click()}
+ else if(b.dataset.imp){if(!P.owner)return;const f=$('#impf');if(f)f.click()}
 });
 $('#main').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pmode]');if(b&&b.closest('.pmode')){rPay=b.dataset.pmode==='day'?'day':'month';try{localStorage.setItem('staffmanager.paymode',rPay)}catch(x){}render()}});
 $('#main').addEventListener('change',e=>{
@@ -1558,7 +1559,11 @@ $('#main').addEventListener('change',e=>{
 /* ===== Cloud sync + sign-in ===== */
 const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
-const setP=()=>{P=me?{admin:me.role==='admin',edit:me.role==='admin'||!!me.can_edit,approve:me.role==='admin'||!!me.can_approve_leave,payroll:me.role==='admin'||!!me.can_payroll}:{admin:false,edit:false,approve:false,payroll:false}};
+const isAdm=r=>r==='admin'||r==='owner';
+const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payroll:false,sup:false,self:false,att:false};return}
+ const r=me.role,a=isAdm(r),m=r==='member';
+ P={owner:r==='owner',admin:a,edit:a||(m&&!!me.can_edit),approve:a||(m&&!!me.can_approve_leave)||r==='supervisor',payroll:a||(m&&!!me.can_payroll),sup:r==='supervisor',self:r==='employee'};
+ P.att=P.edit||P.sup};
 const enc={
  employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',notice_end:e.noticeEnd||'',shift:e.shift||'',notes:e.notes||''})),
  attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||'',out_next:!!x.on})}));return r},
@@ -1586,15 +1591,16 @@ async function syncTable(table){
 }
 async function syncSettings(){
  if(!session)return;
- const{error}=await sb.from('settings').upsert([
+ const rows=[
   {key:'leave.default.annual',value:bal.def.annual},
   {key:'leave.default.sick',value:bal.def.sick},
-  {key:'payroll.late',value:pay.rules.late},
+  {key:'shift.hours',value:SR.h},{key:'shift.break',value:SR.b}];
+ if(P.payroll)rows.push({key:'payroll.late',value:pay.rules.late},
   {key:'payroll.unpaid',value:pay.rules.unpaid},
   {key:'payroll.absent',value:pay.rules.absent},
   {key:'payroll.div',value:pay.rules.div},
-  {key:'payroll.cur',value:pay.rules.cur},
-  {key:'shift.hours',value:SR.h},{key:'shift.break',value:SR.b}]);
+  {key:'payroll.cur',value:pay.rules.cur});
+ const{error}=await sb.from('settings').upsert(rows);
  if(error)console.warn('sync settings',error);
 }
 const timers={};
@@ -1680,7 +1686,7 @@ function dangerHtml(){
  return `<div class="arow"><b style="color:#c0392b">Danger zone</b><small class="bl">Permanently delete ALL workspace data: employees, attendance, leave, balances, payroll and tasks. User accounts and settings are kept. This cannot be undone.</small><div class="row lrow"><button class="del" data-wipe="1">Delete all data\u2026</button></div></div>`
 }
 function openWipe(){
- if(!P.admin)return;
+ if(!P.owner)return;
  const old=document.getElementById('wipeov');if(old)old.remove();
  const o=document.createElement('div');o.id='wipeov';
  o.innerHTML=`<div class="wiped">
@@ -1724,12 +1730,12 @@ function showPending(){
   o.querySelector('#apvout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
  }
  setTimeout(()=>askEmpNo(false),500);
- if(!window.__apvT)window.__apvT=setInterval(async()=>{try{await pullMe();if(me&&(me.approved||me.role==='admin'))location.reload()}catch(e){}},15000);
+ if(!window.__apvT)window.__apvT=setInterval(async()=>{try{await pullMe();if(me&&(me.approved||isAdm(me.role)))location.reload()}catch(e){}},15000);
 }
 async function checkPending(){
  try{
   if(!session||!P.admin){const b=document.getElementById('apvban');if(b)b.remove();return}
-  const{count}=await sb.from('profiles').select('id',{count:'exact',head:true}).eq('approved',false).neq('role','admin');
+  const{count}=await sb.from('profiles').select('id',{count:'exact',head:true}).eq('approved',false).not('role','in','(admin,owner)');
   let b=document.getElementById('apvban');
   if(!count){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='apvban';
@@ -1742,9 +1748,9 @@ async function checkPending(){
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
 function roleText(){
- if(!me)return'';if(me.role==='admin')return'Full admin';
+ if(!me)return'';if(me.role==='owner')return'Owner / Developer';if(me.role==='admin')return'Admin';if(me.role==='supervisor')return'Supervisor (own team)';if(me.role==='employee')return'Employee (own data only)';
  const r=[];if(me.can_edit)r.push('edit data');if(me.can_approve_leave)r.push('approve leave');if(me.can_payroll)r.push('payroll');
- return 'Member'+(r.length?' ('+r.join(', ')+')':' (view only)');
+ return (me.can_edit&&me.can_approve_leave&&!me.can_payroll?'HR / Data entry':(me.can_payroll&&!me.can_edit?'Payroll / Accountant':'Member'))+(r.length?' ('+r.join(', ')+')':' (view only)');
 }
 function myBanner(){
  if(!me)return'';
@@ -1780,32 +1786,40 @@ async function renderUsers(){
  $('#sub').textContent='Team users - roles and permissions';
  $('#main').innerHTML='<div class="empty">Loading…</div>';
  const{data:ps0,error}=await sb.from('profiles').select('*').order('created_at');
- const ps=(ps0||[]).slice().sort((a,b)=>((a.role==='admin'||a.approved)?1:0)-((b.role==='admin'||b.approved)?1:0));
- const npend=ps.filter(u=>u.role!=='admin'&&!u.approved).length;
+ const ps=(ps0||[]).slice().sort((a,b)=>((isAdm(a.role)||a.approved)?1:0)-((isAdm(b.role)||b.approved)?1:0));
+ const npend=ps.filter(u=>!isAdm(u.role)&&!u.approved).length;
  if(tab!==6)return;
  if(error){$('#main').innerHTML='<div class="empty">Could not load users.</div>';return}
  let h=ps.map(u=>{
-  const self=u.id===session.user.id,adm=u.role==='admin';
+  const self=u.id===session.user.id,adm=isAdm(u.role),own=u.role==='owner',locked=self||own||(adm&&!P.owner);
   const ue=u.emp_no?data.find(x=>normNo(x.no)===normNo(u.emp_no)):null;
   const initials=esc((u.display_name||u.email||'?').trim().split(/[\s@._-]+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?');
+  const rsel=own?'owner':u.role==='admin'?'admin':u.role==='supervisor'?'supervisor':u.role==='employee'?'employee':(u.can_edit&&u.can_approve_leave&&!u.can_payroll)?'hr':(u.can_payroll&&!u.can_edit&&!u.can_approve_leave)?'payroll':'custom';
+  const rname={owner:'Owner / Developer',admin:'Admin',hr:'HR / Data entry',payroll:'Payroll / Accountant',custom:'Member (custom switches)',supervisor:'Supervisor (own team)',employee:'Employee (own data only)'}[rsel];
+  const opt=(v,t)=>`<option value="${v}" ${rsel===v?'selected':''}>${t}</option>`;
+  const scoped=(u.role==='supervisor'||u.role==='employee');
   return `<div class="arow" data-uid="${u.id}"><div class="ahead">${ue?avHtml(ue):`<div class="av">${initials}</div>`}
-  <div class="info"><b>${esc(ue?ue.en:(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${(!adm&&!u.approved)?'WAITING FOR APPROVAL - ':''}${adm?'Full admin':'Member'} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
-  <label class="chk"><input type="checkbox" data-ur="approved" ${(u.approved||adm)?'checked':''} ${self||adm?'disabled':''}> <b>Approved</b> (can see data)</label>
-  <label class="chk"><input type="checkbox" data-ur="admin" ${adm?'checked':''} ${self?'disabled':''}> Full admin (everything)</label>
-  <label class="chk"><input type="checkbox" data-ur="can_edit" ${u.can_edit?'checked':''} ${self||adm?'disabled':''}> Edit data (employees, attendance, leave, tasks)</label>
-  <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${self||adm?'disabled':''}> Approve / reject leave</label>
-  <label class="chk"><input type="checkbox" data-ur="can_payroll" ${u.can_payroll?'checked':''} ${self||adm?'disabled':''}> Manage payroll</label>
-  ${self?'<small class="bl">This is you. You cannot change your own access.</small>':''}</div>`}).join('');
+  <div class="info"><b>${esc(ue?ue.en:(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${(!adm&&!u.approved)?'WAITING FOR APPROVAL - ':''}${esc(rname)} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
+  ${own?'<small class="bl">Owner / Developer: full authority. Cannot be changed or removed.</small>':`
+  <label>Role</label><select data-ur="role" ${locked?'disabled':''}>${opt('hr','HR / Data entry (no salaries)')}${opt('payroll','Payroll / Accountant')}${opt('custom','Member (custom switches)')}${opt('supervisor','Supervisor (own team only)')}${opt('employee','Employee (own data only)')}${P.owner||u.role==='admin'?opt('admin','Admin (all tabs, cannot manage admins)'):''}</select>
+  <label class="chk"><input type="checkbox" data-ur="approved" ${(u.approved||adm)?'checked':''} ${locked||adm?'disabled':''}> <b>Approved</b> (can see data)</label>
+  <label class="chk"><input type="checkbox" data-ur="can_edit" ${u.can_edit?'checked':''} ${locked||rsel!=='custom'?'disabled':''}> Edit data (employees, attendance, leave, tasks)</label>
+  <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${locked||rsel!=='custom'?'disabled':''}> Approve / reject leave</label>
+  <label class="chk"><input type="checkbox" data-ur="can_payroll" ${u.can_payroll?'checked':''} ${locked||rsel!=='custom'?'disabled':''}> Manage payroll (salaries)</label>
+  ${scoped?(ue?`<small class="bl">${u.role==='supervisor'?'Sees only employees in team "'+esc(ue.team||'-')+'"':'Sees only own record'}. Check that this is really ${esc(ue.en)}.</small>`:'<small class="bl" style="color:#c0392b">Not linked to an employee yet: sees nothing until they enter a valid Employee ID.</small>'):''}`}
+  ${self?'<small class="bl">This is you. You cannot change your own access.</small>':(adm&&!P.owner?'<small class="bl">Only the Owner can change an admin.</small>':'')}</div>`}).join('');
  $('#sub').textContent=npend?('Team users - '+npend+' waiting for approval'):'Team users - roles and permissions';
- $('#main').innerHTML=(h||'<div class="empty">No users yet.</div>')+dangerHtml()+'<div class="foot">New people tap "Create an account" on the sign-in screen. They see nothing until you tick Approved and set their role here.</div>';
+ $('#main').innerHTML=(h||'<div class="empty">No users yet.</div>')+(P.owner?dangerHtml():'')+'<div class="foot">New people tap "Create an account" on the sign-in screen. They see nothing until you tick Approved and set their role here.</div>';
 }
 $('#main').addEventListener('change',async e=>{
  if(tab!==6)return;
  const t=e.target;if(!t.dataset||!t.dataset.ur)return;
  const row=t.closest('.arow'),uid=row.dataset.uid;
  if(uid===session.user.id)return;
- const val=k=>row.querySelector(`[data-ur="${k}"]`).checked;
- const upd={approved:val('approved')||val('admin'),role:val('admin')?'admin':'member',can_edit:val('can_edit'),can_approve_leave:val('can_approve_leave'),can_payroll:val('can_payroll')};
+ const val=k=>row.querySelector(`[data-ur="${k}"]`).checked,rs=row.querySelector('[data-ur="role"]').value;
+ if(rs==='admin'&&!P.owner){alert('Only the Owner can appoint an admin.');renderUsers();return}
+ const F={hr:[true,true,false],payroll:[false,false,true],supervisor:[false,false,false],employee:[false,false,false],admin:[false,false,false],custom:[val('can_edit'),val('can_approve_leave'),val('can_payroll')]}[rs];
+ const upd={approved:val('approved')||rs==='admin',role:rs==='admin'?'admin':rs==='supervisor'?'supervisor':rs==='employee'?'employee':'member',can_edit:F[0],can_approve_leave:F[1],can_payroll:F[2]};
  row.querySelectorAll('input').forEach(i=>i.disabled=true);
  const{error}=await sb.from('profiles').update(upd).eq('id',uid);
  if(error){alert('Could not save: '+error.message);row.querySelectorAll('input').forEach(i=>i.disabled=false);return}
@@ -1836,7 +1850,7 @@ async function enterApp(s){
  session=s;
  try{await sb.rpc('claim_admin')}catch(e){}
  await pullMe();
- if(!me||(me.role!=='admin'&&!me.approved)){showPending();return}
+ if(!me||(!isAdm(me.role)&&!me.approved)){showPending();return}
  const{count}=await sb.from('employees').select('*',{count:'exact',head:true});
  if(P.admin&&!count)await pushAll();
  try{await sb.rpc('apply_leave_status')}catch(e){}
