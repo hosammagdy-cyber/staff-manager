@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-28 -->
+<!-- build: team-29 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -673,7 +673,7 @@ const shiftOf=e=>(e&&e.shift==='evening')?'evening':'morning';
 const shiftName=e=>shiftOf(e)==='evening'?'Evening':'Morning';
 const tmin=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 /* worked minutes = check-out minus check-in, minus the break; a check-out earlier than check-in means after midnight (evening shift) */
-const spanMin=r=>{if(!r||!r.in||!r.out)return null;let d=tmin(r.out)-tmin(r.in);if(d<0||r.on)d+=1440;return d};
+const spanMin=r=>{if(!r||!r.in||!r.out)return null;let d=tmin(r.out)-tmin(r.in);if(d<=0)d+=1440;else if(r.on)d+=1440;return d};
 /* a session that lasts 24h or more spans extra days: every day needs its own work hours */
 const dayCnt=r=>{const x=spanMin(r);return x===null?1:1+Math.floor(x/1440)};
 const workedMin=r=>{const x=spanMin(r);if(x===null)return null;return dayCnt(r)===1?x-SR.b:x};
@@ -718,7 +718,6 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
  if(v)r[f]=v;else delete r[f];
  if(!r.out)delete r.on;
  if(r.out&&!r.in)return 'Enter a check-in time first.';
- if(r.in&&r.out&&r.out<r.in&&!r.on&&shiftOf(data.find(x=>x.id===id))!=='evening')return 'Check-out cannot be before check-in unless the Evening shift or "Next day" is ticked.';
  att[d]=att[d]||{};
  if(r.in)att[d][id]=r;else delete att[d][id];
  if(!Object.keys(att[d]).length)delete att[d];
@@ -738,7 +737,7 @@ function renderAtt(){
  let h=`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
  const list=staffList().filter(e=>!aShift||shiftOf(e)===aShift);
  h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${aShift===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
- h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Evening shift check-out may be after midnight.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
+ h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
  const mo=missingOut(14);
  if(mo.length)h+=`<div class="rban" style="cursor:default"><b>\u26a0 ${mo.length} check-in${mo.length>1?'s':''} without a check-out (last 14 days)</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${mo.slice(0,12).map(x=>`<button type="button" data-jump="${x.d}" style="padding:5px 9px;border-radius:8px;border:1px solid #d9b45a;background:#fff;font-size:12px;cursor:pointer">${esc(x.e.en)} \u00b7 ${x.d}</button>`).join('')}${mo.length>12?`<small>+${mo.length-12} more</small>`:''}</div></div>`;
  if(aMode=='day'){
@@ -758,7 +757,7 @@ function renderAtt(){
    return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' · '+esc(e.title):''} · ${shiftName(e)}${(()=>{const w=workedMin(r);return w===null?'':' · worked '+hm(Math.max(0,w))+(otMin(r,aDate)?' · OT '+hm(otMin(r,aDate)):'')})()}</small></div>${t?`<span class="badge ${c}">${t}</span>`:''}</div>
    <div class="times"><div class="t"><span>Check-in</span><div><input type="time" data-f="in" value="${r.in||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="in">Now</button>':''}</div></div>
-   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="out">Now</button>':''}</div>${r.out?`<label class="mini" style="display:flex;gap:5px;align-items:center;margin-top:4px"><input type="checkbox" data-on="1" ${r.on?'checked':''} ${P.edit?'':'disabled'}> Next day</label>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
+   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="out">Now</button>':''}</div>${r.out&&(r.out<=r.in||r.on)?`<small class="bl" style="margin-top:4px;display:block">Next day (worked ${hm(Math.max(0,workedMin(r)))})</small>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  }else{
   $('#sub').textContent='Attendance · '+aMonth;
   const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
