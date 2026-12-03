@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-68 -->
+<!-- build: team-69 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -349,7 +349,8 @@ function resBanner(){
  }else if(b)b.remove()
 }
 function notifyOverdue(){
- const a=overdueList();if(!a.length)return;
+ const a=overdueList(),en=endingList();if(en.length&&!a.length)try{toast('Leave ending soon: '+en.map(x=>x.e.en).slice(0,3).join(', ')+(en.length>3?' +'+(en.length-3):''))}catch(e){}
+ if(!a.length)return;
  try{toast('Overdue return: '+a.map(x=>x.e.en).slice(0,3).join(', ')+(a.length>3?' +'+(a.length-3):''));
   if(!('Notification' in window))return;
   const key='ovnotif:'+ymd(new Date());if(localStorage.getItem(key))return;
@@ -958,6 +959,13 @@ const overdueOf=e=>{if(e.status!=='On leave')return null;const t=ymd(new Date())
  const ret=nextWork(last.to);if(t<=ret)return null;
  return{l:last,ret,days:Math.round((toDate(t)-toDate(ret))/864e5)}};
 const overdueList=()=>P.edit&&Array.isArray(data)&&Array.isArray(leaves)?data.map(e=>({e,o:overdueOf(e)})).filter(x=>x.o):[];
+/* advance warning: an approved leave ends within 5 working days (Fridays do not count) and no extension covers the day after */
+const endingList=()=>{if(!(P.edit&&Array.isArray(data)&&Array.isArray(leaves)))return[];const t=ymd(new Date()),tm=toDate(t);tm.setDate(tm.getDate()+1);const tms=ymd(tm),out=[];
+ leaves.forEach(l=>{if(l.status!=='Approved'||l.to<t||l.from>t)return;const e=data.find(x=>x.id===l.emp);if(!e||e.status==='Terminated'||e.status==='Resigned'||e.status==='Inactive')return;
+  const left=l.to>=tms?leaveDays(tms,l.to):0;if(left>5)return;const ret=nextWork(l.to);
+  if(leaves.some(x=>x!==l&&x.emp===l.emp&&x.status!=='Rejected'&&x.to>l.to&&x.from<=ret))return;
+  out.push({e,l,left,ret})});
+ return out.sort((a,b)=>a.l.to.localeCompare(b.l.to))};
 const add90=d=>{const x=toDate(d);x.setDate(x.getDate()+90);return ymd(x)};
 const noticeLeft=e=>Math.round((toDate(e.noticeEnd)-toDate(ymd(new Date())))/864e5);
 const inNotice=e=>(e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd>=ymd(new Date())&&e.erState!=='granted';
@@ -1445,17 +1453,19 @@ function notifs(){
 function updBell(){
  const b=$('#bell');if(!b)return;
  const ov=overdueList();
- if(!session||!me||(!myId()&&!ov.length)){b.style.display='none';return}
- const n=notifs().length+ov.length;b.style.display='';$('#bellN').textContent=n?String(n):'';
+ if(!session||!me||(!myId()&&!ov.length&&!endingList().length)){b.style.display='none';return}
+ const n=notifs().length+ov.length+endingList().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
 }
 function openBell(){
- const OV=overdueList(),L=notifs(),old=document.getElementById('bellov');if(old)old.remove();
+ const OV=overdueList(),EN=endingList(),L=notifs(),old=document.getElementById('bellov');if(old)old.remove();
  const o=document.createElement('div');o.id='bellov';o.className='sheet show';
- o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+OV.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">Overdue</b> '+esc(x.e.en)+' was due back '+x.o.ret+' ('+x.o.days+'d ago) and is still On leave</div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
+ o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+OV.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">Overdue</b> '+esc(x.e.en)+' was due back '+x.o.ret+' ('+x.o.days+'d ago) and is still On leave<div dir="rtl" style="margin-top:4px;font-weight:600">\u0627\u0644\u0639\u0648\u062f\u0629 \u0644\u0645 \u062a\u062a\u0645\u060c \u0647\u0644 \u062a\u0631\u064a\u062f \u0625\u062f\u062e\u0627\u0644 \u0637\u0644\u0628 \u062a\u0645\u062f\u064a\u062f\u061f</div><div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(x.e.en)+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
  document.body.appendChild(o);
  o.addEventListener('click',ev=>{
   if(ev.target===o||ev.target.id==='bellclose'){o.remove();return}
   if(ev.target.id==='bellread'){nSave({seen:new Date().toISOString(),known:tasks.filter(t=>tHas(t,myId())).map(t=>t.id)});o.remove();updBell();return}
+  const xb=ev.target.closest('[data-ext]');if(xb){const em=data.find(z=>z.id===xb.dataset.ext),lv=leaves.find(z=>z.id===xb.dataset.lid);if(em&&lv){o.remove();tab=0;render();extendLeave(em,lv)}return}
+  const bb=ev.target.closest('[data-back]');if(bb){const em=data.find(z=>z.id===bb.dataset.back);if(em){o.remove();markBack(em);setTimeout(updBell,300)}return}
   const it=ev.target.closest('.nitem');if(it&&it.dataset.ov){o.remove();tab=0;render();openProf(it.dataset.ov);return}
   if(it){o.remove();tab=4;render();openTask(it.dataset.nt)}
  });
