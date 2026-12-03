@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-32 -->
+<!-- build: team-33 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -149,7 +149,7 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 @media print{
 :root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--soft:#f0f0f0;--pri:#1b6fba;--pri-d:#1b6fba}
 html,body{height:auto;background:#fff;max-width:none;margin:0;display:block}
-header,main,nav,.fab,#sheet,#lsheet,#tsheet,.pbar{display:none!important}
+header,main,nav,#tqwrap,.fab,#sheet,#lsheet,#tsheet,.pbar{display:none!important}
 #psheet{position:static;display:block!important;background:none}
 .slipwrap{max-height:none;overflow:visible;border-radius:0;padding:0;max-width:none}
 .pt th,.pshead{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -365,6 +365,31 @@ $('#main').onclick=e=>{
  else if(tab===4&&P.edit)openTask(c.dataset.tid);
 };
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
+/* ===== Search box on every list tab (Employees keeps its own) ===== */
+const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, employee, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
+let tqLast=-1;
+(function(){
+ const m=$('#main'),w=document.createElement('div');w.id='tqwrap';w.style.cssText='display:none;padding:10px 14px 0';
+ w.innerHTML='<input class="search" id="tq" type="search" autocomplete="off" style="margin-bottom:0"><small id="tqn" class="bl" style="display:none;padding:6px 2px 0">No matches.</small>';
+ m.parentNode.insertBefore(w,m);
+ const apply=()=>{
+  const q=(TQ[tab]||'').trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+  const sel=tab==7?'.arow':tab==1&&aMode==='month'?'.tbl tr:nth-child(n+2)':'.arow[data-id],.arow[data-uid],.card[data-tid]';
+  let shown=0,total=0;
+  m.querySelectorAll(sel).forEach(el=>{
+   total++;const t=(el.innerText||'').toLowerCase(),ok=!words.length||words.every(x=>t.includes(x));
+   el.style.display=ok?'':'none';if(ok)shown++});
+  $('#tqn').style.display=(words.length&&total&&!shown)?'block':'none';
+ };
+ new MutationObserver(apply).observe(m,{childList:true});
+ $('#tq').addEventListener('input',e=>{TQ[tab]=e.target.value;apply()});
+ window.syncSearch=()=>{
+  const on=TQP[tab]!==undefined;w.style.display=on?'':'none';
+  if(on){const i=$('#tq');i.placeholder=TQP[tab];if(tqLast!==tab)i.value=TQ[tab]||'';tqLast=tab;apply()}else tqLast=tab;
+ };
+ const r0=render;render=function(){r0.apply(this,arguments);window.syncSearch()};
+})();
+
 
 function open(id){
  editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};
@@ -1545,7 +1570,7 @@ async function renderAct(){
  $('#sub').textContent='Activity log - who changed what, and when';
  $('#main').innerHTML='<div class="empty">Loading\u2026</div>';
  const{data:rs,error}=await sb.from('activity_log').select('*').order('ts',{ascending:false}).limit(200);
- if(tab!==8)return;
+ if(tab!==7)return;
  if(error){$('#main').innerHTML='<div class="empty">Could not load the activity log.</div>';return}
  const fmt=ts=>{const d=new Date(ts);return ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
  $('#main').innerHTML=(rs&&rs.length?rs.map(r=>`<div class="arow"><b>${esc(r.label||r.entity)}</b><small class="bl">${esc(r.action)} \u00b7 ${esc(r.entity)}${r.details?' \u00b7 '+esc(r.details):''}</small><small class="bl">${esc(r.actor||'')} \u00b7 ${fmt(r.ts)}</small></div>`).join(''):'<div class="empty">No activity recorded yet. Changes made from now on will appear here.</div>')+'<div class="foot">Latest 200 changes across all users. Visible to admins only.</div>';
