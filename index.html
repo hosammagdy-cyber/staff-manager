@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-71 -->
+<!-- build: team-72 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1207,6 +1207,7 @@ $('#main').addEventListener('click',e=>{
    const y=+l.from.slice(0,4),need=leaveDays(l.from,l.to,y),left=entitle(l.emp,l.type)-usedDays(l.emp,l.type,'Approved',y);
    if(l.type!=='unpaid'&&need>left&&!confirm('Only '+left+' '+TYPES[l.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Approve anyway?'))return;
    l.status='Approved';
+   {const em=data.find(x=>x.id===l.emp),t0=ymd(new Date());if(em&&l.from<=t0&&em.status!=='On leave'&&em.status!=='Terminated'&&em.status!=='Resigned'){const was=em.status;em.status='On leave';em.termDate='';em.noticeEnd='';em.erState='';em.erDate='';logAct('edit','employee',(em.en||'')+' ('+(em.no||'')+')','status '+was+' \u2192 On leave (leave approved)');save()}}
   }else if(D.act==='reject')l.status='Rejected';
   else if(D.act==='del'){if(!confirm('Delete this leave request?'))return;leaves=leaves.filter(x=>x!==l)}
   logAct(D.act==='del'?'delete':D.act,'leave',ename(l.emp)+' \u00b7 '+TYPES[l.type],l.from+(l.to!==l.from?' \u2192 '+l.to:'')+' \u00b7 '+l.status);
