@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-10 -->
+<!-- build: team-11 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -237,6 +237,11 @@ input:disabled,select:disabled{opacity:.55}
 <div class="sheet" id="psheet">
 <div class="slipwrap"><div id="slip"></div>
 <div class="row pbar"><button type="button" id="pclose">Close</button><button type="button" id="pprint">Print</button><button type="button" class="save" id="ppdf">Save PDF</button></div></div>
+</div>
+
+<div class="sheet" id="otsheet">
+<div class="slipwrap"><div id="otbody"></div>
+<div class="row pbar"><button type="button" id="otclose">Close</button></div></div>
 </div>
 
 <div class="sheet" id="esheet">
@@ -843,18 +848,14 @@ function renderPay(){
   <div class="times c3">
   <div class="t"><span>Basic (permanent)</span><input type="number" min="0" step="any" placeholder="0" data-p="basic" value="${p.basic==null?'':p.basic}" ${PD}></div>
   <div class="t"><span>Basic this month</span><input type="number" min="0" step="any" placeholder="same" data-m="bas" value="${mo.bas==null?'':mo.bas}" ${PD}></div>
-  <div class="t"><span>OT hours (normal days)</span><input type="number" min="0" step="any" placeholder="0" data-m="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div></div>
-  <div class="times c3">
-  <div class="t"><span>OT hours (Friday)</span><input type="number" min="0" step="any" placeholder="0" data-m="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
-  <div class="t"><span>OT hours (official holidays)</span><input type="number" min="0" step="any" placeholder="0" data-m="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div>
   <div class="t"><span>Fixed deductions</span><input type="number" min="0" step="any" placeholder="0" data-p="ded" value="${p.ded==null?'':p.ded}" ${PD}></div></div>
   <div class="times c3">
   <div class="t"><span>Other allowance (flat)</span><input type="number" min="0" step="any" placeholder="0" data-p="allow" value="${p.allow==null?'':p.allow}" ${PD}></div>
-  <div class="t"><span>Overtime pay</span><input value="${money(c.otAmt)}" disabled></div></div>
+  <div class="t"><span>Overtime total</span><input value="${money(c.otAmt)}" disabled></div></div>
   ${lstHtml('al','Allowances (every month)',p.al||[],PD)}
   ${lstHtml('inc','Incentive bonuses ('+monthLabel(pMonth)+')',mo.inc||[],PD)}
   <small class="bl">Overtime ${c.otN}h\u00d71.25 + ${c.otF}h Fri\u00d71.5 + ${c.otHol}h Hol\u00d72 = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Late ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
-  <div class="row lrow"><button class="save" data-slip="1">Payslip</button></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
+  <div class="row lrow"><button data-otwin="1">Overtime</button><button class="save" data-slip="1">Payslip</button></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  h+='<div class="foot">Net = basic + allowances − deductions − late deduction − unpaid leave deduction − absence deduction. Basic, allowances and deductions are fixed monthly amounts per employee. Everything is saved in the shared team workspace.</div>';
  $('#main').innerHTML=h;
 }
@@ -892,6 +893,38 @@ function openSlip(id){
 const closeSlip=()=>$('#psheet').classList.remove('show');
 $('#pclose').onclick=closeSlip;
 $('#psheet').onclick=e=>{if(e.target.id=='psheet')closeSlip()};
+let otId=null;
+function openOt(id){
+ const e=data.find(x=>x.id===id);if(!e)return;otId=id;
+ renderOt();
+ $('#otsheet').classList.add('show');
+}
+function renderOt(){
+ const e=data.find(x=>x.id===otId);if(!e)return;
+ const c=calc(e,pMonth),cur=esc(pay.rules.cur),PD=P.payroll?'':'disabled';
+ const p=pay.emp[e.id]||{},mo=(p.mo&&p.mo[pMonth])||{};
+ $('#otbody').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Overtime</h2><small>${esc(e.en)} \u00b7 ${monthLabel(pMonth)} \u00b7 hourly = basic / 208 = ${money(c.hr)} ${cur}</small></div></div>
+ <div class="times" style="grid-template-columns:1fr">
+ <div class="t"><span>Normal days hours (\u00d7 1.25)</span><input type="number" min="0" step="any" placeholder="0" data-ot="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div>
+ <div class="t"><span>Friday hours (\u00d7 1.5)</span><input type="number" min="0" step="any" placeholder="0" data-ot="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
+ <div class="t"><span>Official holiday hours (\u00d7 2)</span><input type="number" min="0" step="any" placeholder="0" data-ot="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div></div>
+ <table class="pt">
+ <tr><td>Normal days<small>${c.otN} h \u00d7 ${money(c.hr)} \u00d7 1.25</small></td><td>${money(c.otNAmt)}</td></tr>
+ <tr><td>Friday<small>${c.otF} h \u00d7 ${money(c.hr)} \u00d7 1.5</small></td><td>${money(c.otFAmt)}</td></tr>
+ <tr><td>Official holidays<small>${c.otHol} h \u00d7 ${money(c.hr)} \u00d7 2</small></td><td>${money(c.otHolAmt)}</td></tr>
+ <tr class="tot"><td>Total overtime</td><td>${money(c.otAmt)} ${cur}</td></tr></table>`;
+}
+const closeOt=()=>{if(otId){$('#otsheet').classList.remove('show');otId=null;render()}};
+$('#otclose').onclick=closeOt;
+$('#otsheet').onclick=e=>{if(e.target.id=='otsheet')closeOt()};
+$('#otbody').addEventListener('change',e=>{
+ const t=e.target,D=t.dataset;if(!D.ot||!P.payroll||!otId)return;
+ const raw=t.value.trim(),n=parseFloat(raw);
+ pay.emp[otId]=pay.emp[otId]||{};const q=pay.emp[otId];q.mo=q.mo||{};const m=q.mo[pMonth]=q.mo[pMonth]||{};
+ if(raw==='')delete m[D.ot];else if(n>=0)m[D.ot]=n;
+ if(!Object.keys(m).length)delete q.mo[pMonth];
+ savePay();renderOt();
+});
 $('#pprint').onclick=()=>{
  const e=data.find(x=>x.id===slipId),old=document.title;
  if(e)document.title='Payslip - '+e.en+' - '+pMonth;
@@ -902,8 +935,9 @@ $('#main').addEventListener('click',e=>{
  if(tab!==3)return;
  const b=e.target.closest('button');if(!b)return;
  const D=b.dataset;
- if(D.pstep){const[y,m]=pMonth.split('-').map(Number),d=new Date(y,m-1+ +D.pstep,1);pMonth=d.getFullYear()+'-'+pad(d.getMonth()+1)}
+ if(D.pstep){const[y,m]=pMonth.split('-').map(Number),d=new Date(y,m-1+ +D.pstep,1);pMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);if(otId)renderOt()}
  else if(D.slip){openSlip(b.closest('.arow').dataset.id);return}
+ else if(D.otwin){openOt(b.closest('.arow').dataset.id);return}
  else if(D.ladd){if(!P.payroll)return;const id=b.closest('.arow').dataset.id;lstGet(id,D.ladd,true).push({n:'',a:0});savePay()}
  else if(D.lrm){if(!P.payroll)return;const id=b.closest('.arow').dataset.id,k=b.closest('.lst').dataset.k,i=+b.closest('.li').dataset.i;lstGet(id,k,true).splice(i,1);savePay()}
  else return;
@@ -913,7 +947,7 @@ $('#main').addEventListener('change',e=>{
  if(tab!==3)return;
  if(!P.payroll)return;
  const t=e.target,D=t.dataset,raw=t.value.trim(),n=parseFloat(raw);
- if(t.id==='pm'){if(t.value)pMonth=t.value}
+ if(t.id==='pm'){if(t.value){pMonth=t.value;if(otId)renderOt()}}
  else if(D.r){
   if(D.r==='late'){if(raw!==''&&n>=0)pay.rules.late=n}
   else if(D.r==='div'){if(n>0)pay.rules.div=n}
