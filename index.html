@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-26 -->
+<!-- build: team-27 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1209,6 +1209,40 @@ function exportData(){
  if(typeof XLSX==='undefined')return noLib();
  XLSX.writeFile(buildWorkbook(),'staff-manager-backup-'+ymd(new Date())+'.xlsx');
 }
+/* Pictures placed in the Photo column of an .xlsx are floating images (not cell values). Read them from the file and return {sheetRowIndex: thumbnail data URL}. */
+async function xlsxPhotos(buf,sheetName){
+ if(typeof JSZip==='undefined')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+ const z=await JSZip.loadAsync(buf),X=n=>z.file(n)?z.file(n).async('string'):Promise.resolve('');
+ const dom=t=>new DOMParser().parseFromString(t,'application/xml');
+ const tg=(d,n)=>[...d.getElementsByTagNameNS('*',n)];
+ const wbx=dom(await X('xl/workbook.xml')),sh=tg(wbx,'sheet').find(x=>x.getAttribute('name')===sheetName);
+ if(!sh)return{};
+ const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');
+ const wr=tg(dom(await X('xl/_rels/workbook.xml.rels')),'Relationship').find(x=>x.getAttribute('Id')===rid);
+ if(!wr)return{};
+ const sp='xl/'+wr.getAttribute('Target').replace(/^\/?(xl\/)?/,'');
+ const sn=sp.split('/').pop();
+ const srel=tg(dom(await X('xl/worksheets/_rels/'+sn+'.rels')),'Relationship').find(x=>/\/drawing$/.test(x.getAttribute('Type')));
+ if(!srel)return{};
+ const dp='xl/drawings/'+srel.getAttribute('Target').split('/').pop();
+ const drel={};tg(dom(await X('xl/drawings/_rels/'+dp.split('/').pop()+'.rels')),'Relationship').forEach(x=>drel[x.getAttribute('Id')]=x.getAttribute('Target'));
+ const out={};
+ for(const a of [...tg(dom(await X(dp)),'twoCellAnchor'),...tg(dom(await X(dp)),'oneCellAnchor')]){
+  const fr=tg(a,'from')[0],rw=fr&&tg(fr,'row')[0],bl=tg(a,'blip')[0];
+  if(!rw||!bl)continue;
+  const em=bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')||bl.getAttribute('r:embed'),t=drel[em];
+  if(!t)continue;
+  const f=z.file('xl/media/'+t.split('/').pop());if(!f)continue;
+  const blob=new Blob([await f.async('uint8array')]),url=URL.createObjectURL(blob);
+  try{
+   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+   const k=Math.min(1,160/Math.max(img.width,img.height)||1),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+   const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+   out[+rw.textContent]=cv.toDataURL('image/jpeg',0.72);
+  }catch(e){}finally{URL.revokeObjectURL(url)}
+ }
+ return out;
+}
 function importData(file){
  const bad=()=>alert('This file is not a valid Staff Manager backup.');
  if(/\.json$/i.test(file.name||'')){ // legacy JSON backups
@@ -1234,7 +1268,8 @@ function importData(file){
  }
  if(typeof XLSX==='undefined')return noLib();
  const rd=new FileReader();
- rd.onload=()=>{try{
+ rd.onload=async()=>{let PH={};try{PH=await xlsxPhotos(rd.result,'Employees')}catch(e){console.warn('photos',e)}
+ try{
   const wb=XLSX.read(rd.result,{type:'array'});
   const rows=n=>{const ws=wb.Sheets[n];if(!ws)return null;
    return XLSX.utils.sheet_to_json(ws,{header:1,defval:''}).filter(r=>r.some(c=>String(c).trim()!==''))};
@@ -1257,6 +1292,11 @@ function importData(file){
    if(byNo[k]){dupE++;const old=byNo[k],oid=old.id;Object.assign(old,o);if(!oldId)old.id=oid}
    else{byNo[k]=o;nd.push(o)}});
   if(!nd.length)throw 0;
+  let nph=0;
+  if(Object.keys(PH).length){const RW=XLSX.utils.sheet_to_json(wb.Sheets['Employees'],{header:1,defval:''}),cEn=ci('Name (EN)');
+   Object.keys(PH).forEach(ri=>{const rr=RW[+ri];if(!rr)return;const no=S(rr[cNo]),en=S(rr[cEn]);
+    const emp=(no&&byNo[no.toLowerCase()])||nd.find(x=>!no&&en&&x.en===en);
+    if(emp&&!emp.photo){emp.photo=PH[ri];nph++}})}
   const validIds=new Set(nd.map(e=>e.id));
   /* link rows to employees by Employee ID (the employee number); old backup files that used the internal key still work */
   const resolve=(r,H)=>{const c=cx(H,'Employee No','Employee ID');const v=c<0?'':S(r[c]);if(!v)return'';
@@ -1313,7 +1353,7 @@ function importData(file){
    if(byT[k]){dupT++;Object.assign(byT[k],o)}else{byT[k]=o;nt.push(o)}})}
   
  const dups=(dupE+dupL+dupT)?' Duplicates merged: '+[dupE?dupE+' employee(s)':'',dupL?dupL+' leave(s)':'',dupT?dupT+' task(s)':''].filter(Boolean).join(', ')+'.':' No duplicates found.';
-  if(!confirm('Import will REPLACE all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+dups+' Existing records are updated, not duplicated. Continue?'))return;
+  if(!confirm('Import will REPLACE all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+(nph?' '+nph+' employee photo(s) read from the file.':'')+dups+' Existing records are updated, not duplicated. Continue?'))return;
   logAct('import','all',nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s)','Duplicates merged: '+(dupE+dupL+dupT)+' - data replaced from file');
   localStorage.setItem(KEY,JSON.stringify(nd));
   localStorage.setItem(AKEY,JSON.stringify(natt));
