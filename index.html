@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-19 -->
+<!-- build: team-20 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -285,7 +285,7 @@ const ename=id=>{const e=data.find(x=>x.id===id);return e?e.en:id};
 function logAct(action,entity,label,details){
  try{
   if(typeof sb==='undefined'||!sb||!session)return;
-  const actor=(me&&me.email)||(session.user&&session.user.email)||'';
+  let actor=(me&&me.email)||(session.user&&session.user.email)||'';try{const _m=myEmp();if(_m)actor=_m.en+' ('+actor+')'}catch(_e){}
   sb.from('activity_log').insert({actor,action,entity,label:String(label==null?'':label).slice(0,300),details:String(details==null?'':details).slice(0,500)}).then(r=>{if(r&&r.error)console.warn('log',r.error)});
  }catch(e){}
 }
@@ -359,7 +359,7 @@ function render(){
  $('#sub').textContent=data.length+' employees';
  const k=q.trim().toLowerCase();
  const list=data.filter(e=>!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k));
- $('#main').innerHTML=`<input class="search" id="q" type="search" placeholder="Search name, number, department…" value="${esc(q)}">`+
+ $('#main').innerHTML=myBanner()+`<input class="search" id="q" type="search" placeholder="Search name, number, department…" value="${esc(q)}">`+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(e.en)}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
  <span class="badge ${e.status.replace(' ','')}">${e.status}</span></div>`).join(''):`<div class="empty">${data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
@@ -369,6 +369,8 @@ $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;
 $('#main').onclick=e=>{
  const rr=e.target.closest('[data-res]');if(rr){open(rr.dataset.res);return}
  const wb=e.target.closest('[data-wipe]');if(wb){openWipe();return}
+ const mc=e.target.closest('[data-mycard]');if(mc){const m=myEmp();if(m)openCard(m.id);return}
+ const mn=e.target.closest('[data-mynum]');if(mn){askEmpNo(true);return}
  const c=e.target.closest('.card');if(!c)return;
  if(tab===0)openProf(c.dataset.id);
  else if(tab===4&&P.edit)openTask(c.dataset.tid);
@@ -1456,6 +1458,43 @@ function openWipe(){
   location.reload();
  };
 }
+/* ===== My employee card (account linked to employee number) ===== */
+const normNo=v=>String(v||'').trim().toLowerCase();
+const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
+function roleText(){
+ if(!me)return'';if(me.role==='admin')return'Full admin';
+ const r=[];if(me.can_edit)r.push('edit data');if(me.can_approve_leave)r.push('approve leave');if(me.can_payroll)r.push('payroll');
+ return 'Member'+(r.length?' ('+r.join(', ')+')':' (view only)');
+}
+function myBanner(){
+ if(!me)return'';
+ if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your employee number to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my employee number</button></div></div>`;
+ const m=myEmp();
+ if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your employee number: ${esc(me.emp_no)} \u00b7 Role: ${esc(roleText())}</small><small class="bl">No employee with this number was found yet. Check the number or ask an admin.</small><div class="row"><button type="button" data-mynum="1">Change number</button></div></div>`;
+ return `<div class="arow"><div class="ahead">${avHtml(m)}<div class="info"><b>My employee card \u00b7 ${esc(m.en)}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(m.title||'')}${m.dept?' \u00b7 '+esc(m.dept):''} \u00b7 <span class="badge ${m.status.replace(' ','')}">${esc(m.status)}</span></small><small class="bl">Account role: ${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button><button type="button" data-mynum="1">Change number</button></div></div>`;
+}
+let empAsked=false;
+function askEmpNo(force){
+ if(!me||document.getElementById('empov'))return;
+ if(!force){if(empAsked||me.emp_no)return;empAsked=true}
+ const o=document.createElement('div');o.id='empov';
+ o.style.cssText='position:fixed;inset:0;background:rgba(10,20,30,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML=`<div style="background:#fff;color:#14181d;border-radius:14px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit"><h3 style="margin:0 0 6px">Your employee number</h3><p style="margin:0 0 12px;font-size:14px;color:#556">Enter your employee number to link your account to your employee card.</p><input id="empovin" type="text" placeholder="e.g. E-1001" value="${esc(me.emp_no||'')}" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #c3cfdb;border-radius:9px;font-size:16px"><div id="empoverr" style="color:#c0392b;font-size:13px;min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="empovsave" style="flex:1;background:#1b6fba;color:#fff;border:0;border-radius:9px;padding:11px;font-weight:700;cursor:pointer">Save</button><button type="button" id="empovskip" style="flex:1;background:#eef2f6;color:#334;border:0;border-radius:9px;padding:11px;cursor:pointer">${me.emp_no?'Cancel':'Later'}</button></div></div>`;
+ document.body.appendChild(o);
+ const inp=o.querySelector('#empovin');inp.focus();
+ const close=()=>o.remove();
+ o.querySelector('#empovskip').onclick=close;
+ const save=async()=>{
+  const v=inp.value.trim();if(!v){o.querySelector('#empoverr').textContent='Enter your employee number.';return}
+  o.querySelector('#empovsave').disabled=true;
+  const{error}=await sb.rpc('set_emp_no',{n:v});
+  if(error){o.querySelector('#empoverr').textContent='Could not save: '+error.message;o.querySelector('#empovsave').disabled=false;return}
+  logAct('edit','employee number',session.user.email||'',v);
+  await pullMe();close();render();
+ };
+ o.querySelector('#empovsave').onclick=save;
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')save()});
+}
 /* users tab (admin only) */
 async function renderUsers(){
  $('#sub').textContent='Team users - roles and permissions';
@@ -1465,9 +1504,10 @@ async function renderUsers(){
  if(error){$('#main').innerHTML='<div class="empty">Could not load users.</div>';return}
  let h=(ps||[]).map(u=>{
   const self=u.id===session.user.id,adm=u.role==='admin';
+  const ue=u.emp_no?data.find(x=>normNo(x.no)===normNo(u.emp_no)):null;
   const initials=esc((u.display_name||u.email||'?').trim().split(/[\s@._-]+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?');
-  return `<div class="arow" data-uid="${u.id}"><div class="ahead"><div class="av">${initials}</div>
-  <div class="info"><b>${esc(u.email||'(no email)')}</b><small>${self?'You - ':''}${adm?'Full admin':'Member'} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
+  return `<div class="arow" data-uid="${u.id}"><div class="ahead">${ue?avHtml(ue):`<div class="av">${initials}</div>`}
+  <div class="info"><b>${esc(ue?ue.en:(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${adm?'Full admin':'Member'} · Emp no: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
   <label class="chk"><input type="checkbox" data-ur="admin" ${adm?'checked':''} ${self?'disabled':''}> Full admin (everything)</label>
   <label class="chk"><input type="checkbox" data-ur="can_edit" ${u.can_edit?'checked':''} ${self||adm?'disabled':''}> Edit data (employees, attendance, leave, tasks)</label>
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${self||adm?'disabled':''}> Approve / reject leave</label>
@@ -1518,6 +1558,7 @@ async function enterApp(s){
  await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');
  undoStack.length=0;lastSnap=snap();
  hideAuth();tab=0;render();notifyRes();
+ setTimeout(()=>askEmpNo(false),400);
  subscribe();
  setInterval(async()=>{
   if(!session||document.querySelector('.sheet.show'))return;
