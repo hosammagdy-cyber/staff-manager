@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-21 -->
+<!-- build: team-22 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -205,7 +205,7 @@ input:disabled,select:disabled{opacity:.55}
 <div class="sheet" id="sheet">
 <form id="f" autocomplete="off">
 <h2 id="ft">Add employee</h2>
-<label>Employee number *</label><input name="no" required>
+<label>Employee ID *</label><input name="no" required>
 <label>Arabic name</label><input name="ar" dir="rtl" lang="ar">
 <label>English name *</label><input name="en" required>
 <label>Job title</label><input name="title">
@@ -360,7 +360,7 @@ function render(){
  $('#sub').textContent=data.length+' employees';
  const k=q.trim().toLowerCase();
  const list=data.filter(e=>!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k));
- $('#main').innerHTML=myBanner()+`<input class="search" id="q" type="search" placeholder="Search name, number, department…" value="${esc(q)}">`+
+ $('#main').innerHTML=myBanner()+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(e.en)}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
  <span class="badge ${e.status.replace(' ','')}">${e.status}</span></div>`).join(''):`<div class="empty">${data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
@@ -401,7 +401,7 @@ $('#f').onsubmit=ev=>{
  const f=ev.target,o={};
  for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','resExp','noticeEnd','notes'])o[k]=f.elements[k].value.trim();
  o.photo=formPhoto;
- if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee number '+o.no+' is already used.';return}
+ if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee ID '+o.no+' is already used.';return}
  let nid=editId;
  if(editId)Object.assign(data.find(x=>x.id===editId),o);
  else{nid='e'+Date.now();data.unshift({id:nid,...o})}
@@ -439,7 +439,7 @@ function openProf(id){
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
  let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(e.en)}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${e.status}</span></div></div>`;
- h+=`<div class="kv">${kvr('Employee no',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Civil ID',e.civil)}${kvr('Civil ID expiry',e.civilExp)}${kvr('Nationality',e.nat)}${kvr('Residence expiry',e.resExp)}${kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
+ h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Civil ID',e.civil)}${kvr('Civil ID expiry',e.civilExp)}${kvr('Nationality',e.nat)}${kvr('Residence expiry',e.resExp)}${kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${l} late \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
@@ -600,19 +600,19 @@ function printTab(){
   const k=q.trim().toLowerCase();
   const list=data.filter(e=>!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k));
   const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(e.title)}</td><td>${esc(e.dept)}</td><td>${esc(e.team)}</td><td>${esc(e.phone)}</td><td>${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
-  openPrint('Employees',list.length+' employees \u00b7 '+today,`<table><tr><th></th><th>No</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
+  openPrint('Employees',list.length+' employees \u00b7 '+today,`<table><tr><th></th><th>Employee ID</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
  }else if(tab===1){
   if(aMode==='day'){
    const rows=staffList().map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
     return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in||'\u2014'}</td><td>${r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+aDate,isWeekend(aDate)?'Friday (weekend)':today,`<table><tr><th>Employee</th><th>No</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
+   openPrint('Attendance \u00b7 '+aDate,isWeekend(aDate)?'Friday (weekend)':today,`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
    const rows=staffList().map(e=>{let p=0,l=0,a=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
      if(r.in){p++;if(r.in>LATE&&!isWeekend(d))l++}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
     return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'\u2014':a}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+monthLabel(aMonth),'Late = check-in after '+LATE+'; Friday is the weekend',`<table><tr><th>Employee</th><th>No</th><th>Present</th><th>Late</th><th>Absent</th></tr>${rows}</table>`);
+   openPrint('Attendance \u00b7 '+monthLabel(aMonth),'Late = check-in after '+LATE+'; Friday is the weekend',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Late</th><th>Absent</th></tr>${rows}</table>`);
   }
  }else if(tab===2){
   if(lMode==='requests'){
@@ -622,13 +622,13 @@ function printTab(){
   }else{
    const rows=staffList().map(e=>{const A=entitle(e.id,'annual'),S=entitle(e.id,'sick'),au=usedDays(e.id,'annual','Approved',lYear),su=usedDays(e.id,'sick','Approved',lYear);
     return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${A}</td><td>${au}</td><td>${A-au}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).join('');
-   openPrint('Leave balances \u00b7 '+lYear,'Approved working days (Sat\u2013Thu)',`<table><tr><th>Employee</th><th>No</th><th>Annual ent.</th><th>Used</th><th>Left</th><th>Sick ent.</th><th>Used</th><th>Left</th></tr>${rows}</table>`);
+   openPrint('Leave balances \u00b7 '+lYear,'Approved working days (Sat\u2013Thu)',`<table><tr><th>Employee</th><th>Employee ID</th><th>Annual ent.</th><th>Used</th><th>Left</th><th>Sick ent.</th><th>Used</th><th>Left</th></tr>${rows}</table>`);
   }
  }else if(tab===3){
   const rows=staffList().map(e=>{const c=calc(e,pMonth);
    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.lateAmt)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`}).join('');
   const tot=staffList().reduce((s,e)=>s+calc(e,pMonth).net,0);
-  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>No</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Late</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="8">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
+  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Late</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="8">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
   const list=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
   const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(nm(t.emp))||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
@@ -645,7 +645,7 @@ function printTab(){
   const scope=(rDept||'All departments')+' \u00b7 '+(rTeam||'All teams');
   let b=`<table><tr><th>Headcount</th><th>Present today</th><th>Late today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?'<th class="r">Payroll total</th>':''}</tr>
   <tr><td>${hc}</td><td>${ontime+late}</td><td>${late}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payTotal)} ${esc(pay.rules.cur)}</td>`:''}</tr></table>`;
-  if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>No</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(x.e.en)}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
+  if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(x.e.en)}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
   openPrint('Report \u00b7 '+today,scope,b);
  }
 }
@@ -946,7 +946,7 @@ function openSlip(id){
  $('#slip').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Payslip</h2><small>Staff Manager · Amounts in ${cur}</small></div>
  <div style="text-align:right"><b>${monthLabel(pMonth)}</b><small>Issued ${ymd(new Date())}</small></div></div>
  <div class="pinfo"><div><small>Employee</small><b>${esc(e.en)}</b>${e.ar?`<small dir="rtl" lang="ar" style="text-align:right">${esc(e.ar)}</small>`:''}</div>
- <div><small>Employee no.</small><b>${esc(e.no)}</b></div>
+ <div><small>Employee ID</small><b>${esc(e.no)}</b></div>
  <div><small>Job title</small><b>${esc(e.title)||'—'}</b></div>
  <div><small>Department / project</small><b>${esc(e.dept)||'—'}</b></div></div>
  <table class="pt">
@@ -1172,25 +1172,25 @@ const noLib=()=>alert('The Excel library did not load. Check your internet conne
 function buildWorkbook(){
  const wb=XLSX.utils.book_new();
  const sh=(name,head,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),name);
- const nm=id=>{const e=data.find(x=>x.id===id);return e?[e.no||'',e.en||'']:['','']};
- sh('Employees',['ID','Employee No','Name (EN)','Name (AR)','Job Title','Department','Team','Status','Phone','Email','Photo','Civil ID','Civil ID Expiry','Nationality','Residence Expiry','Notes','Notice End'],
-  data.map(e=>[e.id,e.no||'',e.en||'',e.ar||'',e.title||'',e.dept||'',e.team||'',e.status||'',e.phone||'',e.email||'',e.photo||'',e.civil||'',e.civilExp||'',e.nat||'',e.resExp||'',e.notes||'',e.noticeEnd||'']));
+ const nm=id=>{const e=data.find(x=>x.id===id);return e?[e.no||'',e.en||'']:[id,'']};
+ sh('Employees',['Employee ID','Name (EN)','Name (AR)','Job Title','Department','Team','Status','Phone','Email','Photo','Civil ID','Civil ID Expiry','Nationality','Residence Expiry','Notes','Notice End'],
+  data.map(e=>[e.no||'',e.en||'',e.ar||'',e.title||'',e.dept||'',e.team||'',e.status||'',e.phone||'',e.email||'',e.photo||'',e.civil||'',e.civilExp||'',e.nat||'',e.resExp||'',e.notes||'',e.noticeEnd||'']));
  const arows=[];
  Object.keys(att).sort().forEach(d=>Object.keys(att[d]).forEach(id=>{const r=att[d][id]||{},m=nm(id);
-  arows.push([d,id,m[0],m[1],r.in||'',r.out||''])}));
- sh('Attendance',['Date','Employee ID','Employee No','Employee Name','Check-in','Check-out'],arows);
- sh('Leave',['ID','Employee ID','Employee No','Employee Name','Type','From','To','Status'],
-  leaves.map(l=>{const m=nm(l.emp);return [l.id,l.emp,m[0],m[1],TYPES[l.type]||l.type||'',l.from||'',l.to||'',l.status||'']}));
- sh('Leave Balances',['Employee ID','Employee No','Employee Name','Annual Entitlement','Sick Entitlement'],
-  Object.keys(bal.emp).map(id=>{const m=nm(id),b=bal.emp[id]||{};return [id,m[0],m[1],b.annual==null?'':b.annual,b.sick==null?'':b.sick]}));
- if(P.payroll)sh('Payroll',['Employee ID','Employee No','Employee Name','Basic Salary','Allowances','Deductions','Allowance Items','Monthly'],
-  Object.keys(pay.emp).map(id=>{const m=nm(id),p=pay.emp[id]||{};return [id,m[0],m[1],p.basic==null?'':p.basic,p.allow==null?'':p.allow,p.ded==null?'':p.ded,(p.al||[]).map(x=>(x.n||'').replace(/[:;]/g,' ')+':'+(+x.a||0)).join(';'),p.mo&&Object.keys(p.mo).length?JSON.stringify(p.mo):'']}));
+  arows.push([d,m[0],m[1],r.in||'',r.out||''])}));
+ sh('Attendance',['Date','Employee ID','Employee Name','Check-in','Check-out'],arows);
+ sh('Leave',['Employee ID','Employee Name','Type','From','To','Status'],
+  leaves.map(l=>{const m=nm(l.emp);return [m[0],m[1],TYPES[l.type]||l.type||'',l.from||'',l.to||'',l.status||'']}));
+ sh('Leave Balances',['Employee ID','Employee Name','Annual Entitlement','Sick Entitlement'],
+  Object.keys(bal.emp).map(id=>{const m=nm(id),b=bal.emp[id]||{};return [m[0],m[1],b.annual==null?'':b.annual,b.sick==null?'':b.sick]}));
+ if(P.payroll)sh('Payroll',['Employee ID','Employee Name','Basic Salary','Allowances','Deductions','Allowance Items','Monthly'],
+  Object.keys(pay.emp).map(id=>{const m=nm(id),p=pay.emp[id]||{};return [m[0],m[1],p.basic==null?'':p.basic,p.allow==null?'':p.allow,p.ded==null?'':p.ded,(p.al||[]).map(x=>(x.n||'').replace(/[:;]/g,' ')+':'+(+x.a||0)).join(';'),p.mo&&Object.keys(p.mo).length?JSON.stringify(p.mo):'']}));
  sh('Settings',['Key','Value'],[
   ['leave.default.annual',bal.def.annual],['leave.default.sick',bal.def.sick],
   ...(P.payroll?[['payroll.late',pay.rules.late],['payroll.unpaid',pay.rules.unpaid],['payroll.absent',pay.rules.absent],
   ['payroll.div',pay.rules.div],['payroll.cur',pay.rules.cur]]:[])]);
- sh('Tasks',['ID','Title','Employee ID','Assignee','Status','Due Date'],
-  tasks.map(t=>{const m=nm(t.emp);return [t.id,t.title||'',t.emp||'',m[1],(TS[t.status]||[t.status])[0]||'',t.due||'']}));
+ sh('Tasks',['Title','Employee ID','Assignee','Status','Due Date'],
+  tasks.map(t=>{const m=nm(t.emp);return [t.title||'',m[0],m[1],(TS[t.status]||[t.status])[0]||'',t.due||'']}));
  return wb;
 }
 function exportData(){
@@ -1228,45 +1228,57 @@ function importData(file){
    return XLSX.utils.sheet_to_json(ws,{header:1,defval:''}).filter(r=>r.some(c=>String(c).trim()!==''))};
   const E=rows('Employees');
   if(!E||!E.length)throw 0;
-  const H=E[0].map(h=>String(h).trim()),ci=n=>H.indexOf(n);
-  if(ci('ID')<0||ci('Employee No')<0||ci('Name (EN)')<0)throw 0;
   const S=v=>String(v==null?'':v).trim(), N=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
+  const cx=(H,...ns)=>{for(const x of ns){const i=H.indexOf(x);if(i>=0)return i}return -1};
+  const hd=r=>r[0].map(h=>String(h).trim());
+  const H=hd(E),ci=n=>H.indexOf(n);
+  const cNo=cx(H,'Employee ID','Employee No'),cOld=ci('ID');
+  if(cNo<0||ci('Name (EN)')<0)throw 0;
   const nd=[],byNo={};let dupE=0;
-  E.slice(1).forEach((r,i)=>{const no=S(r[ci('Employee No')]),en=S(r[ci('Name (EN)')]);
+  E.slice(1).forEach((r,i)=>{const no=S(r[cNo]),en=S(r[ci('Name (EN)')]);
    if(!no&&!en)return;
-   const cTeam=ci('Team'),cPhoto=ci('Photo');
-   const o={id:S(r[ci('ID')])||('e'+Date.now()+i),no,en,ar:S(r[ci('Name (AR)')]),title:S(r[ci('Job Title')]),
+   const cTeam=ci('Team'),cPhoto=ci('Photo'),oldId=cOld>=0?S(r[cOld]):'';
+   const o={id:oldId||('e'+Date.now()+i),no,en,ar:S(r[ci('Name (AR)')]),title:S(r[ci('Job Title')]),
     dept:S(r[ci('Department')]),team:cTeam<0?'':S(r[cTeam]),status:S(r[ci('Status')])||'Active',phone:S(r[ci('Phone')]),email:S(r[ci('Email')]),photo:cPhoto<0?'':S(r[cPhoto]),
     civil:S(r[ci('Civil ID')]),civilExp:S(r[ci('Civil ID Expiry')]),nat:S(r[ci('Nationality')]),resExp:S(r[ci('Residence Expiry')]),notes:S(r[ci('Notes')]),noticeEnd:S(r[ci('Notice End')])};
    const k=no.toLowerCase()||('id:'+o.id);
-   if(byNo[k]){dupE++;const old=byNo[k],oid=old.id;Object.assign(old,o);if(!S(r[ci('ID')]))old.id=oid}
+   if(byNo[k]){dupE++;const old=byNo[k],oid=old.id;Object.assign(old,o);if(!oldId)old.id=oid}
    else{byNo[k]=o;nd.push(o)}});
   if(!nd.length)throw 0;
   const validIds=new Set(nd.map(e=>e.id));
+  /* link rows to employees by Employee ID (the employee number); old backup files that used the internal key still work */
+  const resolve=(r,H)=>{const c=cx(H,'Employee No','Employee ID');const v=c<0?'':S(r[c]);if(!v)return'';
+   const e=byNo[v.toLowerCase()];if(e)return e.id;
+   const c2=cx(H,'Employee ID');const v2=c2<0?'':S(r[c2]);return validIds.has(v2)?v2:(validIds.has(v)?v:v)};
   const natt={},A=rows('Attendance');
-  if(A)A.slice(1).forEach(r=>{const d=S(r[0]),id=S(r[1]);
+  if(A){const h=hd(A),cd=cx(h,'Date'),ci1=cx(h,'Check-in'),co=cx(h,'Check-out');
+   A.slice(1).forEach(r=>{const d=S(r[cd]),id=resolve(r,h);
    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!id)return;
-   const o={};if(S(r[4]))o.in=S(r[4]);if(S(r[5]))o.out=S(r[5]);
-   if(o.in||o.out){natt[d]=natt[d]||{};natt[d][id]=o}});
+   const o={};if(S(r[ci1]))o.in=S(r[ci1]);if(S(r[co]))o.out=S(r[co]);
+   if(o.in||o.out){natt[d]=natt[d]||{};natt[d][id]=o}})}
   const tmap={};Object.keys(TYPES).forEach(k=>tmap[TYPES[k].toLowerCase()]=k);
   const nl=[],byL={},Lv=rows('Leave');let dupL=0;
-  if(Lv)Lv.slice(1).forEach((r,i)=>{const emp=S(r[1]),from=S(r[5]),to=S(r[6]);
+  if(Lv){const h=hd(Lv),cI=cx(h,'ID'),cT=cx(h,'Type'),cF=cx(h,'From'),cTo=cx(h,'To'),cS=cx(h,'Status');
+   Lv.slice(1).forEach((r,i)=>{const emp=resolve(r,h),from=S(r[cF]),to=S(r[cTo]);
    if(!emp||!from||!to)return;
-   let t=S(r[4]).toLowerCase();t=TYPES[t]?t:(tmap[t]||'annual');
-   let st=S(r[7]);if(!['Pending','Approved','Rejected'].includes(st))st='Pending';
-   const o={id:S(r[0])||('l'+Date.now()+i),emp,type:t,from,to,status:st};
-   const k=S(r[0])||(emp+'|'+from+'|'+to+'|'+t);
-   if(byL[k]){dupL++;Object.assign(byL[k],o)}else{byL[k]=o;nl.push(o)}});
+   let t=S(r[cT]).toLowerCase();t=TYPES[t]?t:(tmap[t]||'annual');
+   let st=S(r[cS]);if(!['Pending','Approved','Rejected'].includes(st))st='Pending';
+   const rid=cI>=0?S(r[cI]):'';
+   const o={id:rid||('l'+Date.now()+i),emp,type:t,from,to,status:st};
+   const k=rid||(emp+'|'+from+'|'+to+'|'+t);
+   if(byL[k]){dupL++;Object.assign(byL[k],o)}else{byL[k]=o;nl.push(o)}})}
   const nb={def:{annual:21,sick:15},emp:{}},B=rows('Leave Balances');
-  if(B)B.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
-   const o={};if(S(r[3])!=='')o.annual=N(r[3]);if(S(r[4])!=='')o.sick=N(r[4]);
-   if(Object.keys(o).length)nb.emp[id]=o});
+  if(B){const h=hd(B),cA=cx(h,'Annual Entitlement'),cS=cx(h,'Sick Entitlement');
+   B.slice(1).forEach(r=>{const id=resolve(r,h);if(!id)return;
+   const o={};if(cA>=0&&S(r[cA])!=='')o.annual=N(r[cA]);if(cS>=0&&S(r[cS])!=='')o.sick=N(r[cS]);
+   if(Object.keys(o).length)nb.emp[id]=o})}
   const np={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}},PR=rows('Payroll');
-  if(PR)PR.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
-   const o={};if(S(r[3])!=='')o.basic=N(r[3]);if(S(r[4])!=='')o.allow=N(r[4]);if(S(r[5])!=='')o.ded=N(r[5]);
-   if(S(r[6])){const al=S(r[6]).split(';').map(z=>{const i=z.lastIndexOf(':');return i<0?null:{n:z.slice(0,i).trim(),a:N(z.slice(i+1))}}).filter(Boolean);if(al.length)o.al=al}
-   if(S(r[7])){try{const mo=JSON.parse(S(r[7]));if(mo&&typeof mo==='object')o.mo=mo}catch(e){}}
-   if(Object.keys(o).length)np.emp[id]=o});
+  if(PR){const h=hd(PR),cB=cx(h,'Basic Salary'),cA=cx(h,'Allowances'),cD=cx(h,'Deductions'),cL=cx(h,'Allowance Items'),cM=cx(h,'Monthly');
+   PR.slice(1).forEach(r=>{const id=resolve(r,h);if(!id)return;
+   const o={};if(cB>=0&&S(r[cB])!=='')o.basic=N(r[cB]);if(cA>=0&&S(r[cA])!=='')o.allow=N(r[cA]);if(cD>=0&&S(r[cD])!=='')o.ded=N(r[cD]);
+   if(cL>=0&&S(r[cL])){const al=S(r[cL]).split(';').map(z=>{const i=z.lastIndexOf(':');return i<0?null:{n:z.slice(0,i).trim(),a:N(z.slice(i+1))}}).filter(Boolean);if(al.length)o.al=al}
+   if(cM>=0&&S(r[cM])){try{const mo=JSON.parse(S(r[cM]));if(mo&&typeof mo==='object')o.mo=mo}catch(e){}}
+   if(Object.keys(o).length)np.emp[id]=o})}
   const St=rows('Settings');
   if(St)St.slice(1).forEach(r=>{const k=S(r[0]),v=r[1],sl=S(v).toLowerCase();
    if(k==='leave.default.annual')nb.def.annual=N(v);
@@ -1278,12 +1290,15 @@ function importData(file){
    else if(k==='payroll.absent')np.rules.absent=(v===true||['true','yes','1'].includes(sl))});
   const smap={'open':'open','in progress':'prog','done':'done'};
   const nt=[],byT={},T=rows('Tasks');let dupT=0;
-  if(T)T.slice(1).forEach((r,i)=>{const title=S(r[1]);if(!title)return;
-   let st=smap[S(r[4]).toLowerCase()]||'open';
-   const o={id:S(r[0])||('t'+Date.now()+i),title,emp:S(r[2]),status:st,due:S(r[5])};
-   const k=S(r[0])||(title.toLowerCase()+'|'+S(r[2]));
-   if(byT[k]){dupT++;Object.assign(byT[k],o)}else{byT[k]=o;nt.push(o)}});
-  const dups=(dupE+dupL+dupT)?' Duplicates merged: '+[dupE?dupE+' employee(s)':'',dupL?dupL+' leave(s)':'',dupT?dupT+' task(s)':''].filter(Boolean).join(', ')+'.':' No duplicates found.';
+  if(T){const h=hd(T),cI=cx(h,'ID'),cTi=cx(h,'Title'),cS=cx(h,'Status'),cDu=cx(h,'Due Date');
+   T.slice(1).forEach((r,i)=>{const title=S(r[cTi]);if(!title)return;
+   let st=smap[S(r[cS]).toLowerCase()]||'open';
+   const emp=resolve(r,h),rid=cI>=0?S(r[cI]):'';
+   const o={id:rid||('t'+Date.now()+i),title,emp,status:st,due:S(r[cDu])};
+   const k=rid||(title.toLowerCase()+'|'+emp);
+   if(byT[k]){dupT++;Object.assign(byT[k],o)}else{byT[k]=o;nt.push(o)}})}
+  
+ const dups=(dupE+dupL+dupT)?' Duplicates merged: '+[dupE?dupE+' employee(s)':'',dupL?dupL+' leave(s)':'',dupT?dupT+' task(s)':''].filter(Boolean).join(', ')+'.':' No duplicates found.';
   if(!confirm('Import will REPLACE all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+dups+' Existing records are updated, not duplicated. Continue?'))return;
   logAct('import','all',nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s)','Duplicates merged: '+(dupE+dupL+dupT)+' - data replaced from file');
   localStorage.setItem(KEY,JSON.stringify(nd));
@@ -1470,10 +1485,10 @@ function roleText(){
 }
 function myBanner(){
  if(!me)return'';
- if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your employee number to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my employee number</button></div></div>`;
+ if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your Employee ID to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my Employee ID</button></div></div>`;
  const m=myEmp();
- if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your employee number: ${esc(me.emp_no)} \u00b7 Role: ${esc(roleText())}</small><small class="bl">No employee with this number was found yet. Check the number or ask an admin.</small><div class="row"><button type="button" data-mynum="1">Change number</button></div></div>`;
- return `<div class="arow"><div class="ahead">${avHtml(m)}<div class="info"><b>My employee card \u00b7 ${esc(m.en)}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(m.title||'')}${m.dept?' \u00b7 '+esc(m.dept):''} \u00b7 <span class="badge ${m.status.replace(' ','')}">${esc(m.status)}</span></small><small class="bl">Account role: ${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button><button type="button" data-mynum="1">Change number</button></div></div>`;
+ if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your Employee ID: ${esc(me.emp_no)} \u00b7 Role: ${esc(roleText())}</small><small class="bl">No employee with this Employee ID was found yet. Check it or ask an admin.</small><div class="row"><button type="button" data-mynum="1">Change Employee ID</button></div></div>`;
+ return `<div class="arow"><div class="ahead">${avHtml(m)}<div class="info"><b>My employee card \u00b7 ${esc(m.en)}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(m.title||'')}${m.dept?' \u00b7 '+esc(m.dept):''} \u00b7 <span class="badge ${m.status.replace(' ','')}">${esc(m.status)}</span></small><small class="bl">Account role: ${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button><button type="button" data-mynum="1">Change Employee ID</button></div></div>`;
 }
 let empAsked=false;
 function askEmpNo(force){
@@ -1481,17 +1496,17 @@ function askEmpNo(force){
  if(!force){if(empAsked||me.emp_no)return;empAsked=true}
  const o=document.createElement('div');o.id='empov';
  o.style.cssText='position:fixed;inset:0;background:rgba(10,20,30,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
- o.innerHTML=`<div style="background:#fff;color:#14181d;border-radius:14px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit"><h3 style="margin:0 0 6px">Your employee number</h3><p style="margin:0 0 12px;font-size:14px;color:#556">Enter your employee number to link your account to your employee card.</p><input id="empovin" type="text" placeholder="e.g. E-1001" value="${esc(me.emp_no||'')}" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #c3cfdb;border-radius:9px;font-size:16px"><div id="empoverr" style="color:#c0392b;font-size:13px;min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="empovsave" style="flex:1;background:#1b6fba;color:#fff;border:0;border-radius:9px;padding:11px;font-weight:700;cursor:pointer">Save</button><button type="button" id="empovskip" style="flex:1;background:#eef2f6;color:#334;border:0;border-radius:9px;padding:11px;cursor:pointer">${me.emp_no?'Cancel':'Later'}</button></div></div>`;
+ o.innerHTML=`<div style="background:#fff;color:#14181d;border-radius:14px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit"><h3 style="margin:0 0 6px">Your Employee ID</h3><p style="margin:0 0 12px;font-size:14px;color:#556">Enter your Employee ID to link your account to your employee card.</p><input id="empovin" type="text" placeholder="e.g. E-1001" value="${esc(me.emp_no||'')}" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #c3cfdb;border-radius:9px;font-size:16px"><div id="empoverr" style="color:#c0392b;font-size:13px;min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="empovsave" style="flex:1;background:#1b6fba;color:#fff;border:0;border-radius:9px;padding:11px;font-weight:700;cursor:pointer">Save</button><button type="button" id="empovskip" style="flex:1;background:#eef2f6;color:#334;border:0;border-radius:9px;padding:11px;cursor:pointer">${me.emp_no?'Cancel':'Later'}</button></div></div>`;
  document.body.appendChild(o);
  const inp=o.querySelector('#empovin');inp.focus();
  const close=()=>o.remove();
  o.querySelector('#empovskip').onclick=close;
  const save=async()=>{
-  const v=inp.value.trim();if(!v){o.querySelector('#empoverr').textContent='Enter your employee number.';return}
+  const v=inp.value.trim();if(!v){o.querySelector('#empoverr').textContent='Enter your Employee ID.';return}
   o.querySelector('#empovsave').disabled=true;
   const{error}=await sb.rpc('set_emp_no',{n:v});
   if(error){o.querySelector('#empoverr').textContent='Could not save: '+error.message;o.querySelector('#empovsave').disabled=false;return}
-  logAct('edit','employee number',session.user.email||'',v);
+  logAct('edit','employee ID',session.user.email||'',v);
   await pullMe();close();render();
  };
  o.querySelector('#empovsave').onclick=save;
@@ -1509,7 +1524,7 @@ async function renderUsers(){
   const ue=u.emp_no?data.find(x=>normNo(x.no)===normNo(u.emp_no)):null;
   const initials=esc((u.display_name||u.email||'?').trim().split(/[\s@._-]+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?');
   return `<div class="arow" data-uid="${u.id}"><div class="ahead">${ue?avHtml(ue):`<div class="av">${initials}</div>`}
-  <div class="info"><b>${esc(ue?ue.en:(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${adm?'Full admin':'Member'} · Emp no: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
+  <div class="info"><b>${esc(ue?ue.en:(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${adm?'Full admin':'Member'} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
   <label class="chk"><input type="checkbox" data-ur="admin" ${adm?'checked':''} ${self?'disabled':''}> Full admin (everything)</label>
   <label class="chk"><input type="checkbox" data-ur="can_edit" ${u.can_edit?'checked':''} ${self||adm?'disabled':''}> Edit data (employees, attendance, leave, tasks)</label>
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${self||adm?'disabled':''}> Approve / reject leave</label>
