@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-48 -->
+<!-- build: team-49 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -142,6 +142,11 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 .kpi small{display:block;color:var(--mute);font-size:12px}
 .kpi b{display:block;font-size:24px;line-height:1.15;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .kpi em{display:block;font-style:normal;color:var(--mute);font-size:12px;margin-top:2px}
+.kpi.sk{cursor:pointer}
+.kpi.sel{outline:2px solid #1b6fba}
+.legend span[data-klist]{cursor:pointer}
+.klrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 2px;border-top:1px dashed var(--line);cursor:pointer}
+.klrow:first-of-type{border-top:0}
 .stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--offb);margin:10px 0 8px}
 .stack i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}
@@ -1410,37 +1415,55 @@ async function importAttPdfs(files){
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-impdf]');if(b){if(!P.edit)return;inp.click()}});}
 /* ===== Reports dashboard ===== */
 const onLeaveToday=(e,today)=>e.status==='On leave'||leaves.some(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=today&&today<=l.to);
-const kpi=(l,v,s)=>`<div class="kpi"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
+const kpi=(l,v,s,k)=>`<div class="kpi${k?' sk':''}${k&&rList===k?' sel':''}"${k?` data-klist="${k}"`:''}><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
 const hbar=(l,v,p,c)=>`<div class="hb"><div class="l"><span>${l}</span><b>${v}</b></div><div class="tr"><i style="width:${Math.max(0,Math.min(100,p))}%;background:var(${c})"></i></div></div>`;
-let rDept='',rTeam='',rTitle='',rPay=(()=>{try{return localStorage.getItem('staffmanager.paymode')==='day'?'day':'month'}catch(e){return'month'}})();
+let rDept='',rTeam='',rTitle='',rList='',rPay=(()=>{try{return localStorage.getItem('staffmanager.paymode')==='day'?'day':'month'}catch(e){return'month'}})();
 const payShown=(tot,ym)=>rPay==='day'?tot/(workDays(ym)||1):tot;
 function renderDash(){
  const today=ymd(new Date()),ym=today.slice(0,7),cur=esc(pay.rules.cur);
  const depts=[...new Set(data.map(e=>e.dept).filter(Boolean))].sort(),teams=[...new Set(data.map(e=>e.team).filter(Boolean))].sort(),titles=[...new Set(data.map(e=>e.title).filter(Boolean))].sort();
  const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)&&(!rTitle||e.title===rTitle)),hc=list.length,filtered=!!(rDept||rTeam||rTitle);
  $('#sub').textContent='Dashboard · '+today;
- let ontime=0,leave=0,notin=0;
+ const inL=[],lvL=[],niL=[];
  list.forEach(e=>{
   const r=rec(today,e.id);
-  if(r.in){ontime++}
-  else if(onLeaveToday(e,today))leave++;
-  else notin++;
+  if(r.in)inL.push(e);
+  else if(onLeaveToday(e,today))lvL.push(e);
+  else niL.push(e);
  });
- const present=ontime;
+ const ontime=inL.length,leave=lvL.length,notin=niL.length,present=ontime;
  const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
  const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
+ const unpToday=id=>leaves.some(l=>l.emp===id&&l.status==='Approved'&&l.type==='unpaid'&&l.from<=today&&today<=l.to);
+ let fullDay=0,actDay=0;const dayMap={};
+ list.forEach(e=>{const d=calc(e,ym).adaily;fullDay+=d;dayMap[e.id]=d;
+  const r=rec(today,e.id),onL=onLeaveToday(e,today);let ded=false;
+  if(!isWeekend(today)&&!r.in)ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
+  if(!ded)actDay+=d});
  let h=`<div class="filters"><select id="fd"><option value="">All departments</option>${depts.map(d=>`<option ${d===rDept?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="ft2"><option value="">All teams</option>${teams.map(t=>`<option ${t===rTeam?'selected':''}>${esc(t)}</option>`).join('')}</select><select id="fj"><option value="">All job titles</option>${titles.map(t=>`<option ${t===rTitle?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
  <div class="grid">
- ${kpi('Headcount',hc,filtered?'of '+data.length+' total':(data.length-hc)+' inactive not counted')}
- ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount')}
- ${kpi('On leave',leave,'today, not checked in')}
- ${kpi('Open tasks',openT.length,overdue+' overdue')}
- ${P.payroll?`<div class="kpi"><small>Payroll total</small><b>${money(payShown(payTotal,ym))}</b><em>${cur} · net, ${rPay==='day'?'per day ('+workDays(ym)+' working days in '+monthLabel(ym)+')':monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
+ ${kpi('Headcount',hc,filtered?'of '+data.length+' total':(data.length-hc)+' inactive not counted','hc')}
+ ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount','present')}
+ ${kpi('On leave',leave,'today, not checked in','leave')}
+ ${kpi('Open tasks',openT.length,overdue+' overdue','tasks')}
+ ${P.payroll?`<div class="kpi sk${rList==='pay'?' sel':''}" data-klist="pay"><small>${rPay==='day'?'Payroll \u00b7 today (actual)':'Payroll total'}</small><b>${money(rPay==='day'?actDay:payTotal)}</b><em>${cur} \u00b7 ${rPay==='day'?'in or on paid leave today \u00b7 full strength: '+money(fullDay)+' '+cur:'net, '+monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
  </div>`;
- const seg=[['On time',ontime,'--ok'],['On leave',leave,'--pri'],['Not in',notin,'--off']];
+ if(rList){
+  const nmRow=(e,x)=>`<div class="klrow" data-klemp="${e.id}"><span><b>${esc(e.en)}</b> <small class="bl">${esc(e.no)}${x||''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`;
+  let lh='';
+  if(rList==='hc')lh=list.length?list.map(e=>nmRow(e)).join(''):'<div class="empty">No employees in this filter.</div>';
+  else if(rList==='present')lh=inL.length?inL.map(e=>nmRow(e,' \u00b7 in '+esc(rec(today,e.id).in))).join(''):'<div class="empty">Nobody has checked in today.</div>';
+  else if(rList==='leave')lh=lvL.length?lvL.map(e=>{const l=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);return nmRow(e,l?' \u00b7 '+esc(TYPES[l.type]||l.type):'')}).join(''):'<div class="empty">Nobody is on leave today.</div>';
+  else if(rList==='notin')lh=niL.length?niL.map(e=>nmRow(e)).join(''):'<div class="empty">Everyone is in today.</div>';
+  else if(rList==='tasks'){const em0=Object.fromEntries(data.map(e=>[e.id,e]));lh=openT.length?openT.map(t=>`<div class="klrow" data-kltask="${t.id}"><span><b>${esc(t.title)}</b> <small class="bl">${tNames(tLeads(t),em0,2)}</small></span><small class="bl">${(TS[t.status]||[t.status])[0]}${t.due?' \u00b7 due '+esc(t.due):''}${t.due&&t.due<today?' \u00b7 <b style="color:#d64545">overdue</b>':''}</small></div>`).join(''):'<div class="empty">No open tasks.</div>'}
+  else if(rList==='pay')lh=pays.length?pays.map(x=>nmRow(x.e,' \u00b7 net '+money(x.net)+' '+cur+(rPay==='day'?' \u00b7 day '+money(dayMap[x.e.id]||0)+' '+cur:''))).join(''):'<div class="empty">No employees.</div>';
+  const kT={hc:'Headcount',present:'Present today',leave:'On leave today',notin:'Not in today',tasks:'Open tasks',pay:'Payroll by employee'},kN={hc:list.length,present:inL.length,leave:lvL.length,notin:niL.length,tasks:openT.length,pay:pays.length};
+  h+=`<div class="arow"><b>${kT[rList]} (${kN[rList]})</b><small class="bl">Tap the number again to close. Tap a row to open it.</small>${lh}</div>`;
+ }
+ const seg=[['On time',ontime,'--ok','present'],['On leave',leave,'--pri','leave'],['Not in',notin,'--off','notin']];
  h+=`<div class="arow"><b>Today's attendance</b>
  <div class="stack">${hc?seg.map(s=>s[1]?`<i style="width:${s[1]/hc*100}%;background:var(${s[2]})"></i>`:'').join(''):''}</div>
- <div class="legend">${seg.map(s=>`<span style="--c:var(${s[2]})">${s[0]} ${s[1]}</span>`).join('')}</div>
+ <div class="legend">${seg.map(s=>`<span data-klist="${s[3]}" style="--c:var(${s[2]})">${s[0]} ${s[1]}</span>`).join('')}</div>
  ${isWeekend(today)?'<small class="bl">Friday is the weekend. Lateness is not applied.</small>':''}</div>`;
  const tc={open:0,prog:0,done:0};tasks.forEach(t=>{if(tc[t.status]!=null)tc[t.status]++});
  const tm=Math.max(1,tc.open,tc.prog,tc.done),tcol={open:'--pri',prog:'--warn',done:'--ok'};
@@ -1453,7 +1476,7 @@ function renderDash(){
  <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}</div>
  <div class="row lrow"><button data-impdf="1">Import attendance PDF</button></div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
- h+='<div class="foot">Headcount = Active and On leave employees. Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Payroll uses the current month and the rules on the Payroll tab.</div>';
+ h+='<div class="foot">Headcount = Active and On leave employees. Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Tap any number to see the people behind it. Payroll: Monthly = net for the month after deductions to date. Daily = actual cost for today: basic / working days in the month (Fridays excluded) for each person in or on paid leave today; absent people are deducted at the same rate, and Full strength is the cost if everyone were present. Figures follow the department / team / job title filters.</div>';
  $('#main').innerHTML=h;
 }
 
@@ -1653,6 +1676,9 @@ $('#main').addEventListener('click',e=>{
  else if(b.dataset.imp){if(!P.owner)return;const f=$('#impf');if(f)f.click()}
 });
 $('#main').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pmode]');if(b&&b.closest('.pmode')){rPay=b.dataset.pmode==='day'?'day':'month';try{localStorage.setItem('staffmanager.paymode',rPay)}catch(x){}render()}});
+$('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klist]');if(!b||e.target.closest('[data-pmode]'))return;rList=rList===b.dataset.klist?'':b.dataset.klist;render()});
+$('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klemp]');if(b)openProf(b.dataset.klemp)});
+$('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-kltask]');if(!b)return;tab=4;render();openTask(b.dataset.kltask)});
 $('#main').addEventListener('change',e=>{
  if(e.target&&e.target.id==='impf'&&e.target.files&&e.target.files[0])importData(e.target.files[0]);
  if(e.target&&e.target.id==='fd'){rDept=e.target.value;render()}
