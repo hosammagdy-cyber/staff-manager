@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-85 -->
+<!-- build: team-86 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -420,7 +420,7 @@ $('#main').onclick=e=>{
  if(e.target.closest('[data-st]'))return;
  const c=e.target.closest('.card');if(!c)return;
  if(tab===0)openProf(c.dataset.id);
- else if(tab===4)openTask(c.dataset.tid);
+ else if(tab===4)viewTask(c.dataset.tid);
 };
 /* ===== On leave popup: start date, return date and type are required; saved as an approved leave ===== */
 function askLeave(emp,done,cancel){
@@ -1624,6 +1624,34 @@ function openTask(id){
  $('#tsheet').classList.add('show');
 }
 const closeTask=()=>$('#tsheet').classList.remove('show');
+function viewTask(id){
+ const t=tasks.find(x=>x.id===id);if(!t)return;
+ const emps=Object.fromEntries(data.map(e=>[e.id,e])),today=ymd(new Date());
+ const od=t.status!=='done'&&t.due&&t.due<today,s=TS[t.status]||TS.open;
+ const nm=ids=>ids.length?ids.map(i=>esc((emps[i]||{}).en||'?')).join(', '):'-';
+ const C=t.comments||[],H=t.hist||[];
+ let o=document.getElementById('tvcard');if(o)o.remove();
+ o=document.createElement('div');o.id='tvcard';
+ o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;flex-direction:column;color:var(--ink)';
+ const row=(k,v)=>'<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="width:92px;flex:none;opacity:.65;font-size:13px">'+k+'</span><span style="flex:1;min-width:0;word-break:break-word">'+v+'</span></div>';
+ const it=c=>'<div class="it" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>'+esc(c.n||'?')+'</b>: '+esc(c.x||'')+'<small style="display:block;opacity:.65">'+esc(tFmt(c.t))+'</small></div>';
+ o.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 10px"><button type="button" id="tvx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">\u2039 Back</button><b style="flex:1;text-align:center">Task</b><span style="width:64px"></span></div>'
+ +'<div style="flex:1;overflow-y:auto;padding:0 14px 14px"><h2 style="margin:6px 0 4px;font-size:20px;word-break:break-word">'+esc(t.title)+'</h2>'
+ +'<div style="margin-bottom:8px"><span class="badge '+(od?'tover':s[1])+'">'+(od?'Overdue':s[0])+'</span></div>'
+ +row('Status',esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))
+ +'<h4 style="margin:16px 0 4px">Comments ('+C.length+')</h4>'+(C.length?C.map(it).join(''):'<small>No comments yet.</small>')
+ +'<h4 style="margin:16px 0 4px">Edit history ('+H.length+')</h4>'+(H.length?H.slice().reverse().map(it).join(''):'<small>No edits recorded yet.</small>')+'</div>'
+ +'<div style="display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)"><button type="button" id="tvp" style="flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:13px;font-weight:700;font-size:15px">Print</button><button type="button" id="tve" style="flex:1;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px">Edit</button></div>';
+ document.body.appendChild(o);
+ o.querySelector('#tvx').onclick=()=>o.remove();
+ o.querySelector('#tve').onclick=()=>{o.remove();openTask(id)};
+ o.querySelector('#tvp').onclick=()=>{
+  const r=(k,v)=>'<tr><th style="text-align:left;width:28%;padding:6px 8px;border:1px solid #ccc">'+k+'</th><td style="padding:6px 8px;border:1px solid #ccc">'+v+'</td></tr>';
+  const lst=a=>a.length?'<ul style="margin:0;padding-left:18px">'+a.map(c=>'<li><b>'+esc(c.n||'?')+'</b>: '+esc(c.x||'')+' <small>('+esc(tFmt(c.t))+')</small></li>').join('')+'</ul>':'-';
+  const body='<table style="width:100%;border-collapse:collapse;font-size:13px">'+r('Status',esc(od?'Overdue':s[0]))+r('Due',t.due?esc(t.due):'No due date')+r(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+r('Members',nm(tTeam(t)))+'</table><h3>Comments</h3>'+lst(C)+'<h3>Edit history</h3>'+lst(H);
+  openPrint('Task: '+t.title,'Printed '+today,body);
+ };
+}
 $('#tlead').addEventListener('change',()=>{const L=new Set([...document.querySelectorAll('#tlead input:checked')].map(x=>x.value));document.querySelectorAll('#tmem input').forEach(x=>{x.disabled=L.has(x.value);if(x.disabled)x.checked=false})});
 [['tlsr','tlead'],['tmsr','tmem']].forEach(([i,b])=>$('#'+i).addEventListener('input',()=>{const q=$('#'+i).value.trim().toLowerCase();document.querySelectorAll('#'+b+' label').forEach(l=>{l.style.display=(!q||(l.dataset.s||'').includes(q))?'':'none'})}));
 $('#tcancel').onclick=closeTask;
