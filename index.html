@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-87 -->
+<!-- build: team-88 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -272,6 +272,7 @@ input:disabled,select:disabled{opacity:.55}
 <label>Team leaders * (one or more)</label><input type="search" id="tlsr" class="tsr" placeholder="Search name or employee no..." autocomplete="off"><div id="tlead" class="mem"></div>
 <label>Team members (one or more)</label><input type="search" id="tmsr" class="tsr" placeholder="Search name or employee no..." autocomplete="off"><div id="tmem" class="mem"></div>
 <label>Due date *</label><input name="due" type="date" required>
+<label>Priority</label><select name="priority"><option value="urgent">Urgent</option><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select>
 <label>Status</label><select name="status"><option value="open">Open</option><option value="prog">In progress</option><option value="done">Done</option></select>
 <div id="tdet" class="tcm"></div>
 <div class="err" id="terr"></div>
@@ -1521,6 +1522,9 @@ if(!tasks){ // first run: a few sample tasks for the first employees
   .filter(s=>data[s[1]]).map((s,i)=>({id:'t'+i,title:s[0],emp:data[s[1]].id,status:s[2],due:addDays(s[3])}));
  saveTasks();
 }
+const PRI={urgent:['Urgent','#d64545','#fff'],high:['High','#f08a24','#fff'],medium:['Medium','#f2c200','#222'],low:['Low','#3aa35c','#fff']};
+const tPri=t=>PRI[t&&t.priority]?t.priority:'medium';
+const priChip=t=>{const p=PRI[tPri(t)];return '<span class="pchip" style="background:'+p[1]+';color:'+p[2]+';border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">'+p[0]+'</span>'};
 const tLeads=t=>{const a=Array.isArray(t.leaders)?t.leaders.filter(Boolean):[];return a.length?a:(t.emp?[t.emp]:[])};
 const tTeam=t=>Array.isArray(t.team)?t.team.filter(x=>x&&!tLeads(t).includes(x)):[];
 const myId=()=>{const e=myEmp();return e?e.id:null};
@@ -1597,7 +1601,7 @@ function renderTasks(){
  h+=list.length?list.map(t=>{
   const e=emps[tLeads(t)[0]],od=t.status!=='done'&&t.due&&t.due<today,s=TS[t.status]||TS.open;
   return `<div class="card${od?' tover':''}" data-tid="${esc(t.id)}">${e?avHtml(e):'<div class="av">?</div>'}
-  <div class="info"><b>${esc(t.title)}</b><small>${tLeads(t).length?(tLeads(t).length>1?'Leaders: ':'Leader: ')+tNames(tLeads(t),emps,3):'No leader'}${tTeam(t).length?' · Members: '+tNames(tTeam(t),emps,3):''}${t.due?' · Due '+esc(t.due):' · No due date'}${od?' · <span class="neg">Overdue</span>':''}</small></div>
+  <div class="info"><b>${esc(t.title)}</b> ${priChip(t)}<small>${tLeads(t).length?(tLeads(t).length>1?'Leaders: ':'Leader: ')+tNames(tLeads(t),emps,3):'No leader'}${tTeam(t).length?' · Members: '+tNames(tTeam(t),emps,3):''}${t.due?' · Due '+esc(t.due):' · No due date'}${od?' · <span class="neg">Overdue</span>':''}</small></div>
   ${od?'<span class="badge tover">Overdue</span>':`<span class="badge ${s[1]}">${s[0]}</span>`}</div>`}).join('')
   :'<div class="empty">No tasks here. Tap + to assign one.</div>';
  $('#main').innerHTML=h;
@@ -1615,6 +1619,7 @@ function openTask(id){
  f.elements.title.value=t?t.title:'';
  f.elements.due.value=t?t.due:addDays(7);
  f.elements.status.value=t?t.status:'open';
+ f.elements.priority.value=t?tPri(t):'medium';
  $('#tt').textContent=t?(ro?'Task (view and comment only)':'Edit task'):'Assign task';
  f.querySelectorAll('[name],#tlsr,#tmsr,.mem input').forEach(i=>i.disabled=ro);
  f.querySelectorAll('button.save').forEach(b=>{if(b.id!=='tcmb')b.style.display=ro?'none':''});
@@ -1637,8 +1642,8 @@ function viewTask(id){
  const it=c=>'<div class="it" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>'+esc(c.n||'?')+'</b>: '+esc(c.x||'')+'<small style="display:block;opacity:.65">'+esc(tFmt(c.t))+'</small></div>';
  o.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 10px"><button type="button" id="tvx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">\u2039 Back</button><b style="flex:1;text-align:center">Task</b><span style="width:64px"></span></div>'
  +'<div style="flex:1;overflow-y:auto;padding:0 14px 14px"><h2 style="margin:6px 0 4px;font-size:20px;word-break:break-word">'+esc(t.title)+'</h2>'
- +'<div style="margin-bottom:8px"><span class="badge '+(od?'tover':s[1])+'">'+(od?'Overdue':s[0])+'</span></div>'
- +row('Status',esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))
+ +'<div style="margin-bottom:8px"><span class="badge '+(od?'tover':s[1])+'">'+(od?'Overdue':s[0])+'</span> '+priChip(t)+'</div>'
+ +row('Priority',priChip(t))+row('Status',esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))
  +'<h4 style="margin:16px 0 4px">Comments ('+C.length+')</h4>'+(C.length?C.map(it).join(''):'<small>No comments yet.</small>')
  +'<h4 style="margin:16px 0 4px">Edit history ('+H.length+')</h4>'+(H.length?H.slice().reverse().map(it).join(''):'<small>No edits recorded yet.</small>')+'</div>'
  +'<div style="display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)"><button type="button" id="tvp" style="flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:13px;font-weight:700;font-size:15px">Print</button><button type="button" id="tve" style="flex:1;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px">Edit</button></div>';
@@ -1648,7 +1653,7 @@ function viewTask(id){
  o.querySelector('#tvp').onclick=()=>{
   const r=(k,v)=>'<tr><th style="text-align:left;width:28%;padding:6px 8px;border:1px solid #ccc">'+k+'</th><td style="padding:6px 8px;border:1px solid #ccc">'+v+'</td></tr>';
   const lst=a=>a.length?'<ul style="margin:0;padding-left:18px">'+a.map(c=>'<li><b>'+esc(c.n||'?')+'</b>: '+esc(c.x||'')+' <small>('+esc(tFmt(c.t))+')</small></li>').join('')+'</ul>':'-';
-  const body='<table style="width:100%;border-collapse:collapse;font-size:13px">'+r('Status',esc(od?'Overdue':s[0]))+r('Due',t.due?esc(t.due):'No due date')+r(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+r('Members',nm(tTeam(t)))+'</table><h3>Comments</h3>'+lst(C)+'<h3>Edit history</h3>'+lst(H);
+  const body='<table style="width:100%;border-collapse:collapse;font-size:13px">'+r('Priority',priChip(t)+' '+esc(PRI[tPri(t)][0]))+r('Status',esc(od?'Overdue':s[0]))+r('Due',t.due?esc(t.due):'No due date')+r(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+r('Members',nm(tTeam(t)))+'</table><h3>Comments</h3>'+lst(C)+'<h3>Edit history</h3>'+lst(H);
   openPrint('Task: '+t.title,'Printed '+today,body);
  };
 }
@@ -1663,7 +1668,7 @@ $('#tdel').onclick=()=>{
 $('#tf').onsubmit=ev=>{
  ev.preventDefault();
  if(!P.att)return;
- const f=ev.target.elements,ld=[...document.querySelectorAll('#tlead input:checked')].map(x=>x.value),o={title:f.title.value.trim(),leaders:ld,emp:ld[0]||'',due:f.due.value,status:f.status.value,team:[...document.querySelectorAll('#tmem input:checked')].map(x=>x.value).filter(id=>!ld.includes(id))};
+ const f=ev.target.elements,ld=[...document.querySelectorAll('#tlead input:checked')].map(x=>x.value),o={title:f.title.value.trim(),leaders:ld,emp:ld[0]||'',due:f.due.value,status:f.status.value,priority:f.priority.value,team:[...document.querySelectorAll('#tmem input:checked')].map(x=>x.value).filter(id=>!ld.includes(id))};
  if(!o.title){$('#terr').textContent='Enter a task title.';return}
  if(!o.emp){$('#terr').textContent='Choose at least one leader.';return}
  if(tEditId){const old=tasks.find(x=>x.id===tEditId);
@@ -1672,6 +1677,7 @@ $('#tf').onsubmit=ev=>{
   if(old.title!==o.title)ch.push('title "'+old.title+'" to "'+o.title+'"');
   if(old.due!==o.due)ch.push('due date '+old.due+' to '+o.due);
   if(old.status!==o.status)ch.push('status '+(TS[old.status]||TS.open)[0]+' to '+(TS[o.status]||TS.open)[0]);
+  if(tPri(old)!==o.priority)ch.push('priority '+PRI[tPri(old)][0]+' to '+PRI[o.priority][0]);
   if(nm(tLeads(old))!==nm(o.leaders))ch.push('leaders: '+nm(tLeads(old))+' to '+nm(o.leaders));
   if(nm(tTeam(old))!==nm(o.team))ch.push('members: '+nm(tTeam(old))+' to '+nm(o.team));
   if(ch.length)tLogQ.push({id:old.id,x:'Changed '+ch.join('; ')});
@@ -2052,7 +2058,7 @@ const enc={
  leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending'})),
  leave_balances:()=>Object.keys(bal.emp).map(id=>{const b=bal.emp[id]||{};return{emp_id:id,annual:b.annual==null?null:b.annual,sick:b.sick==null?null:b.sick}}),
  payroll:()=>Object.keys(pay.emp).map(id=>{const p=pay.emp[id]||{};return{emp_id:id,basic:p.basic==null?null:p.basic,allow:p.allow==null?null:p.allow,ded:p.ded==null?null:p.ded,allowances:(p.al||[]).map(x=>({n:x.n||'',a:+x.a||0})),months:p.mo||{}}}),
- tasks:()=>tasks.map(t=>({id:t.id,title:t.title||'',emp_id:tLeads(t)[0]||t.emp||'',status:t.status||'open',due:t.due||null,members:tTeam(t),leaders:tLeads(t)}))
+ tasks:()=>tasks.map(t=>({id:t.id,title:t.title||'',emp_id:tLeads(t)[0]||t.emp||'',status:t.status||'open',due:t.due||null,members:tTeam(t),leaders:tLeads(t),priority:tPri(t)}))
 };
 const keyOf={employees:r=>r.id,attendance:r=>r.day+'|'+r.emp_id,leaves:r=>r.id,leave_balances:r=>r.emp_id,payroll:r=>r.emp_id,tasks:r=>r.id};
 const pkMatch={employees:r=>({id:r.id}),attendance:r=>({day:r.day,emp_id:r.emp_id}),leaves:r=>({id:r.id}),leave_balances:r=>({emp_id:r.emp_id}),payroll:r=>({emp_id:r.emp_id}),tasks:r=>({id:r.id})};
@@ -2139,7 +2145,7 @@ async function pullTable(table){
   if(r){pay.emp={};r.forEach(x=>{const o={};if(x.basic!=null)o.basic=+x.basic;if(x.allow!=null)o.allow=+x.allow;if(x.ded!=null)o.ded=+x.ded;if(Array.isArray(x.allowances)&&x.allowances.length)o.al=x.allowances;if(x.months&&typeof x.months==='object'&&Object.keys(x.months).length)o.mo=x.months;if(Object.keys(o).length)pay.emp[x.emp_id]=o});try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
  }else if(table==='tasks'){
   const{data:r}=await sb.from('tasks').select('*');
-  if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,leaders:(Array.isArray(t.leaders)&&t.leaders.length)?t.leaders:(t.emp_id?[t.emp_id]:[]),status:t.status,due:t.due||'',team:Array.isArray(t.members)?t.members:[],comments:Array.isArray(t.comments)?t.comments:[],hist:Array.isArray(t.history)?t.history:[]}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
+  if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,leaders:(Array.isArray(t.leaders)&&t.leaders.length)?t.leaders:(t.emp_id?[t.emp_id]:[]),status:t.status,due:t.due||'',priority:PRI[t.priority]?t.priority:'medium',team:Array.isArray(t.members)?t.members:[],comments:Array.isArray(t.comments)?t.comments:[],hist:Array.isArray(t.history)?t.history:[]}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
  }else if(table==='settings'){
   const{data:r}=await sb.from('settings').select('*');
   if(r){r.forEach(x=>{
