@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-64 -->
+<!-- build: team-65 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -894,7 +894,7 @@ function undo(){
  restoring=true;lastSnap=s;
  try{const o=JSON.parse(s);data=o.d;att=o.a;leaves=o.l;bal=o.b;pay=o.p;tasks=o.t;
   save();saveAtt();saveLeaves();saveBal();savePay();saveTasks()}catch(e){}
- logAct('undo','all','Undo','previous state restored');restoring=false;pushAll();updUndoBtn();render();toast('Undone');
+ logAct('undo','all','Undo','previous state restored');restoring=false;pushAll(true);updUndoBtn();render();toast('Undone');
 }
 
 /* ===== Attendance ===== */
@@ -1745,7 +1745,7 @@ function importData(file){
     const b2=g(BKEY);if(b2&&b2.def&&b2.emp)bal=b2;
     const p2=g(PKEY);if(p2&&p2.rules&&p2.emp)pay=p2;
     const t2=g(TKEY);if(Array.isArray(t2))tasks=t2;
-    await pushAll();
+    await pushAll(true);
    }catch(e){}location.reload()})();
   }catch(e){bad()}};
   rd.readAsText(file);return;
@@ -1847,7 +1847,7 @@ function importData(file){
   localStorage.setItem(PKEY,JSON.stringify(np));
   localStorage.setItem(TKEY,JSON.stringify(nt));
   data=nd;att=natt;leaves=nl;bal=nb;pay=np;tasks=nt;SR=newSR;try{localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}
-  (async()=>{try{if(P.edit)await pushAll()}catch(e){}location.reload()})();
+  (async()=>{try{if(P.edit)await pushAll(true)}catch(e){}location.reload()})();
  }catch(e){bad()}};
  rd.readAsArrayBuffer(file);
 }
@@ -1887,7 +1887,7 @@ const keyOf={employees:r=>r.id,attendance:r=>r.day+'|'+r.emp_id,leaves:r=>r.id,l
 const pkMatch={employees:r=>({id:r.id}),attendance:r=>({day:r.day,emp_id:r.emp_id}),leaves:r=>({id:r.id}),leave_balances:r=>({emp_id:r.emp_id}),payroll:r=>({emp_id:r.emp_id}),tasks:r=>({id:r.id})};
 const pushing={},needPull={},lastPushed={};let syncAlertAt=0;
 const rowSnap=t=>{try{const m={};enc[t]().forEach(r=>{m[keyOf[t](r)]=JSON.stringify(r)});return m}catch(e){return null}};
-async function syncTable(table){
+async function syncTable(table,force){
  if(!session)return;
  pushing[table]=(pushing[table]||0)+1;const errs=[];
  try{
@@ -1895,6 +1895,7 @@ async function syncTable(table){
   const{data:cur,error}=await sb.from(table).select('*');
   if(error){console.warn('sync read',table,error);throw new Error('could not read '+table+': '+error.message)}
   const stale=(cur||[]).filter(r=>!keys.includes(keyOf[table](r)));
+  if(!force&&stale.length>3&&stale.length>(cur||[]).length*0.15){console.warn('sync: refused mass delete',table,stale.length);throw new Error('this device has an incomplete list ('+stale.length+' '+table+' rows would be deleted). Nothing was deleted. Tap Refresh')}
   for(const r of stale){const{error:e2}=await sb.from(table).delete().match(pkMatch[table](r));if(e2)console.warn('sync del',table,e2)}
   const curKeys=new Set((cur||[]).map(keyOf[table]));
   const toUpdate=rows.filter(r=>curKeys.has(keyOf[table](r)));
@@ -1940,9 +1941,9 @@ function queuePush(name){
   else await syncTable(name);
  },600);
 }
-async function pushAll(){
- await syncTable('employees');await syncTable('attendance');await syncTable('leaves');
- await syncTable('leave_balances');await syncTable('payroll');await syncTable('tasks');
+async function pushAll(force){
+ await syncTable('employees',force);await syncTable('attendance',force);await syncTable('leaves',force);
+ await syncTable('leave_balances',force);await syncTable('payroll',force);await syncTable('tasks',force);
  await syncSettings();
 }
 async function pullTable(table){
@@ -2040,7 +2041,7 @@ function openWipe(){
    pay={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}};
    try{localStorage.setItem(KEY,'[]');localStorage.setItem(AKEY,'{}');localStorage.setItem(LKEY,'[]');
     localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(TKEY,'[]')}catch(e){}
-   await pushAll();
+   await pushAll(true);
   }catch(e){}
   location.reload();
  };
