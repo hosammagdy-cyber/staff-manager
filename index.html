@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-62 -->
+<!-- build: team-63 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1885,8 +1885,11 @@ const enc={
 };
 const keyOf={employees:r=>r.id,attendance:r=>r.day+'|'+r.emp_id,leaves:r=>r.id,leave_balances:r=>r.emp_id,payroll:r=>r.emp_id,tasks:r=>r.id};
 const pkMatch={employees:r=>({id:r.id}),attendance:r=>({day:r.day,emp_id:r.emp_id}),leaves:r=>({id:r.id}),leave_balances:r=>({emp_id:r.emp_id}),payroll:r=>({emp_id:r.emp_id}),tasks:r=>({id:r.id})};
+const pushing={},needPull={},lastPushed={};let syncAlertAt=0;
+const rowSnap=t=>{try{const m={};enc[t]().forEach(r=>{m[keyOf[t](r)]=JSON.stringify(r)});return m}catch(e){return null}};
 async function syncTable(table){
  if(!session)return;
+ pushing[table]=(pushing[table]||0)+1;const errs=[];
  try{
   const rows=enc[table](),keys=rows.map(keyOf[table]);
   const{data:cur,error}=await sb.from(table).select('*');
@@ -1896,9 +1899,18 @@ async function syncTable(table){
   const curKeys=new Set((cur||[]).map(keyOf[table]));
   const toUpdate=rows.filter(r=>curKeys.has(keyOf[table](r)));
   const toInsert=rows.filter(r=>!curKeys.has(keyOf[table](r)));
-  for(const r of toUpdate){const{error:e3}=await sb.from(table).update(r).match(pkMatch[table](r));if(e3)console.warn('sync upd',table,e3)}
-  if(toInsert.length){const{error:e4}=await sb.from(table).insert(toInsert);if(e4)console.warn('sync ins',table,e4)}
- }catch(e){console.warn('sync',table,e)}
+  const prev=lastPushed[table]||{},nextSnap=Object.assign({},prev);
+  for(const r of toUpdate){const k=keyOf[table](r),js=JSON.stringify(r);if(prev[k]===js)continue;
+   const{data:ud,error:e3}=await sb.from(table).update(r).match(pkMatch[table](r)).select();
+   if(e3){console.warn('sync upd',table,e3);errs.push(e3.message)}
+   else if(table==='employees'&&(!ud||!ud.length)){errs.push('not allowed to change employee data')}
+   else nextSnap[k]=js}
+  if(toInsert.length){const{error:e4}=await sb.from(table).insert(toInsert);if(e4){console.warn('sync ins',table,e4);errs.push(e4.message)}else toInsert.forEach(r=>{nextSnap[keyOf[table](r)]=JSON.stringify(r)})}
+  if(!errs.length)lastPushed[table]=nextSnap;
+ }catch(e){console.warn('sync',table,e);errs.push(String(e&&e.message||e))}
+ pushing[table]--;
+ if(errs.length){needPull[table]=1;if(Date.now()-syncAlertAt>20000){syncAlertAt=Date.now();try{alert('Could not save your change to the server ('+errs[0]+'). The screen will reload the saved data.')}catch(e){}}}
+ if(needPull[table]&&!pushing[table]&&!timers[table]){needPull[table]=0;pullTable(table).then(()=>{if(!document.querySelector('.sheet.show'))render()}).catch(()=>{})}
 }
 async function syncSettings(){
  if(!session)return;
@@ -1920,6 +1932,7 @@ function queuePush(name){
  if(!session)return;
  clearTimeout(timers[name]);
  timers[name]=setTimeout(async()=>{
+  timers[name]=0;
   if(name==='leavebal'){await syncTable('leave_balances');await syncSettings()}
   else if(name==='payroll'){await syncTable('payroll');await syncSettings()}
   else if(name==='shifts'){await syncSettings()}
@@ -1933,6 +1946,8 @@ async function pushAll(){
  await syncSettings();
 }
 async function pullTable(table){
+ const tn=table==='leave_balances'?'leavebal':table;
+ if(timers[tn]||pushing[table]){needPull[table]=1;return}
  try{
  if(table==='employees'){
   const{data:r}=await sb.from('employees').select('*').order('no');
@@ -1967,6 +1982,7 @@ async function pullTable(table){
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}}
  }
+ if(enc[table]){const m=rowSnap(table);if(m)lastPushed[table]=m}
  }catch(e){console.warn('pull',table,e)}
 }
 async function pullMe(){
