@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-78 -->
+<!-- build: team-80 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -401,7 +401,7 @@ function render(){
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x).length);
  const list=stFilter?base.filter(e=>e.status===stFilter):base;
  $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
- const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}</div>`;
+ const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button></div>`;
  const ntd=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd).length:0;
  $('#main').innerHTML=myBanner()+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.</div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
@@ -409,6 +409,7 @@ function render(){
  ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra)ra.onclick=()=>{resOnly=false;render()};
  $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=b.dataset.sf===stFilter?'':b.dataset.sf;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
+ const _ia=$('#idall');if(_ia)_ia.onclick=()=>printAllCards();
  const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
@@ -669,7 +670,7 @@ function openProf(id){
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}${x.status==='Approved'?' \u00b7 returns '+nextWork(x.to):''}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
- {const hh=salHist.filter(x=>x.emp===e.id).slice(-8).reverse();if(hh.length)h+=`<div class="psec"><h3>Salary history</h3>${hh.map(x=>`<div class="mini" style="margin-bottom:4px"><b>${esc(x.d)}</b> \u00b7 basic ${money(x.basic)} \u00b7 allowances ${money(x.allow)} \u00b7 deductions ${money(x.ded)}${x.note?' \u00b7 '+esc(x.note):''}</div>`).join('')}</div>`}
+ if(P.payroll){const hh=salHist.filter(x=>x.emp===e.id).slice(-8).reverse();if(hh.length)h+=`<div class="psec"><h3>Salary history</h3>${hh.map(x=>`<div class="mini" style="margin-bottom:4px"><b>${esc(x.d)}</b> \u00b7 basic ${money(x.basic)} \u00b7 allowances ${money(x.allow)} \u00b7 deductions ${money(x.ded)}${x.note?' \u00b7 '+esc(x.note):''}</div>`).join('')}</div>`}
  const et=tasks.filter(t=>tHas(t,e.id));
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${tLeads(t).includes(e.id)?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
  {const od=overdueOf(e);if(od){h+=`<div class="psec"><h3 style="color:#d64545">Overdue return</h3><div>Leave ended ${od.l.to}. Expected back <b>${od.ret}</b>, ${od.days} day(s) ago, and still marked On leave.</div>${P.edit?`<div class="row lrow" style="margin-top:6px"><button type="button" data-ov="ext">Extend leave</button><button type="button" class="save" data-ov="back">Mark as returned</button></div>`:''}</div>`}}
@@ -826,6 +827,12 @@ function cardHtml(e){
 function openCard(id){
  const e=data.find(x=>x.id===id);if(!e)return;
  showPV('ID card \u00b7 85.6 \u00d7 54 mm (CR80)',cardHtml(e),cardCSS,'card','ID Card - '+e.en);
+}
+function printAllCards(){
+ const list=data.slice().sort((a,b)=>String(a.no||'').localeCompare(String(b.no||''),undefined,{numeric:true}));
+ if(!list.length){toast('No employees yet');return}
+ const css=cardCSS+'\nbody{display:block;padding:0;background:#fff;min-height:0}.idgrid{display:flex;flex-wrap:wrap;gap:3mm;justify-content:flex-start;align-content:flex-start;padding:10mm}@media print{.idgrid{padding:8mm}.idc{break-inside:avoid;box-shadow:none}}';
+ showPV('ID cards \u00b7 '+list.length+' employee'+(list.length>1?'s':''),'<div class="idgrid">'+list.map(cardHtml).join('')+'</div>',css,'card','ID Cards - all');
 }
 function printProfile(){
  const e=data.find(x=>x.id===profId);if(!e)return;
