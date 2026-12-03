@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-14 -->
+<!-- build: team-15 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -172,6 +172,16 @@ input:disabled,select:disabled{opacity:.55}
 .lst .li button,.lst .addl{border:1px solid var(--line);background:var(--soft);color:var(--pri-d);border-radius:10px;font-weight:600;font-size:14px;cursor:pointer}
 .lst .addl{padding:7px 12px;font-size:13px}
 .pt tr.sub td{border-top:0;padding-top:0;color:var(--mute)}#rban.rban{margin:10px 12px 0;padding:10px 14px;border-radius:10px;background:#fff4e0;color:#8a5a00;border:1px solid #f0d9a8;font-size:13px;cursor:pointer}
+#wipeov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+#wipeov .wiped{background:#fff;border-radius:14px;padding:20px 22px;max-width:440px;width:100%;font-size:14px;line-height:1.55;box-shadow:0 14px 44px rgba(0,0,0,.4)}
+#wipeov .wiped h2{margin:0 0 8px;font-size:17px}
+#wipeov .wiped ul{margin:6px 0 10px;padding-left:20px}
+#wipeov .wiped p{margin:6px 0}
+#wipeov #wipein{width:100%;padding:9px 11px;border:1px solid #c9d2dc;border-radius:8px;font-size:14px;margin:6px 0 12px;box-sizing:border-box}
+#wipeov .wiped-btns{display:flex;gap:8px;justify-content:flex-end}
+#wipeov .wiped-btns button{padding:8px 16px;border-radius:8px;border:1px solid #c9d2dc;background:#fff;cursor:pointer;font-size:14px}
+#wipeov #wipedel{background:#c0392b;border-color:#c0392b;color:#fff;font-weight:700}
+#wipeov #wipedel:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -349,6 +359,7 @@ function render(){
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;render()}};
 $('#main').onclick=e=>{
  const rr=e.target.closest('[data-res]');if(rr){open(rr.dataset.res);return}
+ const wb=e.target.closest('[data-wipe]');if(wb){openWipe();return}
  const c=e.target.closest('.card');if(!c)return;
  if(tab===0)openProf(c.dataset.id);
  else if(tab===4&&P.edit)openTask(c.dataset.tid);
@@ -1377,6 +1388,41 @@ function subscribe(){
  chan.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{await pullMe();if(!document.querySelector('.sheet.show'))render()});
  chan.subscribe();
 }
+/* ===== Delete all data (admin only) ===== */
+function dangerHtml(){
+ return `<div class="arow"><b style="color:#c0392b">Danger zone</b><small class="bl">Permanently delete ALL workspace data: employees, attendance, leave, balances, payroll and tasks. User accounts and settings are kept. This cannot be undone.</small><div class="row lrow"><button class="del" data-wipe="1">Delete all data\u2026</button></div></div>`
+}
+function openWipe(){
+ if(!P.admin)return;
+ const old=document.getElementById('wipeov');if(old)old.remove();
+ const o=document.createElement('div');o.id='wipeov';
+ o.innerHTML=`<div class="wiped">
+  <h2>Delete all data?</h2>
+  <p>You are about to permanently delete:</p>
+  <ul><li><b>${data.length}</b> employee(s)</li><li><b>${Object.keys(att).length}</b> day(s) of attendance</li><li><b>${leaves.length}</b> leave record(s)</li><li><b>${tasks.length}</b> task(s)</li><li>All leave balances and payroll data</li></ul>
+  <p>User accounts and settings are kept. <b>This cannot be undone.</b> Consider using Export first so you have a backup file.</p>
+  <p>Type <b>DELETE</b> to confirm:</p>
+  <input id="wipein" autocomplete="off" placeholder="DELETE">
+  <div class="wiped-btns"><button type="button" id="wipecancel">Cancel</button><button type="button" id="wipedel" disabled>Delete everything</button></div>
+ </div>`;
+ document.body.appendChild(o);
+ const inp=o.querySelector('#wipein'),del=o.querySelector('#wipedel');
+ inp.oninput=()=>{del.disabled=inp.value.trim()!=='DELETE'};
+ o.querySelector('#wipecancel').onclick=()=>o.remove();
+ o.onclick=e=>{if(e.target===o)o.remove()};
+ del.onclick=async()=>{
+  del.disabled=true;del.textContent='Deleting\u2026';
+  try{
+   data=[];att={};leaves=[];tasks=[];
+   bal={def:{annual:21,sick:15},emp:{}};
+   pay={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}};
+   try{localStorage.setItem(KEY,'[]');localStorage.setItem(AKEY,'{}');localStorage.setItem(LKEY,'[]');
+    localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(TKEY,'[]')}catch(e){}
+   await pushAll();
+  }catch(e){}
+  location.reload();
+ };
+}
 /* users tab (admin only) */
 async function renderUsers(){
  $('#sub').textContent='Team users - roles and permissions';
@@ -1394,7 +1440,7 @@ async function renderUsers(){
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${self||adm?'disabled':''}> Approve / reject leave</label>
   <label class="chk"><input type="checkbox" data-ur="can_payroll" ${u.can_payroll?'checked':''} ${self||adm?'disabled':''}> Manage payroll</label>
   ${self?'<small class="bl">This is you. You cannot change your own access.</small>':''}</div>`}).join('');
- $('#main').innerHTML=(h||'<div class="empty">No users yet.</div>')+'<div class="foot">New people tap "Create an account" on the sign-in screen. They start as view-only members until you give them permissions here.</div>';
+ $('#main').innerHTML=(h||'<div class="empty">No users yet.</div>')+dangerHtml()+'<div class="foot">New people tap "Create an account" on the sign-in screen. They start as view-only members until you give them permissions here.</div>';
 }
 $('#main').addEventListener('change',async e=>{
  if(tab!==6)return;
