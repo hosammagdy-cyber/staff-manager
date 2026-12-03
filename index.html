@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-44 -->
+<!-- build: team-45 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -35,7 +35,7 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 #undo,#prn{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:12px;padding:8px 11px;border-radius:10px;cursor:pointer;font-weight:600}
 .phead{display:flex;gap:13px;align-items:center;margin-bottom:4px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:10px 0}
-.tsr{margin-bottom:4px}.mem{max-height:150px;overflow:auto;border:1px solid var(--line,#38526b);border-radius:10px;padding:6px 8px;margin-bottom:8px}.mem label{display:flex;gap:8px;align-items:center;margin:0;padding:4px 0;font-size:14px;font-weight:400}.mem input{width:auto;margin:0}
+.tsr{margin-bottom:4px}.tcm{border-top:1px solid #d5dde6;margin-top:10px;padding-top:8px}.tcm h4{margin:8px 0 4px;font-size:13px}.tcm .it{font-size:13px;padding:5px 0;border-bottom:1px dashed #d5dde6;word-break:break-word}.tcm .it small{display:block;color:#6b7a89}.tcm textarea{width:100%;box-sizing:border-box;min-height:54px;margin:4px 0;border:1px solid #c9d2dc;border-radius:8px;padding:8px;font:inherit}.mem{max-height:150px;overflow:auto;border:1px solid var(--line,#38526b);border-radius:10px;padding:6px 8px;margin-bottom:8px}.mem label{display:flex;gap:8px;align-items:center;margin:0;padding:4px 0;font-size:14px;font-weight:400}.mem input{width:auto;margin:0}
 .pmode{display:flex;gap:4px;margin-top:8px}.pmode button{flex:1;padding:4px 6px;border-radius:8px;border:1px solid var(--line,#38526b);background:transparent;color:inherit;font-size:12px;cursor:pointer}.pmode button.on{background:#1b6fba;border-color:#1b6fba;color:#fff}
 .kv>span{color:var(--mute);font-size:12px;padding-top:2px}
 .psec{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
@@ -249,6 +249,7 @@ input:disabled,select:disabled{opacity:.55}
 <label>Team members (one or more)</label><input type="search" id="tmsr" class="tsr" placeholder="Search name or employee no..." autocomplete="off"><div id="tmem" class="mem"></div>
 <label>Due date *</label><input name="due" type="date" required>
 <label>Status</label><select name="status"><option value="open">Open</option><option value="prog">In progress</option><option value="done">Done</option></select>
+<div id="tdet" class="tcm"></div>
 <div class="err" id="terr"></div>
 <div class="row"><button type="button" id="tcancel">Cancel</button><button type="button" class="del" id="tdel">Delete</button><button class="save">Save</button></div>
 </form>
@@ -377,7 +378,7 @@ $('#main').onclick=e=>{
  const mn=e.target.closest('[data-mynum]');if(mn){askEmpNo(true);return}
  const c=e.target.closest('.card');if(!c)return;
  if(tab===0)openProf(c.dataset.id);
- else if(tab===4&&P.att)openTask(c.dataset.tid);
+ else if(tab===4)openTask(c.dataset.tid);
 };
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 /* ===== Search box on every list tab (Employees keeps its own) ===== */
@@ -1179,6 +1180,32 @@ if(!tasks){ // first run: a few sample tasks for the first employees
 }
 const tLeads=t=>{const a=Array.isArray(t.leaders)?t.leaders.filter(Boolean):[];return a.length?a:(t.emp?[t.emp]:[])};
 const tTeam=t=>Array.isArray(t.team)?t.team.filter(x=>x&&!tLeads(t).includes(x)):[];
+const myId=()=>{const e=myEmp();return e?e.id:null};
+const canEditTask=t=>!!(P.admin||(myId()&&tLeads(t).includes(myId())));
+const tLogQ=[];
+async function flushTaskLogs(){
+ if(!tLogQ.length)return;
+ const q=tLogQ.splice(0);let ok=false;
+ for(const it of q){try{const{error}=await sb.rpc('log_task_edit',{tid:it.id,txt:it.x});if(error)console.warn('log',error);else ok=true}catch(e){console.warn(e)}}
+ if(ok){await pullTable('tasks');if(!document.querySelector('.sheet.show'))render();else if(tEditId)tPanel()}
+}
+const tFmt=iso=>{try{const d=new Date(iso);return d.toLocaleString([], {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return String(iso||'')}};
+function tPanel(){
+ const el=$('#tdet');if(!el)return;
+ const t=tasks.find(x=>x.id===tEditId);
+ if(!t){el.innerHTML='';return}
+ const H=(t.hist||[]),C=(t.comments||[]);
+ el.innerHTML=`<h4>Comments (${C.length})</h4>${C.length?C.map(c=>`<div class="it"><b>${esc(c.n||'?')}</b>: ${esc(c.x||'')}<small>${esc(tFmt(c.t))}</small></div>`).join(''):'<small class="bl">No comments yet.</small>'}
+ <textarea id="tcmx" maxlength="1000" placeholder="Write a comment..."></textarea><div class="row"><button type="button" class="save" id="tcmb">Add comment</button></div>
+ <h4>Edit history (${H.length})</h4>${H.length?H.slice().reverse().map(c=>`<div class="it"><b>${esc(c.n||'?')}</b>: ${esc(c.x||'')}<small>${esc(tFmt(c.t))}</small></div>`).join(''):'<small class="bl">No edits recorded yet.</small>'}`;
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest&&e.target.closest('#tcmb');if(!b)return;
+ const ta=$('#tcmx'),x=(ta.value||'').trim();if(!x||!tEditId)return;
+ b.disabled=true;
+ try{const{error}=await sb.rpc('add_task_comment',{tid:tEditId,txt:x});if(error)alert('Could not save the comment: '+error.message);else{ta.value='';await pullTable('tasks')}}catch(err){alert('Could not save the comment.')}
+ tPanel();
+});
 const tHas=(t,id)=>tLeads(t).includes(id)||tTeam(t).includes(id);
 const tNames=(ids,emps,n)=>ids.slice(0,n).map(id=>esc((emps[id]||{}).en||'?')).join(', ')+(ids.length>n?' +'+(ids.length-n):'');
 function renderTasks(){
@@ -1199,6 +1226,8 @@ function openTask(id){
  const f=$('#tf'),t=tasks.find(x=>x.id===id),opts=staffList();
  if(!t&&!opts.length){alert('Add an active employee first.');return}
  tEditId=t?t.id:null;
+ const ro=!!t&&!canEditTask(t);
+ if(!t&&!P.att)return;
  {const L=new Set(t?tLeads(t):[]),M=new Set(t?tTeam(t):[]),pool=staffList().slice();
   [...L,...M].forEach(id=>{const c=data.find(x=>x.id===id);if(c&&!pool.includes(c))pool.push(c)});
   const box=(set,dis)=>pool.map(e=>`<label data-s="${esc((e.en+' '+(e.ar||'')+' '+e.no).toLowerCase())}"><input type="checkbox" value="${esc(e.id)}" ${set.has(e.id)?'checked':''} ${dis&&L.has(e.id)?'disabled':''}> ${esc(e.en)} (${esc(e.no)})</label>`).join('')||'<small>No employees.</small>';
@@ -1206,8 +1235,12 @@ function openTask(id){
  f.elements.title.value=t?t.title:'';
  f.elements.due.value=t?t.due:addDays(7);
  f.elements.status.value=t?t.status:'open';
- $('#tt').textContent=t?'Edit task':'Assign task';
- $('#tdel').style.display=t?'':'none';$('#terr').textContent='';
+ $('#tt').textContent=t?(ro?'Task (view and comment only)':'Edit task'):'Assign task';
+ f.querySelectorAll('[name],#tlsr,#tmsr,.mem input').forEach(i=>i.disabled=ro);
+ f.querySelectorAll('button.save').forEach(b=>{if(b.id!=='tcmb')b.style.display=ro?'none':''});
+ $('#tdel').style.display=(t&&!ro)?'':'none';
+ if(!ro)$('#tlead').dispatchEvent(new Event('change'));
+ tPanel();$('#terr').textContent='';
  $('#tsheet').classList.add('show');
 }
 const closeTask=()=>$('#tsheet').classList.remove('show');
@@ -1216,8 +1249,7 @@ $('#tlead').addEventListener('change',()=>{const L=new Set([...document.querySel
 $('#tcancel').onclick=closeTask;
 $('#tsheet').onclick=e=>{if(e.target.id=='tsheet')closeTask()};
 $('#tdel').onclick=()=>{
- if(!P.att)return;
- const t=tasks.find(x=>x.id===tEditId);
+ const t=tasks.find(x=>x.id===tEditId);if(!t||!canEditTask(t))return;
  if(t&&confirm('Delete this task?')){logAct('delete','task',t.title);tasks=tasks.filter(x=>x!==t);saveTasks();closeTask();render()}
 };
 $('#tf').onsubmit=ev=>{
@@ -1226,8 +1258,17 @@ $('#tf').onsubmit=ev=>{
  const f=ev.target.elements,ld=[...document.querySelectorAll('#tlead input:checked')].map(x=>x.value),o={title:f.title.value.trim(),leaders:ld,emp:ld[0]||'',due:f.due.value,status:f.status.value,team:[...document.querySelectorAll('#tmem input:checked')].map(x=>x.value).filter(id=>!ld.includes(id))};
  if(!o.title){$('#terr').textContent='Enter a task title.';return}
  if(!o.emp){$('#terr').textContent='Choose at least one leader.';return}
- if(tEditId)Object.assign(tasks.find(x=>x.id===tEditId),o);
- else tasks.unshift({id:'t'+Date.now(),...o});
+ if(tEditId){const old=tasks.find(x=>x.id===tEditId);
+  if(!canEditTask(old))return;
+  const em=Object.fromEntries(data.map(e=>[e.id,e.en])),nm=a=>a.map(i=>em[i]||'?').join(', ')||'none',ch=[];
+  if(old.title!==o.title)ch.push('title "'+old.title+'" to "'+o.title+'"');
+  if(old.due!==o.due)ch.push('due date '+old.due+' to '+o.due);
+  if(old.status!==o.status)ch.push('status '+(TS[old.status]||TS.open)[0]+' to '+(TS[o.status]||TS.open)[0]);
+  if(nm(tLeads(old))!==nm(o.leaders))ch.push('leaders: '+nm(tLeads(old))+' to '+nm(o.leaders));
+  if(nm(tTeam(old))!==nm(o.team))ch.push('members: '+nm(tTeam(old))+' to '+nm(o.team));
+  if(ch.length)tLogQ.push({id:old.id,x:'Changed '+ch.join('; ')});
+  Object.assign(old,o)}
+ else{const nid='t'+Date.now();tasks.unshift({id:nid,...o,comments:[],hist:[]});tLogQ.push({id:nid,x:'Created the task'})}
  logAct(tEditId?'edit':'add','task',o.title,o.status);
  saveTasks();closeTask();render();
 };
@@ -1612,6 +1653,7 @@ function queuePush(name){
   if(name==='leavebal'){await syncTable('leave_balances');await syncSettings()}
   else if(name==='payroll'){await syncTable('payroll');await syncSettings()}
   else if(name==='shifts'){await syncSettings()}
+  else if(name==='tasks'){await syncTable('tasks');await flushTaskLogs()}
   else await syncTable(name);
  },600);
 }
@@ -1640,7 +1682,7 @@ async function pullTable(table){
   if(r){pay.emp={};r.forEach(x=>{const o={};if(x.basic!=null)o.basic=+x.basic;if(x.allow!=null)o.allow=+x.allow;if(x.ded!=null)o.ded=+x.ded;if(Array.isArray(x.allowances)&&x.allowances.length)o.al=x.allowances;if(x.months&&typeof x.months==='object'&&Object.keys(x.months).length)o.mo=x.months;if(Object.keys(o).length)pay.emp[x.emp_id]=o});try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
  }else if(table==='tasks'){
   const{data:r}=await sb.from('tasks').select('*');
-  if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,leaders:(Array.isArray(t.leaders)&&t.leaders.length)?t.leaders:(t.emp_id?[t.emp_id]:[]),status:t.status,due:t.due||'',team:Array.isArray(t.members)?t.members:[]}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
+  if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,leaders:(Array.isArray(t.leaders)&&t.leaders.length)?t.leaders:(t.emp_id?[t.emp_id]:[]),status:t.status,due:t.due||'',team:Array.isArray(t.members)?t.members:[],comments:Array.isArray(t.comments)?t.comments:[],hist:Array.isArray(t.history)?t.history:[]}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
  }else if(table==='settings'){
   const{data:r}=await sb.from('settings').select('*');
   if(r){r.forEach(x=>{
