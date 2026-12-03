@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-67 -->
+<!-- build: team-68 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -480,6 +480,8 @@ function recordLeave(o){
  const emp=data.find(x=>x.id===o.emp);if(!emp)return;
  leaves.unshift({id:'l'+Date.now(),emp:o.emp,type:o.type,from:o.from,to:o.to,status:'Approved'});
  logAct('add','leave',emp.en+' \u00b7 '+TYPES[o.type],o.from+' \u2192 '+o.to+' \u00b7 Approved (set from status, returns '+o.ret+')');
+ /* the leave has started (also when its end date already passed): the employee is On leave now. Overdue shows after the end date; only "Mark as returned" sets Active */
+ {const t0=ymd(new Date());if(o.from<=t0&&emp.status!=='On leave'&&emp.status!=='Terminated'&&emp.status!=='Resigned'){const was=emp.status;emp.status='On leave';emp.termDate='';emp.noticeEnd='';emp.erState='';emp.erDate='';logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+was+' \u2192 On leave (leave registered)');save()}}
  saveLeaves();leaveStatusSync();
  toast(emp.en+': leave saved'+(o.from>ymd(new Date())?' (status changes to On leave on '+o.from+')':''));
  render();
