@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-73 -->
+<!-- build: team-74 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -37,7 +37,7 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 .phead{display:flex;gap:13px;align-items:center;margin-bottom:4px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:10px 0}
 .tsr{margin-bottom:4px}.card.tover{border-color:#d64545;border-left:5px solid #d64545;background:rgba(214,69,69,.07)}.badge.tover{background:#d64545;color:#fff}
-.pcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:6px 0}.pcal b{font-size:10px;text-align:center;color:#6b7a89}.pcal div.d{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:7px;font-size:11px;line-height:1.1;background:#eef2f6;color:#5b6b7b}.pcal div.d.c-p{background:#bfe8cd;color:#0f5c32}.pcal div.d.c-a{background:#d93025;color:#fff}.pcal div.d.c-an{background:#fb8c00;color:#fff}.pcal div.d.c-sk{background:#ffe0b2;color:#d32f2f}.pcal div.d.c-fr{background:#cfe8ff;color:#1b4f8f}.pcal div.d.c-g{background:#d9dde1;color:#444}.pcal div.d{cursor:pointer}.pcal div.d.c-s{box-shadow:0 0 0 2px #12324f inset}.pcal div.d.c-t{outline:2px solid #2b8be0;outline-offset:-1px}
+.pcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:6px 0}.pcal b{font-size:10px;text-align:center;color:#6b7a89}.pcal div.d{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:7px;font-size:11px;line-height:1.1;background:#eef2f6;color:#5b6b7b}.pcal div.d.c-p{background:#bfe8cd;color:#0f5c32}.pcal div.d.c-a{background:#d93025;color:#fff}.pcal div.d.c-an{background:#fb8c00;color:#fff}.pcal div.d.c-sk{background:#ffe0b2;color:#d32f2f}.pcal div.d.c-fr{background:#cfe8ff;color:#1b4f8f}.pcal div.d.c-hol{background:#e6d9f5;color:#6b3fa0}.pcal div.d.c-g{background:#d9dde1;color:#444}.pcal div.d{cursor:pointer}.pcal div.d.c-s{box-shadow:0 0 0 2px #12324f inset}.pcal div.d.c-t{outline:2px solid #2b8be0;outline-offset:-1px}
 .pcalleg{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin-top:4px}.pcalleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:-1px}.tcm{border-top:1px solid #d5dde6;margin-top:10px;padding-top:8px}.tcm h4{margin:8px 0 4px;font-size:13px}.tcm .it{font-size:13px;padding:5px 0;border-bottom:1px dashed #d5dde6;word-break:break-word}.tcm .it small{display:block;color:#6b7a89}.tcm textarea{width:100%;box-sizing:border-box;min-height:54px;margin:4px 0;border:1px solid #c9d2dc;border-radius:8px;padding:8px;font:inherit}.mem{max-height:150px;overflow:auto;border:1px solid var(--line,#38526b);border-radius:10px;padding:6px 8px;margin-bottom:8px}.mem label{display:flex;gap:8px;align-items:center;margin:0;padding:4px 0;font-size:14px;font-weight:400}.mem input{width:auto;margin:0}
 .pmode{display:flex;gap:4px;margin-top:8px}.pmode button{flex:1;padding:4px 6px;border-radius:8px;border:1px solid var(--line,#38526b);background:transparent;color:inherit;font-size:12px;cursor:pointer}.pmode button.on{background:#1b6fba;border-color:#1b6fba;color:#fff}
 .kv>span{color:var(--mute);font-size:12px;padding-top:2px}
@@ -432,7 +432,7 @@ function askLeave(emp,done,cancel){
   if(!type||!from||!to)return E('Choose the leave type and enter the start date and the leave end date.');
   if(to<from)return E('The leave end date cannot be before the start date.');
   const ret=nextWork(to);
-  if(!leaveDays(from,to))return E('These dates have no working days (Friday is the weekend).');
+  if(!leaveDays(from,to))return E('These dates have no working days (Fridays and public holidays are off).');
   if(leaves.some(l=>l.emp===emp.id&&l.status!=='Rejected'&&l.from<=to&&l.to>=from))return E('This employee already has leave in these dates.');
   const y=+from.slice(0,4),need=leaveDays(from,to,y),left=entitle(emp.id,type)-usedDays(emp.id,type,'Approved',y);
   if(type!=='sick'&&need>left&&!confirm('Only '+left+' annual day(s) left in '+y+', but this leave needs '+need+'. Save anyway?'))return;
@@ -602,10 +602,10 @@ function pdayHtml(e,d){
  h+=`<div class="kv"><span>Status</span><div>${esc(tt||(l?(TYPES[l.type]||'')+' leave':d>today?'Upcoming':'\u2014'))}</div><span>Check-in</span><div>${r.in==='NP'?'No punch':esc(r.in||'\u2014')}</div><span>Check-out</span><div>${r.out==='NP'?'No punch':esc(r.out||'\u2014')}${has&&full&&(r.out<=r.in||r.on)?' (next day)':''}</div><span>Worked</span><div>${w===null?'\u2014':hm(Math.max(0,w))}</div><span>Overtime</span><div>${ot?hm(ot):'\u2014'}</div></div>`;
  if(P.payroll){
   const c=calc(e,ym);let earn=0,ded=0,note='';
-  const wk=isWeekend(d),future=d>today||(d===today&&!has&&!l);
+  const wk=isOff(d),future=d>today||(d===today&&!has&&!l);
   if(!c.basic)note='No basic salary entered.';
   else if(future)note='Not counted yet.';
-  else if(wk)note='Friday: no daily pay, overtime only.';
+  else if(wk)note=(HOLIDAYS[d]?holName(d)+' (public holiday)':'Friday')+': no daily pay, overtime only.';
   else if(has)earn=c.adaily;
   else if(l){if(l.type==='unpaid'&&R.unpaid){ded=r2(c.basic/(R.div>0?R.div:30));note='Unpaid leave deduction.'}else{earn=c.adaily;note='Paid leave.'}}
   else if(legacyLeave(e,d))earn=c.adaily;
@@ -623,6 +623,7 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 function pcalHtml(e,ym){
  const today=ymd(new Date()),[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+1)%7; // week starts Saturday
  const dayCls=d=>{const r=rec(d,e.id);
+  if(HOLIDAYS[d])return['c-hol',holName(d)];
   if(isWeekend(d))return['c-fr','Friday'];
   if(r.in&&r.in!=='NP'){if(r.out==='NP'||noOut(r,d))return['c-g','Missing punch'];return['c-p','Present']}
   const l=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=d&&d<=x.to);
@@ -634,7 +635,7 @@ function pcalHtml(e,ym){
  let cells=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(x=>`<b>${x}</b>`).join('')+'<div></div>'.repeat(off);
  for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),[cl,tt]=dayCls(d);
   cells+=`<div class="d ${cl}${d===today?' c-t':''}${d===pcalSel?' c-s':''}" data-d="${d}" title="${esc(d+' '+tt)}"><span>${i}</span></div>`}
- return `<div class="psec"><h3>Attendance calendar</h3><div class="row lrow" style="align-items:center"><button type="button" data-pcal="-1">\u2039</button><b style="flex:1;text-align:center">${monthLabel(ym)}</b><button type="button" data-pcal="1">\u203a</button></div><div class="pcal">${cells}</div><div id="pcday">${pcalSel?pdayHtml(e,pcalSel):''}</div><div class="pcalleg"><span><i style="background:#bfe8cd"></i>Present</span><span><i style="background:#d93025"></i>Absent</span><span><i style="background:#fb8c00"></i>Annual leave</span><span><i style="background:#ffe0b2"></i>Sick leave</span><span><i style="background:#cfe8ff"></i>Friday</span><span><i style="background:#d9dde1"></i>Missing a punch</span></div></div>`;
+ return `<div class="psec"><h3>Attendance calendar</h3><div class="row lrow" style="align-items:center"><button type="button" data-pcal="-1">\u2039</button><b style="flex:1;text-align:center">${monthLabel(ym)}</b><button type="button" data-pcal="1">\u203a</button></div><div class="pcal">${cells}</div><div id="pcday">${pcalSel?pdayHtml(e,pcalSel):''}</div><div class="pcalleg"><span><i style="background:#bfe8cd"></i>Present</span><span><i style="background:#d93025"></i>Absent</span><span><i style="background:#fb8c00"></i>Annual leave</span><span><i style="background:#ffe0b2"></i>Sick leave</span><span><i style="background:#cfe8ff"></i>Friday</span><span><i style="background:#e6d9f5"></i>Holiday</span><span><i style="background:#d9dde1"></i>Missing a punch</span></div></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pcal]');if(!b||!profId)return;
  const cur=pcalYm||ymd(new Date()).slice(0,7),[y,m]=cur.split('-').map(Number),n=new Date(y,m-1+(+b.dataset.pcal),1);
@@ -645,7 +646,7 @@ function openProf(id){
  let p=0,l=0,a=0;{const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();
   for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,e.id);
    if(r.in&&r.in!=='NP'){p++}
-   else if(!isWeekend(d)&&d<today&&!onLeaveOn(e,d))a++}}
+   else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++}}
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
  let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(e.en)}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${esc(stLabel(e))}</span></div></div>`;
@@ -837,14 +838,14 @@ function printTab(){
   if(aMode==='day'){
    const rows=staffList().map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
     return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+aDate,isWeekend(aDate)?'Friday (weekend)':today,`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
+   openPrint('Attendance \u00b7 '+aDate,HOLIDAYS[aDate]?holName(aDate)+' (public holiday)':isWeekend(aDate)?'Friday (weekend)':today,`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
    const rows=staffList().map(e=>{let p=0,l=0,a=0,o=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
-     if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}else if(!isWeekend(d)&&d<today&&!onLeaveOn(e,d))a++}
+     if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++}
     return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Friday is the weekend',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
+   openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Fridays and public holidays are off',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
   }
  }else if(tab===2){
   if(lMode==='requests'){
@@ -921,7 +922,7 @@ const spanMin=r=>{if(!r||!r.in||!r.out||r.in==='NP'||r.out==='NP')return null;le
 const dayCnt=r=>{const x=spanMin(r);return x===null?1:1+Math.floor(x/1440)};
 const workedMin=r=>{const x=spanMin(r);if(x===null)return null;if(x===0)return 0;return dayCnt(r)===1?x-SR.b:x};
 /* overtime = worked minutes beyond (days spanned x required hours); Friday: everything worked */
-const otMin=(r,d)=>{const w=workedMin(r);if(w===null||w<=0)return 0;return isWeekend(d)?w:Math.max(0,w-dayCnt(r)*SR.h*60)};
+const otMin=(r,d)=>{const w=workedMin(r);if(w===null||w<=0)return 0;return isOff(d)?w:Math.max(0,w-dayCnt(r)*SR.h*60)};
 const hm=m=>Math.floor(m/60)+'h'+(m%60?' '+pad(m%60)+'m':'');
 const shiftNote=()=>'Overtime = hours beyond '+SR.h+' per day worked (a session of 24h or more counts '+SR.h+'h for each day it spans; break is deducted from single-day sessions); any start time is fine';
 /* approved leave (or status On leave) covers a date */
@@ -929,9 +930,9 @@ const legacyLeave=(e,d)=>e.status==='On leave'&&d>=ymd(new Date())&&!leaves.some
 const onLeaveOn=(e,d)=>legacyLeave(e,d)||leaves.some(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
 /* overtime hours worked in a month, taken from attendance: {n: normal days, f: Fridays} */
 function autoOt(id,ym){
- const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0,f=0;
- for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),x=otMin(rec(d,id),d);if(isWeekend(d))f+=x;else n+=x}
- return{n:Math.round(n/60*100)/100,f:Math.round(f/60*100)/100};
+ const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0,f=0,h=0;
+ for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),x=otMin(rec(d,id),d);if(isWeekend(d))f+=x;else if(HOLIDAYS[d])h+=x;else n+=x}
+ return{n:Math.round(n/60*100)/100,f:Math.round(f/60*100)/100,h:Math.round(h/60*100)/100};
 }
 /* checked in on a past day but never checked out */
 const noOut=(r,d)=>!!(r&&r.in&&r.in!=='NP'&&!r.out&&d<ymd(new Date()));
@@ -949,11 +950,15 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const toDate=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const isWeekend=s=>toDate(s).getDay()===5; // Friday
+/* Kuwait public holidays (official calendar; Islamic dates follow the announced/estimated dates) */
+const HOLIDAYS={'2026-01-01':"New Year's Day",'2026-01-16':"Isra wal Mi'raj",'2026-02-25':'National Day','2026-02-26':'Liberation Day','2026-03-20':'Eid al-Fitr','2026-03-21':'Eid al-Fitr holiday','2026-03-22':'Eid al-Fitr holiday','2026-05-26':'Arafat Day','2026-05-27':'Eid al-Adha','2026-05-28':'Eid al-Adha holiday','2026-05-29':'Eid al-Adha holiday','2026-06-16':'Islamic New Year','2026-08-27':"Prophet's Birthday",'2027-01-01':"New Year's Day",'2027-01-06':"Isra wal Mi'raj",'2027-02-25':'National Day','2027-02-26':'Liberation Day','2027-03-10':'Eid al-Fitr','2027-03-11':'Eid al-Fitr holiday','2027-03-12':'Eid al-Fitr holiday','2027-05-16':'Arafat Day','2027-05-17':'Eid al-Adha','2027-05-18':'Eid al-Adha holiday','2027-05-19':'Eid al-Adha holiday','2027-06-06':'Islamic New Year','2027-08-15':"Prophet's Birthday",'2027-12-26':"Isra wal Mi'raj"};
+const holName=s=>HOLIDAYS[s]||'';
+const isOff=s=>isWeekend(s)||!!HOLIDAYS[s];
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7),aShift='';
 const rec=(d,id)=>(att[d]&&att[d][id])||{};
 /* Inactive = always out. Terminated/Resigned stay in lists until their notice period end date has passed. */
-const nextWork=d=>{const x=toDate(d);do{x.setDate(x.getDate()+1)}while(x.getDay()===5);return ymd(x)};
+const nextWork=d=>{const x=toDate(d);do{x.setDate(x.getDate()+1)}while(x.getDay()===5||HOLIDAYS[ymd(x)]);return ymd(x)};
 const overdueOf=e=>{if(e.status!=='On leave')return null;const t=ymd(new Date()),ls=leaves.filter(l=>l.emp===e.id&&l.status==='Approved');
  if(!ls.length||ls.some(l=>l.from<=t&&t<=l.to))return null;
  const last=ls.filter(l=>l.to<t).sort((a,b)=>b.to.localeCompare(a.to))[0];if(!last)return null;
@@ -995,9 +1000,9 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
 }
 function status(d,e,today){
  const r=rec(d,e.id);
- if(r.in==='NP'){if(isWeekend(d))return['Weekend','wk'];if(onLeaveOn(e,d))return['On leave','wk'];if(d>today)return['',''];return['No check-in','absent']}
+ if(r.in==='NP'){if(isWeekend(d))return['Weekend','wk'];if(HOLIDAYS[d])return[holName(d),'wk'];if(onLeaveOn(e,d))return['On leave','wk'];if(d>today)return['',''];return['No check-in','absent']}
  if(r.in){if(r.out==='NP')return['No check-out','absent'];if(!r.out)return noOut(r,d)?['No check-out','absent']:['Checked in','ontime'];return ['Present','ontime']}
- if(isWeekend(d))return['Weekend','wk'];
+ if(isWeekend(d))return['Weekend','wk'];if(HOLIDAYS[d])return[holName(d),'wk'];
  if(onLeaveOn(e,d))return['On leave','wk'];
  if(d>today)return['',''];
  return d===today?['Not in yet','wk']:['Absent','absent'];
@@ -1015,13 +1020,14 @@ function renderAtt(){
   {let pr=0,fl=0,sh=0,op=0,ab=0,lv=0,ni=0;
    list.forEach(e=>{const r=rec(aDate,e.id);
     if(r.in&&r.in!=='NP'){pr++;if(r.out==='NP')op++;else if(!r.out){if(noOut(r,aDate))op++}else fl++}
-    else if(isWeekend(aDate))return;
+    else if(isOff(aDate))return;
     else if(onLeaveOn(e,aDate))lv++;
     else if(aDate>today)return;
     else if(aDate===today)ni++;else ab++});
    h+=`<div class="arow" id="dsum"><b>Daily summary \u00b7 ${aDate}${aShift?' \u00b7 '+shiftName({shift:aShift}):''}</b><div class="times" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><div class="t"><span>Present</span><b>${pr}</b></div><div class="t"><span>Absent</span><b>${ab}</b></div><div class="t"><span>On leave</span><b>${lv}</b></div><div class="t"><span>${aDate===today?'Not in yet':'No check-out'}</span><b>${aDate===today?ni:op}</b></div><div class="t"><span>Staff</span><b>${list.length}</b></div></div></div>`}
   h+=`<div class="dnav"><button data-step="-1" aria-label="Previous day">‹</button><input type="date" id="ad" value="${aDate}"><button data-step="1" aria-label="Next day">›</button></div>`;
   if(isWeekend(aDate))h+='<div class="note">Friday is the weekend. Lateness is not applied.</div>';
+  else if(HOLIDAYS[aDate])h+=`<div class="note">${esc(holName(aDate))} - public holiday. Lateness is not applied; hours worked count as holiday overtime (\u00d72).</div>`;
   h+=list.length?list.map(e=>{
    const r=rec(aDate,e.id),[t,c]=status(aDate,e,today);
    return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
@@ -1036,7 +1042,7 @@ function renderAtt(){
    for(let i=1;i<=dim;i++){
     const d=aMonth+'-'+pad(i),r=rec(d,e.id);
     if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}
-    else if(!isWeekend(d)&&d<today&&!onLeaveOn(e,d))a++;
+    else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++;
    }
    return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)} · ${shiftName(e)}</small></td><td>${p}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
   h+=`<div class="dnav"><button data-mstep="-1" aria-label="Previous month">‹</button><input type="month" id="am" value="${aMonth}"><button data-mstep="1" aria-label="Next month">›</button></div>`;
@@ -1081,7 +1087,7 @@ const saveBal=()=>{try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}
 const ini=e=>esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
 const avHtml=(e,cls)=>`<div class="av${cls?' '+cls:''}">${e&&e.photo?`<img src="${e.photo}" alt="">`:ini(e)}</div>`;
 // working days (Friday = weekend); optional year limits the count to that calendar year
-function leaveDays(a,b,y){let n=0;for(let d=toDate(a),end=toDate(b);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&(!y||d.getFullYear()===y))n++;return n}
+function leaveDays(a,b,y){let n=0;for(let d=toDate(a),end=toDate(b);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&!HOLIDAYS[ymd(d)]&&(!y||d.getFullYear()===y))n++;return n}
 const entitle=(id,t)=>{if(t==='emergency')t='annual';const v=bal.emp[id]&&bal.emp[id][t];return v==null?bal.def[t]:v};
 const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&(l.type===t||(t==='annual'&&l.type==='emergency')||(t==='emergency'&&l.type==='annual'))&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
 
@@ -1168,7 +1174,7 @@ $('#lf').onsubmit=ev=>{
  const f=ev.target.elements,o={emp:self?m0.id:f.emp.value,type:f.type.value,from:f.from.value,to:f.to.value};
  const err=s=>{$('#lerr').textContent=s};
  if(o.to<o.from)return err('End date cannot be before the start date.');
- if(!leaveDays(o.from,o.to))return err('These dates have no working days (Friday is the weekend).');
+ if(!leaveDays(o.from,o.to))return err('These dates have no working days (Fridays and public holidays are off).');
  if(leaves.some(l=>l.emp===o.emp&&l.status!=='Rejected'&&l.from<=o.to&&l.to>=o.from))return err('This employee already has leave in these dates.');
  if(self){
   const y=+o.from.slice(0,4),need=leaveDays(o.from,o.to,y),left=entitle(o.emp,o.type)-usedDays(o.emp,o.type,'Approved',y);
@@ -1239,11 +1245,11 @@ function unpaidDays(id,ym){ // approved unpaid leave, working days (Sat–Thu) i
   let n=0;for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&ymd(d).slice(0,7)===ym)n++;
   return s+n},0);
 }
-function workDays(ym){const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=dim;i++)if(!isWeekend(ym+'-'+pad(i)))n++;return n}
+function workDays(ym){const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=dim;i++)if(!isOff(ym+'-'+pad(i)))n++;return n}
 function absentDays(id,ym){ // past working days (Sat-Thu) with no check-in and no approved leave
  const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),today=ymd(new Date());let n=0;
  for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i);
-  if(isWeekend(d)||d>=today)continue;
+  if(isOff(d)||d>=today)continue;
   const rr0=rec(d,id);if(rr0.in&&rr0.in!=='NP')continue;
   const onLeave=leaves.some(l=>l.emp===id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
   if(!onLeave)n++}
@@ -1257,11 +1263,11 @@ function calc(e,ym){
  const alList=(p.al||[]).filter(x=>x&&(x.n||+x.a)),flat=+p.allow||0,alSum=r2(sumL(alList)+flat);
  const allow=alSum;
  const inc=(mo.inc||[]).filter(x=>x&&(x.n||+x.a)),incSum=r2(sumL(inc));
- const au=autoOt(e.id,ym),otN=mo.ot!=null?+mo.ot||0:au.n,otF=mo.otf!=null?+mo.otf||0:au.f,otHol=+mo.oth||0,hr=basic/208,otNAmt=r2(otN*hr*1.25),otFAmt=r2(otF*hr*1.5),otHolAmt=r2(otHol*hr*2),otAmt=r2(otNAmt+otFAmt+otHolAmt);
+ const au=autoOt(e.id,ym),otN=mo.ot!=null?+mo.ot||0:au.n,otF=mo.otf!=null?+mo.otf||0:au.f,otHol=mo.oth!=null?+mo.oth||0:au.h,hr=basic/208,otNAmt=r2(otN*hr*1.25),otFAmt=r2(otF*hr*1.5),otHolAmt=r2(otHol*hr*2),otAmt=r2(otNAmt+otFAmt+otHolAmt);
  const daily=basic/(R.div>0?R.div:30),wd=workDays(ym),adaily=basic/(wd||1),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
  const unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*adaily):0;
  const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+unpAmt+absAmt);
- return{auN:au.n,auF:au.f,otNAuto:mo.ot==null,otFAuto:mo.otf==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),adaily:r2(adaily),wd,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
+ return{auN:au.n,auF:au.f,auH:au.h,otNAuto:mo.ot==null,otFAuto:mo.otf==null,otHolAuto:mo.oth==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),adaily:r2(adaily),wd,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
 }
 const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
 function lstGet(id,k,make){
@@ -1359,13 +1365,13 @@ function renderOt(){
  <div class="times" style="grid-template-columns:1fr">
  <div class="t"><span>Normal days hours (\u00d7 1.25)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auN}" data-ot="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div>
  <div class="t"><span>Friday hours (\u00d7 1.5)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auF}" data-ot="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
- <div class="t"><span>Official holiday hours (\u00d7 2)</span><input type="number" min="0" step="any" placeholder="0" data-ot="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div></div>
+ <div class="t"><span>Official holiday hours (\u00d7 2)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auH}" data-ot="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div></div>
  <table class="pt">
  <tr><td>Normal days<small>${c.otN} h${c.otNAuto?' (from attendance)':' (entered by hand)'} \u00d7 ${money(c.hr)} \u00d7 1.25</small></td><td>${money(c.otNAmt)}</td></tr>
  <tr><td>Friday<small>${c.otF} h${c.otFAuto?' (from attendance)':' (entered by hand)'} \u00d7 ${money(c.hr)} \u00d7 1.5</small></td><td>${money(c.otFAmt)}</td></tr>
- <tr><td>Official holidays<small>${c.otHol} h \u00d7 ${money(c.hr)} \u00d7 2</small></td><td>${money(c.otHolAmt)}</td></tr>
+ <tr><td>Official holidays<small>${c.otHol} h${c.otHolAuto?' (from attendance)':' (entered by hand)'} \u00d7 ${money(c.hr)} \u00d7 2</small></td><td>${money(c.otHolAmt)}</td></tr>
  <tr class="tot"><td>Total overtime</td><td>${money(c.otAmt)} ${cur}</td></tr></table>
- <small class="bl">Normal-day and Friday hours are taken from Attendance automatically. Type a value to replace it for this month; clear the field to go back to automatic. Official holiday hours are always entered by hand.</small>`;
+ <small class="bl">Normal-day, Friday and official-holiday hours are taken from Attendance automatically. Type a value to replace it for this month; clear the field to go back to automatic.</small>`;
 }
 const closeOt=()=>{if(otId){$('#otsheet').classList.remove('show');otId=null;render()}};
 $('#otclose').onclick=closeOt;
@@ -1655,7 +1661,7 @@ const hbar=(l,v,p,c)=>`<div class="hb"><div class="l"><span>${l}</span><b>${v}</
 /* monthly trend charts (dashboard) */
 const mTrends=(()=>{const out=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(x.getFullYear()+'-'+pad(x.getMonth()+1))}return out})();
 const mShort=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleString('en-US',{month:'short'});
-const wdElapsed=ym=>{const t=ymd(new Date()),y=+ym.slice(0,4),m=+ym.slice(5,7),last=(t.slice(0,7)===ym)?+t.slice(8,10):new Date(y,m,0).getDate();let n=0;for(let d=1;d<=last;d++)if(new Date(y,m-1,d).getDay()!==5)n++;return n};
+const wdElapsed=ym=>{const t=ymd(new Date()),y=+ym.slice(0,4),m=+ym.slice(5,7),last=(t.slice(0,7)===ym)?+t.slice(8,10):new Date(y,m,0).getDate();let n=0;for(let d=1;d<=last;d++)if(new Date(y,m-1,d).getDay()!==5&&!HOLIDAYS[ym+'-'+pad(d)])n++;return n};
 const sparkLine=(vals,fmt,c)=>{const w=340,h=120,pl=6,pr=6,pt=18,pb=22,mx=Math.max(...vals,0),X=i=>pl+(w-pl-pr)*(vals.length>1?i/(vals.length-1):.5),Y=v=>pt+(h-pt-pb)*(1-v/(mx||1)),pts=vals.map((v,i)=>[X(i),Y(v)]),line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;display:block;margin-top:8px" role="img"><path d="${line} L ${X(vals.length-1).toFixed(1)} ${h-pb} L ${X(0).toFixed(1)} ${h-pb} Z" fill="${c}" opacity="0.08"/><path d="${line}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--card)" stroke="${c}" stroke-width="2"/>`).join('')}<text x="${X(0)}" y="${Math.max(10,Y(vals[0])-8)}" font-size="10" text-anchor="start" fill="var(--mute)">${fmt(vals[0])}</text><text x="${X(vals.length-1)}" y="${Math.max(10,Y(vals[vals.length-1])-8)}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(vals[vals.length-1])}</text>${mTrends.map((m,i)=>`<text x="${X(i)}" y="${h-6}" font-size="10" text-anchor="middle" fill="var(--mute)">${mShort(m)}</text>`).join('')}</svg>`};
 let rDept='',rTeam='',rTitle='',rList='',rPay=(()=>{try{return localStorage.getItem('staffmanager.paymode')==='day'?'day':'month'}catch(e){return'month'}})();
 const payShown=(tot,ym)=>rPay==='day'?tot/(workDays(ym)||1):tot;
@@ -1669,7 +1675,7 @@ function renderDash(){
   const r=rec(today,e.id);
   if(r.in&&r.in!=='NP')inL.push(e);
   else if(onLeaveToday(e,today))lvL.push(e);
-  else if(!isWeekend(today))niL.push(e);
+  else if(!isOff(today))niL.push(e);
  });
  const ontime=inL.length,leave=lvL.length,notin=niL.length,present=ontime;
  const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
@@ -1678,7 +1684,7 @@ function renderDash(){
  let fullDay=0,actDay=0;const dayMap={};
  list.forEach(e=>{const d=calc(e,ym).adaily;fullDay+=d;dayMap[e.id]=d;
   const r=rec(today,e.id),onL=onLeaveToday(e,today);let ded=false;
-  if(!isWeekend(today)&&(!r.in||r.in==='NP'))ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
+  if(!isOff(today)&&(!r.in||r.in==='NP'))ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
   if(!ded)actDay+=d});
  let h=`<div class="filters"><select id="fd"><option value="">All departments</option>${depts.map(d=>`<option ${d===rDept?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="ft2"><option value="">All teams</option>${teams.map(t=>`<option ${t===rTeam?'selected':''}>${esc(t)}</option>`).join('')}</select><select id="fj"><option value="">All job titles</option>${titles.map(t=>`<option ${t===rTitle?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
  <div class="grid">
@@ -1704,7 +1710,7 @@ function renderDash(){
  h+=`<div class="arow"><b>Today's attendance</b>
  <div class="stack">${hc?seg.map(s=>s[1]?`<i style="width:${s[1]/hc*100}%;background:var(${s[2]})"></i>`:'').join(''):''}</div>
  <div class="legend">${seg.map(s=>`<span data-klist="${s[3]}" style="--c:var(${s[2]})">${s[0]} ${s[1]}</span>`).join('')}</div>
- ${isWeekend(today)?'<small class="bl">Friday is the weekend. Lateness is not applied.</small>':''}</div>`;
+ ${isWeekend(today)?'<small class="bl">Friday is the weekend. Lateness is not applied.</small>':HOLIDAYS[today]?'<small class="bl">'+esc(holName(today))+' - public holiday today.</small>':''}</div>`;
  {const attVals=mTrends.map(m=>{let pres=0;for(let d=1;d<=31;d++){const recs=att[m+'-'+pad(d)];if(!recs)continue;list.forEach(e=>{const r=recs[e.id];if(r&&r.in&&r.in!=='NP')pres++})}const den=list.length*wdElapsed(m);return den?Math.min(100,pres/den*100):0});
  h+=`<div class="arow"><b>Attendance rate \u00b7 last 6 months</b><small class="bl">Present check-ins out of headcount \u00d7 working days (Fridays excluded)${filtered?' \u00b7 follows the filters':''}</small>${sparkLine(attVals,v=>Math.round(v)+'%','var(--ok)')}</div>`;
  if(P.payroll){const otVals=mTrends.map(m=>r2(list.reduce((s2,e)=>{const c=calc(e,m);return s2+c.otN+c.otF+c.otHol},0))),payVals=mTrends.map(m=>r2(list.reduce((s2,e)=>s2+calc(e,m).net,0)));
