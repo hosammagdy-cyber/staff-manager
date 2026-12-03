@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-27 -->
+<!-- build: team-28 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -303,7 +303,7 @@ let tab=0,q='',editId=null,resOnly=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const allow=i=>i==3?P.payroll:(i==6||i==7)?P.admin:true;
-function nav(){if(!allow(tab))tab=0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}</button>`:'').join('')}
+function nav(){if(!allow(tab))tab=0;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending').length:0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}${i==2&&pl?` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${pl}</b>`:''}</button>`:'').join('')}
 function resAlerts(){
  const t=ymd(new Date()),out=[];
  data.forEach(e=>{if(isOut(e))return;[['civilExp','Civil ID']].forEach(pr=>{const k=pr[0],lbl=pr[1],d=e[k];if(!d)return;
@@ -337,7 +337,7 @@ function resCell(e,k){const d=e[k]||'';if(!d)return'\u2014';
 const resAlertOf=e=>{if(isOut(e))return null;const t=ymd(new Date());let w=null;[['civilExp','Civil ID']].forEach(pr=>{const d=e[pr[0]];if(!d)return;const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30&&(!w||days<w.days))w={days,lbl:pr[1]}});return w};
 function render(){
  nav();updUndoBtn();resBanner();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6)?'':'none';
- $('#fab').style.display=(tab==0||tab==2||tab==4)&&P.edit?'':'none';
+ $('#fab').style.display=((tab==0||tab==4)&&P.edit)||(tab==2&&(P.edit||myEmp()))?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
  if(tab==3){renderPay();return}
@@ -682,6 +682,22 @@ const otMin=(r,d)=>{const w=workedMin(r);if(w===null||w<=0)return 0;return isWee
 const isLate=(r,e,d)=>{const w=workedMin(r);return w!==null&&!isWeekend(d)&&w<dayCnt(r)*SR.h*60};
 const hm=m=>Math.floor(m/60)+'h'+(m%60?' '+pad(m%60)+'m':'');
 const shiftNote=()=>'Short day = worked less than '+SR.h+' hours after a '+SR.b+'-minute break. Overtime = hours beyond '+SR.h+' per day worked (a session of 24h or more counts '+SR.h+'h for each day it spans; break is deducted from single-day sessions); any start time is fine';
+/* approved leave (or status On leave) covers a date */
+const onLeaveOn=(e,d)=>e.status==='On leave'||leaves.some(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
+/* overtime hours worked in a month, taken from attendance: {n: normal days, f: Fridays} */
+function autoOt(id,ym){
+ const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0,f=0;
+ for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),x=otMin(rec(d,id),d);if(isWeekend(d))f+=x;else n+=x}
+ return{n:Math.round(n/60*100)/100,f:Math.round(f/60*100)/100};
+}
+/* checked in on a past day but never checked out */
+const noOut=(r,d)=>!!(r&&r.in&&!r.out&&d<ymd(new Date()));
+function missingOut(days){
+ const out=[],t=new Date();
+ for(let k=1;k<=days;k++){const d0=new Date(t);d0.setDate(d0.getDate()-k);const d=ymd(d0);
+  staffList().forEach(e=>{if(noOut(rec(d,e.id),d))out.push({e,d})})}
+ return out;
+}
 let att={};
 try{att=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){}
 if(typeof att!=='object'||Array.isArray(att))att={};
@@ -711,9 +727,9 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
 }
 function status(d,e,today){
  const r=rec(d,e.id);
- if(r.in){if(!r.out)return['Checked in','ontime'];return isLate(r,e,d)?['Short','late']:['Full day','ontime']}
+ if(r.in){if(!r.out)return noOut(r,d)?['No check-out','absent']:['Checked in','ontime'];return isLate(r,e,d)?['Short','late']:['Full day','ontime']}
  if(isWeekend(d))return['Weekend','wk'];
- if(e.status==='On leave')return['On leave','wk'];
+ if(onLeaveOn(e,d))return['On leave','wk'];
  if(d>today)return['',''];
  return d===today?['Not in yet','wk']:['Absent','absent'];
 }
@@ -723,8 +739,18 @@ function renderAtt(){
  const list=staffList().filter(e=>!aShift||shiftOf(e)===aShift);
  h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${aShift===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
  h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Evening shift check-out may be after midnight.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
+ const mo=missingOut(14);
+ if(mo.length)h+=`<div class="rban" style="cursor:default"><b>\u26a0 ${mo.length} check-in${mo.length>1?'s':''} without a check-out (last 14 days)</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${mo.slice(0,12).map(x=>`<button type="button" data-jump="${x.d}" style="padding:5px 9px;border-radius:8px;border:1px solid #d9b45a;background:#fff;font-size:12px;cursor:pointer">${esc(x.e.en)} \u00b7 ${x.d}</button>`).join('')}${mo.length>12?`<small>+${mo.length-12} more</small>`:''}</div></div>`;
  if(aMode=='day'){
   $('#sub').textContent='Attendance · '+aDate;
+  {let pr=0,fl=0,sh=0,op=0,ab=0,lv=0,ni=0;
+   list.forEach(e=>{const r=rec(aDate,e.id);
+    if(r.in){pr++;if(!r.out){if(noOut(r,aDate))op++}else if(isLate(r,e,aDate))sh++;else fl++}
+    else if(isWeekend(aDate))return;
+    else if(onLeaveOn(e,aDate))lv++;
+    else if(aDate>today)return;
+    else if(aDate===today)ni++;else ab++});
+   h+=`<div class="arow" id="dsum"><b>Daily summary \u00b7 ${aDate}${aShift?' \u00b7 '+shiftName({shift:aShift}):''}</b><div class="times" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><div class="t"><span>Present</span><b>${pr}</b></div><div class="t"><span>Absent</span><b>${ab}</b></div><div class="t"><span>Short</span><b>${sh}</b></div><div class="t"><span>On leave</span><b>${lv}</b></div><div class="t"><span>${aDate===today?'Not in yet':'No check-out'}</span><b>${aDate===today?ni:op}</b></div><div class="t"><span>Staff</span><b>${list.length}</b></div></div></div>`}
   h+=`<div class="dnav"><button data-step="-1" aria-label="Previous day">‹</button><input type="date" id="ad" value="${aDate}"><button data-step="1" aria-label="Next day">›</button></div>`;
   if(isWeekend(aDate))h+='<div class="note">Friday is the weekend. Lateness is not applied.</div>';
   h+=list.length?list.map(e=>{
@@ -741,9 +767,9 @@ function renderAtt(){
    for(let i=1;i<=dim;i++){
     const d=aMonth+'-'+pad(i),r=rec(d,e.id);
     if(r.in){p++;if(isLate(r,e,d))l++;o+=otMin(r,d)}
-    else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++;
+    else if(!isWeekend(d)&&d<today&&!onLeaveOn(e,d))a++;
    }
-   return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)} · ${shiftName(e)}</small></td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'—':a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
+   return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)} · ${shiftName(e)}</small></td><td>${p}</td><td>${l}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
   h+=`<div class="dnav"><button data-mstep="-1" aria-label="Previous month">‹</button><input type="month" id="am" value="${aMonth}"><button data-mstep="1" aria-label="Next month">›</button></div>`;
   h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Short</th><th>Absent</th><th>OT</th></tr>${rows}</table>
   <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend.</div>`:'<div class="empty">No active employees.</div>';
@@ -755,7 +781,8 @@ $('#main').addEventListener('click',e=>{
  if(tab!==1)return;
  const b=e.target.closest('button');if(!b)return;
  const D=b.dataset;
- if(D.m)aMode=D.m;
+ if(D.jump){aDate=D.jump;aMode='day'}
+ else if(D.m)aMode=D.m;
  else if(D.sf!==undefined)aShift=D.sf;
  else if(D.step){const d=toDate(aDate);d.setDate(d.getDate()+ +D.step);aDate=ymd(d)}
  else if(D.mstep){const[y,m]=aMonth.split('-').map(Number),d=new Date(y,m-1+ +D.mstep,1);aMonth=d.getFullYear()+'-'+pad(d.getMonth()+1)}
@@ -792,13 +819,15 @@ function renderLeave(){
  if(lMode==='requests'){
   $('#sub').textContent='Leave · '+leaves.filter(l=>l.status==='Pending').length+' pending';
   const list=[...leaves].sort((a,b)=>b.from.localeCompare(a.from));
+  const me0=myEmp();
+  if(me0)h+=`<div class="arow"><b>My leave balance \u00b7 ${lYear}</b><div class="times">${['annual','sick'].map(t=>{const en=entitle(me0.id,t),u=usedDays(me0.id,t,'Approved',lYear),p=usedDays(me0.id,t,'Pending',lYear);return `<div class="t"><span>${TYPES[t]}</span><b class="${en-u<0?'neg':''}">${en-u} left</b><small class="bl">used ${u}${p?' \u00b7 pending '+p:''} of ${en}</small></div>`}).join('')}</div>${P.edit?'':'<small class="bl">Tap + to request leave. An admin will approve or reject it.</small>'}</div>`;
   h+=list.length?list.map(l=>{
    const e=emps[l.emp]||{en:'Removed employee',no:''},n=leaveDays(l.from,l.to);
    return `<div class="arow" data-id="${esc(l.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(e.en)}</b><small>${TYPES[l.type]} · ${l.from}${l.to!==l.from?' → '+l.to:''} · ${n} day${n==1?'':'s'}</small></div>
    <span class="badge ${l.status}">${l.status}</span></div>
-   <div class="row lrow">${P.approve&&l.status!=='Approved'?'<button class="save" data-act="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-act="reject">Reject</button>':''}${P.edit?'<button data-act="del">Delete</button>':''}</div></div>`}).join('')
-   :'<div class="empty">No leave requests yet. Tap + to add one.</div>';
+   <div class="row lrow">${P.approve&&l.status!=='Approved'?'<button class="save" data-act="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-act="reject">Reject</button>':''}${P.edit?'<button data-act="del">Delete</button>':(l.status==='Pending'&&myEmp()&&myEmp().id===l.emp?'<button data-act="cancel">Cancel request</button>':'')}</div></div>`}).join('')
+   :'<div class="empty">No leave requests yet.'+(P.edit||myEmp()?' Tap + to add one.':'')+'</div>';
  }else{
   $('#sub').textContent='Leave balances · '+lYear;
   h+=`<div class="dnav"><button data-ly="-1" aria-label="Previous year">‹</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">›</button></div>`;
@@ -819,8 +848,8 @@ function renderLeave(){
 }
 
 function openLeave(){
- const f=$('#lf'),list=staffList();
- if(!list.length){alert('Add an active employee first.');return}
+ const f=$('#lf'),m0=myEmp(),list=P.edit?staffList():(m0?[m0]:[]);
+ if(!list.length){alert(P.edit?'Add an active employee first.':'Link your Employee ID first (My employee card).');return}
  f.elements.emp.innerHTML=list.map(e=>`<option value="${esc(e.id)}">${esc(e.en)} (${esc(e.no)})</option>`).join('');
  f.elements.type.value='annual';f.elements.from.value=f.elements.to.value=ymd(new Date());
  $('#lerr').textContent='';$('#lsheet').classList.add('show');
@@ -830,12 +859,23 @@ $('#lcancel').onclick=closeLeave;
 $('#lsheet').onclick=e=>{if(e.target.id=='lsheet')closeLeave()};
 $('#lf').onsubmit=ev=>{
  ev.preventDefault();
- if(!P.edit)return;
- const f=ev.target.elements,o={emp:f.emp.value,type:f.type.value,from:f.from.value,to:f.to.value};
+ const self=!P.edit,m0=myEmp();if(self&&!m0)return;
+ const f=ev.target.elements,o={emp:self?m0.id:f.emp.value,type:f.type.value,from:f.from.value,to:f.to.value};
  const err=s=>{$('#lerr').textContent=s};
  if(o.to<o.from)return err('End date cannot be before the start date.');
  if(!leaveDays(o.from,o.to))return err('These dates have no working days (Friday is the weekend).');
  if(leaves.some(l=>l.emp===o.emp&&l.status!=='Rejected'&&l.from<=o.to&&l.to>=o.from))return err('This employee already has leave in these dates.');
+ if(self){
+  const y=+o.from.slice(0,4),need=leaveDays(o.from,o.to,y),left=entitle(o.emp,o.type)-usedDays(o.emp,o.type,'Approved',y);
+  if(o.type!=='unpaid'&&need>left&&!confirm('You have '+left+' '+TYPES[o.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Submit anyway?'))return;
+  const row={id:'l'+Date.now(),emp_id:o.emp,type:o.type,from_date:o.from,to_date:o.to,status:'Pending'};
+  sb.from('leaves').insert(row).then(async({error})=>{
+   if(error){err('Could not send the request: '+error.message);return}
+   logAct('add','leave request',ename(o.emp)+' \u00b7 '+TYPES[o.type],o.from+(o.to!==o.from?' \u2192 '+o.to:''));
+   await pullTable('leaves');closeLeave();lMode='requests';render();toast('Request sent for approval');
+  });
+  return;
+ }
  leaves.unshift({id:'l'+Date.now(),...o,status:'Pending'});
  logAct('add','leave',ename(o.emp)+' \u00b7 '+TYPES[o.type],o.from+(o.to!==o.from?' \u2192 '+o.to:''));
  saveLeaves();closeLeave();lMode='requests';render();
@@ -848,8 +888,14 @@ $('#main').addEventListener('click',e=>{
  if(D.lm)lMode=D.lm;
  else if(D.ly)lYear+= +D.ly;
  else if(D.act){
-  if(D.act==='del'?!P.edit:!P.approve)return;
   const l=leaves.find(x=>x.id===b.closest('.arow').dataset.id);if(!l)return;
+  if(D.act==='cancel'){
+   const m0=myEmp();if(P.edit||!m0||m0.id!==l.emp||l.status!=='Pending')return;
+   if(!confirm('Cancel this leave request?'))return;
+   sb.from('leaves').delete().match({id:l.id}).then(async({error})=>{if(error){alert('Could not cancel: '+error.message);return}logAct('delete','leave request',ename(l.emp)+' \u00b7 '+TYPES[l.type],l.from);await pullTable('leaves');render()});
+   return;
+  }
+  if(D.act==='del'?!P.edit:!P.approve)return;
   if(D.act==='approve'){
    const y=+l.from.slice(0,4),need=leaveDays(l.from,l.to,y),left=entitle(l.emp,l.type)-usedDays(l.emp,l.type,'Approved',y);
    if(l.type!=='unpaid'&&need>left&&!confirm('Only '+left+' '+TYPES[l.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Approve anyway?'))return;
@@ -907,11 +953,11 @@ function calc(e,ym){
  const alList=(p.al||[]).filter(x=>x&&(x.n||+x.a)),flat=+p.allow||0,alSum=r2(sumL(alList)+flat);
  const allow=alSum;
  const inc=(mo.inc||[]).filter(x=>x&&(x.n||+x.a)),incSum=r2(sumL(inc));
- const otN=+mo.ot||0,otF=+mo.otf||0,otHol=+mo.oth||0,hr=basic/208,otNAmt=r2(otN*hr*1.25),otFAmt=r2(otF*hr*1.5),otHolAmt=r2(otHol*hr*2),otAmt=r2(otNAmt+otFAmt+otHolAmt);
+ const au=autoOt(e.id,ym),otN=mo.ot!=null?+mo.ot||0:au.n,otF=mo.otf!=null?+mo.otf||0:au.f,otHol=+mo.oth||0,hr=basic/208,otNAmt=r2(otN*hr*1.25),otFAmt=r2(otF*hr*1.5),otHolAmt=r2(otHol*hr*2),otAmt=r2(otNAmt+otFAmt+otHolAmt);
  const daily=basic/(R.div>0?R.div:30),late=lateCount(e.id,ym),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
  const lateAmt=r2(late*R.late),unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*daily):0;
  const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+lateAmt+unpAmt+absAmt);
- return{basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
+ return{auN:au.n,auF:au.f,otNAuto:mo.ot==null,otFAuto:mo.otf==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
 }
 const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
 function lstGet(id,k,make){
@@ -997,14 +1043,15 @@ function renderOt(){
  const p=pay.emp[e.id]||{},mo=(p.mo&&p.mo[pMonth])||{};
  $('#otbody').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Overtime</h2><small>${esc(e.en)} \u00b7 ${monthLabel(pMonth)} \u00b7 hourly = basic / 208 = ${money(c.hr)} ${cur}</small></div></div>
  <div class="times" style="grid-template-columns:1fr">
- <div class="t"><span>Normal days hours (\u00d7 1.25)</span><input type="number" min="0" step="any" placeholder="0" data-ot="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div>
- <div class="t"><span>Friday hours (\u00d7 1.5)</span><input type="number" min="0" step="any" placeholder="0" data-ot="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
+ <div class="t"><span>Normal days hours (\u00d7 1.25)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auN}" data-ot="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div>
+ <div class="t"><span>Friday hours (\u00d7 1.5)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auF}" data-ot="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
  <div class="t"><span>Official holiday hours (\u00d7 2)</span><input type="number" min="0" step="any" placeholder="0" data-ot="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div></div>
  <table class="pt">
- <tr><td>Normal days<small>${c.otN} h \u00d7 ${money(c.hr)} \u00d7 1.25</small></td><td>${money(c.otNAmt)}</td></tr>
- <tr><td>Friday<small>${c.otF} h \u00d7 ${money(c.hr)} \u00d7 1.5</small></td><td>${money(c.otFAmt)}</td></tr>
+ <tr><td>Normal days<small>${c.otN} h${c.otNAuto?' (from attendance)':' (entered by hand)'} \u00d7 ${money(c.hr)} \u00d7 1.25</small></td><td>${money(c.otNAmt)}</td></tr>
+ <tr><td>Friday<small>${c.otF} h${c.otFAuto?' (from attendance)':' (entered by hand)'} \u00d7 ${money(c.hr)} \u00d7 1.5</small></td><td>${money(c.otFAmt)}</td></tr>
  <tr><td>Official holidays<small>${c.otHol} h \u00d7 ${money(c.hr)} \u00d7 2</small></td><td>${money(c.otHolAmt)}</td></tr>
- <tr class="tot"><td>Total overtime</td><td>${money(c.otAmt)} ${cur}</td></tr></table>`;
+ <tr class="tot"><td>Total overtime</td><td>${money(c.otAmt)} ${cur}</td></tr></table>
+ <small class="bl">Normal-day and Friday hours are taken from Attendance automatically. Type a value to replace it for this month; clear the field to go back to automatic. Official holiday hours are always entered by hand.</small>`;
 }
 const closeOt=()=>{if(otId){$('#otsheet').classList.remove('show');otId=null;render()}};
 $('#otclose').onclick=closeOt;
