@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-22 -->
+<!-- build: team-23 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1426,7 +1426,7 @@ function subscribe(){
  ['employees','attendance','leaves','leave_balances','payroll','tasks','settings'].forEach(t=>{
   chan.on('postgres_changes',{event:'*',schema:'public',table:t},async()=>{await pullTable(t);if(!document.querySelector('.sheet.show'))render()});
  });
- chan.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{await pullMe();if(!document.querySelector('.sheet.show'))render()});
+ chan.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{await pullMe();checkPending();if(!document.querySelector('.sheet.show'))render()});
  chan.subscribe();
 }
 /* ===== Activity log (admin only) ===== */
@@ -1475,6 +1475,33 @@ function openWipe(){
   location.reload();
  };
 }
+/* ===== Approval gate ===== */
+function showPending(){
+ hideAuth();
+ let o=document.getElementById('apvwait');
+ if(!o){
+  o=document.createElement('div');o.id='apvwait';
+  o.style.cssText='position:fixed;inset:0;background:#f1f7fd;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit';
+  o.innerHTML=`<div style="background:#fff;color:#14181d;border-radius:16px;padding:24px;max-width:380px;width:100%;box-shadow:0 8px 30px rgba(20,40,60,.15);text-align:center"><h2 style="margin:0 0 8px">Waiting for approval</h2><p style="margin:0 0 10px;font-size:15px;color:#445">Your account was created. The admin must approve it and assign your role before you can see anything. This page updates by itself.</p><p dir="rtl" style="margin:0 0 14px;font-size:15px;color:#445">تم إنشاء حسابك. يجب أن يوافق المدير ويحدد دورك قبل أن تتمكن من رؤية أي بيانات.</p><button type="button" id="apvid" style="width:100%;background:#1b6fba;color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;margin-bottom:8px">Enter my Employee ID</button><button type="button" id="apvout" style="width:100%;background:#eef2f6;color:#334;border:0;border-radius:10px;padding:12px;cursor:pointer">Sign out</button></div>`;
+  document.body.appendChild(o);
+  o.querySelector('#apvid').onclick=()=>askEmpNo(true);
+  o.querySelector('#apvout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
+ }
+ setTimeout(()=>askEmpNo(false),500);
+ if(!window.__apvT)window.__apvT=setInterval(async()=>{try{await pullMe();if(me&&(me.approved||me.role==='admin'))location.reload()}catch(e){}},15000);
+}
+async function checkPending(){
+ try{
+  if(!session||!P.admin){const b=document.getElementById('apvban');if(b)b.remove();return}
+  const{count}=await sb.from('profiles').select('id',{count:'exact',head:true}).eq('approved',false).neq('role','admin');
+  let b=document.getElementById('apvban');
+  if(!count){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='apvban';
+   b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:74px;max-width:420px;width:calc(100% - 24px);background:#ffc83d;color:#1a1a1a;border-radius:12px;padding:11px 14px;font-weight:700;font-size:14px;text-align:center;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';
+   b.onclick=()=>{tab=6;render()};document.body.appendChild(b)}
+  b.textContent=count+' user(s) waiting for your approval - tap to open Users';
+ }catch(e){}
+}
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
@@ -1516,21 +1543,25 @@ function askEmpNo(force){
 async function renderUsers(){
  $('#sub').textContent='Team users - roles and permissions';
  $('#main').innerHTML='<div class="empty">Loading…</div>';
- const{data:ps,error}=await sb.from('profiles').select('*').order('created_at');
+ const{data:ps0,error}=await sb.from('profiles').select('*').order('created_at');
+ const ps=(ps0||[]).slice().sort((a,b)=>((a.role==='admin'||a.approved)?1:0)-((b.role==='admin'||b.approved)?1:0));
+ const npend=ps.filter(u=>u.role!=='admin'&&!u.approved).length;
  if(tab!==6)return;
  if(error){$('#main').innerHTML='<div class="empty">Could not load users.</div>';return}
- let h=(ps||[]).map(u=>{
+ let h=ps.map(u=>{
   const self=u.id===session.user.id,adm=u.role==='admin';
   const ue=u.emp_no?data.find(x=>normNo(x.no)===normNo(u.emp_no)):null;
   const initials=esc((u.display_name||u.email||'?').trim().split(/[\s@._-]+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase()||'?');
   return `<div class="arow" data-uid="${u.id}"><div class="ahead">${ue?avHtml(ue):`<div class="av">${initials}</div>`}
-  <div class="info"><b>${esc(ue?ue.en:(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${adm?'Full admin':'Member'} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
+  <div class="info"><b>${esc(ue?ue.en:(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${(!adm&&!u.approved)?'WAITING FOR APPROVAL - ':''}${adm?'Full admin':'Member'} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small></div></div>
+  <label class="chk"><input type="checkbox" data-ur="approved" ${(u.approved||adm)?'checked':''} ${self||adm?'disabled':''}> <b>Approved</b> (can see data)</label>
   <label class="chk"><input type="checkbox" data-ur="admin" ${adm?'checked':''} ${self?'disabled':''}> Full admin (everything)</label>
   <label class="chk"><input type="checkbox" data-ur="can_edit" ${u.can_edit?'checked':''} ${self||adm?'disabled':''}> Edit data (employees, attendance, leave, tasks)</label>
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${self||adm?'disabled':''}> Approve / reject leave</label>
   <label class="chk"><input type="checkbox" data-ur="can_payroll" ${u.can_payroll?'checked':''} ${self||adm?'disabled':''}> Manage payroll</label>
   ${self?'<small class="bl">This is you. You cannot change your own access.</small>':''}</div>`}).join('');
- $('#main').innerHTML=(h||'<div class="empty">No users yet.</div>')+dangerHtml()+'<div class="foot">New people tap "Create an account" on the sign-in screen. They start as view-only members until you give them permissions here.</div>';
+ $('#sub').textContent=npend?('Team users - '+npend+' waiting for approval'):'Team users - roles and permissions';
+ $('#main').innerHTML=(h||'<div class="empty">No users yet.</div>')+dangerHtml()+'<div class="foot">New people tap "Create an account" on the sign-in screen. They see nothing until you tick Approved and set their role here.</div>';
 }
 $('#main').addEventListener('change',async e=>{
  if(tab!==6)return;
@@ -1538,11 +1569,11 @@ $('#main').addEventListener('change',async e=>{
  const row=t.closest('.arow'),uid=row.dataset.uid;
  if(uid===session.user.id)return;
  const val=k=>row.querySelector(`[data-ur="${k}"]`).checked;
- const upd={role:val('admin')?'admin':'member',can_edit:val('can_edit'),can_approve_leave:val('can_approve_leave'),can_payroll:val('can_payroll')};
+ const upd={approved:val('approved')||val('admin'),role:val('admin')?'admin':'member',can_edit:val('can_edit'),can_approve_leave:val('can_approve_leave'),can_payroll:val('can_payroll')};
  row.querySelectorAll('input').forEach(i=>i.disabled=true);
  const{error}=await sb.from('profiles').update(upd).eq('id',uid);
  if(error){alert('Could not save: '+error.message);row.querySelectorAll('input').forEach(i=>i.disabled=false);return}
- logAct('edit','user permissions',row.querySelector('b').textContent,'role='+upd.role+(upd.can_edit?' +edit':'')+(upd.can_approve_leave?' +approve':'')+(upd.can_payroll?' +payroll':''));
+ logAct('edit','user permissions',row.querySelector('b').textContent,'role='+upd.role+(upd.approved?' approved':' NOT approved')+(upd.can_edit?' +edit':'')+(upd.can_approve_leave?' +approve':'')+(upd.can_payroll?' +payroll':''));
  renderUsers();
 });
 /* sign-in screen */
@@ -1569,6 +1600,7 @@ async function enterApp(s){
  session=s;
  try{await sb.rpc('claim_admin')}catch(e){}
  await pullMe();
+ if(!me||(me.role!=='admin'&&!me.approved)){showPending();return}
  const{count}=await sb.from('employees').select('*',{count:'exact',head:true});
  if(P.admin&&!count)await pushAll();
  await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
@@ -1576,13 +1608,14 @@ async function enterApp(s){
  undoStack.length=0;lastSnap=snap();
  hideAuth();tab=0;render();notifyRes();
  setTimeout(()=>askEmpNo(false),400);
+ checkPending();
  subscribe();
  setInterval(async()=>{
   if(!session||document.querySelector('.sheet.show'))return;
   try{
    await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
    await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');
-   render();
+   render();checkPending();
   }catch(e){}
  },30000);
 }
