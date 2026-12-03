@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-46 -->
+<!-- build: team-47 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -32,6 +32,7 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 .av img{width:100%;height:100%;object-fit:cover}
 .av-lg{width:76px;height:76px;font-size:25px}
 .hbtns{display:flex;gap:8px;align-items:center;flex:none}
+#bell{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:14px;padding:6px 10px;border-radius:10px;cursor:pointer;position:relative}#bell b{background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}#bell b:empty{display:none}.nitem{padding:9px 0;border-bottom:1px solid #d5dde6;font-size:14px;cursor:pointer}.nitem small{display:block;color:#6b7a89}
 #undo,#prn{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:12px;padding:8px 11px;border-radius:10px;cursor:pointer;font-weight:600}
 .phead{display:flex;gap:13px;align-items:center;margin-bottom:4px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:10px 0}
@@ -189,7 +190,7 @@ input:disabled,select:disabled{opacity:.55}
 </style>
 </head>
 <body>
-<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Add">+</button>
 <nav id="nav"></nav>
@@ -321,7 +322,7 @@ let tab=0,q='',editId=null,resOnly=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const allow=i=>i==3?P.payroll:(i==6||i==7)?P.admin:i==5?!(P.self&&!P.edit):true;
-function nav(){if(!allow(tab))tab=0;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending').length:0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}${i==2&&pl?` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${pl}</b>`:''}</button>`:'').join('')}
+function nav(){if(!allow(tab))tab=0;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending').length:0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}${i==2&&pl?` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${pl}</b>`:''}</button>`:'').join('');updBell()}
 function resAlerts(){
  const t=ymd(new Date()),out=[];
  data.forEach(e=>{if(isOut(e))return;[['civilExp','Civil ID']].forEach(pr=>{const k=pr[0],lbl=pr[1],d=e[k];if(!d)return;
@@ -1221,6 +1222,39 @@ document.addEventListener('click',async e=>{
  try{const{error}=await sb.rpc('add_task_comment',{tid:tEditId,txt:x});if(error)alert('Could not save the comment: '+error.message);else{ta.value='';await pullTable('tasks')}}catch(err){alert('Could not save the comment.')}
  tPanel();
 });
+/* ===== In-app notifications (task assigned / comment / edit on tasks I'm in) ===== */
+const nKey=()=>'sm.notif.'+((session&&session.user&&session.user.id)||'x');
+function nState(){try{return JSON.parse(localStorage.getItem(nKey()))||null}catch(e){return null}}
+function nSave(o){try{localStorage.setItem(nKey(),JSON.stringify(o))}catch(e){}}
+function notifs(){
+ const id=myId(),e=myEmp();if(!id||!Array.isArray(tasks))return[];
+ const mine=tasks.filter(t=>tHas(t,id)),st=nState();
+ if(!st){nSave({seen:new Date().toISOString(),known:mine.map(t=>t.id)});return[]}
+ const out=[];
+ mine.forEach(t=>{
+  if(!st.known.includes(t.id))out.push({k:'assigned',t:t.id,w:'',x:'You were added to the task "'+t.title+'"',at:''});
+  (t.comments||[]).forEach(c=>{if(c.t>st.seen&&c.n!==e.en)out.push({k:'comment',t:t.id,w:c.n,x:'commented on "'+t.title+'": '+String(c.x||'').slice(0,80),at:c.t})});
+  (t.hist||[]).forEach(c=>{if(c.t>st.seen&&c.n!==e.en&&c.x!=='Created the task')out.push({k:'edit',t:t.id,w:c.n,x:'edited "'+t.title+'": '+String(c.x||'').slice(0,80),at:c.t})});
+ });
+ return out;
+}
+function updBell(){
+ const b=$('#bell');if(!b)return;
+ if(!session||!me||!myId()){b.style.display='none';return}
+ const n=notifs().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
+}
+function openBell(){
+ const L=notifs(),old=document.getElementById('bellov');if(old)old.remove();
+ const o=document.createElement('div');o.id='bellov';o.className='sheet show';
+ o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):'<div class="empty">Nothing new.</div>')+'<div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
+ document.body.appendChild(o);
+ o.addEventListener('click',ev=>{
+  if(ev.target===o||ev.target.id==='bellclose'){o.remove();return}
+  if(ev.target.id==='bellread'){nSave({seen:new Date().toISOString(),known:tasks.filter(t=>tHas(t,myId())).map(t=>t.id)});o.remove();updBell();return}
+  const it=ev.target.closest('.nitem');if(it){o.remove();tab=4;render();openTask(it.dataset.nt)}
+ });
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bell'))openBell()});
 const tHas=(t,id)=>tLeads(t).includes(id)||tTeam(t).includes(id);
 const tNames=(ids,emps,n)=>ids.slice(0,n).map(id=>esc((emps[id]||{}).en||'?')).join(', ')+(ids.length>n?' +'+(ids.length-n):'');
 function renderTasks(){
@@ -1283,7 +1317,7 @@ $('#tf').onsubmit=ev=>{
   if(nm(tTeam(old))!==nm(o.team))ch.push('members: '+nm(tTeam(old))+' to '+nm(o.team));
   if(ch.length)tLogQ.push({id:old.id,x:'Changed '+ch.join('; ')});
   Object.assign(old,o)}
- else{const nid='t'+Date.now();tasks.unshift({id:nid,...o,comments:[],hist:[]});tLogQ.push({id:nid,x:'Created the task'})}
+ else{const nid='t'+Date.now();tasks.unshift({id:nid,...o,comments:[],hist:[]});tLogQ.push({id:nid,x:'Created the task'});{const st=nState();if(st&&!st.known.includes(nid)){st.known.push(nid);nSave(st)}}}
  logAct(tEditId?'edit':'add','task',o.title,o.status);
  saveTasks();closeTask();render();
 };
