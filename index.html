@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-8 -->
+<!-- build: team-9 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -166,7 +166,12 @@ header .ht{flex:1;min-width:0}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:8px 0}
 .chk input{width:auto}
 input:disabled,select:disabled{opacity:.55}
-</style>
+.lst{margin-top:10px}.lst>b{display:block;font-size:13px;margin-bottom:6px}
+.lst .li{display:grid;grid-template-columns:1fr 96px 36px;gap:6px;margin-bottom:6px}
+.lst .li:has(input:only-of-type){grid-template-columns:1fr}
+.lst .li button,.lst .addl{border:1px solid var(--line);background:var(--soft);color:var(--pri-d);border-radius:10px;font-weight:600;font-size:14px;cursor:pointer}
+.lst .addl{padding:7px 12px;font-size:13px}
+.pt tr.sub td{border-top:0;padding-top:0;color:var(--mute)}</style>
 </head>
 <body>
 <header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="out" type="button">Sign out</button></div></header>
@@ -197,6 +202,7 @@ input:disabled,select:disabled{opacity:.55}
 <label>Department / project</label><input name="dept">
 <label>Team</label><input name="team" placeholder="e.g. Team A">
 <label>Photo</label><div class="photoin"><div class="av" id="fphoto"></div><button type="button" id="pickphoto">Choose photo</button><button type="button" id="clearphoto" style="display:none">Remove</button><input type="file" id="photof" accept="image/*" style="display:none"></div>
+<div id="fsal" style="display:none"><label>Basic salary (monthly, permanent)</label><input name="basic" type="number" min="0" step="any" placeholder="0"></div>
 <label>Phone</label><input name="phone" type="tel" inputmode="tel">
 <label>Email</label><input name="email" type="email">
 <div class="err" id="err"></div>
@@ -299,6 +305,7 @@ function open(id){
  $('#ft').textContent=id?'Edit employee':'Add employee';
  for(const k of ['no','ar','en','title','status','dept','team','phone','email'])f.elements[k].value=e[k]||'';
  formPhoto=e.photo||'';showFormPhoto();
+ $('#fsal').style.display=P.payroll?'':'none';{const b=(pay.emp[id]||{}).basic;f.elements.basic.value=b==null?'':b}
  $('#del').style.display=id?'':'none';$('#err').textContent='';
  $('#sheet').classList.add('show');
 }
@@ -317,8 +324,10 @@ $('#f').onsubmit=ev=>{
  for(const k of ['no','ar','en','title','status','dept','team','phone','email'])o[k]=f.elements[k].value.trim();
  o.photo=formPhoto;
  if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee number '+o.no+' is already used.';return}
+ let nid=editId;
  if(editId)Object.assign(data.find(x=>x.id===editId),o);
- else data.unshift({id:'e'+Date.now(),...o});
+ else{nid='e'+Date.now();data.unshift({id:nid,...o})}
+ if(P.payroll){const bv=f.elements.basic.value.trim(),bn=parseFloat(bv);if(bv===''){if(pay.emp[nid]){delete pay.emp[nid].basic;savePay()}}else if(bn>=0){pay.emp[nid]=pay.emp[nid]||{};pay.emp[nid].basic=bn;savePay()}}
  save();close();render();
 };
 /* ===== Photo, profile & undo ===== */
@@ -358,7 +367,7 @@ function openProf(id){
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
-  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} \u2212 deductions ${money(c.totalDed)} (incl. late ${money(c.lateAmt)}, unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
+  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. late ${money(c.lateAmt)}, unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  const et=tasks.filter(t=>t.emp===e.id);
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
  $('#pbody').innerHTML=h;
@@ -768,7 +777,7 @@ $('#main').addEventListener('change',e=>{
 });
 /* ===== Payroll ===== */
 const PKEY='staffmanager.payroll';
-let pay={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}},pMonth=ymd(new Date()).slice(0,7),slipId=null;
+let pay={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD',otMode:'basic',otMult:1.5,otHrs:8,otFixed:0},emp:{}},pMonth=ymd(new Date()).slice(0,7),slipId=null;
 try{const p=JSON.parse(localStorage.getItem(PKEY));if(p&&p.rules&&p.emp)pay={rules:{...pay.rules,...p.rules},emp:p.emp}}catch(e){}
 function savePay(){try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}queuePush('payroll')}
 const r2=n=>Math.round((+n||0)*100)/100;
@@ -793,12 +802,25 @@ function absentDays(id,ym){ // past working days (Sat-Thu) with no check-in and 
   if(!onLeave)n++}
  return n;
 }
+const sumL=a=>(a||[]).reduce((t,x)=>t+(+x.a||0),0);
+function otRate(basic){const R=pay.rules;return R.otMode==='fixed'?(+R.otFixed||0):basic/(R.div>0?R.div:30)/(R.otHrs>0?R.otHrs:8)*(+R.otMult||0)}
 function calc(e,ym){
- const p=pay.emp[e.id]||{},R=pay.rules,basic=+p.basic||0,allow=+p.allow||0,ded=+p.ded||0;
+ const p=pay.emp[e.id]||{},R=pay.rules,mo=(p.mo&&p.mo[ym])||{};
+ const basic=mo.bas!=null?+mo.bas||0:+p.basic||0,ded=+p.ded||0;
+ const alList=(p.al||[]).filter(x=>x&&(x.n||+x.a)),flat=+p.allow||0,alSum=r2(sumL(alList)+flat);
+ const allow=alSum;
+ const inc=(mo.inc||[]).filter(x=>x&&(x.n||+x.a)),incSum=r2(sumL(inc));
+ const otH=+mo.ot||0,rate=r2(otRate(basic)),otAmt=r2(otH*otRate(basic));
  const daily=basic/(R.div>0?R.div:30),late=lateCount(e.id,ym),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
  const lateAmt=r2(late*R.late),unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*daily):0;
- const gross=r2(basic+allow),totalDed=r2(ded+lateAmt+unpAmt+absAmt);
- return{basic,allow,ded,daily:r2(daily),late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
+ const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+lateAmt+unpAmt+absAmt);
+ return{basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otH,rate,otAmt,inc,incSum,daily:r2(daily),late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
+}
+const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
+function lstGet(id,k,make){
+ pay.emp[id]=pay.emp[id]||{};const q=pay.emp[id];
+ if(k==='al'){q.al=q.al||[];return q.al}
+ q.mo=q.mo||{};const m=q.mo[pMonth]=q.mo[pMonth]||{};m.inc=m.inc||[];return m.inc;
 }
 function renderPay(){
  const list=staffList(),R=pay.rules,cur=esc(R.cur),PD=P.payroll?'':'disabled';
@@ -809,20 +831,32 @@ function renderPay(){
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
   <div class="t"><span>Absence deducts pay</span><select data-r="absent" ${PD}><option value="1" ${R.absent?'selected':''}>Yes</option><option value="0" ${R.absent?'':'selected'}>No</option></select></div>
   <div class="t"><span>Days per month (divisor)</span><input type="number" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
+  <b style="display:block;margin-top:12px">Overtime rate</b><div class="times">
+  <div class="t"><span>Rate type</span><select data-r="otMode" ${PD}><option value="basic" ${R.otMode==='fixed'?'':'selected'}>From basic salary</option><option value="fixed" ${R.otMode==='fixed'?'selected':''}>Fixed amount per hour</option></select></div>
+  <div class="t"><span>Multiplier (x)</span><input type="number" min="0" step="any" data-r="otMult" value="${R.otMult}" ${PD}></div>
+  <div class="t"><span>Hours per day</span><input type="number" min="1" step="any" data-r="otHrs" value="${R.otHrs}" ${PD}></div>
+  <div class="t"><span>Fixed rate per hour (${cur})</span><input type="number" min="0" step="any" data-r="otFixed" value="${R.otFixed}" ${PD}></div></div>
+  <small class="bl">Overtime pay per hour = ${R.otMode==='fixed'?'the fixed rate above':'basic / '+R.div+' / '+R.otHrs+' x '+R.otMult}.</small>
   <small class="bl">Daily salary = basic salary / ${R.div}. Late = check-in after ${LATE} (Sat–Thu). Unpaid days = approved Unpaid leave in the month. Absence = past working day with no check-in and no approved leave, one day deducted each.</small></div>`;
  h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button></div>`;
  const rows=list.map(e=>({e,c:calc(e,pMonth)})),tot=rows.reduce((s,x)=>s+x.c.net,0);
  h+=`<div class="sum"><div><small>Total net salaries · ${rows.length} employee${rows.length==1?'':'s'}</small><b>${money(tot)} ${cur}</b></div></div>`;
  h+=rows.length?rows.map(({e,c})=>{
-  const p=pay.emp[e.id]||{};
+  const p=pay.emp[e.id]||{},mo=(p.mo&&p.mo[pMonth])||{};
   return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
   <div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' · '+esc(e.title):''}</small></div>
   <b class="net ${c.net<0?'neg':''}">${money(c.net)}</b></div>
   <div class="times c3">
-  <div class="t"><span>Basic</span><input type="number" min="0" step="any" placeholder="0" data-p="basic" value="${p.basic==null?'':p.basic}" ${PD}></div>
-  <div class="t"><span>Allowances</span><input type="number" min="0" step="any" placeholder="0" data-p="allow" value="${p.allow==null?'':p.allow}" ${PD}></div>
-  <div class="t"><span>Deductions</span><input type="number" min="0" step="any" placeholder="0" data-p="ded" value="${p.ded==null?'':p.ded}" ${PD}></div></div>
-  <small class="bl">Late ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
+  <div class="t"><span>Basic (permanent)</span><input type="number" min="0" step="any" placeholder="0" data-p="basic" value="${p.basic==null?'':p.basic}" ${PD}></div>
+  <div class="t"><span>Basic this month</span><input type="number" min="0" step="any" placeholder="same" data-m="bas" value="${mo.bas==null?'':mo.bas}" ${PD}></div>
+  <div class="t"><span>Overtime hours</span><input type="number" min="0" step="any" placeholder="0" data-m="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div></div>
+  <div class="times c3">
+  <div class="t"><span>Fixed deductions</span><input type="number" min="0" step="any" placeholder="0" data-p="ded" value="${p.ded==null?'':p.ded}" ${PD}></div>
+  <div class="t"><span>Other allowance (flat)</span><input type="number" min="0" step="any" placeholder="0" data-p="allow" value="${p.allow==null?'':p.allow}" ${PD}></div>
+  <div class="t"><span>Overtime pay</span><input value="${money(c.otAmt)}" disabled></div></div>
+  ${lstHtml('al','Allowances (every month)',p.al||[],PD)}
+  ${lstHtml('inc','Incentive bonuses ('+monthLabel(pMonth)+')',mo.inc||[],PD)}
+  <small class="bl">Overtime ${c.otH} h x ${money(c.rate)} = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Late ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
   <div class="row lrow"><button class="save" data-slip="1">Payslip</button></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  h+='<div class="foot">Net = basic + allowances − deductions − late deduction − unpaid leave deduction − absence deduction. Basic, allowances and deductions are fixed monthly amounts per employee. Everything is saved in the shared team workspace.</div>';
  $('#main').innerHTML=h;
@@ -839,8 +873,12 @@ function openSlip(id){
  <div><small>Department / project</small><b>${esc(e.dept)||'—'}</b></div></div>
  <table class="pt">
  <tr><th colspan="2">Earnings</th></tr>
- <tr><td>Basic salary</td><td>${money(c.basic)}</td></tr>
+ <tr><td>Basic salary${c.basicOver?'<small>adjusted for this month</small>':''}</td><td>${money(c.basic)}</td></tr>
  <tr><td>Allowances</td><td>${money(c.allow)}</td></tr>
+ ${c.alList.map(x=>`<tr class="sub"><td><small>\u2022 ${esc(x.n||'Allowance')}</small></td><td><small>${money(x.a)}</small></td></tr>`).join('')}${c.flat?`<tr class="sub"><td><small>\u2022 Other allowance</small></td><td><small>${money(c.flat)}</small></td></tr>`:''}
+ <tr><td>Overtime<small>${c.otH} hour${c.otH==1?'':'s'} \u00d7 ${money(c.rate)}${R.otMode==='fixed'?' (fixed rate)':' (basic / '+R.div+' / '+R.otHrs+' \u00d7 '+R.otMult+')'}</small></td><td>${money(c.otAmt)}</td></tr>
+ <tr><td>Incentive bonuses</td><td>${money(c.incSum)}</td></tr>
+ ${c.inc.map(x=>`<tr class="sub"><td><small>\u2022 ${esc(x.n||'Incentive')}</small></td><td><small>${money(x.a)}</small></td></tr>`).join('')}
  <tr class="tot"><td>Gross salary</td><td>${money(c.gross)}</td></tr>
  <tr><th colspan="2">Deductions</th></tr>
  <tr><td>Fixed deductions</td><td>−${money(c.ded)}</td></tr>
@@ -867,6 +905,8 @@ $('#main').addEventListener('click',e=>{
  const D=b.dataset;
  if(D.pstep){const[y,m]=pMonth.split('-').map(Number),d=new Date(y,m-1+ +D.pstep,1);pMonth=d.getFullYear()+'-'+pad(d.getMonth()+1)}
  else if(D.slip){openSlip(b.closest('.arow').dataset.id);return}
+ else if(D.ladd){if(!P.payroll)return;const id=b.closest('.arow').dataset.id;lstGet(id,D.ladd,true).push({n:'',a:0});savePay()}
+ else if(D.lrm){if(!P.payroll)return;const id=b.closest('.arow').dataset.id,k=b.closest('.lst').dataset.k,i=+b.closest('.li').dataset.i;lstGet(id,k,true).splice(i,1);savePay()}
  else return;
  render();
 });
@@ -881,6 +921,20 @@ $('#main').addEventListener('change',e=>{
   else if(D.r==='unpaid')pay.rules.unpaid=raw==='1';
   else if(D.r==='absent')pay.rules.absent=raw==='1';
   else if(D.r==='cur')pay.rules.cur=raw||'KWD';
+  else if(D.r==='otMode')pay.rules.otMode=raw==='fixed'?'fixed':'basic';
+  else if(D.r==='otMult'){if(raw!==''&&n>=0)pay.rules.otMult=n}
+  else if(D.r==='otHrs'){if(n>0)pay.rules.otHrs=n}
+  else if(D.r==='otFixed'){if(raw!==''&&n>=0)pay.rules.otFixed=n}
+  savePay();
+ }else if(D.m){
+  const id=t.closest('.arow').dataset.id;pay.emp[id]=pay.emp[id]||{};const q=pay.emp[id];q.mo=q.mo||{};const m=q.mo[pMonth]=q.mo[pMonth]||{};
+  if(raw==='')delete m[D.m];else if(n>=0)m[D.m]=n;
+  if(!Object.keys(m).length)delete q.mo[pMonth];
+  savePay();
+ }else if(t.dataset.ln!==undefined||t.dataset.la!==undefined){
+  const box=t.closest('.lst'),id=t.closest('.arow').dataset.id,k=box.dataset.k,i=+t.closest('.li').dataset.i;
+  const L=lstGet(id,k,true);if(!L[i])return;
+  if(t.dataset.ln!==undefined)L[i].n=raw;else L[i].a=raw===''?0:(n>=0?n:0);
   savePay();
  }else if(D.p){
   const id=t.closest('.arow').dataset.id;pay.emp[id]=pay.emp[id]||{};
@@ -1014,12 +1068,13 @@ function buildWorkbook(){
   leaves.map(l=>{const m=nm(l.emp);return [l.id,l.emp,m[0],m[1],TYPES[l.type]||l.type||'',l.from||'',l.to||'',l.status||'']}));
  sh('Leave Balances',['Employee ID','Employee No','Employee Name','Annual Entitlement','Sick Entitlement'],
   Object.keys(bal.emp).map(id=>{const m=nm(id),b=bal.emp[id]||{};return [id,m[0],m[1],b.annual==null?'':b.annual,b.sick==null?'':b.sick]}));
- sh('Payroll',['Employee ID','Employee No','Employee Name','Basic Salary','Allowances','Deductions'],
-  Object.keys(pay.emp).map(id=>{const m=nm(id),p=pay.emp[id]||{};return [id,m[0],m[1],p.basic==null?'':p.basic,p.allow==null?'':p.allow,p.ded==null?'':p.ded]}));
+ sh('Payroll',['Employee ID','Employee No','Employee Name','Basic Salary','Allowances','Deductions','Allowance Items','Monthly'],
+  Object.keys(pay.emp).map(id=>{const m=nm(id),p=pay.emp[id]||{};return [id,m[0],m[1],p.basic==null?'':p.basic,p.allow==null?'':p.allow,p.ded==null?'':p.ded,(p.al||[]).map(x=>(x.n||'').replace(/[:;]/g,' ')+':'+(+x.a||0)).join(';'),p.mo&&Object.keys(p.mo).length?JSON.stringify(p.mo):'']}));
  sh('Settings',['Key','Value'],[
   ['leave.default.annual',bal.def.annual],['leave.default.sick',bal.def.sick],
   ['payroll.late',pay.rules.late],['payroll.unpaid',pay.rules.unpaid],['payroll.absent',pay.rules.absent],
-  ['payroll.div',pay.rules.div],['payroll.cur',pay.rules.cur]]);
+  ['payroll.div',pay.rules.div],['payroll.cur',pay.rules.cur],
+  ['payroll.otMode',pay.rules.otMode],['payroll.otMult',pay.rules.otMult],['payroll.otHrs',pay.rules.otHrs],['payroll.otFixed',pay.rules.otFixed]]);
  sh('Tasks',['ID','Title','Employee ID','Assignee','Status','Due Date'],
   tasks.map(t=>{const m=nm(t.emp);return [t.id,t.title||'',t.emp||'',m[1],(TS[t.status]||[t.status])[0]||'',t.due||'']}));
  return wb;
@@ -1085,9 +1140,11 @@ function importData(file){
   if(B)B.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
    const o={};if(S(r[3])!=='')o.annual=N(r[3]);if(S(r[4])!=='')o.sick=N(r[4]);
    if(Object.keys(o).length)nb.emp[id]=o});
-  const np={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}},P=rows('Payroll');
+  const np={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD',otMode:'basic',otMult:1.5,otHrs:8,otFixed:0},emp:{}},P=rows('Payroll');
   if(P)P.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
    const o={};if(S(r[3])!=='')o.basic=N(r[3]);if(S(r[4])!=='')o.allow=N(r[4]);if(S(r[5])!=='')o.ded=N(r[5]);
+   if(S(r[6])){const al=S(r[6]).split(';').map(z=>{const i=z.lastIndexOf(':');return i<0?null:{n:z.slice(0,i).trim(),a:N(z.slice(i+1))}}).filter(Boolean);if(al.length)o.al=al}
+   if(S(r[7])){try{const mo=JSON.parse(S(r[7]));if(mo&&typeof mo==='object')o.mo=mo}catch(e){}}
    if(Object.keys(o).length)np.emp[id]=o});
   const St=rows('Settings');
   if(St)St.slice(1).forEach(r=>{const k=S(r[0]),v=r[1],sl=S(v).toLowerCase();
@@ -1096,6 +1153,10 @@ function importData(file){
    else if(k==='payroll.late')np.rules.late=N(v);
    else if(k==='payroll.div')np.rules.div=N(v)||30;
    else if(k==='payroll.cur')np.rules.cur=S(v)||'KWD';
+   else if(k==='payroll.otMode')np.rules.otMode=sl==='fixed'?'fixed':'basic';
+   else if(k==='payroll.otMult')np.rules.otMult=N(v);
+   else if(k==='payroll.otHrs')np.rules.otHrs=N(v)||8;
+   else if(k==='payroll.otFixed')np.rules.otFixed=N(v);
    else if(k==='payroll.unpaid')np.rules.unpaid=(v===true||['true','yes','1'].includes(sl));
    else if(k==='payroll.absent')np.rules.absent=(v===true||['true','yes','1'].includes(sl))});
   const smap={'open':'open','in progress':'prog','done':'done'};
@@ -1135,7 +1196,7 @@ const enc={
  attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||''})}));return r},
  leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending'})),
  leave_balances:()=>Object.keys(bal.emp).map(id=>{const b=bal.emp[id]||{};return{emp_id:id,annual:b.annual==null?null:b.annual,sick:b.sick==null?null:b.sick}}),
- payroll:()=>Object.keys(pay.emp).map(id=>{const p=pay.emp[id]||{};return{emp_id:id,basic:p.basic==null?null:p.basic,allow:p.allow==null?null:p.allow,ded:p.ded==null?null:p.ded}}),
+ payroll:()=>Object.keys(pay.emp).map(id=>{const p=pay.emp[id]||{};return{emp_id:id,basic:p.basic==null?null:p.basic,allow:p.allow==null?null:p.allow,ded:p.ded==null?null:p.ded,allowances:(p.al||[]).map(x=>({n:x.n||'',a:+x.a||0})),months:p.mo||{}}}),
  tasks:()=>tasks.map(t=>({id:t.id,title:t.title||'',emp_id:t.emp||'',status:t.status||'open',due:t.due||null}))
 };
 const keyOf={employees:r=>r.id,attendance:r=>r.day+'|'+r.emp_id,leaves:r=>r.id,leave_balances:r=>r.emp_id,payroll:r=>r.emp_id,tasks:r=>r.id};
@@ -1164,7 +1225,8 @@ async function syncSettings(){
   {key:'payroll.unpaid',value:pay.rules.unpaid},
   {key:'payroll.absent',value:pay.rules.absent},
   {key:'payroll.div',value:pay.rules.div},
-  {key:'payroll.cur',value:pay.rules.cur}]);
+  {key:'payroll.cur',value:pay.rules.cur},
+  {key:'payroll.otMode',value:pay.rules.otMode},{key:'payroll.otMult',value:pay.rules.otMult},{key:'payroll.otHrs',value:pay.rules.otHrs},{key:'payroll.otFixed',value:pay.rules.otFixed}]);
  if(error)console.warn('sync settings',error);
 }
 const timers={};
@@ -1199,7 +1261,7 @@ async function pullTable(table){
   if(r){bal.emp={};r.forEach(x=>{const o={};if(x.annual!=null)o.annual=+x.annual;if(x.sick!=null)o.sick=+x.sick;if(Object.keys(o).length)bal.emp[x.emp_id]=o});try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}}
  }else if(table==='payroll'){
   const{data:r,error}=await sb.from('payroll').select('*');
-  if(r){pay.emp={};r.forEach(x=>{const o={};if(x.basic!=null)o.basic=+x.basic;if(x.allow!=null)o.allow=+x.allow;if(x.ded!=null)o.ded=+x.ded;if(Object.keys(o).length)pay.emp[x.emp_id]=o});try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
+  if(r){pay.emp={};r.forEach(x=>{const o={};if(x.basic!=null)o.basic=+x.basic;if(x.allow!=null)o.allow=+x.allow;if(x.ded!=null)o.ded=+x.ded;if(Array.isArray(x.allowances)&&x.allowances.length)o.al=x.allowances;if(x.months&&typeof x.months==='object'&&Object.keys(x.months).length)o.mo=x.months;if(Object.keys(o).length)pay.emp[x.emp_id]=o});try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
  }else if(table==='tasks'){
   const{data:r}=await sb.from('tasks').select('*');
   if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,status:t.status,due:t.due||''}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
@@ -1211,6 +1273,10 @@ async function pullTable(table){
    else if(x.key==='payroll.late')pay.rules.late=+x.value;
    else if(x.key==='payroll.div')pay.rules.div=+x.value||30;
    else if(x.key==='payroll.cur')pay.rules.cur=String(x.value);
+   else if(x.key==='payroll.otMode')pay.rules.otMode=x.value==='fixed'?'fixed':'basic';
+   else if(x.key==='payroll.otMult')pay.rules.otMult=+x.value;
+   else if(x.key==='payroll.otHrs')pay.rules.otHrs=+x.value||8;
+   else if(x.key==='payroll.otFixed')pay.rules.otFixed=+x.value||0;
    else if(x.key==='payroll.unpaid')pay.rules.unpaid=(x.value===true||x.value==='true');
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
