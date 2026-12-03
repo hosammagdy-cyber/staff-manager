@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-53 -->
+<!-- build: team-54 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -482,7 +482,7 @@ function pdayHtml(e,d){
  const today=ymd(new Date()),ym=d.slice(0,7),r=rec(d,e.id),R=pay.rules,cur=esc(R.cur);
  const has=r.in&&r.in!=='NP',full=has&&r.out&&r.out!=='NP';
  const l=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=d&&d<=x.to);
- const [,tt]=(()=>{const x=status(d,e,today);return x})();
+ const tt=status(d,e,today)[0];
  const w=has&&full?workedMin(r):null,ot=has&&full?otMin(r,d):0;
  let h=`<div class="arow pday"><b>${esc(d)} \u00b7 ${esc(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][toDate(d).getDay()])}</b>`;
  h+=`<div class="kv"><span>Status</span><div>${esc(tt||(l?(TYPES[l.type]||'')+' leave':d>today?'Upcoming':'\u2014'))}</div><span>Check-in</span><div>${r.in==='NP'?'No punch':esc(r.in||'\u2014')}</div><span>Check-out</span><div>${r.out==='NP'?'No punch':esc(r.out||'\u2014')}${has&&full&&(r.out<=r.in||r.on)?' (next day)':''}</div><span>Worked</span><div>${w===null?'\u2014':hm(Math.max(0,w))}</div><span>Overtime</span><div>${ot?hm(ot):'\u2014'}</div></div>`;
