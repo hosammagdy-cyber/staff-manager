@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-83 -->
+<!-- build: team-84 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -791,7 +791,7 @@ const sheetCSS=`
 body{display:block;padding:0;background:#fff;min-height:0}
 .idpage{padding:10mm 0;page-break-after:always}
 .idpglbl{text-align:center;font-size:3mm;color:#8a97a5;letter-spacing:1px;margin-bottom:4mm}
-.idgrid2{display:grid;grid-template-columns:85.6mm 85.6mm;grid-auto-rows:54mm;gap:3mm;justify-content:center}
+.idgrid2{display:grid;grid-template-columns:54mm 54mm 54mm;grid-auto-rows:85.6mm;gap:3mm;justify-content:center}
 .idgrid2 .idc{outline:.25mm dashed #aab6c2;outline-offset:1mm;box-shadow:none}
 .idgrid2>div{min-width:0}
 @media print{.idpage{padding:8mm 0}.idpglbl{color:#c3cdd8}}
@@ -801,48 +801,43 @@ body{display:block;padding:0;background:#fff;min-height:0}
 const cardCSS=`
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#e8edf3;min-height:calc(100vh - 56px);display:grid;place-items:center;padding:24px 16px}
-.idc{width:85.6mm;height:54mm;background:#fff;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;border:.3mm solid #c3cfdb;box-shadow:0 2mm 6mm rgba(20,40,60,.18);position:relative}
-.idc-top{background:#1b6fba;color:#fff;padding:2.4mm 4mm;display:flex;justify-content:space-between;align-items:center;font-size:3.1mm;letter-spacing:.5px;flex:none;position:relative}
-.idc-wm{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:36mm;width:auto;opacity:.08;pointer-events:none}
-.idc-logo{height:6mm;width:auto;background:#fff;border-radius:1.2mm;padding:.7mm 1.4mm;display:block}
-.idc-mid{flex:1;display:flex;gap:4mm;padding:2.8mm 4mm;align-items:center;min-height:0;position:relative}
-.idc-photo{width:20mm;height:25mm;border-radius:2mm;overflow:hidden;flex:none;border:.3mm solid #c3cfdb;background:#dfe9f3}
+.idc{width:54mm;height:85.6mm;background:#fff;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;border:.3mm solid #c3cfdb;box-shadow:0 2mm 6mm rgba(20,40,60,.18);position:relative}
+.idc-top{background:#1b6fba;color:#fff;padding:2.2mm 3mm 1.8mm;text-align:center;flex:none;position:relative}
+.idc-pill{display:inline-block;background:#fff;border-radius:1.2mm;padding:.7mm 1.8mm}
+.idc-logo{height:5mm;width:auto;display:block}
+.idc-ttl{font-size:2.1mm;letter-spacing:.9px;margin-top:1.1mm;opacity:.95}
+.idc-wm{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:52mm;width:auto;opacity:.08;pointer-events:none}
+.idc-photo{width:14mm;height:17.5mm;border-radius:2mm;overflow:hidden;border:.3mm solid #c3cfdb;background:#dfe9f3;margin:2.6mm auto 1.6mm;position:relative;flex:none}
 .idc-photo img{width:100%;height:100%;object-fit:cover}
-.idc-photo .ini{width:100%;height:100%;display:grid;place-items:center;color:#1b6fba;font-weight:800;font-size:9mm}
-.idc-name{font-size:4.7mm;font-weight:750;color:#14181d;line-height:1.15}
-.idc-ar{font-size:3.7mm;color:#333;direction:rtl;text-align:left;margin-top:.8mm}
-.idc-title{font-size:3.1mm;color:#1b6fba;font-weight:650;margin-top:1.4mm}
-.idc-sub{font-size:2.7mm;color:#556;margin-top:.6mm}
-.idc-bot{display:flex;justify-content:space-between;align-items:center;padding:2mm 4mm;border-top:.3mm solid #dde5ec;font-size:2.9mm;color:#334;flex:none;background:#f7fafc;position:relative}
+.idc-photo .ini{width:100%;height:100%;display:grid;place-items:center;color:#1b6fba;font-weight:800;font-size:5.5mm}
+.idc-name{font-size:3.6mm;font-weight:750;color:#14181d;line-height:1.15;text-align:center;position:relative;padding:0 2mm}
+.idc-ar{font-size:3mm;color:#333;direction:rtl;text-align:center;margin-top:.6mm;position:relative;padding:0 2mm}
+.idc-title{font-size:2.6mm;color:#1b6fba;font-weight:650;margin-top:1mm;text-align:center;position:relative;padding:0 2mm}
+.idc-sub{font-size:2.3mm;color:#556;margin-top:.5mm;text-align:center;position:relative;padding:0 2mm}
+.idc-bot{display:flex;justify-content:space-between;align-items:center;padding:1.8mm 3.5mm;border-top:.3mm solid #dde5ec;font-size:2.6mm;color:#334;flex:none;background:#f7fafc;position:relative;margin-top:auto}
 .idc-back{align-items:center;justify-content:center}
-.idc-back-in{padding:6mm;text-align:center;font-size:2.8mm;color:#334;line-height:1.55;position:relative}
-.idc-bt{font-weight:750;color:#1b6fba;font-size:3.3mm;margin-bottom:3.5mm;letter-spacing:.4px}
-.idc-bx{margin-bottom:2.6mm}
-.idc-no{font-weight:800;letter-spacing:.6px;font-size:3.3mm}
-#ptb{position:fixed;top:0;left:0;right:0;background:#1b6fba;color:#fff;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;z-index:5}
-#ptb button{background:#fff;color:#1b6fba;border:0;border-radius:8px;padding:7px 18px;font-weight:700;cursor:pointer;font-size:13px}
+.idc-back-in{padding:5mm 4.5mm;text-align:center;font-size:2.5mm;color:#334;line-height:1.55;position:relative}
+.idc-bt{font-weight:750;color:#1b6fba;font-size:3mm;margin-bottom:4mm;letter-spacing:.3px}
+.idc-bx{margin-bottom:3mm}
+.idc-bf{font-size:2.2mm;color:#8a97a5;margin-top:5mm}
 `;
 function cardHtml(e){
  const ini=esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
  const photo=e.photo?`<img src="${e.photo}" alt="">`:`<div class="ini">${ini}</div>`;
  return `<div class="idc">
  <img class="idc-wm" alt="" src="${SPETCO_LOGO}">
- <div class="idc-top"><img class="idc-logo" alt="SPETCO" src="${SPETCO_LOGO}"><span>EMPLOYEE ID</span></div>
- <div class="idc-mid">
-  <div class="idc-photo">${photo}</div>
-  <div>
-   <div class="idc-name">${esc(e.en)}</div>
-   ${e.ar?`<div class="idc-ar">${esc(e.ar)}</div>`:''}
-   <div class="idc-title">${esc(e.title)||'&nbsp;'}</div>
-   <div class="idc-sub">${[e.dept,e.team].filter(Boolean).map(esc).join(' \u00b7 ')||'&nbsp;'}</div>
-  </div>
- </div>
+ <div class="idc-top"><span class="idc-pill"><img class="idc-logo" alt="SPETCO" src="${SPETCO_LOGO}"></span><div class="idc-ttl">EMPLOYEE ID</div></div>
+ <div class="idc-photo">${photo}</div>
+ <div class="idc-name">${esc(e.en)}</div>
+ ${e.ar?`<div class="idc-ar">${esc(e.ar)}</div>`:''}
+ <div class="idc-title">${esc(e.title)||'&nbsp;'}</div>
+ <div class="idc-sub">${[e.dept,e.team].filter(Boolean).map(esc).join(' \u00b7 ')||'&nbsp;'}</div>
  <div class="idc-bot"><span class="idc-no">${esc(e.no)}</span><span>${esc(stLabel(e))}</span></div>
  </div>`;
 }
 function openCard(id){
  const e=data.find(x=>x.id===id);if(!e)return;
- showPV('ID card \u00b7 85.6 \u00d7 54 mm (CR80) \u00b7 front + back',sheetPages([e]),cardCSS+sheetCSS,'card','ID Card - '+e.en);
+ showPV('ID card \u00b7 54 \u00d7 85.6 mm (CR80 portrait) \u00b7 front + back',sheetPages([e]),cardCSS+sheetCSS,'card','ID Card - '+e.en);
 }
 function printAllCards(){
  const list=data.slice().sort((a,b)=>String(a.no||'').localeCompare(String(b.no||''),undefined,{numeric:true}));
@@ -851,10 +846,10 @@ function printAllCards(){
  showPV('ID cards \u00b7 '+list.length+' employee'+(list.length>1?'s':'')+' \u00b7 front + back',sheetPages(list),css,'card','ID Cards - all');
 }
 function cardBackHtml(e){
- return `<div class="idc idc-back"><img class="idc-wm" alt="" src="${SPETCO_LOGO}"><div class="idc-back-in"><div class="idc-bt">SPETCO \u00b7 Staff ID Card</div><div class="idc-bx">This card is the property of SPETCO. It must be carried while on duty and surrendered on request.</div><div class="idc-bx">If found, please call <b dir="ltr">+965 9917 9915</b></div></div></div>`;
+ return `<div class="idc idc-back"><img class="idc-wm" alt="" src="${SPETCO_LOGO}"><div class="idc-back-in"><div class="idc-bt">SPETCO \u00b7 Staff ID Card</div><div class="idc-bx">This card is the property of SPETCO. It must be carried while on duty and surrendered on request.</div><div class="idc-bx">If found, please call <b dir="ltr">+965 9917 9915</b></div><div class="idc-bf">SPETCO \u00b7 Kuwait</div></div></div>`;
 }
 function sheetPages(list){
- const col=2,rows=[];
+ const col=3,rows=[];
  for(let i=0;i<list.length;i+=col)rows.push(list.slice(i,i+col));
  const front=rows.map(r=>r.map(cardHtml).join('')).join('');
  const back=rows.map(r=>{const rr=r.slice();while(rr.length<col)rr.push(null);return rr.reverse().map(e=>e?cardBackHtml(e):'<div></div>').join('')}).join('');
