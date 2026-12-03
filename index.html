@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-25 -->
+<!-- build: team-26 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -216,10 +216,9 @@ input:disabled,select:disabled{opacity:.55}
 <div id="fsal" style="display:none"><label>Basic salary (monthly, permanent)</label><input name="basic" type="number" min="0" step="any" placeholder="0"></div>
 <label>Phone</label><input name="phone" type="tel" inputmode="tel">
 <label>Email</label><input name="email" type="email">
-<label>Civil ID No.</label><input name="civil" inputmode="numeric">
+<label>Civil ID Num.</label><input name="civil" inputmode="numeric">
 <label>Civil ID expiry</label><input name="civilExp" type="date">
 <label>Nationality</label><input name="nat">
-<label>Residence permit expiry</label><input name="resExp" type="date">
 <label>Notice period end (Terminated / Resigned)</label><input name="noticeEnd" type="date">
 <label>Shift</label><select name="shift"><option value="">Morning</option><option value="evening">Evening</option></select>
 <label>Notes</label><textarea name="notes" rows="2" style="resize:vertical"></textarea>
@@ -307,7 +306,7 @@ const allow=i=>i==3?P.payroll:(i==6||i==7)?P.admin:true;
 function nav(){if(!allow(tab))tab=0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}</button>`:'').join('')}
 function resAlerts(){
  const t=ymd(new Date()),out=[];
- data.forEach(e=>{if(isOut(e))return;[['civilExp','Civil ID'],['resExp','Residence permit']].forEach(pr=>{const k=pr[0],lbl=pr[1],d=e[k];if(!d)return;
+ data.forEach(e=>{if(isOut(e))return;[['civilExp','Civil ID']].forEach(pr=>{const k=pr[0],lbl=pr[1],d=e[k];if(!d)return;
   const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30)out.push({e,lbl,d,days})})});
  return out.sort((a,b)=>a.days-b.days)
 }
@@ -316,7 +315,7 @@ function resBanner(){
  if(a.length&&P.edit){
   if(!b){b=document.createElement('div');b.id='rban';b.className='rban';const m=$('#main');m.parentNode.insertBefore(b,m)}
   const ex=a.filter(x=>x.days<0).length;
-  b.textContent='\u26a0 '+(ex?ex+' expired \u00b7 ':'')+a.length+' residency/Civil ID '+(a.length>1?'alerts':'alert')+' \u2014 tap to review';
+  b.textContent='\u26a0 '+(ex?ex+' expired \u00b7 ':'')+a.length+' Civil ID expiry '+(a.length>1?'alerts':'alert')+' \u2014 tap to review';
   b.onclick=()=>{tab=0;resOnly=true;q='';render()}
  }else if(b)b.remove()
 }
@@ -326,7 +325,7 @@ function notifyRes(){
   if(!('Notification' in window))return;
   const key='resnotif:'+ymd(new Date());if(localStorage.getItem(key))return;
   const s=a.slice(0,5).map(x=>x.e.en+' - '+x.lbl+(x.days<0?' expired '+(-x.days)+'d ago':' expires in '+x.days+'d')).join('\n')+(a.length>5?'\n+'+(a.length-5)+' more':'');
-  const fire=()=>{try{new Notification('Residency alerts - Staff Manager',{body:s});localStorage.setItem(key,'1')}catch(e){}};
+  const fire=()=>{try{new Notification('Civil ID alerts - Staff Manager',{body:s});localStorage.setItem(key,'1')}catch(e){}};
   if(Notification.permission==='granted')fire();
   else if(Notification.permission!=='denied')Notification.requestPermission().then(p2=>{if(p2==='granted')fire()})
  }catch(e){}
@@ -335,7 +334,7 @@ function resCell(e,k){const d=e[k]||'';if(!d)return'\u2014';
  const today=ymd(new Date()),days=Math.round((new Date(d+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
  const st=days<0?'<span class="badge Inactive">Expired '+(-days)+'d ago</span>':days<=30?'<span class="badge Onleave">'+days+'d left</span>':'<span class="badge Active">Valid</span>';
  return esc(d)+' '+st}
-const resAlertOf=e=>{if(isOut(e))return null;const t=ymd(new Date());let w=null;[['civilExp','Civil ID'],['resExp','Residence']].forEach(pr=>{const d=e[pr[0]];if(!d)return;const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30&&(!w||days<w.days))w={days,lbl:pr[1]}});return w};
+const resAlertOf=e=>{if(isOut(e))return null;const t=ymd(new Date());let w=null;[['civilExp','Civil ID']].forEach(pr=>{const d=e[pr[0]];if(!d)return;const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30&&(!w||days<w.days))w={days,lbl:pr[1]}});return w};
 function render(){
  nav();updUndoBtn();resBanner();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6)?'':'none';
  $('#fab').style.display=(tab==0||tab==2||tab==4)&&P.edit?'':'none';
@@ -349,10 +348,10 @@ function render(){
  $('#sub').textContent=data.length+' employees';
  const k=q.trim().toLowerCase();
  const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k)));
- $('#main').innerHTML=myBanner()+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only residency / Civil ID alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+
+ $('#main').innerHTML=myBanner()+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(e.en)}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
- ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}<span class="badge ${e.status.replace(' ','')}">${e.status}</span></div>`).join(''):`<div class="empty">${resOnly?'No residency or Civil ID alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
+ ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}<span class="badge ${e.status.replace(' ','')}">${e.status}</span></div>`).join(''):`<div class="empty">${resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra)ra.onclick=()=>{resOnly=false;render()};
  const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
@@ -370,7 +369,7 @@ $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 function open(id){
  editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};
  $('#ft').textContent=id?'Edit employee':'Add employee';
- for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','resExp','noticeEnd','notes','shift'])f.elements[k].value=e[k]||'';
+ for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','notes','shift'])f.elements[k].value=e[k]||'';
  formPhoto=e.photo||'';showFormPhoto();
  $('#fsal').style.display=P.payroll?'':'none';{const b=(pay.emp[id]||{}).basic;f.elements.basic.value=b==null?'':b}
  $('#del').style.display=id?'':'none';$('#err').textContent='';
@@ -388,7 +387,7 @@ $('#f').onsubmit=ev=>{
  ev.preventDefault();
  if(!P.edit)return;
  const f=ev.target,o={};
- for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','resExp','noticeEnd','notes','shift'])o[k]=f.elements[k].value.trim();
+ for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','notes','shift'])o[k]=f.elements[k].value.trim();
  o.photo=formPhoto;
  if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee ID '+o.no+' is already used.';return}
  let nid=editId;
@@ -429,7 +428,7 @@ function openProf(id){
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
  let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(e.en)}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${e.status}</span></div></div>`;
  h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
- h+=`<div class="psec"><h3>Residency & Civil ID</h3><div class="kv"><span>Civil ID</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div><span>Residence expiry</span><div>${resCell(e,'resExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
+ h+=`<div class="psec"><h3>Civil ID</h3><div class="kv"><span>Civil ID Num.</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${l} short \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
@@ -1186,8 +1185,8 @@ function buildWorkbook(){
  const wb=XLSX.utils.book_new();
  const sh=(name,head,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),name);
  const nm=id=>{const e=data.find(x=>x.id===id);return e?[e.no||'',e.en||'']:[id,'']};
- sh('Employees',['Employee ID','Name (EN)','Name (AR)','Job Title','Department','Team','Status','Phone','Email','Photo','Civil ID','Civil ID Expiry','Nationality','Residence Expiry','Notes','Notice End','Shift'],
-  data.map(e=>[e.no||'',e.en||'',e.ar||'',e.title||'',e.dept||'',e.team||'',e.status||'',e.phone||'',e.email||'',e.photo||'',e.civil||'',e.civilExp||'',e.nat||'',e.resExp||'',e.notes||'',e.noticeEnd||'',shiftName(e)]));
+ sh('Employees',['Employee ID','Name (EN)','Name (AR)','Job Title','Department','Team','Status','Phone','Email','Photo','Civil ID Num.','Civil ID Expiry','Nationality','Notes','Notice End','Shift'],
+  data.map(e=>[e.no||'',e.en||'',e.ar||'',e.title||'',e.dept||'',e.team||'',e.status||'',e.phone||'',e.email||'',e.photo||'',e.civil||'',e.civilExp||'',e.nat||'',e.notes||'',e.noticeEnd||'',shiftName(e)]));
  const arows=[];
  Object.keys(att).sort().forEach(d=>Object.keys(att[d]).forEach(id=>{const r=att[d][id]||{},m=nm(id);
   arows.push([d,m[0],m[1],r.in||'',r.out||'',r.on?'Yes':''])}));
@@ -1253,7 +1252,7 @@ function importData(file){
    const cTeam=ci('Team'),cPhoto=ci('Photo'),oldId=cOld>=0?S(r[cOld]):'';
    const o={id:oldId||('e'+Date.now()+i),no,en,ar:S(r[ci('Name (AR)')]),title:S(r[ci('Job Title')]),
     dept:S(r[ci('Department')]),team:cTeam<0?'':S(r[cTeam]),status:S(r[ci('Status')])||'Active',phone:S(r[ci('Phone')]),email:S(r[ci('Email')]),photo:cPhoto<0?'':S(r[cPhoto]),
-    civil:S(r[ci('Civil ID')]),civilExp:S(r[ci('Civil ID Expiry')]),nat:S(r[ci('Nationality')]),resExp:S(r[ci('Residence Expiry')]),notes:S(r[ci('Notes')]),noticeEnd:S(r[ci('Notice End')]),shift:/even|\u0645\u0633\u0627\u0626/i.test(ci('Shift')<0?'':S(r[ci('Shift')]))?'evening':''};
+    civil:S(r[ci('Civil ID Num.')])||S(r[ci('Civil ID')]),civilExp:S(r[ci('Civil ID Expiry')])||S(r[ci('Residence Expiry')]),nat:S(r[ci('Nationality')]),notes:S(r[ci('Notes')]),noticeEnd:S(r[ci('Notice End')]),shift:/even|\u0645\u0633\u0627\u0626/i.test(ci('Shift')<0?'':S(r[ci('Shift')]))?'evening':''};
    const k=no.toLowerCase()||('id:'+o.id);
    if(byNo[k]){dupE++;const old=byNo[k],oid=old.id;Object.assign(old,o);if(!oldId)old.id=oid}
    else{byNo[k]=o;nd.push(o)}});
@@ -1343,7 +1342,7 @@ const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
 const setP=()=>{P=me?{admin:me.role==='admin',edit:me.role==='admin'||!!me.can_edit,approve:me.role==='admin'||!!me.can_approve_leave,payroll:me.role==='admin'||!!me.can_payroll}:{admin:false,edit:false,approve:false,payroll:false}};
 const enc={
- employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',res_exp:e.resExp||'',notice_end:e.noticeEnd||'',shift:e.shift||'',notes:e.notes||''})),
+ employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',notice_end:e.noticeEnd||'',shift:e.shift||'',notes:e.notes||''})),
  attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||'',out_next:!!x.on})}));return r},
  leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending'})),
  leave_balances:()=>Object.keys(bal.emp).map(id=>{const b=bal.emp[id]||{};return{emp_id:id,annual:b.annual==null?null:b.annual,sick:b.sick==null?null:b.sick}}),
@@ -1401,7 +1400,7 @@ async function pullTable(table){
  try{
  if(table==='employees'){
   const{data:r}=await sb.from('employees').select('*').order('no');
-  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:e.civil_exp||'',nat:e.nat||'',resExp:e.res_exp||'',noticeEnd:e.notice_end||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:e.civil_exp||'',nat:e.nat||'',noticeEnd:e.notice_end||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
  }else if(table==='attendance'){
   const{data:r}=await sb.from('attendance').select('*');
   if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
