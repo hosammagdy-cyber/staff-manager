@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-59 -->
+<!-- build: team-60 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -908,7 +908,7 @@ const tmin=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 const spanMin=r=>{if(!r||!r.in||!r.out||r.in==='NP'||r.out==='NP')return null;let d=tmin(r.out)-tmin(r.in);if(d===0)return r.on?1440:0;if(d<0)d+=1440;else if(r.on)d+=1440;return d};
 /* a session that lasts 24h or more spans extra days: every day needs its own work hours */
 const dayCnt=r=>{const x=spanMin(r);return x===null?1:1+Math.floor(x/1440)};
-const workedMin=r=>{const x=spanMin(r);if(x===null)return null;return dayCnt(r)===1?x-SR.b:x};
+const workedMin=r=>{const x=spanMin(r);if(x===null)return null;if(x===0)return 0;return dayCnt(r)===1?x-SR.b:x};
 /* overtime = worked minutes beyond (days spanned x required hours); Friday: everything worked */
 const otMin=(r,d)=>{const w=workedMin(r);if(w===null||w<=0)return 0;return isWeekend(d)?w:Math.max(0,w-dayCnt(r)*SR.h*60)};
 const hm=m=>Math.floor(m/60)+'h'+(m%60?' '+pad(m%60)+'m':'');
