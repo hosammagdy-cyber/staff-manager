@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-47 -->
+<!-- build: team-48 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -321,7 +321,7 @@ const tabs=[['Employees','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 
 let tab=0,q='',editId=null,resOnly=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const allow=i=>i==3?P.payroll:(i==6||i==7)?P.admin:i==5?!(P.self&&!P.edit):true;
+const allow=i=>i==3?(P.payroll||P.payslip):(i==6||i==7)?P.admin:i==5?!(P.self&&!P.edit):true;
 function nav(){if(!allow(tab))tab=0;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending').length:0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}${i==2&&pl?` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${pl}</b>`:''}</button>`:'').join('');updBell()}
 function resAlerts(){
  const t=ymd(new Date()),out=[];
@@ -359,7 +359,7 @@ function render(){
  $('#fab').style.display=((tab==0&&P.edit)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp()))?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
- if(tab==3){renderPay();return}
+ if(tab==3){if(P.payroll)renderPay();else renderPaySelf();return}
  if(tab==4){renderTasks();return}
  if(tab==5){renderDash();return}
  if(tab==6){renderUsers();return}
@@ -1033,6 +1033,18 @@ function lstGet(id,k,make){
  if(k==='al'){q.al=q.al||[];return q.al}
  q.mo=q.mo||{};const m=q.mo[pMonth]=q.mo[pMonth]||{};m.inc=m.inc||[];return m.inc;
 }
+function renderPaySelf(){
+ const e=myEmp(),cur=esc(pay.rules.cur);
+ $('#sub').textContent='My payslip \u00b7 '+monthLabel(pMonth);
+ let h=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">\u2039</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">\u203a</button></div>`;
+ if(!e)h+='<div class="empty">Your account is not linked to an Employee ID yet.</div>';
+ else if(!pay.emp[e.id]||pay.emp[e.id].basic==null)h+='<div class="empty">No payroll data has been entered for you yet.</div>';
+ else{const c=calc(e,pMonth);
+  h+=`<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' \u00b7 '+esc(e.title):''}</small></div><b class="net ${c.net<0?'neg':''}">${money(c.net)} ${cur}</b></div>
+  <small class="bl">Gross ${money(c.gross)} \u00b7 Deductions \u2212${money(c.totalDed)} \u00b7 Net ${money(c.net)} ${cur}</small>
+  <div class="row lrow"><button class="save" data-slip="1">Open payslip</button></div></div>`}
+ $('#main').innerHTML=h;
+}
 function renderPay(){
  const list=staffList(),R=pay.rules,cur=esc(R.cur),PD=P.payroll?'':'disabled';
  $('#sub').textContent='Payroll · '+monthLabel(pMonth);
@@ -1652,9 +1664,9 @@ $('#main').addEventListener('change',e=>{
 const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
 const isAdm=r=>r==='admin'||r==='owner';
-const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payroll:false,sup:false,self:false,att:false};return}
+const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payroll:false,payslip:false,sup:false,self:false,att:false};return}
  const r=me.role,a=isAdm(r),m=r==='member';
- P={owner:r==='owner',admin:a,edit:a||!!me.can_edit,approve:a||!!me.can_approve_leave||r==='supervisor',payroll:a||!!me.can_payroll,sup:r==='supervisor',self:r==='employee'};
+ P={owner:r==='owner',admin:a,edit:a||!!me.can_edit,approve:a||!!me.can_approve_leave||r==='supervisor',payroll:a||!!me.can_payroll,payslip:!!me.can_payslip,sup:r==='supervisor',self:r==='employee'};
  P.att=P.edit||P.sup};
 const enc={
  employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',notice_end:e.noticeEnd||'',shift:e.shift||'',notes:e.notes||''})),
@@ -1899,6 +1911,7 @@ async function renderUsers(){
   <label class="chk"><input type="checkbox" data-ur="can_edit" ${u.can_edit?'checked':''} ${locked||adm?'disabled':''}> Edit data (employees, attendance, leave, tasks)</label>
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${locked||adm?'disabled':''}> Approve / reject leave</label>
   <label class="chk"><input type="checkbox" data-ur="can_payroll" ${u.can_payroll?'checked':''} ${locked||adm?'disabled':''}> Manage payroll (salaries)</label>
+  <label class="chk"><input type="checkbox" data-ur="can_payslip" ${u.can_payslip?'checked':''} ${locked||adm?'disabled':''}> View own payslip only</label>
   ${scoped?(ue?`<small class="bl">${u.role==='supervisor'?'Sees only employees in team "'+esc(ue.team||'-')+'"':'Sees only own record'}. Check that this is really ${esc(ue.en)}.</small>`:'<small class="bl" style="color:#c0392b">Not linked to an employee yet: sees nothing until they enter a valid Employee ID.</small>'):''}`}
   ${self?'<small class="bl">This is you. You cannot change your own access.</small>':(adm&&!P.owner?'<small class="bl">Only the Owner can change an admin.</small>':'')}</div>`}).join('');
  $('#sub').textContent=npend?('Team users - '+npend+' waiting for approval'):'Team users - roles and permissions';
@@ -1912,7 +1925,7 @@ $('#main').addEventListener('change',async e=>{
  const val=k=>row.querySelector(`[data-ur="${k}"]`).checked,rs=row.querySelector('[data-ur="role"]').value,isSel=t.dataset.ur==='role';
  if(rs==='admin'&&!P.owner){alert('Only the Owner can appoint an admin.');renderUsers();return}
  const keep=[val('can_edit'),val('can_approve_leave'),val('can_payroll')];const F=isSel?({hr:[true,true,false],payroll:[false,false,true],admin:[false,false,false]}[rs]||keep):keep;
- const upd={approved:val('approved')||rs==='admin',role:rs==='admin'?'admin':rs==='supervisor'?'supervisor':rs==='employee'?'employee':'member',can_edit:F[0],can_approve_leave:F[1],can_payroll:F[2]};
+ const upd={approved:val('approved')||rs==='admin',role:rs==='admin'?'admin':rs==='supervisor'?'supervisor':rs==='employee'?'employee':'member',can_edit:F[0],can_approve_leave:F[1],can_payroll:F[2],can_payslip:val('can_payslip')};
  row.querySelectorAll('input').forEach(i=>i.disabled=true);
  const{error}=await sb.from('profiles').update(upd).eq('id',uid);
  if(error){alert('Could not save: '+error.message);row.querySelectorAll('input').forEach(i=>i.disabled=false);return}
