@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-65 -->
+<!-- build: team-66 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -91,6 +91,7 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 .row .save{background:var(--pri);border-color:var(--pri);color:#fff}
 .row .del{color:var(--red);border-color:var(--red)}
 .err{color:var(--red);font-size:13px;min-height:16px;margin-top:6px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 10px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--mute);padding:7px 13px;border-radius:99px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}.chips button b{margin-left:5px;color:var(--ink);font-weight:700}.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}.chips button.on b{color:#fff}
 .seg{display:flex;background:var(--soft);border-radius:11px;padding:3px;margin-bottom:10px}
 .seg button{flex:1;border:0;background:none;padding:8px;border-radius:9px;color:var(--mute);font-weight:600;font-size:14px;cursor:pointer}
 .seg button.on{background:var(--card);color:var(--pri-d);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -327,7 +328,7 @@ const tabs=[['Employees','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 
 ['Payroll','<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/>'],
 ['Tasks','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'],
 ['Reports','<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>'],['Users','<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>'],['Activity','<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>']];
-let tab=0,q='',editId=null,resOnly=false;
+let tab=0,q='',editId=null,resOnly=false,stFilter='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const allow=i=>i==3?(P.payroll||P.payslip):(i==6||i==7)?P.admin:i==5?!(P.self&&!P.edit):true;
@@ -382,15 +383,20 @@ function render(){
  if(tab==5){renderDash();return}
  if(tab==6){renderUsers();return}
  if(tab==7){renderAct();return}
- $('#sub').textContent=data.length+' employees';
  const k=q.trim().toLowerCase();
- const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k)));
+ const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k)));
+ const STS=['Active','On leave','Terminated','Resigned','Inactive'];
+ const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x).length);
+ const list=stFilter?base.filter(e=>e.status===stFilter):base;
+ $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
+ const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}</div>`;
  const ntd=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd).length:0;
- $('#main').innerHTML=myBanner()+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.</div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+
+ $('#main').innerHTML=myBanner()+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.</div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(e.en)}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
- ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
+ ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra)ra.onclick=()=>{resOnly=false;render()};
+ $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=b.dataset.sf===stFilter?'':b.dataset.sf;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
  const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
