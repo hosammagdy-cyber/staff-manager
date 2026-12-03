@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-12 -->
+<!-- build: team-13 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1162,7 +1162,7 @@ function importData(file){
    const o={};if(S(r[4]))o.in=S(r[4]);if(S(r[5]))o.out=S(r[5]);
    if(o.in||o.out){natt[d]=natt[d]||{};natt[d][id]=o}});
   const tmap={};Object.keys(TYPES).forEach(k=>tmap[TYPES[k].toLowerCase()]=k);
-  const nl=[],byL={};let dupL=0;
+  const nl=[],byL={},Lv=rows('Leave');let dupL=0;
   if(Lv)Lv.slice(1).forEach((r,i)=>{const emp=S(r[1]),from=S(r[5]),to=S(r[6]);
    if(!emp||!from||!to)return;
    let t=S(r[4]).toLowerCase();t=TYPES[t]?t:(tmap[t]||'annual');
@@ -1174,8 +1174,8 @@ function importData(file){
   if(B)B.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
    const o={};if(S(r[3])!=='')o.annual=N(r[3]);if(S(r[4])!=='')o.sick=N(r[4]);
    if(Object.keys(o).length)nb.emp[id]=o});
-  const np={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}},P=rows('Payroll');
-  if(P)P.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
+  const np={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}},PR=rows('Payroll');
+  if(PR)PR.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
    const o={};if(S(r[3])!=='')o.basic=N(r[3]);if(S(r[4])!=='')o.allow=N(r[4]);if(S(r[5])!=='')o.ded=N(r[5]);
    if(S(r[6])){const al=S(r[6]).split(';').map(z=>{const i=z.lastIndexOf(':');return i<0?null:{n:z.slice(0,i).trim(),a:N(z.slice(i+1))}}).filter(Boolean);if(al.length)o.al=al}
    if(S(r[7])){try{const mo=JSON.parse(S(r[7]));if(mo&&typeof mo==='object')o.mo=mo}catch(e){}}
@@ -1190,7 +1190,7 @@ function importData(file){
    else if(k==='payroll.unpaid')np.rules.unpaid=(v===true||['true','yes','1'].includes(sl));
    else if(k==='payroll.absent')np.rules.absent=(v===true||['true','yes','1'].includes(sl))});
   const smap={'open':'open','in progress':'prog','done':'done'};
-  const nt=[],byT={};let dupT=0;
+  const nt=[],byT={},T=rows('Tasks');let dupT=0;
   if(T)T.slice(1).forEach((r,i)=>{const title=S(r[1]);if(!title)return;
    let st=smap[S(r[4]).toLowerCase()]||'open';
    const o={id:S(r[0])||('t'+Date.now()+i),title,emp:S(r[2]),status:st,due:S(r[5])};
