@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-57 -->
+<!-- build: team-58 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -346,6 +346,15 @@ function resBanner(){
   b.onclick=()=>{tab=0;resOnly=true;q='';render()}
  }else if(b)b.remove()
 }
+function notifyOverdue(){
+ const a=overdueList();if(!a.length)return;
+ try{toast('Overdue return: '+a.map(x=>x.e.en).slice(0,3).join(', ')+(a.length>3?' +'+(a.length-3):''));
+  if(!('Notification' in window))return;
+  const key='ovnotif:'+ymd(new Date());if(localStorage.getItem(key))return;
+  const fire=()=>{try{new Notification('Overdue return from leave - Staff Manager',{body:a.slice(0,5).map(x=>x.e.en+' - due back '+x.o.ret).join('\n')});localStorage.setItem(key,'1')}catch(e){}};
+  if(Notification.permission==='granted')fire();else if(Notification.permission!=='denied')Notification.requestPermission().then(p2=>{if(p2==='granted')fire()})
+ }catch(e){}
+}
 function notifyRes(){
  const a=resAlerts();if(!a.length||!P.edit)return;
  try{
@@ -378,7 +387,7 @@ function render(){
  $('#main').innerHTML=myBanner()+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(e.en)}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
- ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
+ ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra)ra.onclick=()=>{resOnly=false;render()};
  const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
@@ -400,17 +409,19 @@ function askLeave(emp,done,cancel){
  w.innerHTML=`<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><b style="font-size:16px">Leave details \u00b7 ${esc(emp.en)}</b><small class="bl" style="display:block;margin:4px 0 10px">All fields are required to set the status to On leave.</small>
  <label>Leave type</label><select id="lvT"><option value="">Choose\u2026</option><option value="emergency">Emergency</option><option value="annual">Annual</option><option value="sick">Sick</option></select>
  <label>Leave start date</label><input type="date" id="lvS" value="${t}">
- <label>Return date (first day back)</label><input type="date" id="lvR" value="${ymd(n)}">
+ <label>Leave end date (last day of leave)</label><input type="date" id="lvR" value="${ymd(n)}">
+ <div id="lvRet" class="mini" style="margin-top:4px"></div>
  <div id="lvE" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div>
  <div class="row lrow" style="margin-top:6px"><button type="button" id="lvC">Cancel</button><button type="button" class="save" id="lvOk">Confirm</button></div></div>`;
  document.body.appendChild(w);
  const close=()=>w.remove(),E=m=>{w.querySelector('#lvE').textContent=m};
+ const updRet=()=>{const v=w.querySelector('#lvR').value;w.querySelector('#lvRet').textContent=v?'Return to work: '+nextWork(v)+' (next working day after the leave ends)':''};w.querySelector('#lvR').oninput=updRet;updRet();
  w.querySelector('#lvC').onclick=()=>{close();if(cancel)cancel()};
  w.querySelector('#lvOk').onclick=()=>{
-  const type=w.querySelector('#lvT').value,from=w.querySelector('#lvS').value,ret=w.querySelector('#lvR').value;
-  if(!type||!from||!ret)return E('Choose the leave type and enter the start date and the return date.');
-  if(ret<=from)return E('The return date must be after the start date.');
-  const d=toDate(ret);d.setDate(d.getDate()-1);const to=ymd(d);
+  const type=w.querySelector('#lvT').value,from=w.querySelector('#lvS').value,to=w.querySelector('#lvR').value;
+  if(!type||!from||!to)return E('Choose the leave type and enter the start date and the leave end date.');
+  if(to<from)return E('The leave end date cannot be before the start date.');
+  const ret=nextWork(to);
   if(!leaveDays(from,to))return E('These dates have no working days (Friday is the weekend).');
   if(leaves.some(l=>l.emp===emp.id&&l.status!=='Rejected'&&l.from<=to&&l.to>=from))return E('This employee already has leave in these dates.');
   const y=+from.slice(0,4),need=leaveDays(from,to,y),left=entitle(emp.id,type)-usedDays(emp.id,type,'Approved',y);
@@ -431,6 +442,32 @@ function askTerm(emp,st,done,cancel){
 }
 function applyTerm(emp,st,d){const old=emp.status;emp.status=st;emp.termDate=d;emp.noticeEnd=add90(d);emp.erState='';emp.erDate='';
  logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+st+', date '+d+', notice ends '+emp.noticeEnd);save();render();toast(emp.en+': '+st+' \u00b7 notice ends '+emp.noticeEnd);leaveStatusSync()}
+function askExt(emp,l,done){
+ const old=document.getElementById('expop');if(old)old.remove();
+ const w=document.createElement('div');w.id='expop';w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+ w.innerHTML=`<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><b style="font-size:16px">Leave extension \u00b7 ${esc(emp.en)}</b><small class="bl" style="display:block;margin:4px 0 10px">${TYPES[l.type]} leave ends ${l.to}. ${P.approve?'The extension is applied to the approved leave.':'The request is sent for approval.'}</small>
+ <label>New leave end date</label><input type="date" id="exD" value="${nextWork(l.to)}">
+ <div id="exRet" class="mini" style="margin-top:4px"></div><div id="exE" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div>
+ <div class="row lrow" style="margin-top:6px"><button type="button" id="exC">Cancel</button><button type="button" class="save" id="exOk">Confirm</button></div></div>`;
+ document.body.appendChild(w);
+ const u=()=>{const v=w.querySelector('#exD').value;w.querySelector('#exRet').textContent=v?'New return date: '+nextWork(v):''};w.querySelector('#exD').oninput=u;u();
+ w.querySelector('#exC').onclick=()=>w.remove();
+ w.querySelector('#exOk').onclick=()=>{const v=w.querySelector('#exD').value,E=m=>{w.querySelector('#exE').textContent=m};
+  if(!v||v<=l.to)return E('The new end date must be after '+l.to+'.');
+  const d=toDate(l.to);d.setDate(d.getDate()+1);const nf=ymd(d);
+  if(leaves.some(x=>x!==l&&x.emp===emp.id&&x.status!=='Rejected'&&x.from<=v&&x.to>=nf))return E('This overlaps another leave.');
+  w.remove();done(v,nf)};
+}
+function extendLeave(emp,l){
+ askExt(emp,l,(v,nf)=>{
+  if(P.approve){const o=l.to;l.to=v;logAct('edit','leave',emp.en+' \u00b7 '+TYPES[l.type],'extended '+o+' \u2192 '+v+', returns '+nextWork(v));saveLeaves();toast(emp.en+': leave extended, returns '+nextWork(v))}
+  else{leaves.unshift({id:'l'+Date.now(),emp:emp.id,type:l.type,from:nf,to:v,status:'Pending'});logAct('add','leave',emp.en+' \u00b7 '+TYPES[l.type],nf+' \u2192 '+v+' \u00b7 extension request');saveLeaves();toast('Extension request sent for approval')}
+  render();if(profId===emp.id)openProf(emp.id);updBell()})
+}
+function markBack(emp){
+ if(!confirm('Mark '+emp.en+' as returned (status Active)?'))return;
+ emp.status='Active';logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status On leave \u2192 Active (returned)');save();render();if(profId===emp.id)openProf(emp.id);toast(emp.en+': Active')
+}
 function recordLeave(o){
  const emp=data.find(x=>x.id===o.emp);if(!emp)return;
  leaves.unshift({id:'l'+Date.now(),emp:o.emp,type:o.type,from:o.from,to:o.to,status:'Approved'});
@@ -606,13 +643,15 @@ function openProf(id){
  h+=pcalHtml(e,pcalYm||ym);
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
- h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
+ h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}${x.status==='Approved'?' \u00b7 returns '+nextWork(x.to):''}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  const et=tasks.filter(t=>tHas(t,e.id));
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${tLeads(t).includes(e.id)?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
+ {const od=overdueOf(e);if(od){h+=`<div class="psec"><h3 style="color:#d64545">Overdue return</h3><div>Leave ended ${od.l.to}. Expected back <b>${od.ret}</b>, ${od.days} day(s) ago, and still marked On leave.</div>${P.edit?`<div class="row lrow" style="margin-top:6px"><button type="button" data-ov="ext">Extend leave</button><button type="button" class="save" data-ov="back">Mark as returned</button></div>`:''}</div>`}}
  if(inNotice(e)&&P.edit){h+=`<div class="psec"><h3>Early release</h3><div class="mini">${e.erState==='requested'?'Early release requested, waiting for approval.':'No early release request.'}</div><div class="row lrow" style="margin-top:6px">${e.erState==='requested'?'<button type="button" data-er="cancel">Withdraw request</button>':'<button type="button" data-er="req">Record request</button>'}${P.approve?'<button type="button" class="save" data-er="grant">Grant early release</button>':''}</div></div>`}
  $('#pbody').innerHTML=h;
+ $('#pbody').querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const od=overdueOf(e);if(b.dataset.ov==='back')markBack(e);else if(od)extendLeave(e,od.l)});
  $('#pbody').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>erAct(e,b.dataset.er));
  $('#pedit').style.display=P.edit?'':'none';
  $('#esheet').classList.add('show');
@@ -901,6 +940,13 @@ const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinute
 let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7),aShift='';
 const rec=(d,id)=>(att[d]&&att[d][id])||{};
 /* Inactive = always out. Terminated/Resigned stay in lists until their notice period end date has passed. */
+const nextWork=d=>{const x=toDate(d);do{x.setDate(x.getDate()+1)}while(x.getDay()===5);return ymd(x)};
+const overdueOf=e=>{if(e.status!=='On leave')return null;const t=ymd(new Date()),ls=leaves.filter(l=>l.emp===e.id&&l.status==='Approved');
+ if(!ls.length||ls.some(l=>l.from<=t&&t<=l.to))return null;
+ const last=ls.filter(l=>l.to<t).sort((a,b)=>b.to.localeCompare(a.to))[0];if(!last)return null;
+ const ret=nextWork(last.to);if(t<=ret)return null;
+ return{l:last,ret,days:Math.round((toDate(t)-toDate(ret))/864e5)}};
+const overdueList=()=>P.edit&&Array.isArray(data)&&Array.isArray(leaves)?data.map(e=>({e,o:overdueOf(e)})).filter(x=>x.o):[];
 const add90=d=>{const x=toDate(d);x.setDate(x.getDate()+90);return ymd(x)};
 const noticeLeft=e=>Math.round((toDate(e.noticeEnd)-toDate(ymd(new Date())))/864e5);
 const inNotice=e=>(e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd>=ymd(new Date())&&e.erState!=='granted';
@@ -1385,18 +1431,20 @@ function notifs(){
 }
 function updBell(){
  const b=$('#bell');if(!b)return;
- if(!session||!me||!myId()){b.style.display='none';return}
- const n=notifs().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
+ const ov=overdueList();
+ if(!session||!me||(!myId()&&!ov.length)){b.style.display='none';return}
+ const n=notifs().length+ov.length;b.style.display='';$('#bellN').textContent=n?String(n):'';
 }
 function openBell(){
- const L=notifs(),old=document.getElementById('bellov');if(old)old.remove();
+ const OV=overdueList(),L=notifs(),old=document.getElementById('bellov');if(old)old.remove();
  const o=document.createElement('div');o.id='bellov';o.className='sheet show';
- o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):'<div class="empty">Nothing new.</div>')+'<div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
+ o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+OV.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">Overdue</b> '+esc(x.e.en)+' was due back '+x.o.ret+' ('+x.o.days+'d ago) and is still On leave</div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
  document.body.appendChild(o);
  o.addEventListener('click',ev=>{
   if(ev.target===o||ev.target.id==='bellclose'){o.remove();return}
   if(ev.target.id==='bellread'){nSave({seen:new Date().toISOString(),known:tasks.filter(t=>tHas(t,myId())).map(t=>t.id)});o.remove();updBell();return}
-  const it=ev.target.closest('.nitem');if(it){o.remove();tab=4;render();openTask(it.dataset.nt)}
+  const it=ev.target.closest('.nitem');if(it&&it.dataset.ov){o.remove();tab=0;render();openProf(it.dataset.ov);return}
+  if(it){o.remove();tab=4;render();openTask(it.dataset.nt)}
  });
 }
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bell'))openBell()});
@@ -2118,7 +2166,7 @@ async function enterApp(s){
  await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
  await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');
  undoStack.length=0;lastSnap=snap();
- hideAuth();tab=0;render();notifyRes();
+ hideAuth();tab=0;render();notifyRes();notifyOverdue();
  setTimeout(()=>askEmpNo(false),400);
  checkPending();
  subscribe();
