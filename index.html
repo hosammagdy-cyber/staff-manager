@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-55 -->
+<!-- build: team-56 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -231,7 +231,8 @@ input:disabled,select:disabled{opacity:.55}
 <label>Civil ID Num.</label><input name="civil" inputmode="numeric">
 <label>Civil ID expiry</label><input name="civilExp" type="date">
 <label>Nationality</label><input name="nat">
-<label>Notice period end (Terminated / Resigned)</label><input name="noticeEnd" type="date">
+<label>Termination / resignation date (required for Terminated / Resigned)</label><input name="termDate" type="date">
+<label>Notice period end (termination date + 90 days, automatic)</label><input name="noticeEnd" type="date" readonly>
 <label>Shift</label><select name="shift"><option value="">Morning</option><option value="evening">Evening</option></select>
 <label>Notes</label><textarea name="notes" rows="2" style="resize:vertical"></textarea>
 <div class="err" id="err"></div>
@@ -306,7 +307,7 @@ function fixD(v){ // Excel serial / d-m-y / Date -> yyyy-mm-dd
  if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
  return t;
 }
-try{data=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(data))data.forEach(e=>{e.civilExp=fixD(e.civilExp);e.noticeEnd=fixD(e.noticeEnd)})}catch(e){}
+try{data=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(data))data.forEach(e=>{e.civilExp=fixD(e.civilExp);e.noticeEnd=fixD(e.noticeEnd);e.termDate=fixD(e.termDate)})}catch(e){}
 if(!Array.isArray(data)){data=sample.map((e,i)=>({id:'s'+i,...e}));save()}
 const ename=id=>{const e=data.find(x=>x.id===id);return e?e.en:id};
 function logAct(action,entity,label,details){
@@ -377,7 +378,7 @@ function render(){
  $('#main').innerHTML=myBanner()+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(e.en)}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
- ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
+ ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra)ra.onclick=()=>{resOnly=false;render()};
  const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
@@ -417,6 +418,19 @@ function askLeave(emp,done,cancel){
   close();done({emp:emp.id,type,from,to,ret});
  };
 }
+function askTerm(emp,st,done,cancel){
+ const old=document.getElementById('tmpop');if(old)old.remove();
+ const w=document.createElement('div');w.id='tmpop';w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+ w.innerHTML=`<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><b style="font-size:16px">${st==='Resigned'?'Resignation':'Termination'} date \u00b7 ${esc(emp.en)}</b><small class="bl" style="display:block;margin:4px 0 10px">Required. A 90-day notice period starts from this date; after it ends (or early release is granted) the status becomes Inactive automatically.</small>
+ <label>${st==='Resigned'?'Resignation':'Termination'} date</label><input type="date" id="tmD" value="${emp.termDate||ymd(new Date())}">
+ <div id="tmE" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div>
+ <div class="row lrow" style="margin-top:6px"><button type="button" id="tmC">Cancel</button><button type="button" class="save" id="tmOk">Confirm</button></div></div>`;
+ document.body.appendChild(w);
+ w.querySelector('#tmC').onclick=()=>{w.remove();if(cancel)cancel()};
+ w.querySelector('#tmOk').onclick=()=>{const d=w.querySelector('#tmD').value;if(!d)return w.querySelector('#tmE').textContent='Enter the date.';w.remove();done(d)};
+}
+function applyTerm(emp,st,d){const old=emp.status;emp.status=st;emp.termDate=d;emp.noticeEnd=add90(d);emp.erState='';emp.erDate='';
+ logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+st+', date '+d+', notice ends '+emp.noticeEnd);save();render();toast(emp.en+': '+st+' \u00b7 notice ends '+emp.noticeEnd);leaveStatusSync()}
 function recordLeave(o){
  const emp=data.find(x=>x.id===o.emp);if(!emp)return;
  leaves.unshift({id:'l'+Date.now(),emp:o.emp,type:o.type,from:o.from,to:o.to,status:'Approved'});
@@ -432,11 +446,11 @@ $('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset
  if(nv==='On leave'){
   if(!P.approve){alert('Setting On leave records an approved leave, which needs leave-approval permission.');render();return}
   askLeave(emp,recordLeave,()=>render());return}
+ if(nv==='Terminated'||nv==='Resigned'){askTerm(emp,nv,d=>applyTerm(emp,nv,d),()=>render());return}
  const today=ymd(new Date()),cov=old==='On leave'?leaves.filter(l=>l.emp===emp.id&&l.status==='Approved'&&l.from<=today&&today<=l.to):[];
  if(!confirm('Change status of '+emp.en+' from '+old+' to '+nv+'?'+(cov.length?'\nThis also ends his approved leave as of yesterday.':'')+'')){render();return}
  if(cov.length){const yd=toDate(today);yd.setDate(yd.getDate()-1);const ys=ymd(yd);cov.forEach(l=>{if(l.from>ys)leaves=leaves.filter(x=>x!==l);else l.to=ys});logAct('edit','leave',emp.en,'ended early (status changed to '+nv+')');saveLeaves()}
- emp.status=nv;logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+nv);save();render();toast(emp.en+': '+nv);
- if(nv==='Terminated'||nv==='Resigned'){if(!emp.noticeEnd)setTimeout(()=>alert('Status saved. '+emp.en+' stays in the lists until a Notice period end date is set in the employee card.'),50)}
+ emp.status=nv;if(nv==='Active'||nv==='On leave'){emp.termDate='';emp.noticeEnd='';emp.erState='';emp.erDate=''}logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+nv);save();render();toast(emp.en+': '+nv);
 });
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 /* ===== Search box on every list tab (Employees keeps its own) ===== */
@@ -468,7 +482,7 @@ let tqLast=-1;
 function open(id){
  editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};
  $('#ft').textContent=id?'Edit employee':'Add employee';
- for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','notes','shift'])f.elements[k].value=e[k]||'';
+ for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','termDate','notes','shift'])f.elements[k].value=e[k]||'';
  formPhoto=e.photo||'';showFormPhoto();
  $('#fsal').style.display=P.payroll?'':'none';{const b=(pay.emp[id]||{}).basic;f.elements.basic.value=b==null?'':b}
  $('#del').style.display=id?'':'none';$('#err').textContent='';
@@ -487,7 +501,7 @@ $('#f').onsubmit=ev=>{
  ev.preventDefault();
  if(!P.edit)return;
  const f=ev.target,o={};
- for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','notes','shift'])o[k]=f.elements[k].value.trim();
+ for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','termDate','notes','shift'])o[k]=f.elements[k].value.trim();
  o.photo=formPhoto;
  if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee ID '+o.no+' is already used.';return}
  let cardLeave=null;
@@ -496,6 +510,11 @@ $('#f').onsubmit=ev=>{
    if(!P.approve){$('#err').textContent='Setting On leave records an approved leave, which needs leave-approval permission.';return}
    if(!ev.leaveOk){askLeave(cur,r=>{cardLeaveP=r;const e2=new Event('submit',{cancelable:true});e2.leaveOk=true;$('#f').dispatchEvent(e2)});return}
    cardLeave=cardLeaveP;o.status=cur.status}}
+ if(o.status==='Terminated'||o.status==='Resigned'){
+  const cur=editId&&data.find(x=>x.id===editId);
+  if(!o.termDate||!cur||cur.status!==o.status||ev.termAsk){if(!ev.termOk){askTerm(cur||{en:o.en,termDate:o.termDate},o.status,d=>{f.elements.termDate.value=d;const e2=new Event('submit',{cancelable:true});e2.termOk=true;e2.leaveOk=ev.leaveOk;$('#f').dispatchEvent(e2)});return}}
+  o.noticeEnd=add90(o.termDate);if(!cur||cur.status!==o.status||cur.termDate!==o.termDate){o.erState='';o.erDate=''}
+ }else if(o.status==='Active'||o.status==='On leave'){o.termDate='';o.noticeEnd='';o.erState='';o.erDate=''}
  let nid=editId;
  if(editId)Object.assign(data.find(x=>x.id===editId),o);
  else{nid='e'+Date.now();data.unshift({id:nid,...o})}
@@ -580,8 +599,8 @@ function openProf(id){
    else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}}
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
- let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(e.en)}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${e.status}</span></div></div>`;
- h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
+ let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(e.en)}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${esc(stLabel(e))}</span></div></div>`;
+ h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Termination / resignation date',e.termDate)+kvr('Notice period end',e.noticeEnd?e.noticeEnd+(inNotice(e)?' \u00b7 '+noticeLeft(e)+' day(s) left':''):'')+kvr('Early release',e.erState==='granted'?'Granted '+(e.erDate||''):e.erState==='requested'?'Requested':'')}${kvr('Notes',e.notes)}</div>`;
  h+=`<div class="psec"><h3>Civil ID</h3><div class="kv"><span>Civil ID Num.</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
  h+=pcalHtml(e,pcalYm||ym);
@@ -592,9 +611,18 @@ function openProf(id){
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  const et=tasks.filter(t=>tHas(t,e.id));
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${tLeads(t).includes(e.id)?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
+ if(inNotice(e)&&P.edit){h+=`<div class="psec"><h3>Early release</h3><div class="mini">${e.erState==='requested'?'Early release requested, waiting for approval.':'No early release request.'}</div><div class="row lrow" style="margin-top:6px">${e.erState==='requested'?'<button type="button" data-er="cancel">Withdraw request</button>':'<button type="button" data-er="req">Record request</button>'}${P.approve?'<button type="button" class="save" data-er="grant">Grant early release</button>':''}</div></div>`}
  $('#pbody').innerHTML=h;
+ $('#pbody').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>erAct(e,b.dataset.er));
  $('#pedit').style.display=P.edit?'':'none';
  $('#esheet').classList.add('show');
+}
+function erAct(e,a){
+ if(a==='req'){e.erState='requested';logAct('edit','employee',e.en,'early release requested');save();openCard(e.id);toast('Early release requested');return}
+ if(a==='cancel'){e.erState='';logAct('edit','employee',e.en,'early release request withdrawn');save();openCard(e.id);return}
+ if(a==='grant'){if(!P.approve){alert('Granting early release needs approval permission.');return}
+  if(!confirm('Grant early release to '+e.en+'? The status becomes Inactive now.'))return;
+  e.erState='granted';e.erDate=ymd(new Date());e.status='Inactive';logAct('edit','employee',e.en,'early release granted, status Inactive');save();render();openCard(e.id);toast(e.en+': Inactive (early release)')}
 }
 const closeProf=()=>{$('#esheet').classList.remove('show');profId=null};
 $('#pclose2').onclick=closeProf;
@@ -727,7 +755,7 @@ function cardHtml(e){
    <div class="idc-sub">${[e.dept,e.team].filter(Boolean).map(esc).join(' \u00b7 ')||'&nbsp;'}</div>
   </div>
  </div>
- <div class="idc-bot"><span class="idc-no">${esc(e.no)}</span><span>${esc(e.status)}</span></div>
+ <div class="idc-bot"><span class="idc-no">${esc(e.no)}</span><span>${esc(stLabel(e))}</span></div>
  </div>`;
 }
 function openCard(id){
@@ -873,6 +901,10 @@ const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinute
 let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7),aShift='';
 const rec=(d,id)=>(att[d]&&att[d][id])||{};
 /* Inactive = always out. Terminated/Resigned stay in lists until their notice period end date has passed. */
+const add90=d=>{const x=toDate(d);x.setDate(x.getDate()+90);return ymd(x)};
+const noticeLeft=e=>Math.round((toDate(e.noticeEnd)-toDate(ymd(new Date())))/864e5);
+const inNotice=e=>(e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd>=ymd(new Date())&&e.erState!=='granted';
+const stLabel=e=>inNotice(e)?e.status+' - in notice period':e.status;
 const isOut=e=>e.status==='Inactive'||((e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd<ymd(new Date()));
 const staffList=()=>data.filter(e=>!isOut(e));
 
@@ -977,7 +1009,7 @@ let leaves=[],bal={def:{annual:21,sick:15},emp:{}},lMode='requests',lYear=new Da
 try{const a=JSON.parse(localStorage.getItem(LKEY));if(Array.isArray(a))leaves=a}catch(e){}
 try{const b=JSON.parse(localStorage.getItem(BKEY));if(b&&b.def&&b.emp)bal=b}catch(e){}
 /* approved leave drives the employee status (On leave while it runs, back to Active when it ends); the database function does it, also every night at 00:05 Kuwait time */
-const leaveStatusSync=()=>setTimeout(async()=>{try{await sb.rpc('apply_leave_status');await pullTable('employees');if(!document.querySelector('.sheet.show'))render()}catch(e){}},2500);
+const leaveStatusSync=()=>setTimeout(async()=>{try{await sb.rpc('apply_leave_status');await sb.rpc('apply_term_status');await pullTable('employees');if(!document.querySelector('.sheet.show'))render()}catch(e){}},2500);
 const saveLeaves=()=>{try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}queuePush('leaves')};
 const saveBal=()=>{try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}queuePush('leavebal')};
 const ini=e=>esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
@@ -1791,7 +1823,7 @@ const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payr
  P={owner:r==='owner',admin:a,edit:a||!!me.can_edit,approve:a||!!me.can_approve_leave||r==='supervisor',payroll:a||!!me.can_payroll,payslip:!!me.can_payslip,sup:r==='supervisor',self:r==='employee'};
  P.att=P.edit||P.sup};
 const enc={
- employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',notice_end:e.noticeEnd||'',shift:e.shift||'',notes:e.notes||''})),
+ employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',notice_end:e.noticeEnd||'',term_date:e.termDate||'',er_state:e.erState||'',er_date:e.erDate||'',shift:e.shift||'',notes:e.notes||''})),
  attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||'',out_next:!!x.on})}));return r},
  leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending'})),
  leave_balances:()=>Object.keys(bal.emp).map(id=>{const b=bal.emp[id]||{};return{emp_id:id,annual:b.annual==null?null:b.annual,sick:b.sick==null?null:b.sick}}),
@@ -1851,7 +1883,7 @@ async function pullTable(table){
  try{
  if(table==='employees'){
   const{data:r}=await sb.from('employees').select('*').order('no');
-  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:fixD(e.civil_exp),nat:e.nat||'',noticeEnd:e.notice_end||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:fixD(e.civil_exp),nat:e.nat||'',noticeEnd:e.notice_end||'',termDate:e.term_date||'',erState:e.er_state||'',erDate:e.er_date||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
  }else if(table==='attendance'){
   const{data:r}=await sb.from('attendance').select('*');
   if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
@@ -2082,6 +2114,7 @@ async function enterApp(s){
  const{count}=await sb.from('employees').select('*',{count:'exact',head:true});
  if(P.admin&&!count)await pushAll();
  try{await sb.rpc('apply_leave_status')}catch(e){}
+ try{await sb.rpc('apply_term_status')}catch(e){}
  await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
  await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');
  undoStack.length=0;lastSnap=snap();
