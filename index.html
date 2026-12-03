@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-6 -->
+<!-- build: team-7 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -47,7 +47,9 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 #pv{position:fixed;inset:0;z-index:99998;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}
 #pv .ptbar{position:sticky;top:0;z-index:2;background:#1b6fba;color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
 #pv .ptbar b{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-#pv .ptbar button{background:#fff;color:#1b6fba;border:0;border-radius:9px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}
+#pv .ptbar button{background:#fff;color:#1b6fba;border:0;border-radius:9px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;flex:none}
+#pv .ptbar button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);font-weight:600;padding:8px 11px}
+#pv .ptbar button:disabled{opacity:.6}
 #pv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{
 body.pvmode>*:not(#pv){display:none!important}
@@ -228,13 +230,13 @@ input:disabled,select:disabled{opacity:.55}
 
 <div class="sheet" id="psheet">
 <div class="slipwrap"><div id="slip"></div>
-<div class="row pbar"><button type="button" id="pclose">Close</button><button type="button" class="save" id="pprint">Print / Save PDF</button></div></div>
+<div class="row pbar"><button type="button" id="pclose">Close</button><button type="button" id="pprint">Print</button><button type="button" class="save" id="ppdf">Save PDF</button></div></div>
 </div>
 
 <div class="sheet" id="esheet">
 <form id="pf" autocomplete="off">
 <div id="pbody"></div>
-<div class="row"><button type="button" id="pclose2">Close</button><button type="button" id="pcard">ID card</button><button type="button" id="pprint2">Print</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
+<div class="row"><button type="button" id="pclose2">Close</button><button type="button" id="pcard">ID card</button><button type="button" id="pprint2">Print</button><button type="button" id="ppdf2">PDF</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
 </form>
 </div>
 
@@ -404,22 +406,62 @@ function closePV(){
  document.body.classList.remove('pvmode');document.title=pvOld||document.title;
  document.documentElement.style.overflow='';window.scrollTo(0,pvScroll);
 }
-function showPV(title,inner,css,kind,docTitle){
+function showPV(title,inner,css,kind,docTitle,orient){
  closePV();
  pvOld=document.title;pvScroll=window.scrollY||0;
  const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
  if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:85.6mm 54mm;margin:0}';document.head.appendChild(g)}
  const pv=document.createElement('div');pv.id='pv';pv.className=kind;
- pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" id="pvprint">Print</button></div><div class="pbody">${inner}</div>`;
+ pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button></div><div class="pbody">${inner}</div>`;
  document.body.appendChild(pv);document.body.classList.add('pvmode');
  document.documentElement.style.overflow='hidden';
  document.title=docTitle||title;
  pv.scrollTop=0;
  document.getElementById('pvback').onclick=closePV;
  document.getElementById('pvprint').onclick=()=>window.print();
+ const pb=document.getElementById('pvpdf');
+ pb.onclick=async()=>{pb.disabled=true;const t=pb.textContent;pb.textContent='Saving\u2026';
+  try{ if(kind==='card')await savePdf(pv.querySelector('.idc'),(docTitle||title),'card');
+       else await savePdf(pv.querySelector('.pbody'),(docTitle||title),orient||'landscape') }
+  catch(e){alert('Could not create the PDF. Check your internet connection and try again.')}
+  pb.disabled=false;pb.textContent=t};
+ loadPdfLibs().catch(()=>{});
 }
-function openPrint(title,sub,body){
- showPV(title,`<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${body}`,printCSS,'list',title);
+const loadScript=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('load '+u));document.head.appendChild(s)});
+let pdfLibsP=null;
+function loadPdfLibs(){
+ if(window.html2canvas&&window.jspdf)return Promise.resolve();
+ if(!pdfLibsP)pdfLibsP=Promise.all([window.html2canvas?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),window.jspdf?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(e=>{pdfLibsP=null;throw e});
+ return pdfLibsP;
+}
+const PRINT_VARS='--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--soft:#f0f0f0;--pri:#1b6fba;--pri-d:#1b6fba';
+async function savePdf(el,name,mode){
+ await loadPdfLibs();
+ const J=window.jspdf.jsPDF,fname=(name||'document').replace(/[^\w\u0600-\u06FF .-]+/g,'_').trim()+'.pdf';
+ const opt={scale:mode==='card'?6:2,backgroundColor:'#fff',useCORS:true,logging:false,onclone:d=>{d.documentElement.style.cssText=PRINT_VARS;
+   if(mode==='card'){const c=d.querySelector('.idc');if(c){c.style.boxShadow='none';c.style.borderRadius='0'}}}};
+ let prev=null;
+ if(mode!=='card'&&el.id!=='slip'){prev=el.style.cssText;el.style.width=(mode==='portrait'?'760px':'1120px');el.style.boxSizing='border-box';el.style.background='#fff'}
+ let cv;try{cv=await window.html2canvas(el,opt)}finally{if(prev!==null)el.style.cssText=prev}
+ let doc;
+ if(mode==='card'){
+  doc=new J({unit:'mm',format:[85.6,54],orientation:'landscape',compress:true});
+  doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,85.6,54);
+ }else{
+  const land=mode==='landscape',PW=land?297:210,PH=land?210:297,M=8;
+  doc=new J({unit:'mm',format:'a4',orientation:land?'landscape':'portrait',compress:true});
+  const iw=PW-2*M,k=iw/cv.width,slice=Math.floor((PH-2*M)/k);
+  for(let y=0,p=0;y<cv.height;y+=slice,p++){
+   const h=Math.min(slice,cv.height-y),c2=document.createElement('canvas');c2.width=cv.width;c2.height=h;
+   const x=c2.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c2.width,h);x.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+   if(p)doc.addPage();
+   doc.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',M,M,iw,h*k);
+  }
+ }
+ doc.save(fname);
+}
+function openPrint(title,sub,body,orient){
+ showPV(title,`<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${body}`,printCSS,'list',title,orient);
 }
 const cardCSS=`
 *{box-sizing:border-box;margin:0;padding:0}
@@ -520,7 +562,11 @@ function printTab(){
  }
 }
 $('#pcard').onclick=()=>{const id=profId;closeProf();openCard(id)};
-$('#pprint2').onclick=()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(e.en,'Employee profile · '+ymd(new Date()),html)};
+$('#pprint2').onclick=()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(e.en,'Employee profile \u00b7 '+ymd(new Date()),html,'portrait')};
+$('#ppdf2').onclick=async()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(e.en,'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)};
+$('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;const b=$('#ppdf'),t=b.textContent;b.disabled=true;b.textContent='Saving\u2026';
+ try{await savePdf($('#slip'),'Payslip - '+e.en+' - '+pMonth,'portrait')}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
+ b.disabled=false;b.textContent=t};
 $('#prn').onclick=printTab;
 
 /* undo: session-local history of this device\'s own changes */
