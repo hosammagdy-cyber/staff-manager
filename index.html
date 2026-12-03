@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-35 -->
+<!-- build: team-36 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -280,7 +280,19 @@ const sample=[
 {no:'E-1005',ar:'محمد الدوسري',en:'Mohammed Aldosari',title:'Driver',status:'Inactive',dept:'Logistics',phone:'+966 59 555 6677',email:''},
 {no:'E-1006',ar:'ليلى الزهراني',en:'Layla Alzahrani',title:'Receptionist',status:'Active',dept:'Administration',phone:'+966 53 666 7788',email:'layla@example.com'}];
 let data;
-try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function fixD(v){ // Excel serial / d-m-y / Date -> yyyy-mm-dd
+ if(v==null||v==='')return '';
+ if(v instanceof Date)return isNaN(v)?'':v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+ const t=String(v).trim();
+ if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;
+ if(/^\d{4,6}(\.\d+)?$/.test(t)){const n=Math.floor(+t);if(n>=20000&&n<=80000){const d=new Date(Date.UTC(1899,11,30)+n*864e5);return d.toISOString().slice(0,10)}return t}
+ let m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+ if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+ m=t.match(/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/);
+ if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+ return t;
+}
+try{data=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(data))data.forEach(e=>{e.civilExp=fixD(e.civilExp);e.noticeEnd=fixD(e.noticeEnd)})}catch(e){}
 if(!Array.isArray(data)){data=sample.map((e,i)=>({id:'s'+i,...e}));save()}
 const ename=id=>{const e=data.find(x=>x.id===id);return e?e.en:id};
 function logAct(action,entity,label,details){
@@ -1376,7 +1388,7 @@ function importData(file){
    const cTeam=ci('Team'),cPhoto=ci('Photo'),oldId=cOld>=0?S(r[cOld]):'';
    const o={id:oldId||('e'+Date.now()+i),no,en,ar:S(r[ci('Name (AR)')]),title:S(r[ci('Job Title')]),
     dept:S(r[ci('Department')]),team:cTeam<0?'':S(r[cTeam]),status:S(r[ci('Status')])||'Active',phone:S(r[ci('Phone')]),email:S(r[ci('Email')]),photo:cPhoto<0?'':S(r[cPhoto]),
-    civil:S(r[ci('Civil ID Num.')])||S(r[ci('Civil ID')]),civilExp:S(r[ci('Civil ID Expiry')])||S(r[ci('Residence Expiry')]),nat:S(r[ci('Nationality')]),notes:S(r[ci('Notes')]),noticeEnd:S(r[ci('Notice End')]),shift:/even|\u0645\u0633\u0627\u0626/i.test(ci('Shift')<0?'':S(r[ci('Shift')]))?'evening':''};
+    civil:S(r[ci('Civil ID Num.')])||S(r[ci('Civil ID')]),civilExp:fixD(r[ci('Civil ID Expiry')]!=null&&r[ci('Civil ID Expiry')]!==''?r[ci('Civil ID Expiry')]:r[ci('Residence Expiry')]),nat:S(r[ci('Nationality')]),notes:S(r[ci('Notes')]),noticeEnd:fixD(r[ci('Notice End')]),shift:/even|\u0645\u0633\u0627\u0626/i.test(ci('Shift')<0?'':S(r[ci('Shift')]))?'evening':''};
    const k=no.toLowerCase()||('id:'+o.id);
    if(byNo[k]){dupE++;const old=byNo[k],oid=old.id;Object.assign(old,o);if(!oldId)old.id=oid}
    else{byNo[k]=o;nd.push(o)}});
@@ -1529,7 +1541,7 @@ async function pullTable(table){
  try{
  if(table==='employees'){
   const{data:r}=await sb.from('employees').select('*').order('no');
-  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:e.civil_exp||'',nat:e.nat||'',noticeEnd:e.notice_end||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:fixD(e.civil_exp),nat:e.nat||'',noticeEnd:e.notice_end||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
  }else if(table==='attendance'){
   const{data:r}=await sb.from('attendance').select('*');
   if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
