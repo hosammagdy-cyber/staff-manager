@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-84 -->
+<!-- build: team-85 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -399,7 +399,7 @@ function render(){
  const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x).length);
- const list=stFilter?base.filter(e=>e.status===stFilter):base;
+ const list=stFilter?base.filter(e=>e.status===stFilter):base;window.__elist=list;
  $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
  const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button></div>`;
  const ntd=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd).length:0;
@@ -409,7 +409,7 @@ function render(){
  ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra)ra.onclick=()=>{resOnly=false;render()};
  $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=b.dataset.sf===stFilter?'':b.dataset.sf;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
- const _ia=$('#idall');if(_ia)_ia.onclick=()=>printAllCards();
+ const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();
  const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
@@ -839,11 +839,32 @@ function openCard(id){
  const e=data.find(x=>x.id===id);if(!e)return;
  showPV('ID card \u00b7 54 \u00d7 85.6 mm (CR80 portrait) \u00b7 front + back',sheetPages([e]),cardCSS+sheetCSS,'card','ID Card - '+e.en);
 }
-function printAllCards(){
- const list=data.slice().sort((a,b)=>String(a.no||'').localeCompare(String(b.no||''),undefined,{numeric:true}));
+function idPicker(){
+ const src=(window.__elist&&window.__elist.length?window.__elist:data).slice().sort((a,b)=>String(a.no||'').localeCompare(String(b.no||''),undefined,{numeric:true}));
+ if(!src.length){toast('No employees yet');return}
+ const sel=new Set(src.map(e=>e.id));
+ let o=document.getElementById('idpick');if(o)o.remove();
+ o=document.createElement('div');o.id='idpick';
+ o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:9;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 90px;color:var(--ink)';
+ const draw=()=>{
+  o.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><b style="flex:1;font-size:17px">Print ID cards</b><button type="button" id="idpx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">Close</button></div>'
+  +'<div class="mini" style="margin-bottom:8px">'+src.length+' employee'+(src.length>1?'s':'')+' in the current list. Tick the people to print.</div>'
+  +'<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" id="idpa" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">Select all</button><button type="button" id="idpn" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">Clear</button></div>'
+  +src.map(e=>'<label class="card" style="cursor:pointer"><input type="checkbox" data-pk="'+esc(e.id)+'" '+(sel.has(e.id)?'checked':'')+' style="width:20px;height:20px;flex:none"><div class="info" style="flex:1;min-width:0"><b>'+esc(e.en)+'</b><small style="display:block">'+esc(e.no)+(e.title?' \u00b7 '+esc(e.title):'')+' \u00b7 '+esc(stLabel(e))+'</small></div></label>').join('')
+  +'<div style="position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)"><button type="button" id="idpg" '+(sel.size?'':'disabled')+' style="width:100%;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px">Print selected ('+sel.size+')</button></div>';
+  o.querySelector('#idpx').onclick=()=>o.remove();
+  o.querySelector('#idpa').onclick=()=>{src.forEach(e=>sel.add(e.id));draw()};
+  o.querySelector('#idpn').onclick=()=>{sel.clear();draw()};
+  o.querySelectorAll('[data-pk]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.pk):sel.delete(c.dataset.pk);const g=o.querySelector('#idpg');g.disabled=!sel.size;g.textContent='Print selected ('+sel.size+')'});
+  o.querySelector('#idpg').onclick=()=>{const l=src.filter(e=>sel.has(e.id));o.remove();printAllCards(l)};
+ };
+ draw();document.body.appendChild(o);
+}
+function printAllCards(only){
+ const list=(only||data).slice().sort((a,b)=>String(a.no||'').localeCompare(String(b.no||''),undefined,{numeric:true}));
  if(!list.length){toast('No employees yet');return}
  const css=cardCSS+sheetCSS;
- showPV('ID cards \u00b7 '+list.length+' employee'+(list.length>1?'s':'')+' \u00b7 front + back',sheetPages(list),css,'card','ID Cards - all');
+ showPV('ID cards \u00b7 '+list.length+' employee'+(list.length>1?'s':'')+' \u00b7 front + back',sheetPages(list),css,'card',only?'ID Cards - selected':'ID Cards - all');
 }
 function cardBackHtml(e){
  return `<div class="idc idc-back"><img class="idc-wm" alt="" src="${SPETCO_LOGO}"><div class="idc-back-in"><div class="idc-bt">SPETCO \u00b7 Staff ID Card</div><div class="idc-bx">This card is the property of SPETCO. It must be carried while on duty and surrendered on request.</div><div class="idc-bx">If found, please call <b dir="ltr">+965 9917 9915</b></div><div class="idc-bf">SPETCO \u00b7 Kuwait</div></div></div>`;
