@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-9 -->
+<!-- build: team-10 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -777,7 +777,7 @@ $('#main').addEventListener('change',e=>{
 });
 /* ===== Payroll ===== */
 const PKEY='staffmanager.payroll';
-let pay={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD',otMode:'basic',otMult:1.5,otHrs:8,otFixed:0},emp:{}},pMonth=ymd(new Date()).slice(0,7),slipId=null;
+let pay={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}},pMonth=ymd(new Date()).slice(0,7),slipId=null;
 try{const p=JSON.parse(localStorage.getItem(PKEY));if(p&&p.rules&&p.emp)pay={rules:{...pay.rules,...p.rules},emp:p.emp}}catch(e){}
 function savePay(){try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}queuePush('payroll')}
 const r2=n=>Math.round((+n||0)*100)/100;
@@ -803,18 +803,18 @@ function absentDays(id,ym){ // past working days (Sat-Thu) with no check-in and 
  return n;
 }
 const sumL=a=>(a||[]).reduce((t,x)=>t+(+x.a||0),0);
-function otRate(basic){const R=pay.rules;return R.otMode==='fixed'?(+R.otFixed||0):basic/(R.div>0?R.div:30)/(R.otHrs>0?R.otHrs:8)*(+R.otMult||0)}
+
 function calc(e,ym){
  const p=pay.emp[e.id]||{},R=pay.rules,mo=(p.mo&&p.mo[ym])||{};
  const basic=mo.bas!=null?+mo.bas||0:+p.basic||0,ded=+p.ded||0;
  const alList=(p.al||[]).filter(x=>x&&(x.n||+x.a)),flat=+p.allow||0,alSum=r2(sumL(alList)+flat);
  const allow=alSum;
  const inc=(mo.inc||[]).filter(x=>x&&(x.n||+x.a)),incSum=r2(sumL(inc));
- const otH=+mo.ot||0,rate=r2(otRate(basic)),otAmt=r2(otH*otRate(basic));
+ const otN=+mo.ot||0,otF=+mo.otf||0,otHol=+mo.oth||0,hr=basic/208,otNAmt=r2(otN*hr*1.25),otFAmt=r2(otF*hr*1.5),otHolAmt=r2(otHol*hr*2),otAmt=r2(otNAmt+otFAmt+otHolAmt);
  const daily=basic/(R.div>0?R.div:30),late=lateCount(e.id,ym),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
  const lateAmt=r2(late*R.late),unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*daily):0;
  const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+lateAmt+unpAmt+absAmt);
- return{basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otH,rate,otAmt,inc,incSum,daily:r2(daily),late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
+ return{basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
 }
 const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
 function lstGet(id,k,make){
@@ -831,12 +831,6 @@ function renderPay(){
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
   <div class="t"><span>Absence deducts pay</span><select data-r="absent" ${PD}><option value="1" ${R.absent?'selected':''}>Yes</option><option value="0" ${R.absent?'':'selected'}>No</option></select></div>
   <div class="t"><span>Days per month (divisor)</span><input type="number" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
-  <b style="display:block;margin-top:12px">Overtime rate</b><div class="times">
-  <div class="t"><span>Rate type</span><select data-r="otMode" ${PD}><option value="basic" ${R.otMode==='fixed'?'':'selected'}>From basic salary</option><option value="fixed" ${R.otMode==='fixed'?'selected':''}>Fixed amount per hour</option></select></div>
-  <div class="t"><span>Multiplier (x)</span><input type="number" min="0" step="any" data-r="otMult" value="${R.otMult}" ${PD}></div>
-  <div class="t"><span>Hours per day</span><input type="number" min="1" step="any" data-r="otHrs" value="${R.otHrs}" ${PD}></div>
-  <div class="t"><span>Fixed rate per hour (${cur})</span><input type="number" min="0" step="any" data-r="otFixed" value="${R.otFixed}" ${PD}></div></div>
-  <small class="bl">Overtime pay per hour = ${R.otMode==='fixed'?'the fixed rate above':'basic / '+R.div+' / '+R.otHrs+' x '+R.otMult}.</small>
   <small class="bl">Daily salary = basic salary / ${R.div}. Late = check-in after ${LATE} (Sat–Thu). Unpaid days = approved Unpaid leave in the month. Absence = past working day with no check-in and no approved leave, one day deducted each.</small></div>`;
  h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button></div>`;
  const rows=list.map(e=>({e,c:calc(e,pMonth)})),tot=rows.reduce((s,x)=>s+x.c.net,0);
@@ -849,14 +843,17 @@ function renderPay(){
   <div class="times c3">
   <div class="t"><span>Basic (permanent)</span><input type="number" min="0" step="any" placeholder="0" data-p="basic" value="${p.basic==null?'':p.basic}" ${PD}></div>
   <div class="t"><span>Basic this month</span><input type="number" min="0" step="any" placeholder="same" data-m="bas" value="${mo.bas==null?'':mo.bas}" ${PD}></div>
-  <div class="t"><span>Overtime hours</span><input type="number" min="0" step="any" placeholder="0" data-m="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div></div>
+  <div class="t"><span>OT hours (normal days)</span><input type="number" min="0" step="any" placeholder="0" data-m="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div></div>
   <div class="times c3">
-  <div class="t"><span>Fixed deductions</span><input type="number" min="0" step="any" placeholder="0" data-p="ded" value="${p.ded==null?'':p.ded}" ${PD}></div>
+  <div class="t"><span>OT hours (Friday)</span><input type="number" min="0" step="any" placeholder="0" data-m="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
+  <div class="t"><span>OT hours (official holidays)</span><input type="number" min="0" step="any" placeholder="0" data-m="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div>
+  <div class="t"><span>Fixed deductions</span><input type="number" min="0" step="any" placeholder="0" data-p="ded" value="${p.ded==null?'':p.ded}" ${PD}></div></div>
+  <div class="times c3">
   <div class="t"><span>Other allowance (flat)</span><input type="number" min="0" step="any" placeholder="0" data-p="allow" value="${p.allow==null?'':p.allow}" ${PD}></div>
   <div class="t"><span>Overtime pay</span><input value="${money(c.otAmt)}" disabled></div></div>
   ${lstHtml('al','Allowances (every month)',p.al||[],PD)}
   ${lstHtml('inc','Incentive bonuses ('+monthLabel(pMonth)+')',mo.inc||[],PD)}
-  <small class="bl">Overtime ${c.otH} h x ${money(c.rate)} = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Late ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
+  <small class="bl">Overtime ${c.otN}h\u00d71.25 + ${c.otF}h Fri\u00d71.5 + ${c.otHol}h Hol\u00d72 = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Late ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
   <div class="row lrow"><button class="save" data-slip="1">Payslip</button></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  h+='<div class="foot">Net = basic + allowances − deductions − late deduction − unpaid leave deduction − absence deduction. Basic, allowances and deductions are fixed monthly amounts per employee. Everything is saved in the shared team workspace.</div>';
  $('#main').innerHTML=h;
@@ -876,7 +873,9 @@ function openSlip(id){
  <tr><td>Basic salary${c.basicOver?'<small>adjusted for this month</small>':''}</td><td>${money(c.basic)}</td></tr>
  <tr><td>Allowances</td><td>${money(c.allow)}</td></tr>
  ${c.alList.map(x=>`<tr class="sub"><td><small>\u2022 ${esc(x.n||'Allowance')}</small></td><td><small>${money(x.a)}</small></td></tr>`).join('')}${c.flat?`<tr class="sub"><td><small>\u2022 Other allowance</small></td><td><small>${money(c.flat)}</small></td></tr>`:''}
- <tr><td>Overtime<small>${c.otH} hour${c.otH==1?'':'s'} \u00d7 ${money(c.rate)}${R.otMode==='fixed'?' (fixed rate)':' (basic / '+R.div+' / '+R.otHrs+' \u00d7 '+R.otMult+')'}</small></td><td>${money(c.otAmt)}</td></tr>
+ <tr><td>Overtime \u00b7 normal days<small>${c.otN} hour${c.otN==1?'':'s'} \u00d7 ${money(c.hr)} (basic / 208) \u00d7 1.25</small></td><td>${money(c.otNAmt)}</td></tr>
+ <tr><td>Overtime \u00b7 Friday<small>${c.otF} hour${c.otF==1?'':'s'} \u00d7 ${money(c.hr)} (basic / 208) \u00d7 1.5</small></td><td>${money(c.otFAmt)}</td></tr>
+ <tr><td>Overtime \u00b7 official holidays<small>${c.otHol} hour${c.otHol==1?'':'s'} \u00d7 ${money(c.hr)} (basic / 208) \u00d7 2</small></td><td>${money(c.otHolAmt)}</td></tr>
  <tr><td>Incentive bonuses</td><td>${money(c.incSum)}</td></tr>
  ${c.inc.map(x=>`<tr class="sub"><td><small>\u2022 ${esc(x.n||'Incentive')}</small></td><td><small>${money(x.a)}</small></td></tr>`).join('')}
  <tr class="tot"><td>Gross salary</td><td>${money(c.gross)}</td></tr>
@@ -921,10 +920,6 @@ $('#main').addEventListener('change',e=>{
   else if(D.r==='unpaid')pay.rules.unpaid=raw==='1';
   else if(D.r==='absent')pay.rules.absent=raw==='1';
   else if(D.r==='cur')pay.rules.cur=raw||'KWD';
-  else if(D.r==='otMode')pay.rules.otMode=raw==='fixed'?'fixed':'basic';
-  else if(D.r==='otMult'){if(raw!==''&&n>=0)pay.rules.otMult=n}
-  else if(D.r==='otHrs'){if(n>0)pay.rules.otHrs=n}
-  else if(D.r==='otFixed'){if(raw!==''&&n>=0)pay.rules.otFixed=n}
   savePay();
  }else if(D.m){
   const id=t.closest('.arow').dataset.id;pay.emp[id]=pay.emp[id]||{};const q=pay.emp[id];q.mo=q.mo||{};const m=q.mo[pMonth]=q.mo[pMonth]||{};
@@ -1044,7 +1039,7 @@ function renderDash(){
  h+=`<div class="arow"><b>Tasks by status</b>${Object.keys(TS).map(k=>hbar(TS[k][0],tc[k],tc[k]/tm*100,tcol[k])).join('')}</div>`;
  const pm=Math.max(1,...pays.map(x=>x.net));
  if(P.payroll)h+=`<div class="arow"><b>Net pay by employee</b><small class="bl">${monthLabel(ym)} · ${cur}</small>${pays.length?pays.map(x=>hbar(esc(x.e.en),money(x.net),x.net/pm*100,'--pri')).join(''):'<div class="empty">No active employees.</div>'}</div>`;
- h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave, payroll, tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
+ h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
  <div class="row lrow"><button class="save" data-exp="1">Export data</button><button data-imp="1">Import data</button></div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
  h+='<div class="foot">Headcount = Active and On leave employees. Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Payroll uses the current month and the rules on the Payroll tab.</div>';
@@ -1068,13 +1063,12 @@ function buildWorkbook(){
   leaves.map(l=>{const m=nm(l.emp);return [l.id,l.emp,m[0],m[1],TYPES[l.type]||l.type||'',l.from||'',l.to||'',l.status||'']}));
  sh('Leave Balances',['Employee ID','Employee No','Employee Name','Annual Entitlement','Sick Entitlement'],
   Object.keys(bal.emp).map(id=>{const m=nm(id),b=bal.emp[id]||{};return [id,m[0],m[1],b.annual==null?'':b.annual,b.sick==null?'':b.sick]}));
- sh('Payroll',['Employee ID','Employee No','Employee Name','Basic Salary','Allowances','Deductions','Allowance Items','Monthly'],
+ if(P.payroll)sh('Payroll',['Employee ID','Employee No','Employee Name','Basic Salary','Allowances','Deductions','Allowance Items','Monthly'],
   Object.keys(pay.emp).map(id=>{const m=nm(id),p=pay.emp[id]||{};return [id,m[0],m[1],p.basic==null?'':p.basic,p.allow==null?'':p.allow,p.ded==null?'':p.ded,(p.al||[]).map(x=>(x.n||'').replace(/[:;]/g,' ')+':'+(+x.a||0)).join(';'),p.mo&&Object.keys(p.mo).length?JSON.stringify(p.mo):'']}));
  sh('Settings',['Key','Value'],[
   ['leave.default.annual',bal.def.annual],['leave.default.sick',bal.def.sick],
-  ['payroll.late',pay.rules.late],['payroll.unpaid',pay.rules.unpaid],['payroll.absent',pay.rules.absent],
-  ['payroll.div',pay.rules.div],['payroll.cur',pay.rules.cur],
-  ['payroll.otMode',pay.rules.otMode],['payroll.otMult',pay.rules.otMult],['payroll.otHrs',pay.rules.otHrs],['payroll.otFixed',pay.rules.otFixed]]);
+  ...(P.payroll?[['payroll.late',pay.rules.late],['payroll.unpaid',pay.rules.unpaid],['payroll.absent',pay.rules.absent],
+  ['payroll.div',pay.rules.div],['payroll.cur',pay.rules.cur]]:[])]);
  sh('Tasks',['ID','Title','Employee ID','Assignee','Status','Due Date'],
   tasks.map(t=>{const m=nm(t.emp);return [t.id,t.title||'',t.emp||'',m[1],(TS[t.status]||[t.status])[0]||'',t.due||'']}));
  return wb;
@@ -1140,7 +1134,7 @@ function importData(file){
   if(B)B.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
    const o={};if(S(r[3])!=='')o.annual=N(r[3]);if(S(r[4])!=='')o.sick=N(r[4]);
    if(Object.keys(o).length)nb.emp[id]=o});
-  const np={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD',otMode:'basic',otMult:1.5,otHrs:8,otFixed:0},emp:{}},P=rows('Payroll');
+  const np={rules:{late:5,unpaid:true,absent:true,div:30,cur:'KWD'},emp:{}},P=rows('Payroll');
   if(P)P.slice(1).forEach(r=>{const id=S(r[0]);if(!id)return;
    const o={};if(S(r[3])!=='')o.basic=N(r[3]);if(S(r[4])!=='')o.allow=N(r[4]);if(S(r[5])!=='')o.ded=N(r[5]);
    if(S(r[6])){const al=S(r[6]).split(';').map(z=>{const i=z.lastIndexOf(':');return i<0?null:{n:z.slice(0,i).trim(),a:N(z.slice(i+1))}}).filter(Boolean);if(al.length)o.al=al}
@@ -1153,10 +1147,6 @@ function importData(file){
    else if(k==='payroll.late')np.rules.late=N(v);
    else if(k==='payroll.div')np.rules.div=N(v)||30;
    else if(k==='payroll.cur')np.rules.cur=S(v)||'KWD';
-   else if(k==='payroll.otMode')np.rules.otMode=sl==='fixed'?'fixed':'basic';
-   else if(k==='payroll.otMult')np.rules.otMult=N(v);
-   else if(k==='payroll.otHrs')np.rules.otHrs=N(v)||8;
-   else if(k==='payroll.otFixed')np.rules.otFixed=N(v);
    else if(k==='payroll.unpaid')np.rules.unpaid=(v===true||['true','yes','1'].includes(sl));
    else if(k==='payroll.absent')np.rules.absent=(v===true||['true','yes','1'].includes(sl))});
   const smap={'open':'open','in progress':'prog','done':'done'};
@@ -1225,8 +1215,7 @@ async function syncSettings(){
   {key:'payroll.unpaid',value:pay.rules.unpaid},
   {key:'payroll.absent',value:pay.rules.absent},
   {key:'payroll.div',value:pay.rules.div},
-  {key:'payroll.cur',value:pay.rules.cur},
-  {key:'payroll.otMode',value:pay.rules.otMode},{key:'payroll.otMult',value:pay.rules.otMult},{key:'payroll.otHrs',value:pay.rules.otHrs},{key:'payroll.otFixed',value:pay.rules.otFixed}]);
+  {key:'payroll.cur',value:pay.rules.cur}]);
  if(error)console.warn('sync settings',error);
 }
 const timers={};
@@ -1261,6 +1250,7 @@ async function pullTable(table){
   if(r){bal.emp={};r.forEach(x=>{const o={};if(x.annual!=null)o.annual=+x.annual;if(x.sick!=null)o.sick=+x.sick;if(Object.keys(o).length)bal.emp[x.emp_id]=o});try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}}
  }else if(table==='payroll'){
   const{data:r,error}=await sb.from('payroll').select('*');
+  if(error&&error.code==='42501'){pay.emp={};pay.rules={late:5,unpaid:true,absent:true,div:30,cur:'KWD'};try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
   if(r){pay.emp={};r.forEach(x=>{const o={};if(x.basic!=null)o.basic=+x.basic;if(x.allow!=null)o.allow=+x.allow;if(x.ded!=null)o.ded=+x.ded;if(Array.isArray(x.allowances)&&x.allowances.length)o.al=x.allowances;if(x.months&&typeof x.months==='object'&&Object.keys(x.months).length)o.mo=x.months;if(Object.keys(o).length)pay.emp[x.emp_id]=o});try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
  }else if(table==='tasks'){
   const{data:r}=await sb.from('tasks').select('*');
@@ -1273,10 +1263,6 @@ async function pullTable(table){
    else if(x.key==='payroll.late')pay.rules.late=+x.value;
    else if(x.key==='payroll.div')pay.rules.div=+x.value||30;
    else if(x.key==='payroll.cur')pay.rules.cur=String(x.value);
-   else if(x.key==='payroll.otMode')pay.rules.otMode=x.value==='fixed'?'fixed':'basic';
-   else if(x.key==='payroll.otMult')pay.rules.otMult=+x.value;
-   else if(x.key==='payroll.otHrs')pay.rules.otHrs=+x.value||8;
-   else if(x.key==='payroll.otFixed')pay.rules.otFixed=+x.value||0;
    else if(x.key==='payroll.unpaid')pay.rules.unpaid=(x.value===true||x.value==='true');
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
