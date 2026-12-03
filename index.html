@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-23 -->
+<!-- build: team-24 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -221,6 +221,7 @@ input:disabled,select:disabled{opacity:.55}
 <label>Nationality</label><input name="nat">
 <label>Residence permit expiry</label><input name="resExp" type="date">
 <label>Notice period end (Terminated / Resigned)</label><input name="noticeEnd" type="date">
+<label>Shift</label><select name="shift"><option value="">Morning</option><option value="evening">Evening</option></select>
 <label>Notes</label><textarea name="notes" rows="2" style="resize:vertical"></textarea>
 <div class="err" id="err"></div>
 <div class="row"><button type="button" id="cancel">Cancel</button><button type="button" class="del" id="del">Delete</button><button class="save">Save</button></div>
@@ -381,7 +382,7 @@ $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 function open(id){
  editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};
  $('#ft').textContent=id?'Edit employee':'Add employee';
- for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','resExp','noticeEnd','notes'])f.elements[k].value=e[k]||'';
+ for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','resExp','noticeEnd','notes','shift'])f.elements[k].value=e[k]||'';
  formPhoto=e.photo||'';showFormPhoto();
  $('#fsal').style.display=P.payroll?'':'none';{const b=(pay.emp[id]||{}).basic;f.elements.basic.value=b==null?'':b}
  $('#del').style.display=id?'':'none';$('#err').textContent='';
@@ -399,7 +400,7 @@ $('#f').onsubmit=ev=>{
  ev.preventDefault();
  if(!P.edit)return;
  const f=ev.target,o={};
- for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','resExp','noticeEnd','notes'])o[k]=f.elements[k].value.trim();
+ for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','resExp','noticeEnd','notes','shift'])o[k]=f.elements[k].value.trim();
  o.photo=formPhoto;
  if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee ID '+o.no+' is already used.';return}
  let nid=editId;
@@ -434,18 +435,18 @@ function openProf(id){
  const today=ymd(new Date()),ym=today.slice(0,7);
  let p=0,l=0,a=0;{const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();
   for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,e.id);
-   if(r.in){p++;if(r.in>LATE&&!isWeekend(d))l++}
+   if(r.in){p++;if(isLate(r,e,d))l++}
    else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}}
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
  let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(e.en)}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${e.status}</span></div></div>`;
- h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Civil ID',e.civil)}${kvr('Civil ID expiry',e.civilExp)}${kvr('Nationality',e.nat)}${kvr('Residence expiry',e.resExp)}${kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
- h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${l} late \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
+ h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Civil ID',e.civil)}${kvr('Civil ID expiry',e.civilExp)}${kvr('Nationality',e.nat)}${kvr('Residence expiry',e.resExp)}${kvr('Shift',shiftName(e))+kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
+ h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${l} short \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
-  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. late ${money(c.lateAmt)}, unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
+  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. short days ${money(c.lateAmt)}, unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  const et=tasks.filter(t=>t.emp===e.id);
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
  $('#pbody').innerHTML=h;
@@ -608,11 +609,11 @@ function printTab(){
    openPrint('Attendance \u00b7 '+aDate,isWeekend(aDate)?'Friday (weekend)':today,`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
-   const rows=staffList().map(e=>{let p=0,l=0,a=0;
+   const rows=staffList().map(e=>{let p=0,l=0,a=0,o=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
-     if(r.in){p++;if(r.in>LATE&&!isWeekend(d))l++}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'\u2014':a}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+monthLabel(aMonth),'Late = check-in after '+LATE+'; Friday is the weekend',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Late</th><th>Absent</th></tr>${rows}</table>`);
+     if(r.in){p++;if(isLate(r,e,d))l++;o+=otMin(r,d)}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'\u2014':a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).join('');
+   openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Friday is the weekend',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Short</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
   }
  }else if(tab===2){
   if(lMode==='requests'){
@@ -628,7 +629,7 @@ function printTab(){
   const rows=staffList().map(e=>{const c=calc(e,pMonth);
    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.lateAmt)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`}).join('');
   const tot=staffList().reduce((s,e)=>s+calc(e,pMonth).net,0);
-  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Late</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="8">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
+  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Short</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="8">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
   const list=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
   const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(nm(t.emp))||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
@@ -638,12 +639,12 @@ function printTab(){
   const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)),hc=list.length;
   let ontime=0,late=0,leave=0,notin=0;
   list.forEach(e=>{const r=rec(today,e.id);
-   if(r.in){if(r.in>LATE&&!isWeekend(today))late++;else ontime++}
+   if(r.in){if(isLate(r,e,today))late++;else ontime++}
    else if(onLeaveToday(e,today))leave++;else notin++});
   const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
   const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
   const scope=(rDept||'All departments')+' \u00b7 '+(rTeam||'All teams');
-  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>Late today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?'<th class="r">Payroll total</th>':''}</tr>
+  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>Short today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?'<th class="r">Payroll total</th>':''}</tr>
   <tr><td>${hc}</td><td>${ontime+late}</td><td>${late}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payTotal)} ${esc(pay.rules.cur)}</td>`:''}</tr></table>`;
   if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(x.e.en)}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
   openPrint('Report \u00b7 '+today,scope,b);
@@ -676,7 +677,23 @@ function undo(){
 }
 
 /* ===== Attendance ===== */
-const AKEY='staffmanager.attendance',LATE='08:30';
+const AKEY='staffmanager.attendance',SHKEY='staffmanager.shiftrule';
+let SR={h:8,b:30};
+try{const x=JSON.parse(localStorage.getItem(SHKEY));if(x&&x.h>0)SR={h:+x.h,b:+x.b||0}}catch(e){}
+function saveSR(){try{localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}queuePush('shifts')}
+const shiftOf=e=>(e&&e.shift==='evening')?'evening':'morning';
+const shiftName=e=>shiftOf(e)==='evening'?'Evening':'Morning';
+const tmin=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+/* worked minutes = check-out minus check-in, minus the break; a check-out earlier than check-in means after midnight (evening shift) */
+const spanMin=r=>{if(!r||!r.in||!r.out)return null;let d=tmin(r.out)-tmin(r.in);if(d<0||r.on)d+=1440;return d};
+/* a session that lasts 24h or more spans extra days: every day needs its own work hours */
+const dayCnt=r=>{const x=spanMin(r);return x===null?1:1+Math.floor(x/1440)};
+const workedMin=r=>{const x=spanMin(r);if(x===null)return null;return dayCnt(r)===1?x-SR.b:x};
+/* overtime = worked minutes beyond (days spanned x required hours); Friday: everything worked */
+const otMin=(r,d)=>{const w=workedMin(r);if(w===null||w<=0)return 0;return isWeekend(d)?w:Math.max(0,w-dayCnt(r)*SR.h*60)};
+const isLate=(r,e,d)=>{const w=workedMin(r);return w!==null&&!isWeekend(d)&&w<dayCnt(r)*SR.h*60};
+const hm=m=>Math.floor(m/60)+'h'+(m%60?' '+pad(m%60)+'m':'');
+const shiftNote=()=>'Short day = worked less than '+SR.h+' hours after a '+SR.b+'-minute break. Overtime = hours beyond '+SR.h+' per day worked (a session of 24h or more counts '+SR.h+'h for each day it spans; break is deducted from single-day sessions); any start time is fine';
 let att={};
 try{att=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){}
 if(typeof att!=='object'||Array.isArray(att))att={};
@@ -686,7 +703,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const toDate=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const isWeekend=s=>toDate(s).getDay()===5; // Friday
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
-let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7);
+let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7),aShift='';
 const rec=(d,id)=>(att[d]&&att[d][id])||{};
 /* Inactive = always out. Terminated/Resigned stay in lists until their notice period end date has passed. */
 const isOut=e=>e.status==='Inactive'||((e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd<ymd(new Date()));
@@ -695,17 +712,18 @@ const staffList=()=>data.filter(e=>!isOut(e));
 function setRec(d,id,f,v){ // returns an error message, or null when saved
  const r={...rec(d,id)};
  if(v)r[f]=v;else delete r[f];
+ if(!r.out)delete r.on;
  if(r.out&&!r.in)return 'Enter a check-in time first.';
- if(r.in&&r.out&&r.out<r.in)return 'Check-out cannot be before check-in.';
+ if(r.in&&r.out&&r.out<r.in&&!r.on&&shiftOf(data.find(x=>x.id===id))!=='evening')return 'Check-out cannot be before check-in unless the Evening shift or "Next day" is ticked.';
  att[d]=att[d]||{};
  if(r.in)att[d][id]=r;else delete att[d][id];
  if(!Object.keys(att[d]).length)delete att[d];
- logAct('edit','attendance',ename(id)+' \u00b7 '+d,(f==='in'?'check-in':'check-out')+(v?' set to '+v:' cleared'));
+ logAct('edit','attendance',ename(id)+' \u00b7 '+d,(f==='in'?'check-in':f==='on'?'check-out next day':'check-out')+(v&&f!=='on'?' set to '+v:v?' ticked':' cleared'));
  saveAtt();return null;
 }
 function status(d,e,today){
  const r=rec(d,e.id);
- if(r.in)return(r.in>LATE&&!isWeekend(d))?['Late','late']:['On time','ontime'];
+ if(r.in){if(!r.out)return['Checked in','ontime'];return isLate(r,e,d)?['Short','late']:['Full day','ontime']}
  if(isWeekend(d))return['Weekend','wk'];
  if(e.status==='On leave')return['On leave','wk'];
  if(d>today)return['',''];
@@ -714,7 +732,9 @@ function status(d,e,today){
 function renderAtt(){
  const today=ymd(new Date());
  let h=`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
- const list=staffList();
+ const list=staffList().filter(e=>!aShift||shiftOf(e)===aShift);
+ h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${aShift===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
+ h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Evening shift check-out may be after midnight.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
  if(aMode=='day'){
   $('#sub').textContent='Attendance · '+aDate;
   h+=`<div class="dnav"><button data-step="-1" aria-label="Previous day">‹</button><input type="date" id="ad" value="${aDate}"><button data-step="1" aria-label="Next day">›</button></div>`;
@@ -722,23 +742,23 @@ function renderAtt(){
   h+=list.length?list.map(e=>{
    const r=rec(aDate,e.id),[t,c]=status(aDate,e,today);
    return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
-   <div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' · '+esc(e.title):''}</small></div>${t?`<span class="badge ${c}">${t}</span>`:''}</div>
+   <div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' · '+esc(e.title):''} · ${shiftName(e)}${(()=>{const w=workedMin(r);return w===null?'':' · worked '+hm(Math.max(0,w))+(otMin(r,aDate)?' · OT '+hm(otMin(r,aDate)):'')})()}</small></div>${t?`<span class="badge ${c}">${t}</span>`:''}</div>
    <div class="times"><div class="t"><span>Check-in</span><div><input type="time" data-f="in" value="${r.in||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="in">Now</button>':''}</div></div>
-   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="out">Now</button>':''}</div></div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
+   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out||''}" ${P.edit?'':'disabled'}>${P.edit?'<button data-now="out">Now</button>':''}</div>${r.out?`<label class="mini" style="display:flex;gap:5px;align-items:center;margin-top:4px"><input type="checkbox" data-on="1" ${r.on?'checked':''} ${P.edit?'':'disabled'}> Next day</label>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  }else{
   $('#sub').textContent='Attendance · '+aMonth;
   const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
   const rows=list.map(e=>{
-   let p=0,l=0,a=0;
+   let p=0,l=0,a=0,o=0;
    for(let i=1;i<=dim;i++){
     const d=aMonth+'-'+pad(i),r=rec(d,e.id);
-    if(r.in){p++;if(r.in>LATE&&!isWeekend(d))l++}
+    if(r.in){p++;if(isLate(r,e,d))l++;o+=otMin(r,d)}
     else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++;
    }
-   return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)}</small></td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'—':a}</td></tr>`}).join('');
+   return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)} · ${shiftName(e)}</small></td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'—':a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
   h+=`<div class="dnav"><button data-mstep="-1" aria-label="Previous month">‹</button><input type="month" id="am" value="${aMonth}"><button data-mstep="1" aria-label="Next month">›</button></div>`;
-  h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Late</th><th>Absent</th></tr>${rows}</table>
-  <div class="foot">Late = check-in after ${LATE}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend.</div>`:'<div class="empty">No active employees.</div>';
+  h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Short</th><th>Absent</th><th>OT</th></tr>${rows}</table>
+  <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend.</div>`:'<div class="empty">No active employees.</div>';
  }
  $('#main').innerHTML=h;
 }
@@ -748,6 +768,7 @@ $('#main').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const D=b.dataset;
  if(D.m)aMode=D.m;
+ else if(D.sf!==undefined)aShift=D.sf;
  else if(D.step){const d=toDate(aDate);d.setDate(d.getDate()+ +D.step);aDate=ymd(d)}
  else if(D.mstep){const[y,m]=aMonth.split('-').map(Number),d=new Date(y,m-1+ +D.mstep,1);aMonth=d.getFullYear()+'-'+pad(d.getMonth()+1)}
  else if(D.now){applyRec(b.closest('.arow').dataset.id,D.now,nowHM());return}
@@ -759,6 +780,8 @@ $('#main').addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='ad'){if(t.value)aDate=t.value;render()}
  else if(t.id==='am'){if(t.value)aMonth=t.value;render()}
+ else if(t.dataset.sr){if(!P.edit)return;const v=+t.value;if(t.dataset.sr==='h'&&v>0&&v<=16)SR.h=v;else if(t.dataset.sr==='b'&&v>=0&&v<=180)SR.b=v;logAct('edit','shift rule','work hours / break',SR.h+'h, '+SR.b+' min');saveSR();render()}
+ else if(t.dataset.on)applyRec(t.closest('.arow').dataset.id,'on',t.checked);
  else if(t.dataset.f)applyRec(t.closest('.arow').dataset.id,t.dataset.f,t.value);
 });
 /* ===== Leave ===== */
@@ -869,8 +892,9 @@ const r2=n=>Math.round((+n||0)*100)/100;
 const money=n=>r2(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const monthLabel=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleString('en-US',{month:'long',year:'numeric'})};
 function lateCount(id,ym){
+ const e0=data.find(x=>x.id===id);
  const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0;
- for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,id);if(r.in&&r.in>LATE&&!isWeekend(d))n++}
+ for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,id);if(isLate(r,e0,d))n++}
  return n;
 }
 function unpaidDays(id,ym){ // approved unpaid leave, working days (Sat–Thu) inside the month
@@ -911,12 +935,12 @@ function renderPay(){
  const list=staffList(),R=pay.rules,cur=esc(R.cur),PD=P.payroll?'':'disabled';
  $('#sub').textContent='Payroll · '+monthLabel(pMonth);
  let h=`<div class="arow"><b>Deduction rules</b><div class="times">
-  <div class="t"><span>Per late day (${cur})</span><input type="number" min="0" step="any" data-r="late" value="${R.late}" ${PD}></div>
+  <div class="t"><span>Per short day (${cur})</span><input type="number" min="0" step="any" data-r="late" value="${R.late}" ${PD}></div>
   <div class="t"><span>Currency</span><input data-r="cur" maxlength="6" value="${cur}" ${PD}></div>
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
   <div class="t"><span>Absence deducts pay</span><select data-r="absent" ${PD}><option value="1" ${R.absent?'selected':''}>Yes</option><option value="0" ${R.absent?'':'selected'}>No</option></select></div>
   <div class="t"><span>Days per month (divisor)</span><input type="number" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
-  <small class="bl">Daily salary = basic salary / ${R.div}. Late = check-in after ${LATE} (Sat–Thu). Unpaid days = approved Unpaid leave in the month. Absence = past working day with no check-in and no approved leave, one day deducted each.</small></div>`;
+  <small class="bl">Daily salary = basic salary / ${R.div}. Short day = worked less than ${SR.h} hours after a ${SR.b}-minute break (Sat–Thu). Unpaid days = approved Unpaid leave in the month. Absence = past working day with no check-in and no approved leave, one day deducted each.</small></div>`;
  h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button></div>`;
  const rows=list.map(e=>({e,c:calc(e,pMonth)})),tot=rows.reduce((s,x)=>s+x.c.net,0);
  h+=`<div class="sum"><div><small>Total net salaries · ${rows.length} employee${rows.length==1?'':'s'}</small><b>${money(tot)} ${cur}</b></div></div>`;
@@ -934,7 +958,7 @@ function renderPay(){
   <div class="t"><span>Overtime total</span><input value="${money(c.otAmt)}" disabled></div></div>
   ${lstHtml('al','Allowances (every month)',p.al||[],PD)}
   ${lstHtml('inc','Incentive bonuses ('+monthLabel(pMonth)+')',mo.inc||[],PD)}
-  <small class="bl">Overtime ${c.otN}h\u00d71.25 + ${c.otF}h Fri\u00d71.5 + ${c.otHol}h Hol\u00d72 = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Late ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
+  <small class="bl">Overtime ${c.otN}h\u00d71.25 + ${c.otF}h Fri\u00d71.5 + ${c.otHol}h Hol\u00d72 = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Short ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
   <div class="row lrow"><button data-otwin="1">Overtime</button><button class="save" data-slip="1">Payslip</button></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  h+='<div class="foot">Net = basic + allowances − deductions − late deduction − unpaid leave deduction − absence deduction. Basic, allowances and deductions are fixed monthly amounts per employee. Everything is saved in the shared team workspace.</div>';
  $('#main').innerHTML=h;
@@ -962,7 +986,7 @@ function openSlip(id){
  <tr class="tot"><td>Gross salary</td><td>${money(c.gross)}</td></tr>
  <tr><th colspan="2">Deductions</th></tr>
  <tr><td>Fixed deductions</td><td>−${money(c.ded)}</td></tr>
- <tr><td>Lateness<small>${c.late} late day${c.late==1?'':'s'} × ${money(R.late)}</small></td><td>−${money(c.lateAmt)}</td></tr>
+ <tr><td>Short days<small>${c.late} short day${c.late==1?'':'s'} × ${money(R.late)}</small></td><td>−${money(c.lateAmt)}</td></tr>
  <tr><td>Unpaid leave<small>${c.unp} day${c.unp==1?'':'s'} × ${money(c.daily)} (basic / ${R.div})${R.unpaid?'':' · not deducted'}</small></td><td>−${money(c.unpAmt)}</td></tr>
  <tr><td>Absence<small>${c.abs} day${c.abs==1?'':'s'} × ${money(c.daily)} (basic / ${R.div})${R.absent?'':' · not deducted'}</small></td><td>−${money(c.absAmt)}</td></tr>
  <tr class="tot"><td>Total deductions</td><td>−${money(c.totalDed)}</td></tr>
@@ -1133,7 +1157,7 @@ function renderDash(){
  let ontime=0,late=0,leave=0,notin=0;
  list.forEach(e=>{
   const r=rec(today,e.id);
-  if(r.in){if(r.in>LATE&&!isWeekend(today))late++;else ontime++}
+  if(r.in){if(isLate(r,e,today))late++;else ontime++}
   else if(onLeaveToday(e,today))leave++;
   else notin++;
  });
@@ -1144,12 +1168,12 @@ function renderDash(){
  <div class="grid">
  ${kpi('Headcount',hc,filtered?'of '+data.length+' total':(data.length-hc)+' inactive not counted')}
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount')}
- ${kpi('Late today',late,'check-in after '+LATE)}
+ ${kpi('Short today',late,'worked under '+SR.h+'h')}
  ${kpi('On leave',leave,'today, not checked in')}
  ${kpi('Open tasks',openT.length,overdue+' overdue')}
  ${P.payroll?kpi('Payroll total',money(payTotal),cur+' · net, '+monthLabel(ym)):''}
  </div>`;
- const seg=[['On time',ontime,'--ok'],['Late',late,'--warn'],['On leave',leave,'--pri'],['Not in',notin,'--off']];
+ const seg=[['On time',ontime,'--ok'],['Short',late,'--warn'],['On leave',leave,'--pri'],['Not in',notin,'--off']];
  h+=`<div class="arow"><b>Today's attendance</b>
  <div class="stack">${hc?seg.map(s=>s[1]?`<i style="width:${s[1]/hc*100}%;background:var(${s[2]})"></i>`:'').join(''):''}</div>
  <div class="legend">${seg.map(s=>`<span style="--c:var(${s[2]})">${s[0]} ${s[1]}</span>`).join('')}</div>
@@ -1173,12 +1197,12 @@ function buildWorkbook(){
  const wb=XLSX.utils.book_new();
  const sh=(name,head,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),name);
  const nm=id=>{const e=data.find(x=>x.id===id);return e?[e.no||'',e.en||'']:[id,'']};
- sh('Employees',['Employee ID','Name (EN)','Name (AR)','Job Title','Department','Team','Status','Phone','Email','Photo','Civil ID','Civil ID Expiry','Nationality','Residence Expiry','Notes','Notice End'],
-  data.map(e=>[e.no||'',e.en||'',e.ar||'',e.title||'',e.dept||'',e.team||'',e.status||'',e.phone||'',e.email||'',e.photo||'',e.civil||'',e.civilExp||'',e.nat||'',e.resExp||'',e.notes||'',e.noticeEnd||'']));
+ sh('Employees',['Employee ID','Name (EN)','Name (AR)','Job Title','Department','Team','Status','Phone','Email','Photo','Civil ID','Civil ID Expiry','Nationality','Residence Expiry','Notes','Notice End','Shift'],
+  data.map(e=>[e.no||'',e.en||'',e.ar||'',e.title||'',e.dept||'',e.team||'',e.status||'',e.phone||'',e.email||'',e.photo||'',e.civil||'',e.civilExp||'',e.nat||'',e.resExp||'',e.notes||'',e.noticeEnd||'',shiftName(e)]));
  const arows=[];
  Object.keys(att).sort().forEach(d=>Object.keys(att[d]).forEach(id=>{const r=att[d][id]||{},m=nm(id);
-  arows.push([d,m[0],m[1],r.in||'',r.out||''])}));
- sh('Attendance',['Date','Employee ID','Employee Name','Check-in','Check-out'],arows);
+  arows.push([d,m[0],m[1],r.in||'',r.out||'',r.on?'Yes':''])}));
+ sh('Attendance',['Date','Employee ID','Employee Name','Check-in','Check-out','Check-out next day'],arows);
  sh('Leave',['Employee ID','Employee Name','Type','From','To','Status'],
   leaves.map(l=>{const m=nm(l.emp);return [m[0],m[1],TYPES[l.type]||l.type||'',l.from||'',l.to||'',l.status||'']}));
  sh('Leave Balances',['Employee ID','Employee Name','Annual Entitlement','Sick Entitlement'],
@@ -1186,7 +1210,7 @@ function buildWorkbook(){
  if(P.payroll)sh('Payroll',['Employee ID','Employee Name','Basic Salary','Allowances','Deductions','Allowance Items','Monthly'],
   Object.keys(pay.emp).map(id=>{const m=nm(id),p=pay.emp[id]||{};return [m[0],m[1],p.basic==null?'':p.basic,p.allow==null?'':p.allow,p.ded==null?'':p.ded,(p.al||[]).map(x=>(x.n||'').replace(/[:;]/g,' ')+':'+(+x.a||0)).join(';'),p.mo&&Object.keys(p.mo).length?JSON.stringify(p.mo):'']}));
  sh('Settings',['Key','Value'],[
-  ['leave.default.annual',bal.def.annual],['leave.default.sick',bal.def.sick],
+  ['leave.default.annual',bal.def.annual],['leave.default.sick',bal.def.sick],['shift.hours',SR.h],['shift.break',SR.b],
   ...(P.payroll?[['payroll.late',pay.rules.late],['payroll.unpaid',pay.rules.unpaid],['payroll.absent',pay.rules.absent],
   ['payroll.div',pay.rules.div],['payroll.cur',pay.rules.cur]]:[])]);
  sh('Tasks',['Title','Employee ID','Assignee','Status','Due Date'],
@@ -1240,7 +1264,7 @@ function importData(file){
    const cTeam=ci('Team'),cPhoto=ci('Photo'),oldId=cOld>=0?S(r[cOld]):'';
    const o={id:oldId||('e'+Date.now()+i),no,en,ar:S(r[ci('Name (AR)')]),title:S(r[ci('Job Title')]),
     dept:S(r[ci('Department')]),team:cTeam<0?'':S(r[cTeam]),status:S(r[ci('Status')])||'Active',phone:S(r[ci('Phone')]),email:S(r[ci('Email')]),photo:cPhoto<0?'':S(r[cPhoto]),
-    civil:S(r[ci('Civil ID')]),civilExp:S(r[ci('Civil ID Expiry')]),nat:S(r[ci('Nationality')]),resExp:S(r[ci('Residence Expiry')]),notes:S(r[ci('Notes')]),noticeEnd:S(r[ci('Notice End')])};
+    civil:S(r[ci('Civil ID')]),civilExp:S(r[ci('Civil ID Expiry')]),nat:S(r[ci('Nationality')]),resExp:S(r[ci('Residence Expiry')]),notes:S(r[ci('Notes')]),noticeEnd:S(r[ci('Notice End')]),shift:/even|\u0645\u0633\u0627\u0626/i.test(ci('Shift')<0?'':S(r[ci('Shift')]))?'evening':''};
    const k=no.toLowerCase()||('id:'+o.id);
    if(byNo[k]){dupE++;const old=byNo[k],oid=old.id;Object.assign(old,o);if(!oldId)old.id=oid}
    else{byNo[k]=o;nd.push(o)}});
@@ -1254,7 +1278,7 @@ function importData(file){
   if(A){const h=hd(A),cd=cx(h,'Date'),ci1=cx(h,'Check-in'),co=cx(h,'Check-out');
    A.slice(1).forEach(r=>{const d=S(r[cd]),id=resolve(r,h);
    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!id)return;
-   const o={};if(S(r[ci1]))o.in=S(r[ci1]);if(S(r[co]))o.out=S(r[co]);
+   const o={};if(S(r[ci1]))o.in=S(r[ci1]);if(S(r[co])){o.out=S(r[co]);if(/^(yes|true|1)$/i.test(S(r[cx(h,'Check-out next day')])))o.on=true}
    if(o.in||o.out){natt[d]=natt[d]||{};natt[d][id]=o}})}
   const tmap={};Object.keys(TYPES).forEach(k=>tmap[TYPES[k].toLowerCase()]=k);
   const nl=[],byL={},Lv=rows('Leave');let dupL=0;
@@ -1267,7 +1291,7 @@ function importData(file){
    const o={id:rid||('l'+Date.now()+i),emp,type:t,from,to,status:st};
    const k=rid||(emp+'|'+from+'|'+to+'|'+t);
    if(byL[k]){dupL++;Object.assign(byL[k],o)}else{byL[k]=o;nl.push(o)}})}
-  const nb={def:{annual:21,sick:15},emp:{}},B=rows('Leave Balances');
+  const newSR={...SR},nb={def:{annual:21,sick:15},emp:{}},B=rows('Leave Balances');
   if(B){const h=hd(B),cA=cx(h,'Annual Entitlement'),cS=cx(h,'Sick Entitlement');
    B.slice(1).forEach(r=>{const id=resolve(r,h);if(!id)return;
    const o={};if(cA>=0&&S(r[cA])!=='')o.annual=N(r[cA]);if(cS>=0&&S(r[cS])!=='')o.sick=N(r[cS]);
@@ -1283,6 +1307,8 @@ function importData(file){
   if(St)St.slice(1).forEach(r=>{const k=S(r[0]),v=r[1],sl=S(v).toLowerCase();
    if(k==='leave.default.annual')nb.def.annual=N(v);
    else if(k==='leave.default.sick')nb.def.sick=N(v);
+   else if(k==='shift.hours'&&N(v)>0)newSR.h=N(v);
+   else if(k==='shift.break'&&N(v)>=0)newSR.b=N(v);
    else if(k==='payroll.late')np.rules.late=N(v);
    else if(k==='payroll.div')np.rules.div=N(v)||30;
    else if(k==='payroll.cur')np.rules.cur=S(v)||'KWD';
@@ -1307,7 +1333,7 @@ function importData(file){
   localStorage.setItem(BKEY,JSON.stringify(nb));
   localStorage.setItem(PKEY,JSON.stringify(np));
   localStorage.setItem(TKEY,JSON.stringify(nt));
-  data=nd;att=natt;leaves=nl;bal=nb;pay=np;tasks=nt;
+  data=nd;att=natt;leaves=nl;bal=nb;pay=np;tasks=nt;SR=newSR;try{localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}
   (async()=>{try{if(P.edit)await pushAll()}catch(e){}location.reload()})();
  }catch(e){bad()}};
  rd.readAsArrayBuffer(file);
@@ -1328,8 +1354,8 @@ const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
 const setP=()=>{P=me?{admin:me.role==='admin',edit:me.role==='admin'||!!me.can_edit,approve:me.role==='admin'||!!me.can_approve_leave,payroll:me.role==='admin'||!!me.can_payroll}:{admin:false,edit:false,approve:false,payroll:false}};
 const enc={
- employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',res_exp:e.resExp||'',notice_end:e.noticeEnd||'',notes:e.notes||''})),
- attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||''})}));return r},
+ employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',res_exp:e.resExp||'',notice_end:e.noticeEnd||'',shift:e.shift||'',notes:e.notes||''})),
+ attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||'',out_next:!!x.on})}));return r},
  leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending'})),
  leave_balances:()=>Object.keys(bal.emp).map(id=>{const b=bal.emp[id]||{};return{emp_id:id,annual:b.annual==null?null:b.annual,sick:b.sick==null?null:b.sick}}),
  payroll:()=>Object.keys(pay.emp).map(id=>{const p=pay.emp[id]||{};return{emp_id:id,basic:p.basic==null?null:p.basic,allow:p.allow==null?null:p.allow,ded:p.ded==null?null:p.ded,allowances:(p.al||[]).map(x=>({n:x.n||'',a:+x.a||0})),months:p.mo||{}}}),
@@ -1361,7 +1387,8 @@ async function syncSettings(){
   {key:'payroll.unpaid',value:pay.rules.unpaid},
   {key:'payroll.absent',value:pay.rules.absent},
   {key:'payroll.div',value:pay.rules.div},
-  {key:'payroll.cur',value:pay.rules.cur}]);
+  {key:'payroll.cur',value:pay.rules.cur},
+  {key:'shift.hours',value:SR.h},{key:'shift.break',value:SR.b}]);
  if(error)console.warn('sync settings',error);
 }
 const timers={};
@@ -1372,6 +1399,7 @@ function queuePush(name){
  timers[name]=setTimeout(async()=>{
   if(name==='leavebal'){await syncTable('leave_balances');await syncSettings()}
   else if(name==='payroll'){await syncTable('payroll');await syncSettings()}
+  else if(name==='shifts'){await syncSettings()}
   else await syncTable(name);
  },600);
 }
@@ -1384,10 +1412,10 @@ async function pullTable(table){
  try{
  if(table==='employees'){
   const{data:r}=await sb.from('employees').select('*').order('no');
-  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:e.civil_exp||'',nat:e.nat||'',resExp:e.res_exp||'',noticeEnd:e.notice_end||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+  if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:e.civil_exp||'',nat:e.nat||'',resExp:e.res_exp||'',noticeEnd:e.notice_end||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
  }else if(table==='attendance'){
   const{data:r}=await sb.from('attendance').select('*');
-  if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out)o.out=x.check_out;att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
+  if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
  }else if(table==='leaves'){
   const{data:r}=await sb.from('leaves').select('*');
   if(r){leaves=r.map(l=>({id:l.id,emp:l.emp_id,type:l.type,from:l.from_date,to:l.to_date,status:l.status}));try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}}
@@ -1406,12 +1434,14 @@ async function pullTable(table){
   if(r){r.forEach(x=>{
    if(x.key==='leave.default.annual')bal.def.annual=+x.value;
    else if(x.key==='leave.default.sick')bal.def.sick=+x.value;
+   else if(x.key==='shift.hours'&&+x.value>0)SR.h=+x.value;
+   else if(x.key==='shift.break'&&+x.value>=0)SR.b=+x.value;
    else if(x.key==='payroll.late')pay.rules.late=+x.value;
    else if(x.key==='payroll.div')pay.rules.div=+x.value||30;
    else if(x.key==='payroll.cur')pay.rules.cur=String(x.value);
    else if(x.key==='payroll.unpaid')pay.rules.unpaid=(x.value===true||x.value==='true');
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
-  });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
+  });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}}
  }
  }catch(e){console.warn('pull',table,e)}
 }
