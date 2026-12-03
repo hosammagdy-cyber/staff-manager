@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-75 -->
+<!-- build: team-76 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -203,11 +203,16 @@ input:disabled,select:disabled{opacity:.55}
 <script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t)}catch(e){}</script>
 </head>
 <body>
-<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳ Refresh</button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="dmt" type="button" title="Dark mode">\ud83c\udf19</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳ Refresh</button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="sch" type="button" title="Search">\ud83d\udd0d</button><button id="dmt" type="button" title="Dark mode">\ud83c\udf19</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Add">+</button>
 <nav id="nav"></nav>
 
+<div id="schov" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:8;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 40px">
+<div style="max-width:560px;margin:auto">
+<div style="display:flex;gap:8px;margin-bottom:10px"><input id="schi" class="search" style="margin:0;flex:1" placeholder="Search employees, leaves, attendance, payroll..." autocomplete="off"><button id="schx" type="button" style="flex:none;width:auto;padding:0 16px">Close</button></div>
+<div id="schr"></div>
+</div></div>
 <div id="auth">
 <div class="acard">
 <h1>Staff Manager</h1>
@@ -2260,6 +2265,29 @@ $('#ref').onclick=async()=>{
  b.disabled=false;b.textContent='\u27f3 Refresh'
 };
 {const b=$('#dmt'),lbl=()=>{const d=document.documentElement.classList.contains('dark');b.textContent=d?'\u2600\ufe0f':'\ud83c\udf19';b.title=d?'Switch to light mode':'Switch to dark mode'};lbl();b.onclick=()=>{const h=document.documentElement,d=h.classList.contains('dark');h.classList.remove('dark','light');h.classList.add(d?'light':'dark');try{localStorage.setItem('staffmanager.theme',d?'light':'dark')}catch(e){}lbl()}}
+{const ov=$('#schov'),inp=$('#schi'),res=$('#schr');
+ const grp=(t,inner)=>inner?`<div class="arow"><b>${t}</b>${inner}</div>`:'';
+ const run=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML='';if(q.length<2)return;
+  let h='';
+  const em=data.filter(e=>[e.en,e.ar,e.no,e.phone,e.civil,e.title,e.dept].join(' ').toLowerCase().includes(q)).slice(0,6);
+  h+=grp('Employees',em.map(e=>`<div class="klrow" data-semp="${e.id}"><span><b>${esc(e.en)}</b> <small class="bl">${esc(e.no)}${e.title?' \u00b7 '+esc(e.title):''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`).join(''));
+  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
+  const lv=leaves.filter(l=>{const e=emps[l.emp];return (((e?e.en+' '+e.no:'')+' '+(TYPES[l.type]||l.type)+' '+l.from+' '+l.to+' '+l.status).toLowerCase()).includes(q)}).slice(0,6);
+  h+=grp('Leaves',lv.map(l=>{const e=emps[l.emp]||{en:'?',no:''};return `<div class="klrow" data-slv="${l.id}"><span><b>${esc(e.en)}</b> <small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${l.from} \u2192 ${l.to}</small></span><small class="bl">${esc(l.status)}</small></div>`}).join(''));
+  if(/[\d-]/.test(q)){const days=Object.keys(att).filter(d=>d.includes(q)).sort().slice(-6);
+   h+=grp('Attendance',days.map(d=>{const n=Object.values(att[d]).filter(r=>r.in&&r.in!=='NP').length;return `<div class="klrow" data-satt="${d}"><span><b>${d}</b> <small class="bl">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][toDate(d).getDay()]}</small></span><small class="bl">${n} present</small></div>`}).join(''));}
+  if(P.payroll){const ym=ymd(new Date()).slice(0,7),cur=esc(pay.rules.cur);
+   const pl=data.filter(e=>pay.emp[e.id]&&[e.en,e.no].join(' ').toLowerCase().includes(q)).slice(0,6);
+   h+=grp('Payroll \u00b7 '+monthLabel(ym),pl.map(e=>`<div class="klrow" data-spay="${e.id}"><span><b>${esc(e.en)}</b> <small class="bl">${esc(e.no)}</small></span><small class="bl">net ${money(calc(e,ym).net)} ${cur}</small></div>`).join(''));}
+  res.innerHTML=h||'<div class="arow"><small class="bl">No matches.</small></div>'};
+ inp.oninput=run;
+ res.onclick=e=>{const r=e.target.closest('.klrow');if(!r)return;const D=r.dataset;ov.style.display='none';
+  if(D.semp)openProf(D.semp);
+  else if(D.slv){tab=2;lMode='requests';render()}
+  else if(D.satt){tab=1;aMode='day';aDate=D.satt;render()}
+  else if(D.spay){tab=3;render()}};
+ $('#sch').onclick=()=>{ov.style.display='';res.innerHTML='';inp.value='';setTimeout(()=>inp.focus(),50)};
+ $('#schx').onclick=()=>{ov.style.display='none'}}
 $('#out').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
 $('#undo').onclick=undo;
 async function enterApp(s){
