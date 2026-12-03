@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-5 -->
+<!-- build: team-6 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -44,6 +44,20 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 .toast{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:all .2s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:.95;transform:translateX(-50%) translateY(0)}
 .mini{font-size:12px;color:var(--mute);margin-top:3px}
+#pv{position:fixed;inset:0;z-index:99998;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}
+#pv .ptbar{position:sticky;top:0;z-index:2;background:#1b6fba;color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+#pv .ptbar b{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#pv .ptbar button{background:#fff;color:#1b6fba;border:0;border-radius:9px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}
+#pv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{
+body.pvmode>*:not(#pv){display:none!important}
+body.pvmode #psheet,body.pvmode .toast{display:none!important}
+body.pvmode #pv{position:static;overflow:visible;background:#fff}
+#pv .ptbar{display:none}
+#pv .pbody{padding:10mm}
+#pv.card .pbody{background:#fff!important;display:block!important;padding:0!important;min-height:0!important}
+#pv.card .idc{box-shadow:none;border-radius:0}
+}
 .av.sav{width:56px;height:56px;font-size:19px}
 .pshead{align-items:center}
 .info{flex:1;min-width:0}
@@ -358,7 +372,7 @@ $('#pf').onsubmit=ev=>ev.preventDefault();
 const PTB=t=>`<div id="ptb"><b>${t}</b><button onclick="window.print()">Print</button></div>`;
 const printCSS=`
 *{box-sizing:border-box}
-body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;margin:0;padding:64px 22px 22px;color:#14181d;font-size:13px}
+body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;margin:0;padding:16px 22px 22px;color:#14181d;font-size:13px}
 h1{font-size:19px;margin:0 0 2px}
 .sub{color:#555;font-size:12px;margin-bottom:14px}
 table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}
@@ -380,17 +394,36 @@ td.r,th.r{text-align:right}
 .ar{direction:rtl;unicode-bidi:embed}
 #ptb{position:fixed;top:0;left:0;right:0;background:#1b6fba;color:#fff;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;z-index:5}
 #ptb button{background:#fff;color:#1b6fba;border:0;border-radius:8px;padding:7px 18px;font-weight:700;cursor:pointer;font-size:13px}
-@media print{body{padding:10mm}#ptb{display:none}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
+const scopeCSS=css=>css.replace(/(^|\})\s*([^@{}]+)\{/g,(m,a,sel)=>a+sel.split(',').map(s=>{s=s.trim();return s==='*'?'#pv *':s==='body'?'#pv .pbody':'#pv '+s}).join(',')+'{');
+let pvOld='',pvScroll=0;
+function closePV(){
+ const p=document.getElementById('pv');if(p)p.remove();
+ const g=document.getElementById('pgs');if(g)g.remove();
+ const s=document.getElementById('pvs');if(s)s.remove();
+ document.body.classList.remove('pvmode');document.title=pvOld||document.title;
+ document.documentElement.style.overflow='';window.scrollTo(0,pvScroll);
+}
+function showPV(title,inner,css,kind,docTitle){
+ closePV();
+ pvOld=document.title;pvScroll=window.scrollY||0;
+ const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
+ if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:85.6mm 54mm;margin:0}';document.head.appendChild(g)}
+ const pv=document.createElement('div');pv.id='pv';pv.className=kind;
+ pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" id="pvprint">Print</button></div><div class="pbody">${inner}</div>`;
+ document.body.appendChild(pv);document.body.classList.add('pvmode');
+ document.documentElement.style.overflow='hidden';
+ document.title=docTitle||title;
+ pv.scrollTop=0;
+ document.getElementById('pvback').onclick=closePV;
+ document.getElementById('pvprint').onclick=()=>window.print();
+}
 function openPrint(title,sub,body){
- const w=window.open('','_blank');
- if(!w){alert('Allow pop-ups to print.');return}
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${printCSS}</style></head><body>${PTB(esc(title))}<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${body}</body></html>`);
- w.document.close();
+ showPV(title,`<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${body}`,printCSS,'list',title);
 }
 const cardCSS=`
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#e8edf3;min-height:100vh;display:grid;place-items:center;padding:64px 16px 24px}
+body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#e8edf3;min-height:calc(100vh - 56px);display:grid;place-items:center;padding:24px 16px}
 .idc{width:85.6mm;height:54mm;background:#fff;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;border:.3mm solid #c3cfdb;box-shadow:0 2mm 6mm rgba(20,40,60,.18)}
 .idc-top{background:#1b6fba;color:#fff;padding:2.4mm 4mm;display:flex;justify-content:space-between;align-items:center;font-size:3.1mm;letter-spacing:.5px;flex:none}
 .idc-mid{flex:1;display:flex;gap:4mm;padding:2.8mm 4mm;align-items:center;min-height:0}
@@ -405,13 +438,6 @@ body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#e8
 .idc-no{font-weight:800;letter-spacing:.6px;font-size:3.3mm}
 #ptb{position:fixed;top:0;left:0;right:0;background:#1b6fba;color:#fff;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;z-index:5}
 #ptb button{background:#fff;color:#1b6fba;border:0;border-radius:8px;padding:7px 18px;font-weight:700;cursor:pointer;font-size:13px}
-@media print{
- body{background:#fff;display:block;padding:0}
- #ptb{display:none}
- .idc{box-shadow:none;border-radius:0}
- @page{size:85.6mm 54mm;margin:0}
- .idc-top,.idc-bot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
 `;
 function cardHtml(e){
  const ini=esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
@@ -432,10 +458,7 @@ function cardHtml(e){
 }
 function openCard(id){
  const e=data.find(x=>x.id===id);if(!e)return;
- const w=window.open('','_blank');
- if(!w){alert('Allow pop-ups to print the ID card.');return}
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>ID Card - ${esc(e.en)}</title><style>${cardCSS}</style></head><body>${PTB('ID card \u00b7 85.6 \u00d7 54 mm (CR80)')}${cardHtml(e)}</body></html>`);
- w.document.close();
+ showPV('ID card \u00b7 85.6 \u00d7 54 mm (CR80)',cardHtml(e),cardCSS,'card','ID Card - '+e.en);
 }
 function printProfile(){
  const e=data.find(x=>x.id===profId);if(!e)return;
@@ -496,8 +519,8 @@ function printTab(){
   openPrint('Report \u00b7 '+today,scope,b);
  }
 }
-$('#pcard').onclick=()=>openCard(profId);
-$('#pprint2').onclick=printProfile;
+$('#pcard').onclick=()=>{const id=profId;closeProf();openCard(id)};
+$('#pprint2').onclick=()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(e.en,'Employee profile · '+ymd(new Date()),html)};
 $('#prn').onclick=printTab;
 
 /* undo: session-local history of this device\'s own changes */
