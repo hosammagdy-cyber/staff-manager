@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-33 -->
+<!-- build: team-34 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -835,6 +835,8 @@ const LKEY='staffmanager.leave',BKEY='staffmanager.leavebal',TYPES={annual:'Annu
 let leaves=[],bal={def:{annual:21,sick:15},emp:{}},lMode='requests',lYear=new Date().getFullYear();
 try{const a=JSON.parse(localStorage.getItem(LKEY));if(Array.isArray(a))leaves=a}catch(e){}
 try{const b=JSON.parse(localStorage.getItem(BKEY));if(b&&b.def&&b.emp)bal=b}catch(e){}
+/* approved leave drives the employee status (On leave while it runs, back to Active when it ends); the database function does it, also every night at 00:05 Kuwait time */
+const leaveStatusSync=()=>setTimeout(async()=>{try{await sb.rpc('apply_leave_status');await pullTable('employees');if(!document.querySelector('.sheet.show'))render()}catch(e){}},2500);
 const saveLeaves=()=>{try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}queuePush('leaves')};
 const saveBal=()=>{try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}queuePush('leavebal')};
 const ini=e=>esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
@@ -934,7 +936,7 @@ $('#main').addEventListener('click',e=>{
   }else if(D.act==='reject')l.status='Rejected';
   else if(D.act==='del'){if(!confirm('Delete this leave request?'))return;leaves=leaves.filter(x=>x!==l)}
   logAct(D.act==='del'?'delete':D.act,'leave',ename(l.emp)+' \u00b7 '+TYPES[l.type],l.from+(l.to!==l.from?' \u2192 '+l.to:'')+' \u00b7 '+l.status);
-  saveLeaves();
+  saveLeaves();leaveStatusSync();
  }else return;
  render();
 });
@@ -1739,6 +1741,7 @@ async function enterApp(s){
  if(!me||(me.role!=='admin'&&!me.approved)){showPending();return}
  const{count}=await sb.from('employees').select('*',{count:'exact',head:true});
  if(P.admin&&!count)await pushAll();
+ try{await sb.rpc('apply_leave_status')}catch(e){}
  await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
  await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');
  undoStack.length=0;lastSnap=snap();
