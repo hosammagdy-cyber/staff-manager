@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-30 -->
+<!-- build: team-31 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -723,9 +723,9 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
  if(!Object.keys(att[d]).length)delete att[d];
  logAct('edit','attendance',ename(id)+' \u00b7 '+d,(f==='in'?'check-in':f==='on'?'check-out next day':'check-out')+(v&&f!=='on'?' set to '+v:v?' ticked':' cleared'));
  saveAtt();
- /* night pattern: checked in in the afternoon/evening (PM) and out in the morning (AM) of the next day -> Evening shift */
+ /* any PM check-in (12:00 or later) means a night/evening shift, whatever the check-out time -> Evening shift */
  const emp=data.find(x=>x.id===id);
- if(emp&&r.in&&r.out&&r.in>='12:00'&&r.out<'12:00'&&shiftOf(emp)!=='evening'){emp.shift='evening';logAct('edit','shift',emp.en,'automatically set to Evening (night check-in '+r.in+', check-out '+r.out+' on '+d+')');save();toast(emp.en+': shift changed to Evening automatically')}
+ if(emp&&r.in&&r.in>='12:00'&&shiftOf(emp)!=='evening'){emp.shift='evening';logAct('edit','shift',emp.en,'automatically set to Evening (PM check-in '+r.in+' on '+d+')');save();toast(emp.en+': shift changed to Evening automatically')}
  return null;
 }
 function status(d,e,today){
