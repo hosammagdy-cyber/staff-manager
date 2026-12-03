@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-34 -->
+<!-- build: team-35 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -608,6 +608,15 @@ function printProfile(){
  const e=data.find(x=>x.id===profId);if(!e)return;
  openPrint(e.en,'Employee profile \u00b7 '+ymd(new Date()),document.querySelector('#pbody').innerHTML);
 }
+function printOt(){
+ if(!P.payroll)return;
+ const cur=esc(pay.rules.cur);let tn=0,tf=0,th=0,ta=0;
+ const rows=staffList().map(e=>({e,c:calc(e,pMonth)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
+  const h=n=>n?(+n.toFixed(2)):'\u2014';
+  return `<tr><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="r">${h(c.otN)}</td><td class="r">${h(c.otF)}</td><td class="r">${h(c.otHol)}</td><td class="r">${h(c.otN+c.otF+c.otHol)}</td><td class="r"><b>${money(c.otAmt)}</b></td></tr>`}).join('');
+ const f=n=>+n.toFixed(2);
+ openPrint('Overtime \u00b7 '+monthLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208',rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month.</p>');
+}
 function printTab(){
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?e.en:''};
  if(tab===0){
@@ -640,9 +649,9 @@ function printTab(){
   }
  }else if(tab===3){
   const rows=staffList().map(e=>{const c=calc(e,pMonth);
-   return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.lateAmt)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`}).join('');
+   return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`}).join('');
   const tot=staffList().reduce((s,e)=>s+calc(e,pMonth).net,0);
-  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Short</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="8">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
+  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
   const list=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
   const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(nm(t.emp))||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
@@ -969,6 +978,7 @@ function unpaidDays(id,ym){ // approved unpaid leave, working days (Sat–Thu) i
   let n=0;for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&ymd(d).slice(0,7)===ym)n++;
   return s+n},0);
 }
+function workDays(ym){const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=dim;i++)if(!isWeekend(ym+'-'+pad(i)))n++;return n}
 function absentDays(id,ym){ // past working days (Sat-Thu) with no check-in and no approved leave
  const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),today=ymd(new Date());let n=0;
  for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i);
@@ -987,10 +997,10 @@ function calc(e,ym){
  const allow=alSum;
  const inc=(mo.inc||[]).filter(x=>x&&(x.n||+x.a)),incSum=r2(sumL(inc));
  const au=autoOt(e.id,ym),otN=mo.ot!=null?+mo.ot||0:au.n,otF=mo.otf!=null?+mo.otf||0:au.f,otHol=+mo.oth||0,hr=basic/208,otNAmt=r2(otN*hr*1.25),otFAmt=r2(otF*hr*1.5),otHolAmt=r2(otHol*hr*2),otAmt=r2(otNAmt+otFAmt+otHolAmt);
- const daily=basic/(R.div>0?R.div:30),late=lateCount(e.id,ym),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
- const lateAmt=r2(late*R.late),unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*daily):0;
+ const daily=basic/(R.div>0?R.div:30),wd=workDays(ym),adaily=basic/(wd||1),late=lateCount(e.id,ym),unp=unpaidDays(e.id,ym),abs=absentDays(e.id,ym);
+ const lateAmt=0,unpAmt=R.unpaid?r2(unp*daily):0,absAmt=R.absent?r2(abs*adaily):0;
  const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+lateAmt+unpAmt+absAmt);
- return{auN:au.n,auF:au.f,otNAuto:mo.ot==null,otFAuto:mo.otf==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
+ return{auN:au.n,auF:au.f,otNAuto:mo.ot==null,otFAuto:mo.otf==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),adaily:r2(adaily),wd,late,lateAmt,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
 }
 const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
 function lstGet(id,k,make){
@@ -1002,13 +1012,12 @@ function renderPay(){
  const list=staffList(),R=pay.rules,cur=esc(R.cur),PD=P.payroll?'':'disabled';
  $('#sub').textContent='Payroll · '+monthLabel(pMonth);
  let h=`<div class="arow"><b>Deduction rules</b><div class="times">
-  <div class="t"><span>Per short day (${cur})</span><input type="number" min="0" step="any" data-r="late" value="${R.late}" ${PD}></div>
   <div class="t"><span>Currency</span><input data-r="cur" maxlength="6" value="${cur}" ${PD}></div>
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
   <div class="t"><span>Absence deducts pay</span><select data-r="absent" ${PD}><option value="1" ${R.absent?'selected':''}>Yes</option><option value="0" ${R.absent?'':'selected'}>No</option></select></div>
-  <div class="t"><span>Days per month (divisor)</span><input type="number" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
-  <small class="bl">Daily salary = basic salary / ${R.div}. Short day = worked less than ${SR.h} hours after a ${SR.b}-minute break (Sat–Thu). Unpaid days = approved Unpaid leave in the month. Absence = past working day with no check-in and no approved leave, one day deducted each.</small></div>`;
- h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button></div>`;
+  <div class="t"><span>Unpaid leave divisor (days)</span><input type="number" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
+  <small class="bl">Absence deduction = monthly salary / working days in the month (all days except Fridays) \u00d7 absence days. Absence day = past working day with no check-in and no approved leave. There is no deduction for short days. Unpaid leave days = approved Unpaid leave in the month, deducted at basic salary / ${R.div}.</small></div>`;
+ h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button>${P.payroll?'<button data-otprint="1" style="margin-left:auto;width:auto;padding:0 14px">Print overtime</button>':''}</div>`;
  const rows=list.map(e=>({e,c:calc(e,pMonth)})),tot=rows.reduce((s,x)=>s+x.c.net,0);
  h+=`<div class="sum"><div><small>Total net salaries · ${rows.length} employee${rows.length==1?'':'s'}</small><b>${money(tot)} ${cur}</b></div></div>`;
  h+=rows.length?rows.map(({e,c})=>{
@@ -1025,9 +1034,9 @@ function renderPay(){
   <div class="t"><span>Overtime total</span><input value="${money(c.otAmt)}" disabled></div></div>
   ${lstHtml('al','Allowances (every month)',p.al||[],PD)}
   ${lstHtml('inc','Incentive bonuses ('+monthLabel(pMonth)+')',mo.inc||[],PD)}
-  <small class="bl">Overtime ${c.otN}h\u00d71.25 + ${c.otF}h Fri\u00d71.5 + ${c.otHol}h Hol\u00d72 = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Short ${c.late} day${c.late==1?'':'s'} −${money(c.lateAmt)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
+  <small class="bl">Overtime ${c.otN}h\u00d71.25 + ${c.otF}h Fri\u00d71.5 + ${c.otHol}h Hol\u00d72 = +${money(c.otAmt)} · Allowances +${money(c.allow)} · Incentives +${money(c.incSum)} · Unpaid leave ${c.unp} day${c.unp==1?'':'s'} −${money(c.unpAmt)}${!R.unpaid&&c.unp?' (rule off)':''} · Absent ${c.abs} day${c.abs==1?'':'s'} −${money(c.absAmt)}${!R.absent&&c.abs?' (rule off)':''}</small>
   <div class="row lrow"><button data-otwin="1">Overtime</button><button class="save" data-slip="1">Payslip</button></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
- h+='<div class="foot">Net = basic + allowances − deductions − late deduction − unpaid leave deduction − absence deduction. Basic, allowances and deductions are fixed monthly amounts per employee. Everything is saved in the shared team workspace.</div>';
+ h+='<div class="foot">Net = basic + allowances − deductions − unpaid leave deduction − absence deduction. Basic, allowances and deductions are fixed monthly amounts per employee. Everything is saved in the shared team workspace.</div>';
  $('#main').innerHTML=h;
 }
 function openSlip(id){
@@ -1053,9 +1062,8 @@ function openSlip(id){
  <tr class="tot"><td>Gross salary</td><td>${money(c.gross)}</td></tr>
  <tr><th colspan="2">Deductions</th></tr>
  <tr><td>Fixed deductions</td><td>−${money(c.ded)}</td></tr>
- <tr><td>Short days<small>${c.late} short day${c.late==1?'':'s'} × ${money(R.late)}</small></td><td>−${money(c.lateAmt)}</td></tr>
  <tr><td>Unpaid leave<small>${c.unp} day${c.unp==1?'':'s'} × ${money(c.daily)} (basic / ${R.div})${R.unpaid?'':' · not deducted'}</small></td><td>−${money(c.unpAmt)}</td></tr>
- <tr><td>Absence<small>${c.abs} day${c.abs==1?'':'s'} × ${money(c.daily)} (basic / ${R.div})${R.absent?'':' · not deducted'}</small></td><td>−${money(c.absAmt)}</td></tr>
+ <tr><td>Absence<small>${c.abs} day${c.abs==1?'':'s'} × ${money(c.adaily)} (basic / ${c.wd} working days)${R.absent?'':' · not deducted'}</small></td><td>−${money(c.absAmt)}</td></tr>
  <tr class="tot"><td>Total deductions</td><td>−${money(c.totalDed)}</td></tr>
  <tr class="netr"><td>Net salary</td><td>${money(c.net)} ${cur}</td></tr></table>
  <div class="sign"><div>Employee signature</div><div>Authorized signature</div></div>`;
@@ -1111,6 +1119,7 @@ $('#main').addEventListener('click',e=>{
  if(D.pstep){const[y,m]=pMonth.split('-').map(Number),d=new Date(y,m-1+ +D.pstep,1);pMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);if(otId)renderOt()}
  else if(D.slip){openSlip(b.closest('.arow').dataset.id);return}
  else if(D.otwin){openOt(b.closest('.arow').dataset.id);return}
+ else if(D.otprint){printOt();return}
  else if(D.ladd){if(!P.payroll)return;const id=b.closest('.arow').dataset.id;lstGet(id,D.ladd,true).push({n:'',a:0});logAct('edit','payroll',ename(id),D.ladd+' item added');savePay()}
  else if(D.lrm){if(!P.payroll)return;const id=b.closest('.arow').dataset.id,k=b.closest('.lst').dataset.k,i=+b.closest('.li').dataset.i;lstGet(id,k,true).splice(i,1);logAct('edit','payroll',ename(id),k+' item removed');savePay()}
  else return;
