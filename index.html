@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-60 -->
+<!-- build: team-61 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -172,6 +172,7 @@ header,main,nav,#tqwrap,.fab,#sheet,#lsheet,#tsheet,.pbar{display:none!important
 #auth p.asub{color:var(--mute);font-size:13px;margin:0 0 14px}
 #auth button.primary{width:100%;padding:12px;border-radius:11px;border:0;background:var(--pri);color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:14px}
 #auth .swap{display:block;margin:12px auto 0;background:none;border:0;color:var(--pri);font-size:14px;cursor:pointer}
+#ref{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:12px;padding:6px 11px;border-radius:8px;cursor:pointer;flex:none}#ref:disabled{opacity:.6}
 #out{margin-left:auto;background:rgba(255,255,255,.2);border:0;color:#fff;font-size:12px;padding:6px 11px;border-radius:8px;cursor:pointer;flex:none}
 header{display:flex;align-items:flex-start;gap:8px}
 header .ht{flex:1;min-width:0}
@@ -197,7 +198,7 @@ input:disabled,select:disabled{opacity:.55}
 </style>
 </head>
 <body>
-<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳ Refresh</button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Add">+</button>
 <nav id="nav"></nav>
@@ -2156,6 +2157,18 @@ $('#ago').onclick=async()=>{
  $('#ago').disabled=false;
 };
 $('#apass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#ago').click()});
+$('#ref').onclick=async()=>{
+ const b=$('#ref');if(b.disabled)return;b.disabled=true;b.textContent='\u27f3 ...';
+ try{
+  await new Promise(r=>setTimeout(r,900));
+  if(session&&sb){await pullMe();for(const t of ['employees','attendance','leaves','settings','leave_balances','payroll','tasks'])await pullTable(t)}
+  let nw=false;
+  try{const cur=(document.documentElement.outerHTML.match(/build: team-\d+/)||[''])[0],txt=await (await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text(),lv=(txt.match(/build: team-\d+/)||[''])[0];nw=!!lv&&lv!==cur}catch(e){}
+  if(nw){location.reload();return}
+  setP();render();toast('Refreshed')
+ }catch(e){toast('Could not refresh. Check your connection.')}
+ b.disabled=false;b.textContent='\u27f3 Refresh'
+};
 $('#out').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
 $('#undo').onclick=undo;
 async function enterApp(s){
