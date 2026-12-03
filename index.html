@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-37 -->
+<!-- build: team-38 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -35,6 +35,7 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 #undo,#prn{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:12px;padding:8px 11px;border-radius:10px;cursor:pointer;font-weight:600}
 .phead{display:flex;gap:13px;align-items:center;margin-bottom:4px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:10px 0}
+.pmode{display:flex;gap:4px;margin-top:8px}.pmode button{flex:1;padding:4px 6px;border-radius:8px;border:1px solid var(--line,#38526b);background:transparent;color:inherit;font-size:12px;cursor:pointer}.pmode button.on{background:#1b6fba;border-color:#1b6fba;color:#fff}
 .kv>span{color:var(--mute);font-size:12px;padding-top:2px}
 .psec{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
 .psec h3{margin:0 0 7px;font-size:12px;color:var(--pri-d);text-transform:uppercase;letter-spacing:.5px}
@@ -670,16 +671,16 @@ function printTab(){
   openPrint('Tasks',tasks.filter(t=>t.status!=='done').length+' open \u00b7 '+today,`<table><tr><th>Title</th><th>Assignee</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
  }else if(tab===5){
   const ym=today.slice(0,7);
-  const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)),hc=list.length;
+  const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)&&(!rTitle||e.title===rTitle)),hc=list.length;
   let ontime=0,leave=0,notin=0;
   list.forEach(e=>{const r=rec(today,e.id);
    if(r.in){ontime++}
    else if(onLeaveToday(e,today))leave++;else notin++});
   const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
   const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
-  const scope=(rDept||'All departments')+' \u00b7 '+(rTeam||'All teams');
-  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?'<th class="r">Payroll total</th>':''}</tr>
-  <tr><td>${hc}</td><td>${ontime}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payTotal)} ${esc(pay.rules.cur)}</td>`:''}</tr></table>`;
+  const scope=(rDept||'All departments')+' \u00b7 '+(rTeam||'All teams')+' \u00b7 '+(rTitle||'All job titles');
+  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?`<th class="r">Payroll total (${rPay==='day'?'daily':'monthly'})</th>`:''}</tr>
+  <tr><td>${hc}</td><td>${ontime}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payShown(payTotal,ym))} ${esc(pay.rules.cur)}${rPay==='day'?' / day':''}</td>`:''}</tr></table>`;
   if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(x.e.en)}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
   openPrint('Report \u00b7 '+today,scope,b);
  }
@@ -1230,11 +1231,12 @@ $('#main').addEventListener('click',e=>{
 const onLeaveToday=(e,today)=>e.status==='On leave'||leaves.some(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=today&&today<=l.to);
 const kpi=(l,v,s)=>`<div class="kpi"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
 const hbar=(l,v,p,c)=>`<div class="hb"><div class="l"><span>${l}</span><b>${v}</b></div><div class="tr"><i style="width:${Math.max(0,Math.min(100,p))}%;background:var(${c})"></i></div></div>`;
-let rDept='',rTeam='';
+let rDept='',rTeam='',rTitle='',rPay=(()=>{try{return localStorage.getItem('staffmanager.paymode')==='day'?'day':'month'}catch(e){return'month'}})();
+const payShown=(tot,ym)=>rPay==='day'?tot/(workDays(ym)||1):tot;
 function renderDash(){
  const today=ymd(new Date()),ym=today.slice(0,7),cur=esc(pay.rules.cur);
- const depts=[...new Set(data.map(e=>e.dept).filter(Boolean))].sort(),teams=[...new Set(data.map(e=>e.team).filter(Boolean))].sort();
- const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)),hc=list.length,filtered=!!(rDept||rTeam);
+ const depts=[...new Set(data.map(e=>e.dept).filter(Boolean))].sort(),teams=[...new Set(data.map(e=>e.team).filter(Boolean))].sort(),titles=[...new Set(data.map(e=>e.title).filter(Boolean))].sort();
+ const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)&&(!rTitle||e.title===rTitle)),hc=list.length,filtered=!!(rDept||rTeam||rTitle);
  $('#sub').textContent='Dashboard · '+today;
  let ontime=0,leave=0,notin=0;
  list.forEach(e=>{
@@ -1246,13 +1248,13 @@ function renderDash(){
  const present=ontime;
  const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
  const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
- let h=`<div class="filters"><select id="fd"><option value="">All departments</option>${depts.map(d=>`<option ${d===rDept?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="ft2"><option value="">All teams</option>${teams.map(t=>`<option ${t===rTeam?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+ let h=`<div class="filters"><select id="fd"><option value="">All departments</option>${depts.map(d=>`<option ${d===rDept?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="ft2"><option value="">All teams</option>${teams.map(t=>`<option ${t===rTeam?'selected':''}>${esc(t)}</option>`).join('')}</select><select id="fj"><option value="">All job titles</option>${titles.map(t=>`<option ${t===rTitle?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
  <div class="grid">
  ${kpi('Headcount',hc,filtered?'of '+data.length+' total':(data.length-hc)+' inactive not counted')}
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount')}
  ${kpi('On leave',leave,'today, not checked in')}
  ${kpi('Open tasks',openT.length,overdue+' overdue')}
- ${P.payroll?kpi('Payroll total',money(payTotal),cur+' · net, '+monthLabel(ym)):''}
+ ${P.payroll?`<div class="kpi"><small>Payroll total</small><b>${money(payShown(payTotal,ym))}</b><em>${cur} · net, ${rPay==='day'?'per day ('+workDays(ym)+' working days in '+monthLabel(ym)+')':monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
  </div>`;
  const seg=[['On time',ontime,'--ok'],['On leave',leave,'--pri'],['Not in',notin,'--off']];
  h+=`<div class="arow"><b>Today's attendance</b>
@@ -1464,10 +1466,12 @@ $('#main').addEventListener('click',e=>{
  if(b.dataset.exp)exportData();
  else if(b.dataset.imp){if(!P.edit)return;const f=$('#impf');if(f)f.click()}
 });
+$('#main').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pmode]');if(b&&b.closest('.pmode')){rPay=b.dataset.pmode==='day'?'day':'month';try{localStorage.setItem('staffmanager.paymode',rPay)}catch(x){}render()}});
 $('#main').addEventListener('change',e=>{
  if(e.target&&e.target.id==='impf'&&e.target.files&&e.target.files[0])importData(e.target.files[0]);
  if(e.target&&e.target.id==='fd'){rDept=e.target.value;render()}
  if(e.target&&e.target.id==='ft2'){rTeam=e.target.value;render()}
+ if(e.target&&e.target.id==='fj'){rTitle=e.target.value;render()}
 });
 
 /* ===== Cloud sync + sign-in ===== */
