@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-70 -->
+<!-- build: team-71 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1096,7 +1096,7 @@ function openLeaveCard(l){
  let peak=1;for(let d=l.from,i=0;d<=l.to&&i<400;d=addD(d,1),i++){const c=new Set(sameOv.filter(x=>x.from<=d&&d<=x.to).map(x=>x.emp)).size+1;if(c>peak)peak=c}
  const n=leaveDays(l.from,l.to),y=+l.from.slice(0,4),left=entitle(l.emp,l.type)-usedDays(l.emp,l.type,'Approved',y);
  const ws=addD(l.from,-3),we=addD(l.to,3),D=Math.round((toDate(we)-toDate(ws))/864e5)+1,ix=d=>Math.round((toDate(d)-toDate(ws))/864e5);
- const seg=(a,b)=>{const f=Math.max(a,ws),t=Math.min(b,we);return{l:ix(f)/D*100,w:Math.max((ix(t)-ix(f)+1)/D*100,1.2)}};
+ const seg=(a,b)=>{const f=a>ws?a:ws,t=b<we?b:we;return{l:ix(f)/D*100,w:Math.max((ix(t)-ix(f)+1)/D*100,1.2)}};
  const rows=[...sameOv.map(x=>({x,k:'sm'})),...allOv.filter(x=>!sameOv.includes(x)).map(x=>({x,k:''}))].sort((a,b)=>(a.k?0:1)-(b.k?0:1)||a.x.from.localeCompare(b.x.from)),shown=rows.slice(0,10);
  const bands=sameOv.map(x=>({f:x.from>l.from?x.from:l.from,t:x.to<l.to?x.to:l.to}));
  const row=(lab,sub,x,cls)=>{const g=seg(x.from,x.to);return `<div class="gr"><div class="gl"><b>${esc(lab)}</b><span>${esc(sub)}</span></div><div class="tr"><div class="bar ${cls}" style="left:${g.l}%;width:${g.w}%"></div></div></div>`};
