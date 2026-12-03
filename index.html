@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-45 -->
+<!-- build: team-46 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -35,7 +35,9 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 #undo,#prn{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:12px;padding:8px 11px;border-radius:10px;cursor:pointer;font-weight:600}
 .phead{display:flex;gap:13px;align-items:center;margin-bottom:4px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:10px 0}
-.tsr{margin-bottom:4px}.tcm{border-top:1px solid #d5dde6;margin-top:10px;padding-top:8px}.tcm h4{margin:8px 0 4px;font-size:13px}.tcm .it{font-size:13px;padding:5px 0;border-bottom:1px dashed #d5dde6;word-break:break-word}.tcm .it small{display:block;color:#6b7a89}.tcm textarea{width:100%;box-sizing:border-box;min-height:54px;margin:4px 0;border:1px solid #c9d2dc;border-radius:8px;padding:8px;font:inherit}.mem{max-height:150px;overflow:auto;border:1px solid var(--line,#38526b);border-radius:10px;padding:6px 8px;margin-bottom:8px}.mem label{display:flex;gap:8px;align-items:center;margin:0;padding:4px 0;font-size:14px;font-weight:400}.mem input{width:auto;margin:0}
+.tsr{margin-bottom:4px}.card.tover{border-color:#d64545;border-left:5px solid #d64545;background:rgba(214,69,69,.07)}.badge.tover{background:#d64545;color:#fff}
+.pcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:6px 0}.pcal b{font-size:10px;text-align:center;color:#6b7a89}.pcal div.d{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:7px;font-size:11px;line-height:1.1;background:#eef2f6;color:#5b6b7b}.pcal .c-p{background:#cfeedd;color:#14663a}.pcal .c-a{background:#f9d0d0;color:#9b1f1f}.pcal .c-l{background:#cfe3fa;color:#1b4f8f}.pcal .c-m{background:#ffe3b8;color:#8a5200}.pcal .c-w{background:#e6e9ed;color:#8793a0}.pcal .c-t{outline:2px solid #2b8be0}
+.pcalleg{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin-top:4px}.pcalleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:-1px}.tcm{border-top:1px solid #d5dde6;margin-top:10px;padding-top:8px}.tcm h4{margin:8px 0 4px;font-size:13px}.tcm .it{font-size:13px;padding:5px 0;border-bottom:1px dashed #d5dde6;word-break:break-word}.tcm .it small{display:block;color:#6b7a89}.tcm textarea{width:100%;box-sizing:border-box;min-height:54px;margin:4px 0;border:1px solid #c9d2dc;border-radius:8px;padding:8px;font:inherit}.mem{max-height:150px;overflow:auto;border:1px solid var(--line,#38526b);border-radius:10px;padding:6px 8px;margin-bottom:8px}.mem label{display:flex;gap:8px;align-items:center;margin:0;padding:4px 0;font-size:14px;font-weight:400}.mem input{width:auto;margin:0}
 .pmode{display:flex;gap:4px;margin-top:8px}.pmode button{flex:1;padding:4px 6px;border-radius:8px;border:1px solid var(--line,#38526b);background:transparent;color:inherit;font-size:12px;cursor:pointer}.pmode button.on{background:#1b6fba;border-color:#1b6fba;color:#fff}
 .kv>span{color:var(--mute);font-size:12px;padding-top:2px}
 .psec{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
@@ -458,8 +460,20 @@ $('#photof').addEventListener('change',e=>{
   img.src=rd.result};
  rd.readAsDataURL(file);
 });
+let pcalYm='';
+function pcalHtml(e,ym){
+ const today=ymd(new Date()),[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+1)%7; // week starts Saturday
+ const cls={Present:'c-p','Checked in':'c-p',Absent:'c-a','On leave':'c-l','No check-out':'c-m',Weekend:'c-w'};
+ let cells=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(x=>`<b>${x}</b>`).join('')+'<div></div>'.repeat(off);
+ for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),st=status(d,e,today)[0];
+  cells+=`<div class="d ${cls[st]||''}${d===today?' c-t':''}" title="${esc(d+' '+(st||''))}"><span>${i}</span></div>`}
+ return `<div class="psec"><h3>Attendance calendar</h3><div class="row lrow" style="align-items:center"><button type="button" data-pcal="-1">\u2039</button><b style="flex:1;text-align:center">${monthLabel(ym)}</b><button type="button" data-pcal="1">\u203a</button></div><div class="pcal">${cells}</div><div class="pcalleg"><span><i style="background:#cfeedd"></i>Present</span><span><i style="background:#f9d0d0"></i>Absent</span><span><i style="background:#cfe3fa"></i>Leave</span><span><i style="background:#ffe3b8"></i>No check-out</span><span><i style="background:#e6e9ed"></i>Friday</span></div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pcal]');if(!b||!profId)return;
+ const cur=pcalYm||ymd(new Date()).slice(0,7),[y,m]=cur.split('-').map(Number),n=new Date(y,m-1+(+b.dataset.pcal),1);
+ pcalYm=n.getFullYear()+'-'+pad(n.getMonth()+1);openProf(profId)});
 function openProf(id){
- const e=data.find(x=>x.id===id);if(!e)return;profId=id;
+ const e=data.find(x=>x.id===id);if(!e)return;if(profId!==id)pcalYm='';profId=id;
  const today=ymd(new Date()),ym=today.slice(0,7);
  let p=0,l=0,a=0;{const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();
   for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,e.id);
@@ -471,6 +485,7 @@ function openProf(id){
  h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Notice period end',e.noticeEnd)}${kvr('Notes',e.notes)}</div>`;
  h+=`<div class="psec"><h3>Civil ID</h3><div class="kv"><span>Civil ID Num.</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
+ h+=pcalHtml(e,pcalYm||ym);
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
@@ -1216,9 +1231,9 @@ function renderTasks(){
  const list=tasks.filter(t=>tFilter==='all'||(tFilter==='done')===(t.status==='done')).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
  h+=list.length?list.map(t=>{
   const e=emps[tLeads(t)[0]],od=t.status!=='done'&&t.due&&t.due<today,s=TS[t.status]||TS.open;
-  return `<div class="card" data-tid="${esc(t.id)}">${e?avHtml(e):'<div class="av">?</div>'}
+  return `<div class="card${od?' tover':''}" data-tid="${esc(t.id)}">${e?avHtml(e):'<div class="av">?</div>'}
   <div class="info"><b>${esc(t.title)}</b><small>${tLeads(t).length?(tLeads(t).length>1?'Leaders: ':'Leader: ')+tNames(tLeads(t),emps,3):'No leader'}${tTeam(t).length?' · Members: '+tNames(tTeam(t),emps,3):''} · Due ${esc(t.due)}${od?' · <span class="neg">Overdue</span>':''}</small></div>
-  <span class="badge ${s[1]}">${s[0]}</span></div>`}).join('')
+  ${od?'<span class="badge tover">Overdue</span>':`<span class="badge ${s[1]}">${s[0]}</span>`}</div>`}).join('')
   :'<div class="empty">No tasks here. Tap + to assign one.</div>';
  $('#main').innerHTML=h;
 }
@@ -1385,6 +1400,8 @@ function renderDash(){
  const tm=Math.max(1,tc.open,tc.prog,tc.done),tcol={open:'--pri',prog:'--warn',done:'--ok'};
  h+=`<div class="arow"><b>Tasks by status</b>${Object.keys(TS).map(k=>hbar(TS[k][0],tc[k],tc[k]/tm*100,tcol[k])).join('')}</div>`;
  const pm=Math.max(1,...pays.map(x=>x.net));
+ {const od=tasks.filter(t=>t.status!=='done'&&t.due&&t.due<today).sort((a,b)=>a.due.localeCompare(b.due)),em0=Object.fromEntries(data.map(e=>[e.id,e]));
+ if(od.length)h+=`<div class="arow" style="border-left:5px solid #d64545"><b style="color:#d64545">Overdue tasks (${od.length})</b>${od.slice(0,12).map(t=>`<small class="bl">${esc(t.title)} \u00b7 ${esc(tNames(tLeads(t),em0,2))} \u00b7 due ${esc(t.due)} (${Math.round((new Date(today+'T00:00:00')-new Date(t.due+'T00:00:00'))/864e5)} days late)</small>`).join('')}</div>`}
  if(P.payroll)h+=`<div class="arow"><b>Net pay by employee</b><small class="bl">${monthLabel(ym)} · ${cur}</small>${pays.length?pays.map(x=>hbar(esc(x.e.en),money(x.net),x.net/pm*100,'--pri')).join(''):'<div class="empty">No active employees.</div>'}</div>`;
  h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
  <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}</div>
