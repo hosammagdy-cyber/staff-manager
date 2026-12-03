@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-4 -->
+<!-- build: team-5 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -32,7 +32,7 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 .av img{width:100%;height:100%;object-fit:cover}
 .av-lg{width:76px;height:76px;font-size:25px}
 .hbtns{display:flex;gap:8px;align-items:center;flex:none}
-#undo{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:12px;padding:8px 11px;border-radius:10px;cursor:pointer;font-weight:600}
+#undo,#prn{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:12px;padding:8px 11px;border-radius:10px;cursor:pointer;font-weight:600}
 .phead{display:flex;gap:13px;align-items:center;margin-bottom:4px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:10px 0}
 .kv>span{color:var(--mute);font-size:12px;padding-top:2px}
@@ -44,6 +44,8 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 .toast{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:all .2s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:.95;transform:translateX(-50%) translateY(0)}
 .mini{font-size:12px;color:var(--mute);margin-top:3px}
+.av.sav{width:56px;height:56px;font-size:19px}
+.pshead{align-items:center}
 .info{flex:1;min-width:0}
 .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .info small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -151,7 +153,7 @@ input:disabled,select:disabled{opacity:.55}
 </style>
 </head>
 <body>
-<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Add">+</button>
 <nav id="nav"></nav>
@@ -218,7 +220,7 @@ input:disabled,select:disabled{opacity:.55}
 <div class="sheet" id="esheet">
 <form id="pf" autocomplete="off">
 <div id="pbody"></div>
-<div class="row"><button type="button" id="pclose2">Close</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
+<div class="row"><button type="button" id="pclose2">Close</button><button type="button" id="pcard">ID card</button><button type="button" id="pprint2">Print</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
 </form>
 </div>
 
@@ -251,7 +253,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const allow=i=>i==3?P.payroll:i==6?P.admin:true;
 function nav(){if(!allow(tab))tab=0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}</button>`:'').join('')}
 function render(){
- nav();updUndoBtn();
+ nav();updUndoBtn();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6)?'':'none';
  $('#fab').style.display=(tab==0||tab==2||tab==4)&&P.edit?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
@@ -352,6 +354,152 @@ $('#pclose2').onclick=closeProf;
 $('#esheet').onclick=e=>{if(e.target.id=='esheet')closeProf()};
 $('#pedit').onclick=()=>{const id=profId;closeProf();open(id)};
 $('#pf').onsubmit=ev=>ev.preventDefault();
+/* ===== Print views & ID cards ===== */
+const PTB=t=>`<div id="ptb"><b>${t}</b><button onclick="window.print()">Print</button></div>`;
+const printCSS=`
+*{box-sizing:border-box}
+body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;margin:0;padding:64px 22px 22px;color:#14181d;font-size:13px}
+h1{font-size:19px;margin:0 0 2px}
+.sub{color:#555;font-size:12px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}
+th,td{border:1px solid #c9d2dc;padding:6px 8px;text-align:left;vertical-align:middle}
+th{background:#eef3f8;font-weight:650}
+td.r,th.r{text-align:right}
+.pav{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block}
+.tot td{font-weight:700;background:#f7fafc}
+.phead{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.av{width:56px;height:56px;border-radius:50%;overflow:hidden;background:#dfe9f3;color:#1b6fba;display:grid;place-items:center;font-weight:700;font-size:19px;flex:none}
+.av img{width:100%;height:100%;object-fit:cover}
+.av-lg{width:76px;height:76px;font-size:25px}
+.badge{display:inline-block;border:1px solid #b9c6d2;border-radius:99px;padding:2px 9px;font-size:11px;margin-top:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;margin:10px 0}
+.kv>span{color:#666;font-size:11px;padding-top:2px}
+.psec{border-top:1px solid #d7dfe7;padding-top:9px;margin-top:11px}
+.psec h3{margin:0 0 6px;font-size:11px;color:#1b6fba;text-transform:uppercase;letter-spacing:.5px}
+.mini{font-size:11px;color:#555;margin-top:3px}
+.ar{direction:rtl;unicode-bidi:embed}
+#ptb{position:fixed;top:0;left:0;right:0;background:#1b6fba;color:#fff;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;z-index:5}
+#ptb button{background:#fff;color:#1b6fba;border:0;border-radius:8px;padding:7px 18px;font-weight:700;cursor:pointer;font-size:13px}
+@media print{body{padding:10mm}#ptb{display:none}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+`;
+function openPrint(title,sub,body){
+ const w=window.open('','_blank');
+ if(!w){alert('Allow pop-ups to print.');return}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${printCSS}</style></head><body>${PTB(esc(title))}<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${body}</body></html>`);
+ w.document.close();
+}
+const cardCSS=`
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#e8edf3;min-height:100vh;display:grid;place-items:center;padding:64px 16px 24px}
+.idc{width:85.6mm;height:54mm;background:#fff;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;border:.3mm solid #c3cfdb;box-shadow:0 2mm 6mm rgba(20,40,60,.18)}
+.idc-top{background:#1b6fba;color:#fff;padding:2.4mm 4mm;display:flex;justify-content:space-between;align-items:center;font-size:3.1mm;letter-spacing:.5px;flex:none}
+.idc-mid{flex:1;display:flex;gap:4mm;padding:2.8mm 4mm;align-items:center;min-height:0}
+.idc-photo{width:20mm;height:25mm;border-radius:2mm;overflow:hidden;flex:none;border:.3mm solid #c3cfdb;background:#dfe9f3}
+.idc-photo img{width:100%;height:100%;object-fit:cover}
+.idc-photo .ini{width:100%;height:100%;display:grid;place-items:center;color:#1b6fba;font-weight:800;font-size:9mm}
+.idc-name{font-size:4.7mm;font-weight:750;color:#14181d;line-height:1.15}
+.idc-ar{font-size:3.7mm;color:#333;direction:rtl;text-align:left;margin-top:.8mm}
+.idc-title{font-size:3.1mm;color:#1b6fba;font-weight:650;margin-top:1.4mm}
+.idc-sub{font-size:2.7mm;color:#556;margin-top:.6mm}
+.idc-bot{display:flex;justify-content:space-between;align-items:center;padding:2mm 4mm;border-top:.3mm solid #dde5ec;font-size:2.9mm;color:#334;flex:none;background:#f7fafc}
+.idc-no{font-weight:800;letter-spacing:.6px;font-size:3.3mm}
+#ptb{position:fixed;top:0;left:0;right:0;background:#1b6fba;color:#fff;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;z-index:5}
+#ptb button{background:#fff;color:#1b6fba;border:0;border-radius:8px;padding:7px 18px;font-weight:700;cursor:pointer;font-size:13px}
+@media print{
+ body{background:#fff;display:block;padding:0}
+ #ptb{display:none}
+ .idc{box-shadow:none;border-radius:0}
+ @page{size:85.6mm 54mm;margin:0}
+ .idc-top,.idc-bot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+`;
+function cardHtml(e){
+ const ini=esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
+ const photo=e.photo?`<img src="${e.photo}" alt="">`:`<div class="ini">${ini}</div>`;
+ return `<div class="idc">
+ <div class="idc-top"><b>STAFF MANAGER</b><span>EMPLOYEE ID</span></div>
+ <div class="idc-mid">
+  <div class="idc-photo">${photo}</div>
+  <div>
+   <div class="idc-name">${esc(e.en)}</div>
+   ${e.ar?`<div class="idc-ar">${esc(e.ar)}</div>`:''}
+   <div class="idc-title">${esc(e.title)||'&nbsp;'}</div>
+   <div class="idc-sub">${[e.dept,e.team].filter(Boolean).map(esc).join(' \u00b7 ')||'&nbsp;'}</div>
+  </div>
+ </div>
+ <div class="idc-bot"><span class="idc-no">${esc(e.no)}</span><span>${esc(e.status)}</span></div>
+ </div>`;
+}
+function openCard(id){
+ const e=data.find(x=>x.id===id);if(!e)return;
+ const w=window.open('','_blank');
+ if(!w){alert('Allow pop-ups to print the ID card.');return}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>ID Card - ${esc(e.en)}</title><style>${cardCSS}</style></head><body>${PTB('ID card \u00b7 85.6 \u00d7 54 mm (CR80)')}${cardHtml(e)}</body></html>`);
+ w.document.close();
+}
+function printProfile(){
+ const e=data.find(x=>x.id===profId);if(!e)return;
+ openPrint(e.en,'Employee profile \u00b7 '+ymd(new Date()),document.querySelector('#pbody').innerHTML);
+}
+function printTab(){
+ const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?e.en:''};
+ if(tab===0){
+  const k=q.trim().toLowerCase();
+  const list=data.filter(e=>!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k));
+  const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(e.title)}</td><td>${esc(e.dept)}</td><td>${esc(e.team)}</td><td>${esc(e.phone)}</td><td>${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
+  openPrint('Employees',list.length+' employees \u00b7 '+today,`<table><tr><th></th><th>No</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
+ }else if(tab===1){
+  if(aMode==='day'){
+   const rows=staffList().map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in||'\u2014'}</td><td>${r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).join('');
+   openPrint('Attendance \u00b7 '+aDate,isWeekend(aDate)?'Friday (weekend)':today,`<table><tr><th>Employee</th><th>No</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
+  }else{
+   const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
+   const rows=staffList().map(e=>{let p=0,l=0,a=0;
+    for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
+     if(r.in){p++;if(r.in>LATE&&!isWeekend(d))l++}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${l}</td><td>${e.status==='On leave'?'\u2014':a}</td></tr>`}).join('');
+   openPrint('Attendance \u00b7 '+monthLabel(aMonth),'Late = check-in after '+LATE+'; Friday is the weekend',`<table><tr><th>Employee</th><th>No</th><th>Present</th><th>Late</th><th>Absent</th></tr>${rows}</table>`);
+  }
+ }else if(tab===2){
+  if(lMode==='requests'){
+   const list=[...leaves].sort((a,b)=>b.from.localeCompare(a.from));
+   const rows=list.map(l=>`<tr><td><b>${esc(nm(l.emp))}</b></td><td>${TYPES[l.type]||l.type}</td><td>${l.from}</td><td>${l.to}</td><td>${leaveDays(l.from,l.to)}</td><td>${l.status}</td></tr>`).join('');
+   openPrint('Leave requests',leaves.filter(l=>l.status==='Pending').length+' pending \u00b7 '+today,`<table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr>${rows}</table>`);
+  }else{
+   const rows=staffList().map(e=>{const A=entitle(e.id,'annual'),S=entitle(e.id,'sick'),au=usedDays(e.id,'annual','Approved',lYear),su=usedDays(e.id,'sick','Approved',lYear);
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${A}</td><td>${au}</td><td>${A-au}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).join('');
+   openPrint('Leave balances \u00b7 '+lYear,'Approved working days (Sat\u2013Thu)',`<table><tr><th>Employee</th><th>No</th><th>Annual ent.</th><th>Used</th><th>Left</th><th>Sick ent.</th><th>Used</th><th>Left</th></tr>${rows}</table>`);
+  }
+ }else if(tab===3){
+  const rows=staffList().map(e=>{const c=calc(e,pMonth);
+   return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.lateAmt)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`}).join('');
+  const tot=staffList().reduce((s,e)=>s+calc(e,pMonth).net,0);
+  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>No</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Late</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="8">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
+ }else if(tab===4){
+  const list=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(nm(t.emp))||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
+  openPrint('Tasks',tasks.filter(t=>t.status!=='done').length+' open \u00b7 '+today,`<table><tr><th>Title</th><th>Assignee</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
+ }else if(tab===5){
+  const ym=today.slice(0,7);
+  const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)),hc=list.length;
+  let ontime=0,late=0,leave=0,notin=0;
+  list.forEach(e=>{const r=rec(today,e.id);
+   if(r.in){if(r.in>LATE&&!isWeekend(today))late++;else ontime++}
+   else if(onLeaveToday(e,today))leave++;else notin++});
+  const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
+  const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
+  const scope=(rDept||'All departments')+' \u00b7 '+(rTeam||'All teams');
+  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>Late today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?'<th class="r">Payroll total</th>':''}</tr>
+  <tr><td>${hc}</td><td>${ontime+late}</td><td>${late}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payTotal)} ${esc(pay.rules.cur)}</td>`:''}</tr></table>`;
+  if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>No</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(x.e.en)}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
+  openPrint('Report \u00b7 '+today,scope,b);
+ }
+}
+$('#pcard').onclick=()=>openCard(profId);
+$('#pprint2').onclick=printProfile;
+$('#prn').onclick=printTab;
+
 /* undo: session-local history of this device\'s own changes */
 const snap=()=>JSON.stringify({d:data,a:att,l:leaves,b:bal,p:pay,t:tasks});
 function noteChange(){
@@ -614,7 +762,7 @@ function openSlip(id){
  const e=data.find(x=>x.id===id);if(!e)return;
  slipId=id;
  const c=calc(e,pMonth),R=pay.rules,cur=esc(R.cur);
- $('#slip').innerHTML=`<div class="pshead"><div><h2>Payslip</h2><small>Staff Manager · Amounts in ${cur}</small></div>
+ $('#slip').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Payslip</h2><small>Staff Manager · Amounts in ${cur}</small></div>
  <div style="text-align:right"><b>${monthLabel(pMonth)}</b><small>Issued ${ymd(new Date())}</small></div></div>
  <div class="pinfo"><div><small>Employee</small><b>${esc(e.en)}</b>${e.ar?`<small dir="rtl" lang="ar" style="text-align:right">${esc(e.ar)}</small>`:''}</div>
  <div><small>Employee no.</small><b>${esc(e.no)}</b></div>
