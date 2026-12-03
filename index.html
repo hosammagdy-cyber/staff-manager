@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-61 -->
+<!-- build: team-62 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -2203,6 +2203,20 @@ async function boot(){
  if(s){try{await enterApp(s);return}catch(e){console.warn('boot',e)}}
  showAuth();
 }
+/* auto-update: the host caches the page for 10 minutes and a home-screen app can stay open for days, so check for a newer build regularly */
+async function checkVer(){
+ try{
+  const cur=(document.documentElement.outerHTML.match(/build: team-\d+/)||[''])[0];if(!cur)return;
+  const txt=await (await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text(),lv=(txt.match(/build: team-\d+/)||[''])[0];
+  if(!lv||lv===cur)return;
+  const busy=document.querySelector('.sheet.show,#lvpop,#tmpop,#expop,#bellov');
+  if(!busy){location.reload();return}
+  let b=document.getElementById('upban');
+  if(!b){b=document.createElement('div');b.id='upban';b.className='rban';b.style.cssText='cursor:pointer;position:sticky;top:0;z-index:50';b.textContent='A new version is ready. Tap to update.';b.onclick=()=>location.reload();const m=$('#main');m.parentNode.insertBefore(b,m)}
+ }catch(e){}
+}
+setInterval(checkVer,300000);setTimeout(checkVer,15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 boot();
 </script>
 </body>
