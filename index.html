@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-54 -->
+<!-- build: team-55 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -243,7 +243,7 @@ input:disabled,select:disabled{opacity:.55}
 <form id="lf" autocomplete="off">
 <h2>Leave request</h2>
 <label>Employee *</label><select name="emp" required></select>
-<label>Type</label><select name="type"><option value="annual">Annual</option><option value="sick">Sick</option><option value="unpaid">Unpaid</option></select>
+<label>Type</label><select name="type"><option value="annual">Annual</option><option value="emergency">Emergency</option><option value="sick">Sick</option><option value="unpaid">Unpaid</option></select>
 <label>From *</label><input name="from" type="date" required>
 <label>To *</label><input name="to" type="date" required>
 <div class="err" id="lerr"></div>
@@ -391,11 +391,50 @@ $('#main').onclick=e=>{
  if(tab===0)openProf(c.dataset.id);
  else if(tab===4)openTask(c.dataset.tid);
 };
+/* ===== On leave popup: start date, return date and type are required; saved as an approved leave ===== */
+function askLeave(emp,done,cancel){
+ const old=document.getElementById('lvpop');if(old)old.remove();
+ const t=ymd(new Date()),n=new Date();n.setDate(n.getDate()+1);
+ const w=document.createElement('div');w.id='lvpop';w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+ w.innerHTML=`<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><b style="font-size:16px">Leave details \u00b7 ${esc(emp.en)}</b><small class="bl" style="display:block;margin:4px 0 10px">All fields are required to set the status to On leave.</small>
+ <label>Leave type</label><select id="lvT"><option value="">Choose\u2026</option><option value="emergency">Emergency</option><option value="annual">Annual</option><option value="sick">Sick</option></select>
+ <label>Leave start date</label><input type="date" id="lvS" value="${t}">
+ <label>Return date (first day back)</label><input type="date" id="lvR" value="${ymd(n)}">
+ <div id="lvE" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div>
+ <div class="row lrow" style="margin-top:6px"><button type="button" id="lvC">Cancel</button><button type="button" class="save" id="lvOk">Confirm</button></div></div>`;
+ document.body.appendChild(w);
+ const close=()=>w.remove(),E=m=>{w.querySelector('#lvE').textContent=m};
+ w.querySelector('#lvC').onclick=()=>{close();if(cancel)cancel()};
+ w.querySelector('#lvOk').onclick=()=>{
+  const type=w.querySelector('#lvT').value,from=w.querySelector('#lvS').value,ret=w.querySelector('#lvR').value;
+  if(!type||!from||!ret)return E('Choose the leave type and enter the start date and the return date.');
+  if(ret<=from)return E('The return date must be after the start date.');
+  const d=toDate(ret);d.setDate(d.getDate()-1);const to=ymd(d);
+  if(!leaveDays(from,to))return E('These dates have no working days (Friday is the weekend).');
+  if(leaves.some(l=>l.emp===emp.id&&l.status!=='Rejected'&&l.from<=to&&l.to>=from))return E('This employee already has leave in these dates.');
+  const y=+from.slice(0,4),need=leaveDays(from,to,y),left=entitle(emp.id,type)-usedDays(emp.id,type,'Approved',y);
+  if(type!=='sick'&&need>left&&!confirm('Only '+left+' annual day(s) left in '+y+', but this leave needs '+need+'. Save anyway?'))return;
+  close();done({emp:emp.id,type,from,to,ret});
+ };
+}
+function recordLeave(o){
+ const emp=data.find(x=>x.id===o.emp);if(!emp)return;
+ leaves.unshift({id:'l'+Date.now(),emp:o.emp,type:o.type,from:o.from,to:o.to,status:'Approved'});
+ logAct('add','leave',emp.en+' \u00b7 '+TYPES[o.type],o.from+' \u2192 '+o.to+' \u00b7 Approved (set from status, returns '+o.ret+')');
+ saveLeaves();leaveStatusSync();
+ toast(emp.en+': leave saved'+(o.from>ymd(new Date())?' (status changes to On leave on '+o.from+')':''));
+ render();
+}
 $('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset||!t.dataset.st)return;
  const emp=data.find(x=>x.id===t.dataset.st);if(!emp)return;
  const old=emp.status,nv=t.value;
  if(!P.edit||nv===old){render();return}
- if(!confirm('Change status of '+emp.en+' from '+old+' to '+nv+'?')){render();return}
+ if(nv==='On leave'){
+  if(!P.approve){alert('Setting On leave records an approved leave, which needs leave-approval permission.');render();return}
+  askLeave(emp,recordLeave,()=>render());return}
+ const today=ymd(new Date()),cov=old==='On leave'?leaves.filter(l=>l.emp===emp.id&&l.status==='Approved'&&l.from<=today&&today<=l.to):[];
+ if(!confirm('Change status of '+emp.en+' from '+old+' to '+nv+'?'+(cov.length?'\nThis also ends his approved leave as of yesterday.':'')+'')){render();return}
+ if(cov.length){const yd=toDate(today);yd.setDate(yd.getDate()-1);const ys=ymd(yd);cov.forEach(l=>{if(l.from>ys)leaves=leaves.filter(x=>x!==l);else l.to=ys});logAct('edit','leave',emp.en,'ended early (status changed to '+nv+')');saveLeaves()}
  emp.status=nv;logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+nv);save();render();toast(emp.en+': '+nv);
  if(nv==='Terminated'||nv==='Resigned'){if(!emp.noticeEnd)setTimeout(()=>alert('Status saved. '+emp.en+' stays in the lists until a Notice period end date is set in the employee card.'),50)}
 });
@@ -443,6 +482,7 @@ $('#del').onclick=()=>{
  const e=data.find(x=>x.id===editId);
  if(e&&confirm('Delete '+e.en+'? This cannot be undone.')){logAct('delete','employee',e.en+' ('+(e.no||'')+')','with related leave, payroll and task links');data=data.filter(x=>x.id!==editId);leaves=leaves.filter(l=>l.emp!==editId);saveLeaves();delete pay.emp[editId];savePay();tasks.forEach(t=>{if(t.emp===editId)t.emp=''});saveTasks();save();close();render()}
 };
+let cardLeaveP=null;
 $('#f').onsubmit=ev=>{
  ev.preventDefault();
  if(!P.edit)return;
@@ -450,11 +490,17 @@ $('#f').onsubmit=ev=>{
  for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','notes','shift'])o[k]=f.elements[k].value.trim();
  o.photo=formPhoto;
  if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee ID '+o.no+' is already used.';return}
+ let cardLeave=null;
+ if(editId){const cur=data.find(x=>x.id===editId);
+  if(cur&&o.status==='On leave'&&cur.status!=='On leave'){
+   if(!P.approve){$('#err').textContent='Setting On leave records an approved leave, which needs leave-approval permission.';return}
+   if(!ev.leaveOk){askLeave(cur,r=>{cardLeaveP=r;const e2=new Event('submit',{cancelable:true});e2.leaveOk=true;$('#f').dispatchEvent(e2)});return}
+   cardLeave=cardLeaveP;o.status=cur.status}}
  let nid=editId;
  if(editId)Object.assign(data.find(x=>x.id===editId),o);
  else{nid='e'+Date.now();data.unshift({id:nid,...o})}
  if(P.payroll){const bv=f.elements.basic.value.trim(),bn=parseFloat(bv);if(bv===''){if(pay.emp[nid]){delete pay.emp[nid].basic;savePay()}}else if(bn>=0){pay.emp[nid]=pay.emp[nid]||{};pay.emp[nid].basic=bn;savePay()}}
- logAct(editId?'edit':'add','employee',(o.en||'')+' ('+(o.no||'')+')',editId?'employee updated':'new employee');save();close();render();
+ logAct(editId?'edit':'add','employee',(o.en||'')+' ('+(o.no||'')+')',editId?'employee updated':'new employee');save();close();render();if(cardLeave)recordLeave(cardLeave);
 };
 /* ===== Photo, profile & undo ===== */
 let formPhoto='',profId=null;
@@ -926,7 +972,7 @@ $('#main').addEventListener('change',e=>{
  else if(t.dataset.f)applyRec(t.closest('.arow').dataset.id,t.dataset.f,t.value);
 });
 /* ===== Leave ===== */
-const LKEY='staffmanager.leave',BKEY='staffmanager.leavebal',TYPES={annual:'Annual',sick:'Sick',unpaid:'Unpaid'};
+const LKEY='staffmanager.leave',BKEY='staffmanager.leavebal',TYPES={annual:'Annual',emergency:'Emergency',sick:'Sick',unpaid:'Unpaid'};
 let leaves=[],bal={def:{annual:21,sick:15},emp:{}},lMode='requests',lYear=new Date().getFullYear();
 try{const a=JSON.parse(localStorage.getItem(LKEY));if(Array.isArray(a))leaves=a}catch(e){}
 try{const b=JSON.parse(localStorage.getItem(BKEY));if(b&&b.def&&b.emp)bal=b}catch(e){}
@@ -938,8 +984,8 @@ const ini=e=>esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join(''
 const avHtml=(e,cls)=>`<div class="av${cls?' '+cls:''}">${e&&e.photo?`<img src="${e.photo}" alt="">`:ini(e)}</div>`;
 // working days (Friday = weekend); optional year limits the count to that calendar year
 function leaveDays(a,b,y){let n=0;for(let d=toDate(a),end=toDate(b);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&(!y||d.getFullYear()===y))n++;return n}
-const entitle=(id,t)=>{const v=bal.emp[id]&&bal.emp[id][t];return v==null?bal.def[t]:v};
-const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&l.type===t&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
+const entitle=(id,t)=>{if(t==='emergency')t='annual';const v=bal.emp[id]&&bal.emp[id][t];return v==null?bal.def[t]:v};
+const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&(l.type===t||(t==='annual'&&l.type==='emergency')||(t==='emergency'&&l.type==='annual'))&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
 
 function renderLeave(){
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
