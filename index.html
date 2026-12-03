@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-49 -->
+<!-- build: team-50 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -103,6 +103,7 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 .t span{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
 .t div{display:flex;gap:6px}
 .t input{min-width:0;flex:1}
+.t select[data-fm]{margin-top:4px;padding:5px 8px;font-size:12px;width:auto;background:var(--bg)}
 .t button{border:1px solid var(--line);background:var(--soft);color:var(--pri-d);border-radius:10px;padding:0 10px;font-weight:600;font-size:13px;cursor:pointer}
 .ontime{background:var(--okb);color:var(--ok)}.late{background:var(--warnb);color:var(--warn)}
 .absent{background:var(--offb);color:var(--red)}.wk{background:var(--offb);color:var(--off)}
@@ -469,7 +470,7 @@ $('#photof').addEventListener('change',e=>{
 let pcalYm='';
 function pcalHtml(e,ym){
  const today=ymd(new Date()),[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+1)%7; // week starts Saturday
- const cls={Present:'c-p','Checked in':'c-p',Absent:'c-a','On leave':'c-l','No check-out':'c-m',Weekend:'c-w'};
+ const cls={Present:'c-p','Checked in':'c-p',Absent:'c-a','No check-in':'c-a','On leave':'c-l','No check-out':'c-m',Weekend:'c-w'};
  let cells=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(x=>`<b>${x}</b>`).join('')+'<div></div>'.repeat(off);
  for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),st=status(d,e,today)[0];
   cells+=`<div class="d ${cls[st]||''}${d===today?' c-t':''}" title="${esc(d+' '+(st||''))}"><span>${i}</span></div>`}
@@ -483,7 +484,7 @@ function openProf(id){
  const today=ymd(new Date()),ym=today.slice(0,7);
  let p=0,l=0,a=0;{const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();
   for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),r=rec(d,e.id);
-   if(r.in){p++}
+   if(r.in&&r.in!=='NP'){p++}
    else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}}
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
@@ -664,13 +665,13 @@ function printTab(){
  }else if(tab===1){
   if(aMode==='day'){
    const rows=staffList().map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in||'\u2014'}</td><td>${r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).join('');
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).join('');
    openPrint('Attendance \u00b7 '+aDate,isWeekend(aDate)?'Friday (weekend)':today,`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
    const rows=staffList().map(e=>{let p=0,l=0,a=0,o=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
-     if(r.in){p++;o+=otMin(r,d)}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
+     if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}else if(!isWeekend(d)&&d<today&&e.status!=='On leave')a++}
     return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${e.status==='On leave'?'\u2014':a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).join('');
    openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Friday is the weekend',`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
   }
@@ -698,7 +699,7 @@ function printTab(){
   const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)&&(!rTitle||e.title===rTitle)),hc=list.length;
   let ontime=0,leave=0,notin=0;
   list.forEach(e=>{const r=rec(today,e.id);
-   if(r.in){ontime++}
+   if(r.in&&r.in!=='NP'){ontime++}
    else if(onLeaveToday(e,today))leave++;else notin++});
   const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
   const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
@@ -744,7 +745,7 @@ const shiftOf=e=>(e&&e.shift==='evening')?'evening':'morning';
 const shiftName=e=>shiftOf(e)==='evening'?'Evening':'Morning';
 const tmin=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 /* worked minutes = check-out minus check-in, minus the break; a check-out earlier than check-in means after midnight (evening shift) */
-const spanMin=r=>{if(!r||!r.in||!r.out)return null;let d=tmin(r.out)-tmin(r.in);if(d<=0)d+=1440;else if(r.on)d+=1440;return d};
+const spanMin=r=>{if(!r||!r.in||!r.out||r.in==='NP'||r.out==='NP')return null;let d=tmin(r.out)-tmin(r.in);if(d<=0)d+=1440;else if(r.on)d+=1440;return d};
 /* a session that lasts 24h or more spans extra days: every day needs its own work hours */
 const dayCnt=r=>{const x=spanMin(r);return x===null?1:1+Math.floor(x/1440)};
 const workedMin=r=>{const x=spanMin(r);if(x===null)return null;return dayCnt(r)===1?x-SR.b:x};
@@ -761,7 +762,7 @@ function autoOt(id,ym){
  return{n:Math.round(n/60*100)/100,f:Math.round(f/60*100)/100};
 }
 /* checked in on a past day but never checked out */
-const noOut=(r,d)=>!!(r&&r.in&&!r.out&&d<ymd(new Date()));
+const noOut=(r,d)=>!!(r&&r.in&&r.in!=='NP'&&!r.out&&d<ymd(new Date()));
 function missingOut(days){
  const out=[],t=new Date();
  for(let k=1;k<=days;k++){const d0=new Date(t);d0.setDate(d0.getDate()-k);const d=ymd(d0);
@@ -787,15 +788,16 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
  const r={...rec(d,id)};
  if(v)r[f]=v;else delete r[f];
  if(!r.out)delete r.on;
+ if(r.in==='NP'&&r.out&&r.out!=='NP')return 'A no-punch check-in cannot have a check-out time. Enter a check-in time or mark no punch for both.';
  if(r.out&&!r.in)return 'Enter a check-in time first.';
  att[d]=att[d]||{};
  if(r.in)att[d][id]=r;else delete att[d][id];
  if(!Object.keys(att[d]).length)delete att[d];
- logAct('edit','attendance',ename(id)+' \u00b7 '+d,(f==='in'?'check-in':f==='on'?'check-out next day':'check-out')+(v&&f!=='on'?' set to '+v:v?' ticked':' cleared'));
+ logAct('edit','attendance',ename(id)+' \u00b7 '+d,(f==='in'?'check-in':f==='on'?'check-out next day':'check-out')+(v&&f!=='on'?(v==='NP'?' marked No punch':' set to '+v):v?' ticked':' cleared'));
  saveAtt();
  /* shift follows the check-in time: PM (12:00 or later) = Evening, AM = Morning. Only the employee's latest day counts, so correcting an old record does not change the shift. */
  const emp=data.find(x=>x.id===id);
- if(emp&&r.in&&!Object.keys(att).some(k=>k>d&&att[k][id])){
+ if(emp&&r.in&&r.in!=='NP'&&!Object.keys(att).some(k=>k>d&&att[k][id])){
   const want=r.in>='12:00'?'evening':'';
   if(shiftOf(emp)!==(want||'morning')){emp.shift=want;logAct('edit','shift',emp.en,'automatically set to '+(want?'Evening':'Morning')+' (check-in '+r.in+' on '+d+')');save();toast(emp.en+': shift changed to '+(want?'Evening':'Morning')+' automatically')}
  }
@@ -803,7 +805,8 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
 }
 function status(d,e,today){
  const r=rec(d,e.id);
- if(r.in){if(!r.out)return noOut(r,d)?['No check-out','absent']:['Checked in','ontime'];return ['Present','ontime']}
+ if(r.in==='NP'){if(isWeekend(d))return['Weekend','wk'];if(onLeaveOn(e,d))return['On leave','wk'];if(d>today)return['',''];return['No check-in','absent']}
+ if(r.in){if(r.out==='NP')return['No check-out','absent'];if(!r.out)return noOut(r,d)?['No check-out','absent']:['Checked in','ontime'];return ['Present','ontime']}
  if(isWeekend(d))return['Weekend','wk'];
  if(onLeaveOn(e,d))return['On leave','wk'];
  if(d>today)return['',''];
@@ -821,7 +824,7 @@ function renderAtt(){
   $('#sub').textContent='Attendance · '+aDate;
   {let pr=0,fl=0,sh=0,op=0,ab=0,lv=0,ni=0;
    list.forEach(e=>{const r=rec(aDate,e.id);
-    if(r.in){pr++;if(!r.out){if(noOut(r,aDate))op++}else fl++}
+    if(r.in&&r.in!=='NP'){pr++;if(r.out==='NP')op++;else if(!r.out){if(noOut(r,aDate))op++}else fl++}
     else if(isWeekend(aDate))return;
     else if(onLeaveOn(e,aDate))lv++;
     else if(aDate>today)return;
@@ -833,8 +836,8 @@ function renderAtt(){
    const r=rec(aDate,e.id),[t,c]=status(aDate,e,today);
    return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(e.en)}</b><small>${esc(e.no)}${e.title?' · '+esc(e.title):''} · ${shiftName(e)}${(()=>{const w=workedMin(r);return w===null?'':' · worked '+hm(Math.max(0,w))+(otMin(r,aDate)?' · OT '+hm(otMin(r,aDate)):'')})()}</small></div>${t?`<span class="badge ${c}">${t}</span>`:''}</div>
-   <div class="times"><div class="t"><span>Check-in</span><div><input type="time" data-f="in" value="${r.in||''}" ${P.att?'':'disabled'}>${P.att?'<button data-now="in">Now</button>':''}</div></div>
-   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out||''}" ${P.att?'':'disabled'}>${P.att?'<button data-now="out">Now</button>':''}</div>${r.out&&(r.out<=r.in||r.on)?`<small class="bl" style="margin-top:4px;display:block">Next day (worked ${hm(Math.max(0,workedMin(r)))})</small>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
+   <div class="times"><div class="t"><span>Check-in</span><div><input type="time" data-f="in" value="${r.in&&r.in!=='NP'?r.in:''}" ${P.att&&r.in!=='NP'?'':'disabled'}>${P.att&&r.in!=='NP'?'<button data-now="in">Now</button>':''}</div><select data-fm="in" ${P.att?'':'disabled'}><option value="" ${r.in!=='NP'?'selected':''}>time</option><option value="NP" ${r.in==='NP'?'selected':''}>No punch</option></select></div>
+   <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out&&r.out!=='NP'?r.out:''}" ${P.att&&r.out!=='NP'?'':'disabled'}>${P.att&&r.out!=='NP'?'<button data-now="out">Now</button>':''}</div><select data-fm="out" ${P.att?'':'disabled'}><option value="" ${r.out!=='NP'?'selected':''}>time</option><option value="NP" ${r.out==='NP'?'selected':''}>No punch</option></select>${r.out&&r.out!=='NP'&&r.in&&r.in!=='NP'&&(r.out<=r.in||r.on)?`<small class="bl" style="margin-top:4px;display:block">Next day (worked ${hm(Math.max(0,workedMin(r)))})</small>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  }else{
   $('#sub').textContent='Attendance · '+aMonth;
   const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
@@ -842,13 +845,13 @@ function renderAtt(){
    let p=0,l=0,a=0,o=0;
    for(let i=1;i<=dim;i++){
     const d=aMonth+'-'+pad(i),r=rec(d,e.id);
-    if(r.in){p++;o+=otMin(r,d)}
+    if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}
     else if(!isWeekend(d)&&d<today&&!onLeaveOn(e,d))a++;
    }
    return `<tr><td><b>${esc(e.en)}</b><small>${esc(e.no)} · ${shiftName(e)}</small></td><td>${p}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
   h+=`<div class="dnav"><button data-mstep="-1" aria-label="Previous month">‹</button><input type="month" id="am" value="${aMonth}"><button data-mstep="1" aria-label="Next month">›</button></div>`;
   h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Absent</th><th>OT</th></tr>${rows}</table>
-  <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend.</div>`:'<div class="empty">No active employees.</div>';
+  <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend. The "No punch" option explicitly marks that there is no check-in or check-out punch: a no-punch check-in counts as absent and gives no worked hours or overtime; a no-punch check-out counts as No check-out and is not nagged about in the missing check-out banner.</div>`:'<div class="empty">No active employees.</div>';
  }
  $('#main').innerHTML=h;
 }
@@ -873,6 +876,7 @@ $('#main').addEventListener('change',e=>{
  else if(t.id==='am'){if(t.value)aMonth=t.value;render()}
  else if(t.dataset.sr){if(!P.edit)return;const v=+t.value;if(t.dataset.sr==='h'&&v>0&&v<=16)SR.h=v;else if(t.dataset.sr==='b'&&v>=0&&v<=180)SR.b=v;logAct('edit','shift rule','work hours / break',SR.h+'h, '+SR.b+' min');saveSR();render()}
  else if(t.dataset.on)applyRec(t.closest('.arow').dataset.id,'on',t.checked);
+ else if(t.dataset.fm){if(!P.att)return;const id=t.closest('.arow').dataset.id,err=setRec(aDate,id,t.dataset.fm,t.value==='NP'?'NP':'');if(err)alert(err);render()}
  else if(t.dataset.f)applyRec(t.closest('.arow').dataset.id,t.dataset.f,t.value);
 });
 /* ===== Leave ===== */
@@ -1013,7 +1017,7 @@ function absentDays(id,ym){ // past working days (Sat-Thu) with no check-in and 
  const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),today=ymd(new Date());let n=0;
  for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i);
   if(isWeekend(d)||d>=today)continue;
-  if(rec(d,id).in)continue;
+  const rr0=rec(d,id);if(rr0.in&&rr0.in!=='NP')continue;
   const onLeave=leaves.some(l=>l.emp===id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
   if(!onLeave)n++}
  return n;
@@ -1427,7 +1431,7 @@ function renderDash(){
  const inL=[],lvL=[],niL=[];
  list.forEach(e=>{
   const r=rec(today,e.id);
-  if(r.in)inL.push(e);
+  if(r.in&&r.in!=='NP')inL.push(e);
   else if(onLeaveToday(e,today))lvL.push(e);
   else niL.push(e);
  });
@@ -1438,7 +1442,7 @@ function renderDash(){
  let fullDay=0,actDay=0;const dayMap={};
  list.forEach(e=>{const d=calc(e,ym).adaily;fullDay+=d;dayMap[e.id]=d;
   const r=rec(today,e.id),onL=onLeaveToday(e,today);let ded=false;
-  if(!isWeekend(today)&&!r.in)ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
+  if(!isWeekend(today)&&(!r.in||r.in==='NP'))ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
   if(!ded)actDay+=d});
  let h=`<div class="filters"><select id="fd"><option value="">All departments</option>${depts.map(d=>`<option ${d===rDept?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="ft2"><option value="">All teams</option>${teams.map(t=>`<option ${t===rTeam?'selected':''}>${esc(t)}</option>`).join('')}</select><select id="fj"><option value="">All job titles</option>${titles.map(t=>`<option ${t===rTitle?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
  <div class="grid">
