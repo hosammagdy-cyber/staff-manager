@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-38 -->
+<!-- build: team-39 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -35,6 +35,7 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 #undo,#prn{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:12px;padding:8px 11px;border-radius:10px;cursor:pointer;font-weight:600}
 .phead{display:flex;gap:13px;align-items:center;margin-bottom:4px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:10px 0}
+.mem{max-height:150px;overflow:auto;border:1px solid var(--line,#38526b);border-radius:10px;padding:6px 8px;margin-bottom:8px}.mem label{display:flex;gap:8px;align-items:center;margin:0;padding:4px 0;font-size:14px;font-weight:400}.mem input{width:auto;margin:0}
 .pmode{display:flex;gap:4px;margin-top:8px}.pmode button{flex:1;padding:4px 6px;border-radius:8px;border:1px solid var(--line,#38526b);background:transparent;color:inherit;font-size:12px;cursor:pointer}.pmode button.on{background:#1b6fba;border-color:#1b6fba;color:#fff}
 .kv>span{color:var(--mute);font-size:12px;padding-top:2px}
 .psec{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
@@ -244,7 +245,8 @@ input:disabled,select:disabled{opacity:.55}
 <form id="tf" autocomplete="off">
 <h2 id="tt">Assign task</h2>
 <label>Title *</label><input name="title" required maxlength="120">
-<label>Assignee *</label><select name="emp" required></select>
+<label>Leader *</label><select name="emp" required></select>
+<label>Work team (members)</label><div id="tmem" class="mem"></div>
 <label>Due date *</label><input name="due" type="date" required>
 <label>Status</label><select name="status"><option value="open">Open</option><option value="prog">In progress</option><option value="done">Done</option></select>
 <div class="err" id="terr"></div>
@@ -379,7 +381,7 @@ $('#main').onclick=e=>{
 };
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 /* ===== Search box on every list tab (Employees keeps its own) ===== */
-const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, employee, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
+const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, team member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
 (function(){
  const m=$('#main'),w=document.createElement('div');w.id='tqwrap';w.style.cssText='display:none;padding:10px 14px 0';
@@ -473,8 +475,8 @@ function openProf(id){
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
- const et=tasks.filter(t=>t.emp===e.id);
- h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
+ const et=tasks.filter(t=>tHas(t,e.id));
+ h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${t.emp===e.id?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
  $('#pbody').innerHTML=h;
  $('#pedit').style.display=P.edit?'':'none';
  $('#esheet').classList.add('show');
@@ -667,8 +669,8 @@ function printTab(){
   openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
   const list=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
-  const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(nm(t.emp))||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
-  openPrint('Tasks',tasks.filter(t=>t.status!=='done').length+' open \u00b7 '+today,`<table><tr><th>Title</th><th>Assignee</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
+  const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(nm(t.emp))||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
+  openPrint('Tasks',tasks.filter(t=>t.status!=='done').length+' open \u00b7 '+today,`<table><tr><th>Title</th><th>Leader</th><th>Team</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
  }else if(tab===5){
   const ym=today.slice(0,7);
   const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)&&(!rTitle||e.title===rTitle)),hc=list.length;
@@ -1175,6 +1177,8 @@ if(!tasks){ // first run: a few sample tasks for the first employees
   .filter(s=>data[s[1]]).map((s,i)=>({id:'t'+i,title:s[0],emp:data[s[1]].id,status:s[2],due:addDays(s[3])}));
  saveTasks();
 }
+const tTeam=t=>Array.isArray(t.team)?t.team.filter(x=>x&&x!==t.emp):[];
+const tHas=(t,id)=>t.emp===id||tTeam(t).includes(id);
 function renderTasks(){
  const emps=Object.fromEntries(data.map(e=>[e.id,e])),today=ymd(new Date());
  $('#sub').textContent='Tasks · '+tasks.filter(t=>t.status!=='done').length+' open';
@@ -1184,7 +1188,7 @@ function renderTasks(){
  h+=list.length?list.map(t=>{
   const e=emps[t.emp],od=t.status!=='done'&&t.due&&t.due<today,s=TS[t.status]||TS.open;
   return `<div class="card" data-tid="${esc(t.id)}">${e?avHtml(e):'<div class="av">?</div>'}
-  <div class="info"><b>${esc(t.title)}</b><small>${e?esc(e.en):'Unassigned'} · Due ${esc(t.due)}${od?' · <span class="neg">Overdue</span>':''}</small></div>
+  <div class="info"><b>${esc(t.title)}</b><small>${e?'Leader: '+esc(e.en):'No leader'}${tTeam(t).length?' · Team: '+(tTeam(t).slice(0,3).map(id=>esc((emps[id]||{}).en||'?')).join(', ')+(tTeam(t).length>3?' +'+(tTeam(t).length-3):'')):''} · Due ${esc(t.due)}${od?' · <span class="neg">Overdue</span>':''}</small></div>
   <span class="badge ${s[1]}">${s[0]}</span></div>`}).join('')
   :'<div class="empty">No tasks here. Tap + to assign one.</div>';
  $('#main').innerHTML=h;
@@ -1197,6 +1201,8 @@ function openTask(id){
  f.elements.emp.innerHTML='<option value="">Select employee…</option>'+opts.map(e=>`<option value="${esc(e.id)}">${esc(e.en)} (${esc(e.no)})</option>`).join('');
  f.elements.title.value=t?t.title:'';
  f.elements.emp.value=t?t.emp:'';
+ {const sel=new Set(t?tTeam(t):[]),pool=staffList().slice();if(t)tTeam(t).forEach(id=>{const c=data.find(x=>x.id===id);if(c&&!pool.includes(c))pool.push(c)});
+  $('#tmem').innerHTML=pool.length?pool.map(e=>`<label><input type="checkbox" value="${esc(e.id)}" ${sel.has(e.id)?'checked':''}> ${esc(e.en)} (${esc(e.no)})</label>`).join(''):'<small>No employees.</small>'}
  f.elements.due.value=t?t.due:addDays(7);
  f.elements.status.value=t?t.status:'open';
  $('#tt').textContent=t?'Edit task':'Assign task';
@@ -1214,9 +1220,9 @@ $('#tdel').onclick=()=>{
 $('#tf').onsubmit=ev=>{
  ev.preventDefault();
  if(!P.edit)return;
- const f=ev.target.elements,o={title:f.title.value.trim(),emp:f.emp.value,due:f.due.value,status:f.status.value};
+ const f=ev.target.elements,o={title:f.title.value.trim(),emp:f.emp.value,due:f.due.value,status:f.status.value,team:[...document.querySelectorAll('#tmem input:checked')].map(x=>x.value).filter(id=>id!==f.emp.value)};
  if(!o.title){$('#terr').textContent='Enter a task title.';return}
- if(!o.emp){$('#terr').textContent='Choose an assignee.';return}
+ if(!o.emp){$('#terr').textContent='Choose a leader.';return}
  if(tEditId)Object.assign(tasks.find(x=>x.id===tEditId),o);
  else tasks.unshift({id:'t'+Date.now(),...o});
  logAct(tEditId?'edit':'add','task',o.title,o.status);
@@ -1296,8 +1302,8 @@ function buildWorkbook(){
   ['leave.default.annual',bal.def.annual],['leave.default.sick',bal.def.sick],['shift.hours',SR.h],['shift.break',SR.b],
   ...(P.payroll?[['payroll.late',pay.rules.late],['payroll.unpaid',pay.rules.unpaid],['payroll.absent',pay.rules.absent],
   ['payroll.div',pay.rules.div],['payroll.cur',pay.rules.cur]]:[])]);
- sh('Tasks',['Title','Employee ID','Assignee','Status','Due Date'],
-  tasks.map(t=>{const m=nm(t.emp);return [t.title||'',m[0],m[1],(TS[t.status]||[t.status])[0]||'',t.due||'']}));
+ sh('Tasks',['Title','Employee ID','Assignee','Status','Due Date','Team IDs'],
+  tasks.map(t=>{const m=nm(t.emp);return [t.title||'',m[0],m[1],(TS[t.status]||[t.status])[0]||'',t.due||'',tTeam(t).join(';')]}));
  return wb;
 }
 function exportData(){
@@ -1439,11 +1445,11 @@ function importData(file){
    else if(k==='payroll.absent')np.rules.absent=(v===true||['true','yes','1'].includes(sl))});
   const smap={'open':'open','in progress':'prog','done':'done'};
   const nt=[],byT={},T=rows('Tasks');let dupT=0;
-  if(T){const h=hd(T),cI=cx(h,'ID'),cTi=cx(h,'Title'),cS=cx(h,'Status'),cDu=cx(h,'Due Date');
+  if(T){const h=hd(T),cI=cx(h,'ID'),cTi=cx(h,'Title'),cS=cx(h,'Status'),cDu=cx(h,'Due Date'),cTm=cx(h,'Team IDs');
    T.slice(1).forEach((r,i)=>{const title=S(r[cTi]);if(!title)return;
    let st=smap[S(r[cS]).toLowerCase()]||'open';
    const emp=resolve(r,h),rid=cI>=0?S(r[cI]):'';
-   const o={id:rid||('t'+Date.now()+i),title,emp,status:st,due:S(r[cDu])};
+   const o={id:rid||('t'+Date.now()+i),title,emp,status:st,due:fixD(r[cDu]),team:cTm>=0?S(r[cTm]).split(/[;,]/).map(x=>x.trim()).filter(x=>x&&x!==emp):[]};
    const k=rid||(title.toLowerCase()+'|'+emp);
    if(byT[k]){dupT++;Object.assign(byT[k],o)}else{byT[k]=o;nt.push(o)}})}
   
@@ -1484,7 +1490,7 @@ const enc={
  leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending'})),
  leave_balances:()=>Object.keys(bal.emp).map(id=>{const b=bal.emp[id]||{};return{emp_id:id,annual:b.annual==null?null:b.annual,sick:b.sick==null?null:b.sick}}),
  payroll:()=>Object.keys(pay.emp).map(id=>{const p=pay.emp[id]||{};return{emp_id:id,basic:p.basic==null?null:p.basic,allow:p.allow==null?null:p.allow,ded:p.ded==null?null:p.ded,allowances:(p.al||[]).map(x=>({n:x.n||'',a:+x.a||0})),months:p.mo||{}}}),
- tasks:()=>tasks.map(t=>({id:t.id,title:t.title||'',emp_id:t.emp||'',status:t.status||'open',due:t.due||null}))
+ tasks:()=>tasks.map(t=>({id:t.id,title:t.title||'',emp_id:t.emp||'',status:t.status||'open',due:t.due||null,members:tTeam(t)}))
 };
 const keyOf={employees:r=>r.id,attendance:r=>r.day+'|'+r.emp_id,leaves:r=>r.id,leave_balances:r=>r.emp_id,payroll:r=>r.emp_id,tasks:r=>r.id};
 const pkMatch={employees:r=>({id:r.id}),attendance:r=>({day:r.day,emp_id:r.emp_id}),leaves:r=>({id:r.id}),leave_balances:r=>({emp_id:r.emp_id}),payroll:r=>({emp_id:r.emp_id}),tasks:r=>({id:r.id})};
@@ -1553,7 +1559,7 @@ async function pullTable(table){
   if(r){pay.emp={};r.forEach(x=>{const o={};if(x.basic!=null)o.basic=+x.basic;if(x.allow!=null)o.allow=+x.allow;if(x.ded!=null)o.ded=+x.ded;if(Array.isArray(x.allowances)&&x.allowances.length)o.al=x.allowances;if(x.months&&typeof x.months==='object'&&Object.keys(x.months).length)o.mo=x.months;if(Object.keys(o).length)pay.emp[x.emp_id]=o});try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
  }else if(table==='tasks'){
   const{data:r}=await sb.from('tasks').select('*');
-  if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,status:t.status,due:t.due||''}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
+  if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,status:t.status,due:t.due||'',team:Array.isArray(t.members)?t.members:[]}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
  }else if(table==='settings'){
   const{data:r}=await sb.from('settings').select('*');
   if(r){r.forEach(x=>{
