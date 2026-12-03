@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-7 -->
+<!-- build: team-8 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -57,8 +57,8 @@ body.pvmode #psheet,body.pvmode .toast{display:none!important}
 body.pvmode #pv{position:static;overflow:visible;background:#fff}
 #pv .ptbar{display:none}
 #pv .pbody{padding:10mm}
-#pv.card .pbody{background:#fff!important;display:block!important;padding:0!important;min-height:0!important}
-#pv.card .idc{box-shadow:none;border-radius:0}
+#pv.pvcard .pbody{background:#fff!important;display:block!important;padding:0!important;min-height:0!important}
+#pv.pvcard .idc{box-shadow:none;border-radius:0}
 }
 .av.sav{width:56px;height:56px;font-size:19px}
 .pshead{align-items:center}
@@ -411,7 +411,7 @@ function showPV(title,inner,css,kind,docTitle,orient){
  pvOld=document.title;pvScroll=window.scrollY||0;
  const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
  if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:85.6mm 54mm;margin:0}';document.head.appendChild(g)}
- const pv=document.createElement('div');pv.id='pv';pv.className=kind;
+ const pv=document.createElement('div');pv.id='pv';pv.className='pv'+kind;
  pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button></div><div class="pbody">${inner}</div>`;
  document.body.appendChild(pv);document.body.classList.add('pvmode');
  document.documentElement.style.overflow='hidden';
@@ -437,7 +437,7 @@ function loadPdfLibs(){
 const PRINT_VARS='--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--soft:#f0f0f0;--pri:#1b6fba;--pri-d:#1b6fba';
 async function savePdf(el,name,mode){
  await loadPdfLibs();
- const J=window.jspdf.jsPDF,fname=(name||'document').replace(/[^\w\u0600-\u06FF .-]+/g,'_').trim()+'.pdf';
+ const J=window.jspdf.jsPDF,fname=(name||'document').replace(/\u00b7/g,'-').replace(/[^\w\u0600-\u06FF .-]+/g,'_').trim()+'.pdf';
  const opt={scale:mode==='card'?6:2,backgroundColor:'#fff',useCORS:true,logging:false,onclone:d=>{d.documentElement.style.cssText=PRINT_VARS;
    if(mode==='card'){const c=d.querySelector('.idc');if(c){c.style.boxShadow='none';c.style.borderRadius='0'}}}};
  let prev=null;
