@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-17 -->
+<!-- build: team-18 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -67,7 +67,7 @@ body.pvmode #pv{position:static;overflow:visible;background:#fff}
 .info small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar{direction:rtl;text-align:right;font-size:14px;color:var(--mute)}
 .badge{font-size:12px;padding:3px 9px;border-radius:99px;font-weight:600;white-space:nowrap}
-.Active{background:var(--okb);color:var(--ok)}.On\ leave{background:var(--warnb);color:var(--warn)}.Inactive{background:var(--offb);color:var(--off)}
+.Active{background:#92d14f;color:#000}.On\ leave{background:#ffff00;color:#000}.Terminated{background:#f10200;color:#fff}.Resigned{background:#fd0100;color:#fff}.Inactive{background:#c0c0c0;color:#000}
 .empty{text-align:center;color:var(--mute);padding:36px 10px}
 .fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:28px;box-shadow:0 4px 14px rgba(42,139,224,.45);cursor:pointer}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -209,7 +209,7 @@ input:disabled,select:disabled{opacity:.55}
 <label>Arabic name</label><input name="ar" dir="rtl" lang="ar">
 <label>English name *</label><input name="en" required>
 <label>Job title</label><input name="title">
-<label>Status</label><select name="status"><option>Active</option><option>On leave</option><option>Inactive</option></select>
+<label>Status</label><select name="status"><option>Active</option><option>On leave</option><option>Terminated</option><option>Resigned</option><option>Inactive</option></select>
 <label>Department / project</label><input name="dept">
 <label>Team</label><input name="team" placeholder="e.g. Team A">
 <label>Photo</label><div class="photoin"><div class="av" id="fphoto"></div><button type="button" id="pickphoto">Choose photo</button><button type="button" id="clearphoto" style="display:none">Remove</button><input type="file" id="photof" accept="image/*" style="display:none"></div>
@@ -305,7 +305,7 @@ const allow=i=>i==3?P.payroll:(i==6||i==8)?P.admin:true;
 function nav(){if(!allow(tab))tab=0;$('#nav').innerHTML=tabs.map((t,i)=>allow(i)?`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${t[1]}</svg>${t[0]}</button>`:'').join('')}
 function resAlerts(){
  const t=ymd(new Date()),out=[];
- data.forEach(e=>{if(e.status==='Inactive')return;[['civilExp','Civil ID'],['resExp','Residence permit']].forEach(pr=>{const k=pr[0],lbl=pr[1],d=e[k];if(!d)return;
+ data.forEach(e=>{if(NOSTAFF.includes(e.status))return;[['civilExp','Civil ID'],['resExp','Residence permit']].forEach(pr=>{const k=pr[0],lbl=pr[1],d=e[k];if(!d)return;
   const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30)out.push({e,lbl,d,days})})});
  return out.sort((a,b)=>a.days-b.days)
 }
@@ -685,7 +685,8 @@ const isWeekend=s=>toDate(s).getDay()===5; // Friday
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7);
 const rec=(d,id)=>(att[d]&&att[d][id])||{};
-const staffList=()=>data.filter(e=>e.status!=='Inactive');
+const NOSTAFF=['Inactive','Terminated','Resigned'];
+const staffList=()=>data.filter(e=>!NOSTAFF.includes(e.status));
 
 function setRec(d,id,f,v){ // returns an error message, or null when saved
  const r={...rec(d,id)};
