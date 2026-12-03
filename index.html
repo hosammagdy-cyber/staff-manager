@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-88 -->
+<!-- build: team-89 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -418,7 +418,7 @@ $('#main').onclick=e=>{
  const wb=e.target.closest('[data-wipe]');if(wb){openWipe();return}
  const mc=e.target.closest('[data-mycard]');if(mc){const m=myEmp();if(m)openCard(m.id);return}
  const mn=e.target.closest('[data-mynum]');if(mn){askEmpNo(true);return}
- if(e.target.closest('[data-st]'))return;
+ if(e.target.closest('[data-st],[data-tq]'))return;
  const c=e.target.closest('.card');if(!c)return;
  if(tab===0)openProf(c.dataset.id);
  else if(tab===4)viewTask(c.dataset.tid);
@@ -1525,6 +1525,8 @@ if(!tasks){ // first run: a few sample tasks for the first employees
 const PRI={urgent:['Urgent','#d64545','#fff'],high:['High','#f08a24','#fff'],medium:['Medium','#f2c200','#222'],low:['Low','#3aa35c','#fff']};
 const tPri=t=>PRI[t&&t.priority]?t.priority:'medium';
 const priChip=t=>{const p=PRI[tPri(t)];return '<span class="pchip" style="background:'+p[1]+';color:'+p[2]+';border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">'+p[0]+'</span>'};
+const priSel=t=>{const p=PRI[tPri(t)];return '<select class="stsel" data-tq="pri" data-id="'+esc(t.id)+'" aria-label="Change priority" style="background:'+p[1]+';color:'+p[2]+';font-weight:700;border:0;margin-left:0">'+Object.keys(PRI).map(k=>'<option value="'+k+'" '+(k===tPri(t)?'selected':'')+' style="background:#fff;color:#222">'+PRI[k][0]+'</option>').join('')+'</select>'};
+const stSel=(t,od)=>'<select class="stsel '+(od?'tover':'')+'" data-tq="st" data-id="'+esc(t.id)+'" aria-label="Change status" style="'+(od?'background:#d64545;color:#fff;border:0;font-weight:700':'')+'">'+Object.keys(TS).map(k=>'<option value="'+k+'" '+(k===t.status?'selected':'')+'>'+TS[k][0]+'</option>').join('')+'</select>';
 const tLeads=t=>{const a=Array.isArray(t.leaders)?t.leaders.filter(Boolean):[];return a.length?a:(t.emp?[t.emp]:[])};
 const tTeam=t=>Array.isArray(t.team)?t.team.filter(x=>x&&!tLeads(t).includes(x)):[];
 const myId=()=>{const e=myEmp();return e?e.id:null};
@@ -1601,8 +1603,8 @@ function renderTasks(){
  h+=list.length?list.map(t=>{
   const e=emps[tLeads(t)[0]],od=t.status!=='done'&&t.due&&t.due<today,s=TS[t.status]||TS.open;
   return `<div class="card${od?' tover':''}" data-tid="${esc(t.id)}">${e?avHtml(e):'<div class="av">?</div>'}
-  <div class="info"><b>${esc(t.title)}</b> ${priChip(t)}<small>${tLeads(t).length?(tLeads(t).length>1?'Leaders: ':'Leader: ')+tNames(tLeads(t),emps,3):'No leader'}${tTeam(t).length?' · Members: '+tNames(tTeam(t),emps,3):''}${t.due?' · Due '+esc(t.due):' · No due date'}${od?' · <span class="neg">Overdue</span>':''}</small></div>
-  ${od?'<span class="badge tover">Overdue</span>':`<span class="badge ${s[1]}">${s[0]}</span>`}</div>`}).join('')
+  <div class="info"><b>${esc(t.title)}</b> ${canEditTask(t)?priSel(t):priChip(t)}<small>${tLeads(t).length?(tLeads(t).length>1?'Leaders: ':'Leader: ')+tNames(tLeads(t),emps,3):'No leader'}${tTeam(t).length?' · Members: '+tNames(tTeam(t),emps,3):''}${t.due?' · Due '+esc(t.due):' · No due date'}${od?' · <span class="neg">Overdue</span>':''}</small></div>
+  ${canEditTask(t)?stSel(t,od):(od?'<span class="badge tover">Overdue</span>':`<span class="badge ${s[1]}">${s[0]}</span>`)}</div>`}).join('')
   :'<div class="empty">No tasks here. Tap + to assign one.</div>';
  $('#main').innerHTML=h;
 }
@@ -1643,7 +1645,7 @@ function viewTask(id){
  o.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 10px"><button type="button" id="tvx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">\u2039 Back</button><b style="flex:1;text-align:center">Task</b><span style="width:64px"></span></div>'
  +'<div style="flex:1;overflow-y:auto;padding:0 14px 14px"><h2 style="margin:6px 0 4px;font-size:20px;word-break:break-word">'+esc(t.title)+'</h2>'
  +'<div style="margin-bottom:8px"><span class="badge '+(od?'tover':s[1])+'">'+(od?'Overdue':s[0])+'</span> '+priChip(t)+'</div>'
- +row('Priority',priChip(t))+row('Status',esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))
+ +row('Priority',canEditTask(t)?priSel(t):priChip(t))+row('Status',canEditTask(t)?stSel(t,od):esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))
  +'<h4 style="margin:16px 0 4px">Comments ('+C.length+')</h4>'+(C.length?C.map(it).join(''):'<small>No comments yet.</small>')
  +'<h4 style="margin:16px 0 4px">Edit history ('+H.length+')</h4>'+(H.length?H.slice().reverse().map(it).join(''):'<small>No edits recorded yet.</small>')+'</div>'
  +'<div style="display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)"><button type="button" id="tvp" style="flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:13px;font-weight:700;font-size:15px">Print</button><button type="button" id="tve" style="flex:1;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px">Edit</button></div>';
@@ -1661,6 +1663,19 @@ $('#tlead').addEventListener('change',()=>{const L=new Set([...document.querySel
 [['tlsr','tlead'],['tmsr','tmem']].forEach(([i,b])=>$('#'+i).addEventListener('input',()=>{const q=$('#'+i).value.trim().toLowerCase();document.querySelectorAll('#'+b+' label').forEach(l=>{l.style.display=(!q||(l.dataset.s||'').includes(q))?'':'none'})}));
 $('#tcancel').onclick=closeTask;
 $('#tsheet').onclick=e=>{if(e.target.id=='tsheet')closeTask()};
+document.addEventListener('change',e=>{
+ const sel=e.target;if(!sel||!sel.dataset||!sel.dataset.tq)return;
+ const t=tasks.find(x=>x.id===sel.dataset.id);if(!t)return;
+ const k=sel.dataset.tq,nv=sel.value,inCard=!!sel.closest('#tvcard'),back=()=>{if(inCard)viewTask(t.id);else render()};
+ if(!canEditTask(t)){back();return}
+ const ov=k==='pri'?tPri(t):t.status,L=v=>k==='pri'?PRI[v][0]:(TS[v]||TS.open)[0],what=k==='pri'?'priority':'status';
+ if(nv===ov){back();return}
+ if(!confirm('Change '+what+' of "'+t.title+'" from '+L(ov)+' to '+L(nv)+'?')){back();return}
+ if(k==='pri')t.priority=nv;else t.status=nv;
+ tLogQ.push({id:t.id,x:'Changed '+what+' '+L(ov)+' to '+L(nv)});
+ logAct('edit','task',t.title,k==='pri'?nv:t.status);
+ saveTasks();back();
+});
 $('#tdel').onclick=()=>{
  const t=tasks.find(x=>x.id===tEditId);if(!t||!canEditTask(t))return;
  if(t&&confirm('Delete this task?')){logAct('delete','task',t.title);tasks=tasks.filter(x=>x!==t);saveTasks();closeTask();render()}
