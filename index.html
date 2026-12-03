@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-56 -->
+<!-- build: team-57 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -618,11 +618,11 @@ function openProf(id){
  $('#esheet').classList.add('show');
 }
 function erAct(e,a){
- if(a==='req'){e.erState='requested';logAct('edit','employee',e.en,'early release requested');save();openCard(e.id);toast('Early release requested');return}
- if(a==='cancel'){e.erState='';logAct('edit','employee',e.en,'early release request withdrawn');save();openCard(e.id);return}
+ if(a==='req'){e.erState='requested';logAct('edit','employee',e.en,'early release requested');save();openProf(e.id);toast('Early release requested');return}
+ if(a==='cancel'){e.erState='';logAct('edit','employee',e.en,'early release request withdrawn');save();openProf(e.id);return}
  if(a==='grant'){if(!P.approve){alert('Granting early release needs approval permission.');return}
   if(!confirm('Grant early release to '+e.en+'? The status becomes Inactive now.'))return;
-  e.erState='granted';e.erDate=ymd(new Date());e.status='Inactive';logAct('edit','employee',e.en,'early release granted, status Inactive');save();render();openCard(e.id);toast(e.en+': Inactive (early release)')}
+  e.erState='granted';e.erDate=ymd(new Date());e.status='Inactive';logAct('edit','employee',e.en,'early release granted, status Inactive');save();render();openProf(e.id);toast(e.en+': Inactive (early release)')}
 }
 const closeProf=()=>{$('#esheet').classList.remove('show');profId=null};
 $('#pclose2').onclick=closeProf;
