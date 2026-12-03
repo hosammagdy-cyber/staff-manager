@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff Manager</title>
-<!-- build: team-74 -->
+<!-- build: team-75 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -19,6 +19,8 @@
 :root{--bg:#f1f7fd;--card:#fff;--ink:#12324f;--mute:#6b8299;--line:#d8e6f3;--pri:#2a8be0;--pri-d:#1b6fba;--soft:#e3f1fd;--red:#d64545;
 --ok:#1f9d6b;--okb:#dff5ec;--warn:#b7791f;--warnb:#fdf1d8;--off:#6b7a8a;--offb:#e8edf2}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1b29;--card:#162738;--ink:#e6f0fa;--mute:#8fa6bb;--line:#243a50;--soft:#1b3550;--okb:#14382c;--warnb:#3a2f14;--offb:#24313e}}
+html.dark{--bg:#0e1b29;--card:#162738;--ink:#e6f0fa;--mute:#8fa6bb;--line:#243a50;--soft:#1b3550;--okb:#14382c;--warnb:#3a2f14;--offb:#24313e}
+html.light{--bg:#f1f7fd;--card:#fff;--ink:#12324f;--mute:#6b8299;--line:#d8e6f3;--soft:#e3f1fd;--okb:#dff5ec;--warnb:#fdf1d8;--offb:#e8edf2}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;max-width:560px;margin:auto}
@@ -198,9 +200,10 @@ input:disabled,select:disabled{opacity:.55}
 #wipeov #wipedel{background:#c0392b;border-color:#c0392b;color:#fff;font-weight:700}
 #wipeov #wipedel:disabled{opacity:.45;cursor:default}
 </style>
+<script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t)}catch(e){}</script>
 </head>
 <body>
-<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳ Refresh</button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳ Refresh</button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="dmt" type="button" title="Dark mode">\ud83c\udf19</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Add">+</button>
 <nav id="nav"></nav>
@@ -2256,6 +2259,7 @@ $('#ref').onclick=async()=>{
  }catch(e){toast('Could not refresh. Check your connection.')}
  b.disabled=false;b.textContent='\u27f3 Refresh'
 };
+{const b=$('#dmt'),lbl=()=>{const d=document.documentElement.classList.contains('dark');b.textContent=d?'\u2600\ufe0f':'\ud83c\udf19';b.title=d?'Switch to light mode':'Switch to dark mode'};lbl();b.onclick=()=>{const h=document.documentElement,d=h.classList.contains('dark');h.classList.remove('dark','light');h.classList.add(d?'light':'dark');try{localStorage.setItem('staffmanager.theme',d?'light':'dark')}catch(e){}lbl()}}
 $('#out').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
 $('#undo').onclick=undo;
 async function enterApp(s){
