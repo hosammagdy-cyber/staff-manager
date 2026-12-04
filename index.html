@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-134 -->
+<!-- build: team-135 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -123,7 +123,7 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 .t span{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
 .t div{display:flex;gap:6px}
 .t input{min-width:0;flex:1}
-.card[data-id]{flex-wrap:wrap}.card[data-id] .info{flex:1 1 150px;min-width:150px}
+.card[data-id]{flex-wrap:wrap}.card[data-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.card[data-id] .info{flex:1 1 150px;min-width:150px}
 .stsel{width:auto;padding:4px 6px;font-size:12px;border-radius:999px;margin-left:4px;flex:none}
 .t select[data-fm]{margin-top:4px;padding:5px 8px;font-size:12px;width:auto;background:var(--bg)}
 .t button{border:1px solid var(--line);background:var(--soft);color:var(--pri-d);border-radius:10px;padding:0 10px;font-weight:600;font-size:13px;cursor:pointer}
@@ -744,6 +744,25 @@ $('#del').onclick=()=>{
  const e=data.find(x=>x.id===editId);
  if(e&&confirm('Delete '+NM(e)+'? This cannot be undone.')){logAct('delete','employee',e.en+' ('+(e.no||'')+')','with related leave, payroll and task links');data=data.filter(x=>x.id!==editId);leaves=leaves.filter(l=>l.emp!==editId);saveLeaves();delete pay.emp[editId];savePay();tasks.forEach(t=>{if(t.emp===editId)t.emp=''});saveTasks();save();close();render()}
 };
+/* Long-press an employee card: Edit or Delete (same permissions and confirm as the edit sheet) */
+(()=>{let tm=null,sx=0,sy=0,fired=0;
+ const stop=()=>{if(tm){clearTimeout(tm);tm=null}};
+ const menu=id=>{const e=data.find(x=>x.id===id);if(!e||!P.edit)return;
+  const old=document.getElementById('lpmenu');if(old)old.remove();
+  const o=document.createElement('div');o.id='lpmenu';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+  o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:420px;border-radius:16px;padding:16px"><div style="font-weight:700;margin-bottom:2px">'+esc(NM(e))+'</div><div style="font-size:12px;color:var(--mute,#778);margin-bottom:12px">'+esc(e.no||'')+'</div><button type="button" data-lp="edit" style="width:100%;padding:13px;margin-bottom:8px;border-radius:10px;font-size:15px">Edit</button><button type="button" data-lp="del" class="del" style="width:100%;padding:13px;margin-bottom:8px;border-radius:10px;font-size:15px">Delete</button><button type="button" data-lp="x" style="width:100%;padding:13px;border-radius:10px;font-size:15px">Cancel</button></div>';
+  o.onclick=ev=>{const b=ev.target.closest('[data-lp]');if(!b&&ev.target!==o)return;const k=b?b.dataset.lp:'x';o.remove();
+   if(k==='edit')open(id);
+   else if(k==='del'){editId=id;$('#del').onclick()}};
+  document.body.appendChild(o)};
+ document.addEventListener('pointerdown',ev=>{stop();if(tab!==0||!P.edit)return;if(ev.pointerType==='mouse'&&ev.button!==0)return;
+  const c=ev.target.closest&&ev.target.closest('.card[data-id]');if(!c||ev.target.closest('select,button,input,a,[data-st]'))return;
+  sx=ev.clientX;sy=ev.clientY;tm=setTimeout(()=>{tm=null;fired=Date.now();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}menu(c.dataset.id)},500)},true);
+ document.addEventListener('pointermove',ev=>{if(tm&&(Math.abs(ev.clientX-sx)>8||Math.abs(ev.clientY-sy)>8))stop()},true);
+ ['pointerup','pointercancel','scroll','touchmove'].forEach(t=>document.addEventListener(t,stop,true));
+ document.addEventListener('click',ev=>{if(Date.now()-fired<700){ev.stopPropagation();ev.preventDefault()}},true);
+ document.addEventListener('contextmenu',ev=>{if(ev.target.closest&&ev.target.closest('.card[data-id]')&&tab===0&&P.edit)ev.preventDefault()},true);
+})();
 let cardLeaveP=null;
 $('#f').onsubmit=ev=>{
  ev.preventDefault();
