@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-137 -->
+<!-- build: team-138 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1037,7 +1037,7 @@ function showPV(title,inner,css,kind,docTitle,orient){
  pvOld=document.title;pvScroll=window.scrollY||0;
  const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
  if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:85.6mm 54mm;margin:0}';document.head.appendChild(g)}
- else{const g=document.createElement('style');g.id='pgs';g.textContent=hfPrintCss(title,orient);document.head.appendChild(g)}
+ else{const g=document.createElement('style');g.id='pgs';g.textContent=hfPrintCss(title,orient)+(kind==='list'?'@media print{#pv.pvlist .pbody{zoom:1.4142}}':'');document.head.appendChild(g)}
  const pv=document.createElement('div');pv.id='pv';pv.className='pv'+kind;
  pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button>${canShare()?'<button type="button" id="pvshare">Share PDF</button>':''}</div><div class="pbody">${inner}</div>`;
  document.body.appendChild(pv);document.body.classList.add('pvmode');
@@ -1069,7 +1069,7 @@ function loadPdfLibs(){
  return pdfLibsP;
 }
 const hfQ=s=>'"'+hfAscii(s).replace(/[\\"]/g,'')+'"';
-function hfPrintCss(title,orient){return '@page{size:A4 '+(orient==='portrait'?'portrait':'landscape')+';margin:16mm 10mm 14mm;@top-left{content:'+hfQ('HRMgr  |  '+hfSection())+';font:bold 9pt sans-serif;color:#0b1220}@top-right{content:'+hfQ(title)+';font:8pt sans-serif;color:#555}@bottom-left{content:'+hfQ('Printed by '+hfUser()+'  |  '+hfStamp())+';font:8pt sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#555}}'}
+function hfPrintCss(title,orient){return '@page{size:A3 '+(orient==='portrait'?'portrait':'landscape')+';margin:16mm 10mm 14mm;@top-left{content:'+hfQ('HRMgr  |  '+hfSection())+';font:bold 9pt sans-serif;color:#0b1220}@top-right{content:'+hfQ(title)+';font:8pt sans-serif;color:#555}@bottom-left{content:'+hfQ('Printed by '+hfUser()+'  |  '+hfStamp())+';font:8pt sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#555}}'}
 const hfAscii=s=>String(s==null?'':s).replace(/[\u00b7\u2022]/g,'-').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim();
 function hfUser(){let u='';try{const m=myEmp();if(m)u=NM(m)}catch(e){}if(!u||!hfAscii(u))u=(me&&me.email)||(session&&session.user&&session.user.email)||'User';return hfAscii(u)||'User'}
 function hfSection(){try{return tabs[tab][0]}catch(e){return ''}}
@@ -1102,8 +1102,8 @@ async function savePdf(el,name,mode,share){
   doc=new J({unit:'mm',format:[85.6,54],orientation:'landscape',compress:true});
   doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,85.6,54);
  }else{
-  const land=mode==='landscape',PW=land?297:210,PH=land?210:297,M=8,TOP=15,BOT=14;
-  doc=new J({unit:'mm',format:'a4',orientation:land?'landscape':'portrait',compress:true});
+  const land=mode==='landscape',PW=land?420:297,PH=land?297:420,M=10,TOP=16,BOT=15;
+  doc=new J({unit:'mm',format:'a3',orientation:land?'landscape':'portrait',compress:true});
   const iw=PW-2*M,k=iw/cv.width,slice=Math.floor((PH-TOP-BOT)/k),total=Math.max(1,Math.ceil(cv.height/slice));
   for(let y=0,p=0;y<cv.height;y+=slice,p++){
    const h=Math.min(slice,cv.height-y),c2=document.createElement('canvas');c2.width=cv.width;c2.height=h;
