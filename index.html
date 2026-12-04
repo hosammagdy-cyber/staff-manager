@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-122 -->
+<!-- build: team-123 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -314,7 +314,7 @@ header h1::before,#auth h1::before{content:"HM";flex:none;width:30px;height:30px
 <label>Department / project</label><input name="dept">
 <label>Team</label><input name="team" placeholder="e.g. Team A">
 <label>Photo</label><div class="photoin"><div class="av" id="fphoto"></div><button type="button" id="pickphoto">Choose photo</button><button type="button" id="clearphoto" style="display:none">Remove</button><input type="file" id="photof" accept="image/*" style="display:none"></div>
-<div id="fsal" style="display:none"><label>Basic salary (monthly, permanent)</label><input name="basic" type="number" min="0" step="any" placeholder="0"></div>
+<div id="fsal" style="display:none"><label>Basic salary (monthly, permanent)</label><input name="basic" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
 <label>Phone</label><input name="phone" type="tel" inputmode="tel">
 <label>Email</label><input name="email" type="email">
 <label>Civil ID Num.</label><input name="civil" inputmode="numeric">
@@ -481,7 +481,7 @@ function render(){
  $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
  const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button></div>`;
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
- $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+chipsH+
+ $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(NM(e))}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
  ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" data-bg="civil" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" data-bg="overdue" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
@@ -491,7 +491,6 @@ function render(){
    ra.insertAdjacentElement('afterend',d)}}
  $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=b.dataset.sf===stFilter?'':b.dataset.sf;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
  const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();
- const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
 $('#main').onclick=e=>{
@@ -605,6 +604,15 @@ $('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset
 });
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 /* ===== Search box on every list tab (Employees keeps its own) ===== */
+/* Employees search: one input that is never re-created, so the iPhone keyboard (letters or number pad) stays as the user set it while typing */
+(function(){
+ const m=$('#main'),w=document.createElement('div');w.id='qwrap';w.style.cssText='display:none;padding:10px 14px 0';
+ w.innerHTML='<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department\u2026" autocomplete="off" enterkeyhint="search" style="margin-bottom:0">';
+ m.parentNode.insertBefore(w,m);
+ const i=w.querySelector('#q');i.addEventListener('input',()=>{q=i.value;render()});
+ const r1=render;render=function(){const x=r1.apply(this,arguments);w.style.display=tab===0?'':'none';if(tab===0&&i.value!==q)i.value=q;return x};
+})();
+
 const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
 (function(){
@@ -1343,7 +1351,7 @@ function renderAtt(){
  h+=filBar(1,list.length);
  if(P.att)h+=`<details class="arow" id="tplbox"><summary><b>Attendance templates (Excel)</b></summary><small class="bl">Download a form, give it to the team to fill in, then upload it back. The form follows the department, team, job title and shift selected here. You see a summary and confirm before anything is saved. Blank cells change nothing; filled cells replace the saved record.</small><div class="row lrow" style="margin-top:8px"><button type="button" data-tpl="dl|daily">Download daily form</button><button type="button" data-tpl="up|daily">Upload daily form</button></div><div class="row lrow" style="margin-top:6px"><button type="button" data-tpl="dl|monthly">Download monthly form</button><button type="button" data-tpl="up|monthly">Upload monthly form</button></div></details>`;
  h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${(x[0]===''?!aShift.length:aShift.includes(x[0]))?'on':''}">${x[1]}</button>`).join('')}</div>`;
- h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
+ h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" inputmode="decimal" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" inputmode="decimal" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
  const mo=missingOut(14);
  if(mo.length)h+=`<div class="rban" style="cursor:default"><b>\u26a0 ${mo.length} check-in${mo.length>1?'s':''} without a check-out (last 14 days)</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${mo.slice(0,12).map(x=>`<button type="button" data-jump="${x.d}" style="padding:5px 9px;border-radius:8px;border:1px solid #d9b45a;background:#fff;font-size:12px;cursor:pointer">${esc(NM(x.e))} \u00b7 ${x.d}</button>`).join('')}${mo.length>12?`<small>+${mo.length-12} more</small>`:''}</div></div>`;
  if(aMode=='day'){
@@ -1515,15 +1523,15 @@ function renderLeave(){
   $('#sub').textContent='Leave balances · '+lYear;
   h+=`<div class="dnav"><button data-ly="-1" aria-label="Previous year">‹</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">›</button></div>`;
   h+=`<div class="arow"><b>Default entitlement (days)</b><div class="times">
-   <div class="t"><span>Annual</span><input type="number" min="0" step="0.5" data-def="annual" value="${bal.def.annual}" ${P.edit||P.payroll?'':'disabled'}></div>
-   <div class="t"><span>Sick</span><input type="number" min="0" step="0.5" data-def="sick" value="${bal.def.sick}" ${P.edit||P.payroll?'':'disabled'}></div></div>
+   <div class="t"><span>Annual</span><input type="number" inputmode="decimal" min="0" step="0.5" data-def="annual" value="${bal.def.annual}" ${P.edit||P.payroll?'':'disabled'}></div>
+   <div class="t"><span>Sick</span><input type="number" inputmode="decimal" min="0" step="0.5" data-def="sick" value="${bal.def.sick}" ${P.edit||P.payroll?'':'disabled'}></div></div>
    <small class="bl">Used for any employee without their own value below.</small></div>`;
   const list=staffList();
   h+=list.length?list.map(e=>`<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(NM(e))}</b><small>${esc(e.no)}</small></div></div><div class="times">`+
    ['annual','sick'].map(t=>{
     const ent=entitle(e.id,t),u=usedDays(e.id,t,'Approved',lYear),p=usedDays(e.id,t,'Pending',lYear),left=ent-u,own=bal.emp[e.id]&&bal.emp[e.id][t];
-    return `<div class="t"><span>${TYPES[t]} · <b class="${left<0?'neg':''}">${left} left</b></span><input type="number" min="0" step="0.5" data-ent="${t}" placeholder="${bal.def[t]}" value="${own==null?'':own}" ${P.edit||P.payroll?'':'disabled'}><small class="bl">used ${u}${p?' · pending '+p:''} of ${ent}</small></div>`}).join('')+`</div></div>`).join('')
+    return `<div class="t"><span>${TYPES[t]} · <b class="${left<0?'neg':''}">${left} left</b></span><input type="number" inputmode="decimal" min="0" step="0.5" data-ent="${t}" placeholder="${bal.def[t]}" value="${own==null?'':own}" ${P.edit||P.payroll?'':'disabled'}><small class="bl">used ${u}${p?' · pending '+p:''} of ${ent}</small></div>`}).join('')+`</div></div>`).join('')
    :'<div class="empty">No active employees.</div>';
   h+='<div class="foot">Balance counts approved working days (Sat–Thu) in the selected year. Leave a field empty to use the default.</div>';
  }
@@ -1718,7 +1726,7 @@ function calc(e,ym){
  const gross=r2(basic+allow+otAmt+incSum),totalDed=r2(ded+unpAmt+absAmt);
  return{auN:au.n,auF:au.f,auH:au.h,otNAuto:mo.ot==null,otFAuto:mo.otf==null,otHolAuto:mo.oth==null,basic,basicOver:mo.bas!=null,allow,alList,flat,ded,otN,otF,otHol,hr:r2(hr),otNAmt,otFAmt,otHolAmt,otAmt,inc,incSum,daily:r2(daily),adaily:r2(adaily),wd,unp,unpAmt,abs,absAmt,gross,totalDed,net:r2(gross-totalDed)};
 }
-const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
+const lstHtml=(k,title,list,PD)=>`<div class="lst" data-k="${k}"><b>${title}</b>${list.map((x,i)=>`<div class="li" data-i="${i}"><input data-ln placeholder="Name (e.g. ${k==='al'?'Housing':'Performance'})" value="${esc(x.n||'')}" ${PD}><input type="number" inputmode="decimal" min="0" step="any" data-la placeholder="0" value="${x.a==null?'':x.a}" ${PD}>${PD?'':'<button type="button" data-lrm="1" aria-label="Remove">\u00d7</button>'}</div>`).join('')}${PD?'':`<button type="button" class="addl" data-ladd="${k}">+ Add</button>`}</div>`;
 function lstGet(id,k,make){
  pay.emp[id]=pay.emp[id]||{};const q=pay.emp[id];
  if(k==='al'){q.al=q.al||[];return q.al}
@@ -1743,7 +1751,7 @@ function renderPay(){
   <div class="t"><span>Currency</span><input data-r="cur" maxlength="6" value="${cur}" ${PD}></div>
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
   <div class="t"><span>Absence deducts pay</span><select data-r="absent" ${PD}><option value="1" ${R.absent?'selected':''}>Yes</option><option value="0" ${R.absent?'':'selected'}>No</option></select></div>
-  <div class="t"><span>Unpaid leave divisor (days)</span><input type="number" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
+  <div class="t"><span>Unpaid leave divisor (days)</span><input type="number" inputmode="decimal" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
   <small class="bl">Absence deduction = monthly salary / working days in the month (all days except Fridays) \u00d7 absence days. Absence day = past working day with no check-in and no approved leave. Unpaid leave days = approved Unpaid leave in the month, deducted at basic salary / ${R.div}.</small></div>`;
  h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button>${P.payroll?'<button data-otprint="1" style="margin-left:auto;width:auto;padding:0 14px">Print overtime</button>':''}</div>`;
  h+=filBar(3,list.length);
@@ -1755,11 +1763,11 @@ function renderPay(){
   <div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(e.title):''}</small></div>
   <b class="net ${c.net<0?'neg':''}">${money(c.net)}</b></div>
   <div class="times c3">
-  <div class="t"><span>Basic (permanent)</span><input type="number" min="0" step="any" placeholder="0" data-p="basic" value="${p.basic==null?'':p.basic}" ${PD}></div>
-  <div class="t"><span>Basic this month</span><input type="number" min="0" step="any" placeholder="same" data-m="bas" value="${mo.bas==null?'':mo.bas}" ${PD}></div>
-  <div class="t"><span>Fixed deductions</span><input type="number" min="0" step="any" placeholder="0" data-p="ded" value="${p.ded==null?'':p.ded}" ${PD}></div></div>
+  <div class="t"><span>Basic (permanent)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-p="basic" value="${p.basic==null?'':p.basic}" ${PD}></div>
+  <div class="t"><span>Basic this month</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="same" data-m="bas" value="${mo.bas==null?'':mo.bas}" ${PD}></div>
+  <div class="t"><span>Fixed deductions</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-p="ded" value="${p.ded==null?'':p.ded}" ${PD}></div></div>
   <div class="times c3">
-  <div class="t"><span>Other allowance (flat)</span><input type="number" min="0" step="any" placeholder="0" data-p="allow" value="${p.allow==null?'':p.allow}" ${PD}></div>
+  <div class="t"><span>Other allowance (flat)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-p="allow" value="${p.allow==null?'':p.allow}" ${PD}></div>
   <div class="t"><span>Overtime total</span><input value="${money(c.otAmt)}" disabled></div></div>
   ${lstHtml('al','Allowances (every month)',p.al||[],PD)}
   ${lstHtml('inc','Incentive bonuses ('+monthLabel(pMonth)+')',mo.inc||[],PD)}
@@ -1813,9 +1821,9 @@ function renderOt(){
  const p=pay.emp[e.id]||{},mo=(p.mo&&p.mo[pMonth])||{};
  $('#otbody').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Overtime</h2><small>${esc(NM(e))} \u00b7 ${monthLabel(pMonth)} \u00b7 hourly = basic / 208 = ${money(c.hr)} ${cur}</small></div></div>
  <div class="times" style="grid-template-columns:1fr">
- <div class="t"><span>Normal days hours (\u00d7 1.25)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auN}" data-ot="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div>
- <div class="t"><span>Friday hours (\u00d7 1.5)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auF}" data-ot="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
- <div class="t"><span>Official holiday hours (\u00d7 2)</span><input type="number" min="0" step="any" placeholder="auto: ${c.auH}" data-ot="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div></div>
+ <div class="t"><span>Normal days hours (\u00d7 1.25)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="auto: ${c.auN}" data-ot="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div>
+ <div class="t"><span>Friday hours (\u00d7 1.5)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="auto: ${c.auF}" data-ot="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
+ <div class="t"><span>Official holiday hours (\u00d7 2)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="auto: ${c.auH}" data-ot="oth" value="${mo.oth==null?'':mo.oth}" ${PD}></div></div>
  <table class="pt">
  <tr><td>Normal days<small>${c.otN} h${c.otNAuto?' (from attendance)':' (entered by hand)'} \u00d7 ${money(c.hr)} \u00d7 1.25</small></td><td>${money(c.otNAmt)}</td></tr>
  <tr><td>Friday<small>${c.otF} h${c.otFAuto?' (from attendance)':' (entered by hand)'} \u00d7 ${money(c.hr)} \u00d7 1.5</small></td><td>${money(c.otFAmt)}</td></tr>
