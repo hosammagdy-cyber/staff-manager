@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-125 -->
+<!-- build: team-126 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -936,7 +936,7 @@ function showPV(title,inner,css,kind,docTitle,orient){
  pv.scrollTop=0;
  document.getElementById('pvback').onclick=closePV;
  document.getElementById('pvprint').onclick=()=>{const b=pv.querySelector('.pbody'),z=b.style.zoom;b.style.zoom='';const re=()=>{b.style.zoom=z;window.removeEventListener('afterprint',re)};window.addEventListener('afterprint',re);window.print()};
- if(kind!=='card')requestAnimationFrame(()=>{const pb0=pv.querySelector('.pbody');let w=0;pb0.querySelectorAll('table').forEach(t=>{w=Math.max(w,t.scrollWidth)});const cw=pb0.clientWidth;if(w>cw+2)pb0.style.zoom=Math.max(.45,(cw-2)/w)});
+ if(kind!=='card'){const pb0=pv.querySelector('.pbody');let w=0;pb0.querySelectorAll('table').forEach(t=>{w=Math.max(w,t.scrollWidth)});const cw=pb0.clientWidth-(parseFloat(getComputedStyle(pb0).paddingLeft)||0)-(parseFloat(getComputedStyle(pb0).paddingRight)||0);if(w>cw+2)pb0.style.zoom=Math.max(.4,(cw-2)/w)}
  const pb=document.getElementById('pvpdf');
  pb.onclick=async()=>{pb.disabled=true;const t=pb.textContent;pb.textContent='Saving\u2026';
   try{ if(kind==='card')await savePdf(pv.querySelector('.idc'),(docTitle||title),'card');
