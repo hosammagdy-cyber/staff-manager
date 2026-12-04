@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-141 -->
+<!-- build: team-142 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2557,7 +2557,7 @@ function orgSvg(T){
    px+=Pj.w+PG});
   x+=D.w+PG*2});
  const W=Math.max(total,BW)+20,H=maxY+14;
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${W} ${H}" width="100%" style="display:block;max-width:100%;height:auto" role="img" aria-label="Org chart">${lines}${boxes}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${W} ${H}" width="${Math.round(Math.min(1100,720*W/H))}" style="display:block;margin:0 auto;max-width:100%;height:auto" role="img" aria-label="Org chart">${lines}${boxes}</svg>`;
 }
 
 function printOrg(list){
