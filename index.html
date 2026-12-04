@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-96 -->
+<!-- build: team-97 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -210,6 +210,7 @@ input:disabled,select:disabled{opacity:.55}
 #wdg .wc .n{font-size:38px;font-weight:700;color:#f0be46;line-height:1}#wdg .wc .l{font-size:13px;color:#9fb0c6;margin-top:6px}#wdg .wc.red .n{color:#ff7b72}
 #wdg.s .wc{grid-column:1/-1;text-align:center;padding:26px}#wdg.s .wc .n{font-size:84px}#wdg.s .wc .l{font-size:16px}
 #wdg .wl{margin-top:12px;background:#142036;border:1px solid #243452;border-radius:14px;padding:12px;font-size:13px}#wdg .wl b{color:#f0be46;display:block;margin-bottom:6px}#wdg .wl div{padding:3px 0;color:#cdd8e8}
+@media(max-width:520px){#pv .ptbar{gap:5px;padding:8px}#pv .ptbar button{padding:8px 8px;font-size:12px}#pv .ptbar b{min-width:0;font-size:11px}}
 </style>
 <script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t)}catch(e){}</script>
 </head>
@@ -292,7 +293,7 @@ input:disabled,select:disabled{opacity:.55}
 
 <div class="sheet" id="psheet">
 <div class="slipwrap"><div id="slip"></div>
-<div class="row pbar"><button type="button" id="pclose">Close</button><button type="button" id="pprint">Print</button><button type="button" class="save" id="ppdf">Save PDF</button></div></div>
+<div class="row pbar"><button type="button" id="pclose">Close</button><button type="button" id="pprint">Print</button><button type="button" class="save" id="ppdf">Save PDF</button><button type="button" id="ppshare" style="display:none">Share PDF</button></div></div>
 </div>
 
 <div class="sheet" id="otsheet">
@@ -303,7 +304,7 @@ input:disabled,select:disabled{opacity:.55}
 <div class="sheet" id="esheet">
 <form id="pf" autocomplete="off">
 <div id="pbody"></div>
-<div class="row"><button type="button" id="pclose2">Close</button><button type="button" id="pcard">ID card</button><button type="button" id="pprint2">Print</button><button type="button" id="ppdf2">PDF</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
+<div class="row"><button type="button" id="pclose2">Close</button><button type="button" id="pcard">ID card</button><button type="button" id="pprint2">Print</button><button type="button" id="ppdf2">PDF</button><button type="button" id="ppshare2" style="display:none">Share PDF</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
 </form>
 </div>
 
@@ -398,7 +399,7 @@ function resCell(e,k){const d=e[k]||'';if(!d)return'\u2014';
  return esc(d)+' '+st}
 const resAlertOf=e=>{if(isOut(e))return null;const t=ymd(new Date());let w=null;[['civilExp','Civil ID']].forEach(pr=>{const d=e[pr[0]];if(!d)return;const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30&&(!w||days<w.days))w={days,lbl:pr[1]}});return w};
 function render(){
- nav();updUndoBtn();resBanner();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6)?'':'none';const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&canShare())?'':'none';
+ nav();updUndoBtn();resBanner();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&canShare())?'':'none';
  $('#fab').style.display=((tab==0&&P.edit)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp()))?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
@@ -758,7 +759,7 @@ function showPV(title,inner,css,kind,docTitle,orient){
  const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
  if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:85.6mm 54mm;margin:0}';document.head.appendChild(g)}
  const pv=document.createElement('div');pv.id='pv';pv.className='pv'+kind;
- pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button></div><div class="pbody">${inner}</div>`;
+ pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button>${canShare()?'<button type="button" id="pvshare">Share PDF</button>':''}</div><div class="pbody">${inner}</div>`;
  document.body.appendChild(pv);document.body.classList.add('pvmode');
  document.documentElement.style.overflow='hidden';
  document.title=docTitle||title;
@@ -771,6 +772,12 @@ function showPV(title,inner,css,kind,docTitle,orient){
        else await savePdf(pv.querySelector('.pbody'),(docTitle||title),orient||'landscape') }
   catch(e){alert('Could not create the PDF. Check your internet connection and try again.')}
   pb.disabled=false;pb.textContent=t};
+ const sb2=document.getElementById('pvshare');
+ if(sb2)sb2.onclick=async()=>{sb2.disabled=true;const t=sb2.textContent;sb2.textContent='Preparing\u2026';
+  try{ if(kind==='card')await savePdf(pv.querySelector('.idc'),(docTitle||title),'card',true);
+       else await savePdf(pv.querySelector('.pbody'),(docTitle||title),orient||'landscape',true) }
+  catch(e){alert('Could not create the PDF. Check your internet connection and try again.')}
+  sb2.disabled=false;sb2.textContent=t};
  loadPdfLibs().catch(()=>{});
 }
 const loadScript=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('load '+u));document.head.appendChild(s)});
@@ -781,7 +788,7 @@ function loadPdfLibs(){
  return pdfLibsP;
 }
 const PRINT_VARS='--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--soft:#f0f0f0;--pri:#1b6fba;--pri-d:#1b6fba';
-async function savePdf(el,name,mode){
+async function savePdf(el,name,mode,share){
  await loadPdfLibs();
  const J=window.jspdf.jsPDF,fname=(name||'document').replace(/\u00b7/g,'-').replace(/[^\w\u0600-\u06FF .-]+/g,'_').trim()+'.pdf';
  const opt={scale:mode==='card'?6:2,backgroundColor:'#fff',useCORS:true,logging:false,onclone:d=>{d.documentElement.style.cssText=PRINT_VARS;
@@ -804,7 +811,24 @@ async function savePdf(el,name,mode){
    doc.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',M,M,iw,h*k);
   }
  }
+ if(share){await sharePdfFile(doc,fname,name);return}
  doc.save(fname);
+}
+let _shF=null;
+async function sharePdfFile(doc,fname,name){
+ const blob=doc.output('blob'),file=new File([blob],fname,{type:'application/pdf'});
+ let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+ if(!can){doc.save(fname);toast('This browser cannot share files. PDF saved, share it from Files.');return}
+ try{await navigator.share({files:[file],title:name});return}
+ catch(e){if(e&&e.name==='AbortError')return;
+  /* iOS can reject a share started after a long wait; ask for one more tap */
+  const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:grid;place-items:center';
+  b.innerHTML='<div style="background:#fff;color:#14181d;border-radius:16px;padding:18px;width:min(86vw,320px);text-align:center;font-size:14px"><div style="margin-bottom:12px"><b>PDF ready</b><br>Tap to share it.</div><button type="button" id="shgo" style="padding:11px 22px;border-radius:10px;border:0;background:#1b6fba;color:#fff;font-weight:700;font-size:15px">Share PDF</button> <button type="button" id="shdl" style="padding:11px 14px;border-radius:10px;border:1px solid #bbb;background:#fff;font-size:14px">Save</button></div>';
+  document.body.appendChild(b);
+  b.onclick=ev=>{if(ev.target===b)b.remove()};
+  b.querySelector('#shdl').onclick=()=>{doc.save(fname);b.remove()};
+  b.querySelector('#shgo').onclick=async()=>{try{await navigator.share({files:[file],title:name});b.remove()}catch(e2){if(e2&&e2.name==='AbortError'){b.remove();return}doc.save(fname);b.remove();toast('Could not open the share sheet. PDF saved instead.')}}
+ }
 }
 function openPrint(title,sub,body,orient){
  showPV(title,`<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${body}`,printCSS,'list',title,orient);
@@ -973,6 +997,10 @@ $('#ppdf2').onclick=async()=>{const html=document.querySelector('#pbody').innerH
 $('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;const b=$('#ppdf'),t=b.textContent;b.disabled=true;b.textContent='Saving\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait')}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
+$('#ppshare').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e||!canShare())return;const b=$('#ppshare'),t=b.textContent;b.disabled=true;b.textContent='Preparing\u2026';
+ try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait',true)}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
+ b.disabled=false;b.textContent=t};
+$('#ppshare2').onclick=()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e||!canShare())return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvshare');if(b)b.click()},50)};
 $('#prn').onclick=printTab;
 
 /* undo: session-local history of this device\'s own changes */
