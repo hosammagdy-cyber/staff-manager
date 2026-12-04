@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-98 -->
+<!-- build: team-99 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -211,6 +211,15 @@ input:disabled,select:disabled{opacity:.55}
 #wdg.s .wc{grid-column:1/-1;text-align:center;padding:26px}#wdg.s .wc .n{font-size:84px}#wdg.s .wc .l{font-size:16px}
 #wdg .wl{margin-top:12px;background:#142036;border:1px solid #243452;border-radius:14px;padding:12px;font-size:13px}#wdg .wl b{color:#f0be46;display:block;margin-bottom:6px}#wdg .wl div{padding:3px 0;color:#cdd8e8}
 @media(max-width:520px){#pv .ptbar{gap:5px;padding:8px}#pv .ptbar button{padding:8px 8px;font-size:12px}#pv .ptbar b{min-width:0;font-size:11px}}
+
+.tdy{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.tdh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tdh button{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.tdg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tdc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;color:var(--ink);cursor:pointer}
+.tdc b{display:block;font-size:24px;line-height:1.1}.tdc span{display:block;font-size:11px;color:var(--mute);margin-top:3px}
+.tdc.red{border-color:#e9a5a5}.tdc.red b{color:var(--red)}
+.tdl{margin-top:9px;font-size:12px;color:var(--mute)}.tdl b{display:block;color:var(--ink);margin-bottom:3px}.tdl div{padding:1px 0}
 </style>
 <script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t)}catch(e){}</script>
 </head>
@@ -416,7 +425,7 @@ function render(){
  $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
  const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button></div>`;
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
- $('#main').innerHTML=myBanner()+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+chipsH+
+ $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(NM(e))}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
  ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
@@ -1227,6 +1236,25 @@ const entitle=(id,t)=>{if(t==='emergency')t='annual';const v=bal.emp[id]&&bal.em
 const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&(l.type===t||(t==='annual'&&l.type==='emergency')||(t==='emergency'&&l.type==='annual'))&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
 
 /* standalone card for one leave request: details, same-title coverage and a timeline of overlapping leaves; approve/reject run the normal buttons */
+function extendLeave(l){
+ if(!P.edit)return;
+ const e=data.find(x=>x.id===l.emp);if(!e)return;
+ const nx=(()=>{const d=toDate(l.to);d.setDate(d.getDate()+1);return ymd(d)})();
+ const w=document.createElement('div');w.className='sheet show';w.id='extsheet';
+ w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Extend leave</h3><div class="stat">${esc(NM(e))} \u00b7 ${TYPES[l.type]||''} \u00b7 ends ${esc(l.to)}. The extension is added as a second approved leave from ${nx}.</div><label>New last day of leave</label><input type="date" id="extto" min="${nx}" value="${nx}"><label>Reason (saved in the activity log)</label><input type="text" id="extwhy" maxlength="120" placeholder="e.g. flight cancelled, approved by manager"><div class="row lrow" style="margin-top:12px"><button class="save" id="extok" type="button">Extend</button><button type="button" id="extno">Cancel</button></div></div>`;
+ document.body.appendChild(w);
+ w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
+ w.querySelector('#extno').onclick=()=>w.remove();
+ w.querySelector('#extok').onclick=()=>{
+  const nt=w.querySelector('#extto').value,why=w.querySelector('#extwhy').value.trim();
+  if(!nt||nt<nx){alert('Pick a date after '+l.to+'.');return}
+  const clash=leaves.filter(x=>x!==l&&x.emp===l.emp&&x.status!=='Rejected'&&x.from<=nt&&x.to>=nx);
+  if(clash.length&&!confirm('This overlaps another leave of this employee ('+clash[0].from+' to '+clash[0].to+'). Add it anyway?'))return;
+  leaves.unshift({id:'l'+Date.now(),emp:l.emp,type:l.type,from:nx,to:nt,status:'Approved'});
+  logAct('add','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||'')+' extension',nx+' \u2192 '+nt+' \u00b7 extension of leave ending '+l.to+(why?' \u00b7 Reason: '+why:''));
+  saveLeaves();leaveStatusSync();w.remove();toast(NM(e)+': leave extended to '+nt);render();
+ };
+}
 function openLeaveCard(l){
  const e=data.find(x=>x.id===l.emp)||{en:'Removed employee',no:'',title:'',dept:''},old=document.getElementById('lcard');if(old)old.remove();
  const norm=v=>String(v||'').trim().toLowerCase(),tt=norm(e.title),titleOf=id=>norm((data.find(y=>y.id===id)||{}).title),nameOf=id=>NM(data.find(y=>y.id===id)||{en:'Removed employee'});
@@ -1251,12 +1279,13 @@ ${canShare()?`<button type="button" class="save" data-sh="leave|${esc(l.id)}" st
  <h3>Timeline</h3><div class="gt">${row('This request',l.from+(l.to!==l.from?' \u2192 '+l.to:''),l,'me')}${shown.map(r=>row(nameOf(r.x.emp),r.x.from+(r.x.to!==r.x.from?' \u2192 '+r.x.to:'')+' \u00b7 '+r.x.status,r.x,r.k)).join('')}${rows.length>shown.length?`<small class="bl">+${rows.length-shown.length} more overlapping leaves not shown</small>`:''}${!rows.length?'<small class="bl">No other leave overlaps these dates.</small>':''}${bands.map(b=>{const g=seg(b.f,b.t);return `<div class="band" style="left:${g.l}%;width:${g.w}%"></div>`}).join('')}${tdi}</div>
  <div class="ax"><span>${ws}</span><span>${we}</span></div>
  <div class="lg"><span><i style="background:var(--pri)"></i>This request</span><span><i style="background:#e0a21b"></i>Same title</span><span><i style="background:#9aa9b8"></i>Other titles</span><span><i style="background:rgba(214,69,69,.35)"></i>Overlap with same title</span></div>
- <div class="row lrow" style="margin-top:12px">${P.approve&&l.status!=='Approved'?'<button class="save" data-lc="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-lc="reject">Reject</button>':''}${P.edit?'<button data-lc="del">Delete</button>':''}<button type="button" data-lc="close">Close</button></div></div>`;
+ <div class="row lrow" style="margin-top:12px">${P.approve&&l.status!=='Approved'?'<button class="save" data-lc="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-lc="reject">Reject</button>':''}${P.edit&&l.status==='Approved'?'<button data-lc="extend">Extend leave</button>':''}${P.edit?'<button data-lc="del">Delete</button>':''}<button type="button" data-lc="close">Close</button></div></div>`;
  document.body.appendChild(w);
  w.addEventListener('click',ev=>{
   if(ev.target===w){w.remove();return}
   const b=ev.target.closest('[data-lc]');if(!b)return;
   w.remove();if(b.dataset.lc==='close')return;
+  if(b.dataset.lc==='extend'){extendLeave(l);return}
   const real=document.querySelector('#main .arow[data-id="'+(window.CSS&&CSS.escape?CSS.escape(l.id):l.id)+'"] [data-act="'+b.dataset.lc+'"]');if(real)real.click();
  });
 }
@@ -2136,6 +2165,8 @@ $('#main').addEventListener('change',e=>{
 /* ===== Cloud sync + sign-in ===== */
 const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
+function wipeLocal(){try{Object.keys(localStorage).forEach(k=>{if((k.indexOf('staffmanager.')===0&&k!=='staffmanager.theme')||k.indexOf('sm.notif.')===0||k.indexOf('ovnotif:')===0||k.indexOf('resnotif:')===0)localStorage.removeItem(k)})}catch(e){}}
+async function doSignOut(){for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
 const isAdm=r=>r==='admin'||r==='owner';
 const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payroll:false,payslip:false,sup:false,self:false,att:false};return}
  const r=me.role,a=isAdm(r),m=r==='member';
@@ -2322,7 +2353,7 @@ function showPending(){
   o.innerHTML=`<div style="background:#fff;color:#14181d;border-radius:16px;padding:24px;max-width:380px;width:100%;box-shadow:0 8px 30px rgba(20,40,60,.15);text-align:center"><h2 style="margin:0 0 8px">Waiting for approval</h2><p style="margin:0 0 10px;font-size:15px;color:#445">Your account was created. The admin must approve it and assign your role before you can see anything. This page updates by itself.</p><button type="button" id="apvid" style="width:100%;background:#1b6fba;color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;margin-bottom:8px">Enter my Employee ID</button><button type="button" id="apvout" style="width:100%;background:#eef2f6;color:#334;border:0;border-radius:10px;padding:12px;cursor:pointer">Sign out</button></div>`;
   document.body.appendChild(o);
   o.querySelector('#apvid').onclick=()=>askEmpNo(true);
-  o.querySelector('#apvout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
+  o.querySelector('#apvout').onclick=doSignOut;
  }
  setTimeout(()=>askEmpNo(false),500);
  if(!window.__apvT)window.__apvT=setInterval(async()=>{try{await pullMe();if(me&&(me.approved||isAdm(me.role)))location.reload()}catch(e){}},15000);
@@ -2347,6 +2378,36 @@ function roleText(){
  const r=[];if(me.can_edit)r.push('edit data');if(me.can_approve_leave)r.push('approve leave');if(me.can_payroll)r.push('payroll');
  return (me.can_edit&&me.can_approve_leave&&!me.can_payroll?'HR / Data entry':(me.can_payroll&&!me.can_edit?'Payroll / Accountant':'Member'))+(r.length?' ('+r.join(', ')+')':' (view only)');
 }
+function todayData(){
+ const t=ymd(new Date()),st=staffList();
+ const od=overdueList(),en=endingList(),on=st.filter(e=>e.status==='On leave'),pe=P.approve?leaves.filter(l=>l.status==='Pending'):[],ra=P.edit?resAlerts():[];
+ return{t,od,en,on,pe,ra}
+}
+function todayHtml(){
+ if(!P.edit||!Array.isArray(data)||!Array.isArray(leaves))return'';
+ const d=todayData(),c=(k,n,l,red)=>`<button type="button" class="tdc${red&&n?' red':''}" data-today="${k}"><b>${n}</b><span>${l}</span></button>`;
+ return `<div class="tdy"><div class="tdh"><b>Today \u00b7 ${d.t}</b>${canShare()?'<button type="button" id="tdshare">Share</button>':''}</div><div class="tdg">${c('overdue',d.od.length,'Overdue returns',1)}${P.approve?c('pending',d.pe.length,'Pending leave',1):''}${c('onleave',d.on.length,'On leave',0)}${c('ending',d.en.length,'Ending soon',0)}${c('civil',d.ra.length,'Civil ID alerts',1)}</div>${d.od.length?`<div class="tdl"><b>Overdue</b>${d.od.slice(0,5).map(x=>`<div>${esc(NM(x.e))} - due back ${esc(x.o.ret)}</div>`).join('')}${d.od.length>5?`<div>+${d.od.length-5} more</div>`:''}</div>`:''}</div>`
+}
+function todayText(){
+ const d=todayData(),L=[];
+ L.push('Dear Team,','','Here is the staff overview for '+d.t+':','');
+ const sec=(ti,arr,f)=>{if(arr.length){L.push(ti+' ('+arr.length+'):');arr.slice(0,25).forEach(x=>L.push('- '+f(x)));if(arr.length>25)L.push('- +'+(arr.length-25)+' more');L.push('')}};
+ sec('Overdue returns',d.od,x=>NM(x.e)+': due back '+x.o.ret);
+ if(P.approve)sec('Pending leave requests',d.pe,l=>{const e=data.find(y=>y.id===l.emp);return (e?NM(e):'Employee')+': '+l.from+' to '+l.to});
+ sec('Leave ending soon',d.en,x=>NM(x.e));
+ sec('Civil ID alerts',d.ra,x=>NM(x.e)+': '+(x.days<0?'expired '+(-x.days)+' days ago':x.days+' days left'));
+ L.push('On leave today: '+d.on.length,'','Thank you.');
+ return L.join('\n')
+}
+$('#main').addEventListener('click',e=>{
+ if(tab!==0)return;
+ if(e.target.closest('#tdshare')){shareTxt('Staff overview '+ymd(new Date()),todayText());return}
+ const b=e.target.closest('[data-today]');if(!b)return;
+ const k=b.dataset.today;
+ if(k==='overdue'||k==='pending'||k==='ending'){tab=2;render()}
+ else if(k==='onleave'){stFilter='On leave';render()}
+ else if(k==='civil'){resOnly=true;q='';render()}
+});
 function myBanner(){
  if(!me)return'';
  if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your Employee ID to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my Employee ID</button></div></div>`;
@@ -2476,7 +2537,7 @@ $('#ref').onclick=async()=>{
   else if(D.spay){tab=3;render()}};
  $('#sch').onclick=()=>{ov.style.display='';res.innerHTML='';inp.value='';setTimeout(()=>inp.focus(),50)};
  $('#schx').onclick=()=>{ov.style.display='none'}}
-$('#out').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
+$('#out').onclick=doSignOut;
 $('#undo').onclick=undo;
 async function enterApp(s){
  session=s;
@@ -2542,7 +2603,7 @@ async function boot(){
  sb=supabase.createClient(SUPA_URL,SUPA_KEY);
  const{data:{session:s}}=await sb.auth.getSession();
  if(s){try{await enterApp(s);return}catch(e){console.warn('boot',e)}}
- showAuth();
+ wipeLocal();showAuth();
 }
 /* auto-update: the host caches the page for 10 minutes and a home-screen app can stay open for days, so check for a newer build regularly */
 async function checkVer(){
