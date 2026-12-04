@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-130 -->
+<!-- build: team-131 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2946,7 +2946,7 @@ function todayData(){
 function todayHtml(){
  if(!P.edit||!Array.isArray(data)||!Array.isArray(leaves))return'';
  const d=todayData(),c=(k,n,l,red)=>`<button type="button" class="tdc${red&&n?' red':''}" data-today="${k}"><b>${n}</b><span>${l}</span></button>`;
- return `<div class="tdy"><div class="tdh"><b>Today \u00b7 ${d.t}</b>${canShare()?'<button type="button" id="tdshare">Share</button>':''}</div><div class="tdg">${c('overdue',d.od.length,'Overdue returns',1)}${P.approve?c('pending',d.pe.length,'Pending leave',1):''}${c('onleave',d.on.length,'On leave',0)}${c('ending',d.en.length,'Ending soon',0)}${c('civil',d.ra.length,'Civil ID alerts',1)}</div>${d.od.length?`<div class="tdl"><b>Overdue</b>${d.od.slice(0,5).map(x=>`<div data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(x.e))} - due back ${esc(x.o.ret)} (${x.o.wd} wd late${x.o.wd>=EOS_WD?', end-of-service reminder':''})</div>`).join('')}${d.od.length>5?`<div>+${d.od.length-5} more</div>`:''}</div>`:''}</div>`
+ return `<div class="tdy"><div class="tdh"><b>Today \u00b7 ${d.t}</b>${canShare()?'<button type="button" id="tdshare">Share</button>':''}</div><div class="tdg">${c('overdue',d.od.length,'Overdue returns',1)}${P.approve?c('pending',d.pe.length,'Pending leave',1):''}${c('onleave',d.on.length,'On leave',0)}${c('ending',d.en.length,'Leaves end soon',0)}${c('civil',d.ra.length,'Civil ID alerts',1)}</div>${d.od.length?`<div class="tdl"><b>Overdue</b>${d.od.slice(0,5).map(x=>`<div data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(x.e))} - due back ${esc(x.o.ret)} (${x.o.wd} wd late${x.o.wd>=EOS_WD?', end-of-service reminder':''})</div>`).join('')}${d.od.length>5?`<div>+${d.od.length-5} more</div>`:''}</div>`:''}</div>`
 }
 function todayText(){
  const d=todayData(),L=[];
