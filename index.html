@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-140 -->
+<!-- build: team-141 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1431,16 +1431,22 @@ const fScope=tb=>{const f=fil[tb],p=[];['d','t','j'].forEach(k=>{if(f[k].length)
 const fScopeTxt=tb=>fScope(tb).replace(/^ \u00b7 /,'')||'All departments \u00b7 All teams \u00b7 All job titles';
 const fLabel=(tb,k)=>{const v=fil[tb][k];return v.length?(v.length>1?v[0]+' +'+(v.length-1):v[0]):'All '+FL[k][2]};
 const filBar=(tb,n,nonote)=>`<div class="filters" style="margin:8px 0">${['d','t','j'].map(k=>`<button type="button" class="fmb${fil[tb][k].length?' on':''}" data-fmo="${tb}|${k}" aria-label="${FL[k][0]} filter">${esc(fLabel(tb,k))}</button>`).join('')}</div>`+(!nonote&&fOn(tb)?`<div class="note">Showing ${n} employee${n==1?'':'s'}${esc(fScope(tb))} <button type="button" data-filclr="${tb}" style="margin-left:6px">Clear filters</button></div>`:'');
+/* Cascading filters: Team shows only teams that exist in the selected department(s); Job title only titles that exist in the selected department(s) AND team(s) */
+const fPool=(tb,k)=>{const f=fil[tb];return data.filter(e=>(k==='d'||!f.d.length||f.d.includes(e.dept))&&(k!=='j'||!f.t.length||f.t.includes(e.team)))};
+function fCascade(tb){const f=fil[tb];
+ const teams=new Set(fPool(tb,'t').map(e=>e.team).filter(Boolean));f.t=f.t.filter(v=>teams.has(v));
+ const titles=new Set(fPool(tb,'j').map(e=>e.title).filter(Boolean));f.j=f.j.filter(v=>titles.has(v))}
 function openFm(tb,k){
  const old=document.getElementById('fmsheet');if(old)old.remove();
- const vals=[...new Set(data.map(e=>e[FL[k][1]]).filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y))),cnt=v=>data.filter(e=>e[FL[k][1]]===v).length;
+ fCascade(tb);const pool=fPool(tb,k);
+ const vals=[...new Set(pool.map(e=>e[FL[k][1]]).filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y))),cnt=v=>pool.filter(e=>e[FL[k][1]]===v).length;
  const w=document.createElement('div');w.className='sheet show';w.id='fmsheet';
  w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">${FL[k][0]}</h3><small class="bl">Tick one or more. The list updates as you tick.</small><div class="fmlist">${vals.length?vals.map(v=>`<label class="fmr"><input type="checkbox" value="${esc(v)}" ${fil[tb][k].includes(v)?'checked':''}><span>${esc(v)}</span><small>${cnt(v)}</small></label>`).join(''):'<div class="empty">No values yet.</div>'}</div><div class="row lrow" style="margin-top:10px"><button type="button" data-fmx="done">\u2039 Back</button><button type="button" data-fmx="clr">Clear</button><button type="button" class="save" data-fmx="done">Done</button></div></div>`;
  document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w){w.remove();return}const b=ev.target.closest('[data-fmx]');if(!b)return;
   if(b.dataset.fmx==='done'){w.remove();return}
-  fil[tb][k]=[];w.querySelectorAll('input').forEach(i=>i.checked=false);render()});
- w.addEventListener('change',ev=>{if(!ev.target.matches('input'))return;fil[tb][k]=[...w.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.value);render()});
+  fil[tb][k]=[];w.querySelectorAll('input').forEach(i=>i.checked=false);fCascade(tb);render()});
+ w.addEventListener('change',ev=>{if(!ev.target.matches('input'))return;fil[tb][k]=[...w.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.value);fCascade(tb);render()});
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest("[data-fmo]");if(!b)return;const[t,k]=b.dataset.fmo.split('|');openFm(+t,k)});
 /* Inactive punch block: only punches dated AFTER the last working day (early-release date, else notice end) are refused */
@@ -2518,11 +2524,45 @@ function orgPrintHtml(T){
  h+='</li></ul></div>';
  return css+'<div class="octw">'+h+'</div>';
 }
+function orgSvg(T){
+ const BW=160,BH=60,TW=150,TH=58,G=12,PG=26,COLS=3;
+ const trim=(s,n)=>{s=String(s==null?'':s);return s.length>n?s.slice(0,n-1)+'\u2026':s};
+ const nm=id=>{const e=id?data.find(x=>x.id===id):null;return e?NM(e):'Vacant'};
+ const pl=(n,w)=>n+' '+w+(n==1?'':'s');
+ let out='',x0=0;
+ const box=(cx,y,w,h,l1,l2,l3,vac)=>`<rect x="${cx-w/2}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="${cx}" y="${y+15}" text-anchor="middle" font-size="10" fill="#555" font-family="Arial,Helvetica,sans-serif">${esc(trim(l1,28))}</text><text x="${cx}" y="${y+32}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${vac?'#888':'#111'}" font-family="Arial,Helvetica,sans-serif"${vac?' font-style="italic"':''}>${esc(trim(l2,26))}</text>${l3?`<text x="${cx}" y="${y+48}" text-anchor="middle" font-size="10" fill="#555" font-family="Arial,Helvetica,sans-serif">${esc(trim(l3,30))}</text>`:''}`;
+ const line=(a,b,c,d)=>`<path d="M${a} ${b}V${(b+d)/2}H${c}V${d}" fill="none" stroke="#444" stroke-width="1.5"/>`;
+ const Y0=10,Y1=Y0+BH+40,Y2=Y1+BH+40,Y3=Y2+BH+34;
+ let maxY=Y2+BH,lines='',boxes='';
+ const divs=T.divs.map(D=>{
+  const projs=D.projs.map(Pj=>{const n=Pj.teams.length,cols=Math.min(COLS,Math.max(1,n)),rows=Math.ceil(n/COLS),gw=n?cols*TW+(cols-1)*G:0;
+   return Object.assign({},Pj,{cols,rows,gw,w:Math.max(BW,gw)})});
+  const w=projs.reduce((s,p)=>s+p.w,0)+Math.max(0,projs.length-1)*PG;
+  return Object.assign({},D,{projs,w:Math.max(BW,w)})});
+ const total=Math.max(BW,divs.reduce((s,d)=>s+d.w,0)+Math.max(0,divs.length-1)*PG*2);
+ const evx=total/2;
+ boxes+=box(evx,Y0,BW,BH,'EVP',nm(T.evp),'',!T.evp||!nm(T.evp)||nm(T.evp)==='Vacant');
+ let x=0;
+ divs.forEach(D=>{const dcx=x+D.w/2;
+  lines+=line(evx,Y0+BH,dcx,Y1);
+  boxes+=box(dcx,Y1,BW,BH,'Department Manager',nm(D.mgr),D.name,!D.mgr);
+  let px=x+(D.w-(D.projs.reduce((s,p)=>s+p.w,0)+Math.max(0,D.projs.length-1)*PG))/2;
+  D.projs.forEach(Pj=>{const pcx=px+Pj.w/2;
+   lines+=line(dcx,Y1+BH,pcx,Y2);
+   boxes+=box(pcx,Y2,BW,BH,'Project Manager',nm(Pj.mgr),Pj.name+' \u00b7 '+pl(Pj.n,'employee'),!Pj.mgr);
+   if(Pj.teams.length){lines+=`<path d="M${pcx} ${Y2+BH}V${Y3-10}" stroke="#444" stroke-width="1.5"/>`;
+    const gx=pcx-Pj.gw/2;
+    Pj.teams.forEach((t,i)=>{const r=Math.floor(i/COLS),c=i%COLS,tcx=gx+c*(TW+G)+TW/2,ty=Y3+r*(TH+G);
+     boxes+=box(tcx,ty,TW,TH,'Team Leader',nm(t.leader),t.name+' \u00b7 '+pl(t.n,'member'),!t.leader);maxY=Math.max(maxY,ty+TH)})}
+   px+=Pj.w+PG});
+  x+=D.w+PG*2});
+ const W=Math.max(total,BW)+20,H=maxY+14;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${W} ${H}" width="100%" style="display:block;max-width:100%;height:auto" role="img" aria-label="Org chart">${lines}${boxes}</svg>`;
+}
+
 function printOrg(list){
  const T=orgTree(list);
- openPrint('Org chart',fScopeTxt(5)+' \u00b7 '+ymd(new Date()),orgPrintHtml(T),'landscape');
- const pb=document.querySelector('#pv .pbody'),w=pb&&pb.querySelector('.oct');
- if(w){const nat=w.scrollWidth,tgt=1020;if(nat>tgt)w.parentNode.style.zoom=Math.max(.3,tgt/nat)}
+ openPrint('Org chart',fScopeTxt(5)+' \u00b7 '+ymd(new Date()),'<div class="octw">'+orgSvg(T)+'</div>','landscape');
 }
 function pickEmp(title,cb){
  const old=document.getElementById('pickov');if(old)old.remove();
