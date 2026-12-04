@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-106 -->
+<!-- build: team-107 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -228,21 +228,35 @@ input:disabled,select:disabled{opacity:.55}
 .tdc.red{border-color:#e9a5a5}.tdc.red b{color:var(--red)}
 .tdl{margin-top:9px;font-size:12px;color:var(--mute)}.tdl b{display:block;color:var(--ink);margin-bottom:3px}.tdl div{padding:1px 0}
 </style>
-<script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t)}catch(e){}</script>
+<script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t);const k=localStorage.getItem('staffmanager.th');if(k&&'adef'.indexOf(k)>=0&&k.length===1)document.documentElement.setAttribute('data-th',k);{const m=document.querySelector('meta[name=theme-color]'),H={a:'#0b0b0d',d:'#2a1019',e:'#161b20',f:'#26221f',b:'#0f1d33',c:'#0f6b57'};if(m&&k&&H[k])m.setAttribute('content',H[k])}}catch(e){}</script>
 <style id="theme2">
-/* team-106 theme: day = ivory/emerald/brass, night = navy/gold */
+/* team-107 themes: C day, B night (defaults), A, D, E, F selectable */
+:root,html.light{--onpri:#fff;--hdr:#0f6b57;--hdrink:#fff;--mkbg:#0b4f40;--mkink:#e3c26e}
+html.dark{--pri:#c8a35b;--pri-d:#e1c27e;--onpri:#0a1424;--hdr:#0f1d33;--hdrink:#e1c27e;--mkbg:#0f2038;--mkink:#c8a35b}
+@media(prefers-color-scheme:dark){html:not(.light){--pri:#c8a35b;--pri-d:#e1c27e;--onpri:#0a1424;--hdr:#0f1d33;--hdrink:#e1c27e;--mkbg:#0f2038;--mkink:#c8a35b}}
+html[data-th="a"]{--bg:#08080a;--card:#131316;--soft:#1b1b1f;--line:#2d2819;--ink:#f5f0e4;--mute:#a89f86;--pri:#d9b44a;--pri-d:#f0d27a;--onpri:#0b0b0b;--red:#e0584f;--ok:#59b88a;--okb:#10301f;--warn:#e0a23a;--warnb:#33270e;--off:#a89f86;--offb:#1d1d21;--hdr:#0b0b0d;--hdrink:#f0d27a;--mkbg:#0a0a0c;--mkink:#d9b44a}
+html[data-th="d"]{--bg:#160b10;--card:#22121a;--soft:#2e1822;--line:#47272f;--ink:#f6ece6;--mute:#b09a98;--pri:#dcc08f;--pri-d:#efd9b0;--onpri:#2a0f18;--red:#f0705f;--ok:#62c09a;--okb:#12332a;--warn:#e3a84a;--warnb:#3a2a12;--off:#b09a98;--offb:#2e1c24;--hdr:#2a1019;--hdrink:#efd9b0;--mkbg:#4a1424;--mkink:#dcc08f}
+html[data-th="e"]{--bg:#101316;--card:#1a1f24;--soft:#232a31;--line:#2f3841;--ink:#eef3f5;--mute:#8c9aa5;--pri:#4fd1c5;--pri-d:#8ae8de;--onpri:#06201d;--red:#f0725f;--ok:#5fcf9a;--okb:#0f3a2e;--warn:#e8b04a;--warnb:#3a2f14;--off:#8c9aa5;--offb:#232a31;--hdr:#161b20;--hdrink:#8ae8de;--mkbg:#0e2a28;--mkink:#4fd1c5}
+html[data-th="f"]{--bg:#efeeea;--card:#fbfaf8;--soft:#e6e3dc;--line:#d6d2c8;--ink:#26221f;--mute:#7a736b;--pri:#b4552f;--pri-d:#8f3f1f;--onpri:#ffffff;--red:#c0392b;--ok:#2f8a5f;--okb:#e0f0e7;--warn:#b8801f;--warnb:#f6ebd0;--off:#7a736b;--offb:#e9e6df;--hdr:#26221f;--hdrink:#e0a57c;--mkbg:#3a342f;--mkink:#e0a57c}
+header{background:var(--hdr);color:var(--hdrink)}
+html.dark header,html[data-th] header{border-bottom:1px solid var(--line)}
 header h1,#auth h1,.lc h3,.sheet h2,.kpi b,.tdc b{font-family:Charter,"Iowan Old Style","Palatino Linotype",Georgia,serif}
-header h1{display:flex;align-items:center;gap:9px;letter-spacing:.2px}
-header h1::before{content:"HM";flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:#0b4f40;color:#e3c26e;font:700 13px/1 Charter,Georgia,serif;letter-spacing:1px;box-shadow:inset 0 0 0 1px rgba(227,194,110,.45)}
-#auth h1::before{content:"HM";display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;margin-right:9px;background:#0b4f40;color:#e3c26e;font:700 14px/1 Charter,Georgia,serif;letter-spacing:1px;vertical-align:middle}
+header h1{display:flex;align-items:center;gap:9px;letter-spacing:.2px;color:var(--hdrink)}
+header h1::before,#auth h1::before{content:"HM";flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--mkbg);color:var(--mkink);font:700 13px/1 Charter,Georgia,serif;letter-spacing:1px;box-shadow:inset 0 0 0 1px var(--mkink)}
+#auth h1::before{width:34px;height:34px;margin-right:9px;vertical-align:middle;font-size:14px}
+.fab,.row .save,#auth button.primary,#retpill,.chips button.on{color:var(--onpri)}
 .card,.acard,.kpi{border-radius:14px}
-html.dark header{background:#0f1d33;border-bottom:1px solid var(--line)}
-html.dark header h1{color:#e1c27e}
-html.dark header h1::before,html.dark #auth h1::before{background:#0f2038;color:#c8a35b;box-shadow:inset 0 0 0 1px rgba(200,163,91,.5)}
-html.dark nav{background:#0f1d33}
-html.dark nav button.on{color:#e1c27e}
-@media(prefers-color-scheme:dark){html:not(.light) header{background:#0f1d33;border-bottom:1px solid var(--line)}html:not(.light) header h1{color:#e1c27e}html:not(.light) header h1::before,html:not(.light) #auth h1::before{background:#0f2038;color:#c8a35b;box-shadow:inset 0 0 0 1px rgba(200,163,91,.5)}html:not(.light) nav{background:#0f1d33}html:not(.light) nav button.on{color:#e1c27e}}
-@media print{header h1::before,#auth h1::before{display:none}html.dark{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--soft:#f0f0f0;--pri:#0f6b57;--pri-d:#0f6b57}}
+#thov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center}
+#thov .thc{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:90vh;overflow:auto}
+#thov h3{margin:0 0 4px}#thov p{margin:0 0 12px;color:var(--mute);font-size:13px}
+#thov .tho{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;cursor:pointer}
+#thov .tho.on{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+#thov .tho .sw{display:flex;flex:none;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+#thov .tho .sw i{display:block;width:20px;height:30px}
+#thov .tho small{display:block;color:var(--mute);font-size:12px}
+#thov .tho b{margin-left:auto;color:var(--pri-d)}
+#thov .thx{width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer;margin-top:4px}
+@media print{header h1::before,#auth h1::before,#thov{display:none!important}html.dark,html[data-th]{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--soft:#f0f0f0;--pri:#0f6b57;--pri-d:#0f6b57}}
 </style>
 </head>
 <body>
@@ -2701,7 +2715,13 @@ $('#ref').onclick=async()=>{
  }catch(e){toast('Could not refresh. Check your connection.')}
  b.disabled=false;b.innerHTML='\u27f3<span class="rft"> Refresh</span>'
 };
-{const b=$('#dmt'),lbl=()=>{const d=document.documentElement.classList.contains('dark');try{document.querySelector('meta[name=theme-color]').setAttribute('content',d?'#0f1d33':'#0f6b57')}catch(e){};b.textContent=d?'\u2600\ufe0f':'\ud83c\udf19';b.title=d?'Switch to light mode':'Switch to dark mode'};lbl();b.onclick=()=>{const h=document.documentElement,d=h.classList.contains('dark');h.classList.remove('dark','light');h.classList.add(d?'light':'dark');try{localStorage.setItem('staffmanager.theme',d?'light':'dark')}catch(e){}lbl()}}
+{const b=$('#dmt'),TH=[['c','Day \u00b7 Ivory & Emerald','Default for light mode',['#0f6b57','#f6f2ea','#e3c26e'],0],['b','Night \u00b7 Navy & Gold','Default for dark mode',['#0f1d33','#0a1424','#c8a35b'],1],['a','A \u00b7 Luxe Black & Gold','Dark',['#0b0b0d','#08080a','#d9b44a'],1],['d','D \u00b7 Burgundy & Champagne','Dark',['#2a1019','#160b10','#dcc08f'],1],['e','E \u00b7 Graphite & Aqua','Dark',['#161b20','#101316','#4fd1c5'],1],['f','F \u00b7 Stone & Terracotta','Light',['#26221f','#efeeea','#b4552f'],0]];
+ const cur=()=>{try{const k=localStorage.getItem('staffmanager.th');if(k&&TH.some(x=>x[0]===k))return k}catch(e){}const h=document.documentElement;return h.classList.contains('dark')||(!h.classList.contains('light')&&matchMedia('(prefers-color-scheme:dark)').matches)?'b':'c'};
+ const apply=k=>{const t=TH.find(x=>x[0]===k),h=document.documentElement;h.classList.remove('dark','light');h.classList.add(t[4]?'dark':'light');if('adef'.indexOf(k)>=0)h.setAttribute('data-th',k);else h.removeAttribute('data-th');try{localStorage.setItem('staffmanager.th',k);localStorage.setItem('staffmanager.theme',t[4]?'dark':'light')}catch(e){}try{document.querySelector('meta[name=theme-color]').setAttribute('content',t[3][0])}catch(e){}};
+ b.textContent='\ud83c\udfa8';b.title='Choose theme';
+ const open=()=>{const c=cur(),o=document.createElement('div');o.id='thov';o.innerHTML='<div class="thc"><h3>Appearance</h3><p>Choose a theme. It is saved on this device.</p>'+TH.map(x=>'<button type="button" class="tho'+(x[0]===c?' on':'')+'" data-k="'+x[0]+'"><span class="sw"><i style="background:'+x[3][0]+'"></i><i style="background:'+x[3][1]+'"></i><i style="background:'+x[3][2]+'"></i></span><span>'+x[1]+'<small>'+x[2]+'</small></span>'+(x[0]===c?'<b>\u2713</b>':'')+'</button>').join('')+'<button type="button" class="thx">Close</button></div>';
+  o.onclick=e=>{const t=e.target.closest('.tho');if(t){apply(t.dataset.k);o.remove();return}if(e.target===o||e.target.closest('.thx'))o.remove()};document.body.appendChild(o)};
+ b.onclick=open;window.__applyTheme=apply}
 {const ov=$('#schov'),inp=$('#schi'),res=$('#schr');
  const grp=(t,inner)=>inner?`<div class="arow"><b>${t}</b>${inner}</div>`:'';
  const run=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML='';if(q.length<2)return;
