@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-132 -->
+<!-- build: team-133 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -487,7 +487,7 @@ function render(){
  $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(NM(e))}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
- ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" data-bg="civil" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" data-bg="overdue" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${canAsg()?`<button type="button" class="asgb" data-asg="${e.id}">Assign</button>`:''}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
+ ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" data-bg="civil" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" data-bg="overdue" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${canAsg()&&asgOk(e)?`<button type="button" class="asgb" data-asg="${e.id}">Assign</button>`:''}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra){ra.onclick=()=>{resOnly=false;render()};
   if(!$('#resact')){const d=document.createElement('div');d.id='resact';d.className='row lrow';d.style.margin='8px 0';
    d.innerHTML='<button type="button" data-ra="print">Print</button><button type="button" data-ra="pdf">PDF</button>'+(canShare()?'<button type="button" data-ra="share">Share text</button>':'');
@@ -608,8 +608,9 @@ $('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 /* ===== Assign: add an employee to a task (Leader / Member) or move to a project, with an effective date ===== */
 const canAsg=()=>!!(P.edit||P.att||P.admin);
+const asgOk=e=>!!e&&(e.status==='Active'||e.status==='On leave');
 function openAssign(id){
- const e=data.find(x=>x.id===id);if(!e||!canAsg())return;
+ const e=data.find(x=>x.id===id);if(!e||!canAsg()||!asgOk(e))return;
  const old=document.getElementById('asgsheet');if(old)old.remove();
  const today=ymd(new Date()),myT=(tasks||[]).filter(t=>t.status!=='done'&&canEditTask(t));
  const taskOk=!!(myT.length||P.att),projOk=!!P.edit;
@@ -877,7 +878,7 @@ function openProf(id){
  profLinks(e);
  $('#pbody').querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const od=overdueOf(e);if(b.dataset.ov==='back')markBack(e);else if(od)extendLeave(e,od.l)});
  $('#pbody').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>erAct(e,b.dataset.er));
- $('#pedit').style.display=P.edit?'':'none';$('#passign').style.display=canAsg()?'':'none';
+ $('#pedit').style.display=P.edit?'':'none';$('#passign').style.display=canAsg()&&asgOk(data.find(x=>x.id===profId))?'':'none';
  $('#esheet').classList.add('show');
  if(!(history.state&&history.state.prof))try{history.pushState({prof:1},'')}catch(x){}
 }
