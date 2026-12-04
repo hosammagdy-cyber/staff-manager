@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-144 -->
+<!-- build: team-145 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2567,9 +2567,53 @@ function orgSvg(T){
  return `<img alt="Org chart" width="${pw}" height="${ph}" style="display:block;margin:0 auto;max-width:100%;height:auto" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
 }
 
+function orgTreeHtml(T){
+ const nm=id=>{const e=id?data.find(x=>x.id===id):null;return e?NM(e):''};
+ const bx=(role,id,sub)=>{const n=nm(id);return `<div class="ob"><i>${esc(role)}</i><b${n?'':' class="ov"'}>${n?esc(n):'Vacant'}</b>${sub?`<i>${esc(sub)}</i>`:''}</div>`};
+ const pl=(n,w)=>n+' '+w+(n==1?'':'s');
+ const divs=T.divs.map(D=>{
+  const projs=D.projs.map(Pj=>{
+   const tb=Pj.teams.map(t=>bx('Team Leader \u00b7 '+t.name,t.leader,pl(t.n,'member')));
+   let kids='';
+   if(tb.length>5){let rows='';for(let k=0;k<tb.length;k+=5)rows+='<div class="orw">'+tb.slice(k,k+5).join('')+'</div>';kids=`<div class="otg">${rows}</div>`}
+   else if(tb.length)kids='<ul>'+tb.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+   return `<li>${bx('Project Manager \u00b7 '+Pj.name,Pj.mgr,pl(Pj.n,'employee'))}${kids}</li>`}).join('');
+  return `<li>${bx('Department Manager \u00b7 '+D.name,D.mgr)}${projs?'<ul>'+projs+'</ul>':''}</li>`}).join('');
+ return `<div class="octr"><div class="ot"><ul><li>${bx('EVP',T.evp)}${divs?'<ul>'+divs+'</ul>':''}</li></ul></div></div>`;
+}
+const ORG_CSS=`<style>
+.octr{width:1100px;height:720px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#111}
+.ot{font-size:13px;line-height:1.25;display:inline-block;color:#111;font-family:Arial,Helvetica,sans-serif}
+.ot ul{display:flex;justify-content:center;padding:1.3em 0 0;margin:0;list-style:none;position:relative}
+.ot ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:.12em solid #444;height:1.3em}
+.ot li{position:relative;padding:1.3em .45em 0;text-align:center;list-style:none}
+.ot>ul{padding-top:0}.ot>ul>li{padding-top:0}
+.ot li::before,.ot li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:1.3em;border-top:.12em solid #444}
+.ot li::after{right:auto;left:50%;border-left:.12em solid #444}
+.ot>ul>li::before,.ot>ul>li::after{display:none}
+.ot li:only-child::before,.ot li:only-child::after{display:none}
+.ot li:only-child{padding-top:0}
+.ot li:first-child::before,.ot li:last-child::after{border:0 none}
+.ot li:last-child::before{border-right:.12em solid #444;border-radius:0 .5em 0 0}
+.ot li:first-child::after{border-radius:.5em 0 0 0}
+.ot .ob{display:inline-block;min-width:9.5em;max-width:13em;border:.12em solid #222;border-radius:.6em;padding:.55em .7em;background:#fff;color:#111;box-sizing:border-box;overflow-wrap:anywhere;word-break:normal}
+.ot .ob i{display:block;font-style:normal;font-size:.8em;color:#444}
+.ot .ob b{display:block;font-size:1.05em;margin:.15em 0;color:#111}
+.ot .ob b.ov{color:#777;font-style:italic;font-weight:600}
+.ot .otg{position:relative;padding-top:1.3em}.ot .otg::before{content:"";position:absolute;top:0;left:50%;border-left:.12em solid #444;height:1.3em}
+.ot .orw{display:flex;justify-content:center;gap:.8em;margin-top:.8em}
+</style>`;
+function orgFit(){
+ const c=document.querySelector('#pv .octr'),t=c&&c.querySelector('.ot');if(!t)return;
+ t.style.fontSize='13px';
+ const W=t.offsetWidth,H=t.offsetHeight,s=Math.max(.35,Math.min(1080/W,700/H,2.6));
+ t.style.fontSize=(13*s).toFixed(2)+'px';
+ const pb=document.querySelector('#pv .pbody');if(pb){const cw=pb.clientWidth-(parseFloat(getComputedStyle(pb).paddingLeft)||0)-(parseFloat(getComputedStyle(pb).paddingRight)||0);if(cw<1100)pb.style.zoom=Math.max(.2,(cw-2)/1100)}
+}
 function printOrg(list){
  const T=orgTree(list);
- openPrint('Org chart',fScopeTxt(5)+' \u00b7 '+ymd(new Date()),'<div class="octw">'+orgSvg(T)+'</div>','landscape');
+ openPrint('Org chart',fScopeTxt(5)+' \u00b7 '+ymd(new Date()),ORG_CSS+orgTreeHtml(T),'landscape');
+ orgFit();
 }
 function pickEmp(title,cb){
  const old=document.getElementById('pickov');if(old)old.remove();
