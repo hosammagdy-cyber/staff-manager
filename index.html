@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-142 -->
+<!-- build: team-144 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -335,7 +335,7 @@ header h1::before,#auth h1::before{content:"HM";flex:none;width:30px;height:30px
 <div class="sheet" id="lsheet">
 <form id="lf" autocomplete="off">
 <h2>Leave request</h2>
-<label>Employee *</label><div id="empq" style="display:flex;gap:8px"><input id="empqi" type="text" inputmode="numeric" placeholder="Type employee number or name" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="empqk" aria-label="Switch keyboard" style="flex:none;padding:10px 12px">123</button></div><select name="emp" required size="5" style="width:100%;margin-top:6px"></select>
+<label>Employee *</label><div id="empq" style="display:flex;gap:8px"><input id="empqi" type="text" inputmode="text" placeholder="Type employee number or name" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="empqk" aria-label="Switch keyboard" style="flex:none;padding:10px 12px">123</button></div><select name="emp" required size="5" style="width:100%;margin-top:6px"></select>
 <label>Type</label><select name="type"><option value="annual">Annual</option><option value="emergency">Emergency</option><option value="sick">Sick</option><option value="unpaid">Unpaid</option></select>
 <label>From *</label><input name="from" type="date" required>
 <label>To *</label><input name="to" type="date" required>
@@ -1422,6 +1422,11 @@ const inNotice=e=>(e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEn
 const stLabel=e=>inNotice(e)?e.status+' - in notice period':e.status;
 const isOut=e=>e.status==='Inactive'||((e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd<ymd(new Date()));
 const staffList=()=>data.filter(e=>!isOut(e));
+/* Shared employee search: every typed word must match somewhere in number, English name, Arabic name, title, department or team (any order, partial words, Arabic letter variants) */
+const nrm=x=>String(x==null?'':x).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u0622\u0623\u0625]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim();
+const empHay=e=>nrm([e.no,e.en,e.ar,e.title,e.dept,e.team].join(' '));
+const empMatch=(e,q)=>{const t=nrm(q).split(' ').filter(Boolean);if(!t.length)return true;const h=empHay(e);return t.every(w=>h.includes(w))};
+
 /* department / team / job title filters for Attendance (tab 1) and Payroll (tab 3), same options as Reports */
 const fil={1:{d:[],t:[],j:[]},3:{d:[],t:[],j:[]},5:{d:[],t:[],j:[]}};
 const FL={d:['Department','dept','departments'],t:['Team','team','teams'],j:['Job title','title','job titles']};
@@ -1712,11 +1717,11 @@ function openLeave(){
  const f=$('#lf'),m0=myEmp(),list=P.edit?staffList():(m0?[m0]:[]);
  if(!list.length){alert(P.edit?'Add an active employee first.':'Link your Employee ID first (My employee card).');return}
  const es=f.elements.emp,qi=$('#empqi'),qk=$('#empqk'),qb=$('#empq');
- const fill=q=>{q=(q||'').trim().toLowerCase();const m=list.filter(e=>!q||String(e.no).toLowerCase().includes(q)||String(e.en||'').toLowerCase().includes(q)||String(e.ar||'').toLowerCase().includes(q));
+ const fill=q=>{q=(q||'').trim();const m=list.filter(e=>empMatch(e,q));
   es.innerHTML=m.map(e=>`<option value="${esc(e.id)}">${esc(e.en)} (${esc(e.no)})</option>`).join('');
-  if(m.length){const ex=m.find(e=>String(e.no).toLowerCase()===q);es.value=(ex||m[0]).id}
+  if(m.length){const ex=m.find(e=>String(e.no).toLowerCase()===q.toLowerCase());es.value=(ex||m[0]).id}
   es.size=Math.min(5,Math.max(2,m.length))};
- fill('');qi.value='';qi.inputMode='numeric';qk.textContent='ABC';
+ fill('');qi.value='';qi.inputMode='text';qk.textContent='123';
  qi.oninput=()=>fill(qi.value);
  qk.onclick=()=>{const n=qi.inputMode==='numeric';qi.inputMode=n?'text':'numeric';qk.textContent=n?'123':'ABC';qi.blur();qi.focus()};
  const one=list.length===1;qb.style.display=one?'none':'flex';es.style.display=one?'none':'';
@@ -2190,7 +2195,7 @@ function openTask(id){
  if(!t&&!P.att)return;
  {const L=new Set(t?tLeads(t):[]),M=new Set(t?tTeam(t):[]),pool=staffList().slice();
   [...L,...M].forEach(id=>{const c=data.find(x=>x.id===id);if(c&&!pool.includes(c))pool.push(c)});
-  const box=(set,dis)=>pool.map(e=>`<label data-s="${esc((e.en+' '+(e.ar||'')+' '+e.no).toLowerCase())}"><input type="checkbox" value="${esc(e.id)}" ${set.has(e.id)?'checked':''} ${dis&&L.has(e.id)?'disabled':''}> ${esc(e.en)} (${esc(e.no)})</label>`).join('')||'<small>No employees.</small>';
+  const box=(set,dis)=>pool.map(e=>`<label data-s="${esc(empHay(e))}"><input type="checkbox" value="${esc(e.id)}" ${set.has(e.id)?'checked':''} ${dis&&L.has(e.id)?'disabled':''}> ${esc(e.en)} (${esc(e.no)})</label>`).join('')||'<small>No employees.</small>';
   $('#tlead').innerHTML=box(L,false);$('#tmem').innerHTML=box(M,true);$('#tlsr').value='';$('#tmsr').value='';}
  f.elements.title.value=t?t.title:'';
  f.elements.due.value=t?t.due:addDays(7);
@@ -2234,7 +2239,7 @@ function viewTask(id){
  };
 }
 $('#tlead').addEventListener('change',()=>{const L=new Set([...document.querySelectorAll('#tlead input:checked')].map(x=>x.value));document.querySelectorAll('#tmem input').forEach(x=>{x.disabled=L.has(x.value);if(x.disabled)x.checked=false})});
-[['tlsr','tlead'],['tmsr','tmem']].forEach(([i,b])=>$('#'+i).addEventListener('input',()=>{const q=$('#'+i).value.trim().toLowerCase();document.querySelectorAll('#'+b+' label').forEach(l=>{l.style.display=(!q||(l.dataset.s||'').includes(q))?'':'none'})}));
+[['tlsr','tlead'],['tmsr','tmem']].forEach(([i,b])=>$('#'+i).addEventListener('input',()=>{const t=nrm($('#'+i).value).split(' ').filter(Boolean);document.querySelectorAll('#'+b+' label').forEach(l=>{l.style.display=t.every(w=>(l.dataset.s||'').includes(w))?'':'none'})}));
 $('#tcancel').onclick=closeTask;
 $('#tsheet').onclick=e=>{if(e.target.id=='tsheet')closeTask()};
 document.addEventListener('change',e=>{
@@ -2557,7 +2562,9 @@ function orgSvg(T){
    px+=Pj.w+PG});
   x+=D.w+PG*2});
  const W=Math.max(total,BW)+20,H=maxY+14;
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${W} ${H}" width="${Math.round(Math.min(1100,720*W/H))}" style="display:block;margin:0 auto;max-width:100%;height:auto" role="img" aria-label="Org chart">${lines}${boxes}</svg>`;
+ const pw=Math.round(Math.min(1100,720*W/H)),ph=Math.round(pw*H/W);
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 ${W} ${H}" width="${pw}" height="${ph}">${lines}${boxes}</svg>`;
+ return `<img alt="Org chart" width="${pw}" height="${ph}" style="display:block;margin:0 auto;max-width:100%;height:auto" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
 }
 
 function printOrg(list){
@@ -2568,11 +2575,11 @@ function pickEmp(title,cb){
  const old=document.getElementById('pickov');if(old)old.remove();
  const L=staffList().slice().sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
  const o=document.createElement('div');o.id='pickov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:flex-end;justify-content:center;padding:12px';
- o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:440px;border-radius:16px;padding:14px;max-height:80vh;display:flex;flex-direction:column"><div style="font-weight:700;margin-bottom:8px">'+esc(title)+'</div><div style="display:flex;gap:8px"><input id="pkq" type="text" inputmode="numeric" placeholder="Type employee number or name" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="pkk" style="flex:none;padding:10px 12px">ABC</button></div><div id="pkl" style="overflow:auto;margin:8px 0;flex:1"></div><button type="button" id="pkx" style="padding:12px;border-radius:10px">Cancel</button></div>';
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:440px;border-radius:16px;padding:14px;max-height:80vh;display:flex;flex-direction:column"><div style="font-weight:700;margin-bottom:8px">'+esc(title)+'</div><div style="display:flex;gap:8px"><input id="pkq" type="text" inputmode="text" placeholder="Type name or employee number" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="pkk" style="flex:none;padding:10px 12px">ABC</button></div><div id="pkl" style="overflow:auto;margin:8px 0;flex:1"></div><button type="button" id="pkx" style="padding:12px;border-radius:10px">Cancel</button></div>';
  document.body.appendChild(o);
- const q=o.querySelector('#pkq'),lst=o.querySelector('#pkl');
- const fill=()=>{const s=q.value.trim().toLowerCase();const m=L.filter(e=>!s||String(e.no).toLowerCase().includes(s)||String(e.en||'').toLowerCase().includes(s)||String(e.ar||'').toLowerCase().includes(s)).slice(0,60);
-  lst.innerHTML=m.length?m.map(e=>`<div class="klrow" data-pk="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.title||'')}</small></span></div>`).join(''):'<div class="empty">No match.</div>'};
+ const q=o.querySelector('#pkq'),lst=o.querySelector('#pkl'),cnt=document.createElement('small');cnt.className='bl';cnt.style.cssText='margin:6px 0 2px';lst.parentNode.insertBefore(cnt,lst);
+ const fill=()=>{const m=L.filter(e=>empMatch(e,q.value)).slice(0,300);
+  lst.innerHTML=m.length?m.map(e=>`<div class="klrow" data-pk="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.title||'')}</small></span></div>`).join(''):'<div class="empty">No match.</div>';cnt.textContent=m.length+' of '+L.length+' employees'};
  q.oninput=fill;fill();
  o.querySelector('#pkk').onclick=()=>{const n=q.inputMode==='numeric';q.inputMode=n?'text':'numeric';o.querySelector('#pkk').textContent=n?'123':'ABC';q.blur();q.focus()};
  o.querySelector('#pkx').onclick=()=>o.remove();
@@ -3292,7 +3299,7 @@ $('#ref').onclick=async()=>{
  const grp=(t,inner)=>inner?`<div class="arow"><b>${t}</b>${inner}</div>`:'';
  const run=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML='';if(q.length<2)return;
   let h='';
-  const em=data.filter(e=>[e.en,e.ar,e.no,e.phone,e.civil,e.title,e.dept].join(' ').toLowerCase().includes(q)).slice(0,6);
+  const em=data.filter(e=>empMatch(e,q)||[e.phone,e.civil].join(' ').toLowerCase().includes(q)).slice(0,12);
   h+=grp('Employees',em.map(e=>`<div class="klrow" data-semp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${e.title?' \u00b7 '+esc(e.title):''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`).join(''));
   const emps=Object.fromEntries(data.map(e=>[e.id,e]));
   const lv=leaves.filter(l=>{const e=emps[l.emp];return (((e?e.en+' '+e.no:'')+' '+(TYPES[l.type]||l.type)+' '+l.from+' '+l.to+' '+l.status).toLowerCase()).includes(q)}).slice(0,6);
