@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-117 -->
+<!-- build: team-118 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1265,7 +1265,7 @@ function openFm(tb,k){
  const old=document.getElementById('fmsheet');if(old)old.remove();
  const vals=[...new Set(data.map(e=>e[FL[k][1]]).filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y))),cnt=v=>data.filter(e=>e[FL[k][1]]===v).length;
  const w=document.createElement('div');w.className='sheet show';w.id='fmsheet';
- w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">${FL[k][0]}</h3><small class="bl">Tick one or more. The list updates as you tick.</small><div class="fmlist">${vals.length?vals.map(v=>`<label class="fmr"><input type="checkbox" value="${esc(v)}" ${fil[tb][k].includes(v)?'checked':''}><span>${esc(v)}</span><small>${cnt(v)}</small></label>`).join(''):'<div class="empty">No values yet.</div>'}</div><div class="row lrow" style="margin-top:10px"><button type="button" data-fmx="clr">Clear</button><button type="button" class="save" data-fmx="done">Done</button></div></div>`;
+ w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">${FL[k][0]}</h3><small class="bl">Tick one or more. The list updates as you tick.</small><div class="fmlist">${vals.length?vals.map(v=>`<label class="fmr"><input type="checkbox" value="${esc(v)}" ${fil[tb][k].includes(v)?'checked':''}><span>${esc(v)}</span><small>${cnt(v)}</small></label>`).join(''):'<div class="empty">No values yet.</div>'}</div><div class="row lrow" style="margin-top:10px"><button type="button" data-fmx="done">\u2039 Back</button><button type="button" data-fmx="clr">Clear</button><button type="button" class="save" data-fmx="done">Done</button></div></div>`;
  document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w){w.remove();return}const b=ev.target.closest('[data-fmx]');if(!b)return;
   if(b.dataset.fmx==='done'){w.remove();return}
