@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-120 -->
+<!-- build: team-121 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -235,7 +235,7 @@ input:disabled,select:disabled{opacity:.55}
 .tdl{margin-top:9px;font-size:12px;color:var(--mute)}.tdl b{display:block;color:var(--ink);margin-bottom:3px}.tdl div{padding:1px 0}
 </style>
 <script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t);const k=localStorage.getItem('staffmanager.th');if(k&&'adef'.indexOf(k)>=0&&k.length===1)document.documentElement.setAttribute('data-th',k);{const m=document.querySelector('meta[name=theme-color]'),H={a:'#0b0b0d',d:'#2a1019',e:'#161b20',f:'#26221f',b:'#0f1d33',c:'#0f6b57'};if(m&&k&&H[k])m.setAttribute('content',H[k])}}catch(e){}</script>
-<style id="dvcss">.dvsum{display:flex;gap:8px;margin-bottom:10px}.dvsum div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.dvsum b{display:block;font-size:20px}.dvsum span{font-size:11px;color:var(--mute)}
+<style id="dvcss">.dvsum{display:flex;gap:8px;margin-bottom:10px}.dvsum .dvt{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left;font:inherit;color:var(--ink);cursor:pointer}.dvsum .dvt.on{border-color:var(--pri);background:var(--soft);box-shadow:0 0 0 1px var(--pri) inset}.dvsum b{display:block;font-size:20px}.dvsum span{font-size:11px;color:var(--mute)}
 .dvc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}.dvc.dvred{border:2px solid var(--red);background:rgba(194,71,62,.09)}.dvtop{display:flex;gap:10px;align-items:center}.dvc .nm{font-weight:700;font-size:15px}.dvc .sm{color:var(--mute);font-size:12px;margin-top:2px}
 .dvb{margin-left:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}.dvb.a{background:var(--warnb);color:#8a5a00}.dvb.r{background:var(--red);color:#fff}.dvb.g{background:var(--okb);color:#1f6b4c}
 .dvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.dvbtns button{padding:11px 6px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.dvbtns .oka{background:var(--ok);border-color:var(--ok);color:#fff}.dvbtns .noa{background:var(--red);border-color:var(--red);color:#fff}.dvbtns .pri{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -1551,7 +1551,7 @@ $('#lf').onsubmit=ev=>{
 };
 
 /* ===== Due back from leave ===== */
-const dvSt={};let dvSel=new Set();
+const dvSt={};let dvSel=new Set(),dvF='all';
 const dvWho=()=>(me&&me.email)||(session&&session.user&&session.user.email)||'';
 function dvApply(emp,l,type,date,note){
  l.rt=type;l.rd=date;l.rn=note||'';l.rb=dvWho();
@@ -1563,11 +1563,12 @@ function eosDraft(list){
  return 'Dear Team,\n\nThe following employee'+(list.length>1?'s have':' has')+' not returned from approved leave for '+EOS_WD+' or more working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+x.o.ret+', '+x.o.wd+' working days late').join('\n')+'\n\nKindly start the end-of-service procedures, or send the approved leave extension date.\n\nThank you.'
 }
 function dueHtml(){
- const L=dueList();
- const late=L.filter(x=>x.o.days>0).length,red=L.filter(x=>x.o.wd>=EOS_WD).length;
+ const LA=dueList(),L=LA.filter(x=>dvF==='late'?x.o.days>0:dvF==='red'?x.o.wd>=EOS_WD:true);
+ const late=LA.filter(x=>x.o.days>0).length,red=LA.filter(x=>x.o.wd>=EOS_WD).length;
  let h=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px"><b style="font-size:17px">Due back from leave</b><button type="button" data-lclr="1" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 11px;font:inherit;font-weight:600">\u2039 Back</button></div>
- <div class="dvsum"><div><b>${L.length}</b><span>Due back</span></div><div><b style="color:var(--red)">${late}</b><span>Late</span></div><div><b style="color:var(--red)">${red}</b><span>${EOS_WD}+ working days</span></div></div>`;
- if(!L.length)return h+'<div class="empty">Nobody is due back. All returns are confirmed.</div>';
+ <div class="dvsum">${[['all',LA.length,'Due back',''],['late',late,'Late','color:var(--red)'],['red',red,EOS_WD+'+ working days','color:var(--red)']].map(t=>`<button type="button" class="dvt${dvF===t[0]?' on':''}" data-dvf="${t[0]}" aria-pressed="${dvF===t[0]}"><b style="${t[3]}">${t[1]}</b><span>${t[2]}</span></button>`).join('')}</div>${dvF!=='all'?`<div class="note" style="margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Showing: ${dvF==='late'?'Late':EOS_WD+'+ working days'} (${L.length})</span><button type="button" data-dvf="all" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font:inherit;font-weight:600">Show all</button></div>`:''}`;
+ if(!LA.length)return h+'<div class="empty">Nobody is due back. All returns are confirmed.</div>';
+ if(!L.length)return h+'<div class="empty">Nobody in this group.</div>';
  const eos=L.filter(x=>x.o.wd>=EOS_WD);
  if(eos.length)h+=`<div class="dvc dvred"><b style="color:var(--red)">End-of-service reminder</b><div class="sm">${eos.length} employee${eos.length>1?'s are':' is'} ${EOS_WD}+ working days late. Start the end-of-service procedures, or cancel the state with a note, or enter an approved extension date.</div><div class="sm" style="margin-top:6px">${eos.map(x=>`<span data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;font-weight:700">${esc(x.e.en||'?')} (${esc(x.e.no||'')})</span>`).join(' \u00b7 ')}</div><div class="dvbtns" style="grid-template-columns:1fr"><button type="button" data-dv="eosshare">Share "Dear Team" draft</button></div></div>`;
  const bulkable=L.filter(x=>x.o.days===0);
@@ -1587,9 +1588,10 @@ function dueHtml(){
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dvd){(dvSt[t.dataset.dvd]=dvSt[t.dataset.dvd]||{}).d=t.value}if(t.dataset.dvn){(dvSt[t.dataset.dvn]=dvSt[t.dataset.dvn]||{}).n=t.value}});
 $('#main').addEventListener('click',e=>{
  if(tab!==2)return;
- const o=e.target.closest&&e.target.closest('[data-dvopen],[data-dv],[data-dvs]');if(!o)return;
+ const o=e.target.closest&&e.target.closest('[data-dvopen],[data-dvf],[data-dv],[data-dvs]');if(!o)return;
  e.stopPropagation();
- if(o.dataset.dvopen!==undefined){lMode='requests';lFilt='overdue';render();return}
+ if(o.dataset.dvopen!==undefined){lMode='requests';lFilt='overdue';dvF='all';render();return}
+ if(o.dataset.dvf){dvF=(dvF===o.dataset.dvf)?'all':o.dataset.dvf;render();return}
  if(o.dataset.dvs){const id=o.dataset.dvs;if(o.checked)dvSel.add(id);else dvSel.delete(id);render();return}
  const k=o.dataset.dv,id=o.dataset.id,x=dueList().find(y=>y.e.id===id);
  if(k==='eosshare'){const L=dueList().filter(y=>y.o.wd>=EOS_WD);if(L.length)shareTxt('End-of-service reminder \u00b7 '+ymd(new Date()),eosDraft(L));return}
