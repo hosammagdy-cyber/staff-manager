@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-133 -->
+<!-- build: team-134 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -608,7 +608,7 @@ $('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):open(null);
 /* ===== Assign: add an employee to a task (Leader / Member) or move to a project, with an effective date ===== */
 const canAsg=()=>!!(P.edit||P.att||P.admin);
-const asgOk=e=>!!e&&(e.status==='Active'||e.status==='On leave');
+const asgOk=e=>!!e&&e.status!=='Inactive';
 function openAssign(id){
  const e=data.find(x=>x.id===id);if(!e||!canAsg()||!asgOk(e))return;
  const old=document.getElementById('asgsheet');if(old)old.remove();
@@ -623,7 +623,7 @@ function openAssign(id){
   <div id="atnew" style="display:none"><label>New task title</label><input id="atnt" placeholder="Task title" autocomplete="off"><label>Due date (optional)</label><input type="date" id="atnd"></div>
   <label>Role</label><div class="seg"><button type="button" data-ar="Member" class="on">Member</button><button type="button" data-ar="Leader">Leader</button></div><small class="bl" id="arnote"></small></div>
  <div id="asgproj" style="${taskOk?'display:none':''}"><label>Project (department)</label><select id="apd">${depts.map(d=>`<option ${d===e.dept?'selected':''}>${esc(d)}</option>`).join('')}<option value="__new__">+ Add new project\u2026</option></select>
-  <label>Team</label><select id="apt"><option value="__keep__">Keep current${e.team?' ('+esc(e.team)+')':''}</option><option value="">No team</option>${teams.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div>
+  <label>Team</label><select id="apt"><option value="__keep__">Keep current${e.team?' ('+esc(e.team)+')':''}</option><option value="">No team</option>${teams.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__new__">+ Add new team\u2026</option></select></div>
  <label>Effective date</label><input type="date" id="aed" value="${today}">
  <div class="err" id="aerr" style="margin-top:8px"></div>
  <div class="row lrow" style="margin-top:12px"><button type="button" data-ax="x">Cancel</button><button type="button" class="save" data-ax="ok">Assign</button></div></div>`;
@@ -720,7 +720,8 @@ let tqLast=-1;
 
 function teamList(){return [...new Set(data.map(e=>(e.team||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
 function fillTeams(f,cur){const s=f.elements.team,L=teamList();if(cur&&!L.includes(cur))L.push(cur);s.innerHTML='<option value="">No team</option>'+L.map(t=>`<option>${esc(t)}</option>`).join('')+'<option value="__new__">+ Add new team\u2026</option>';s.value=cur||'';s.dataset.prev=s.value}
-document.addEventListener('change',ev=>{const s=ev.target;if(!s||s.id!=='fteam')return;if(s.value!=='__new__'){s.dataset.prev=s.value;return}
+document.addEventListener('change',ev=>{const s=ev.target;if(!s||(s.id!=='fteam'&&s.id!=='apt'))return;if(s.value!=='__new__'){s.dataset.prev=s.value;return}
+ if(!s.dataset.prev&&s.id==='apt')s.dataset.prev='__keep__';
  let n=(prompt('New team name')||'').trim();s.value=s.dataset.prev||'';if(!n)return;
  const ex=teamList().find(t=>t.toLowerCase()===n.toLowerCase());if(ex)n=ex;
  if(![...s.options].some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;o.value=n;s.insertBefore(o,s.querySelector('option[value="__new__"]'))}
