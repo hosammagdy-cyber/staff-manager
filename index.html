@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-100 -->
+<!-- build: team-101 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -1123,9 +1123,18 @@ const inNotice=e=>(e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEn
 const stLabel=e=>inNotice(e)?e.status+' - in notice period':e.status;
 const isOut=e=>e.status==='Inactive'||((e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd<ymd(new Date()));
 const staffList=()=>data.filter(e=>!isOut(e));
+/* Inactive punch block: only punches dated AFTER the last working day (early-release date, else notice end) are refused */
+function inactBlocked(e,d){
+ const out=e.status==='Inactive'||((e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd<ymd(new Date())&&e.erState!=='granted');
+ if(!out)return false;
+ let cut=e.erDate||e.noticeEnd||e.termDate||'';
+ if(!cut&&e.status==='Inactive'){Object.keys(att).forEach(k=>{if(k!==d&&att[k][e.id]&&k>cut)cut=k})}
+ return !cut||d>cut;
+}
 
 function setRec(d,id,f,v){ // returns an error message, or null when saved
  const r={...rec(d,id)};
+ if(v){const em0=data.find(x=>x.id===id);if(em0&&inactBlocked(em0,d))return 'Employee is Inactive'}
  if(v)r[f]=v;else delete r[f];
  if(!r.out)delete r.on;
  if(r.in==='NP'&&r.out&&r.out!=='NP')return 'A no-punch check-in cannot have a check-out time. Enter a check-in time or mark no punch for both.';
@@ -1155,7 +1164,7 @@ function status(d,e,today){
 function renderAtt(){
  const today=ymd(new Date());
  let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button></div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
- const list=staffList().filter(e=>!aShift||shiftOf(e)===aShift);
+ const list=(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift||shiftOf(e)===aShift);
  h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${aShift===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
  h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
  const mo=missingOut(14);
@@ -1171,6 +1180,7 @@ function renderAtt(){
     else if(aDate===today)ni++;else ab++});
    h+=`<div class="arow" id="dsum"><b>Daily summary \u00b7 ${aDate}${aShift?' \u00b7 '+shiftName({shift:aShift}):''}</b><div class="times" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><div class="t"><span>Present</span><b>${pr}</b></div><div class="t"><span>Absent</span><b>${ab}</b></div><div class="t"><span>On leave</span><b>${lv}</b></div><div class="t"><span>${aDate===today?'Not in yet':'No check-out'}</span><b>${aDate===today?ni:op}</b></div><div class="t"><span>Staff</span><b>${list.length}</b></div></div></div>`}
   h+=`<div class="dnav"><button data-step="-1" aria-label="Previous day">‹</button><input type="date" id="ad" value="${aDate}"><button data-step="1" aria-label="Next day">›</button></div>`;
+  {const nh=data.filter(e=>isOut(e)&&inactBlocked(e,aDate)).length;if(nh)h+=`<div class="note">${nh} inactive employee${nh>1?'s':''} hidden (no punches after the last working day).</div>`}
   if(isWeekend(aDate))h+='<div class="note">Friday is the weekend. Lateness is not applied.</div>';
   else if(HOLIDAYS[aDate])h+=`<div class="note">${esc(holName(aDate))} - public holiday. Lateness is not applied; hours worked count as holiday overtime (\u00d72).</div>`;
   h+=list.length?list.map(e=>{
@@ -1858,19 +1868,21 @@ async function importAttPdfs(files){
  try{for(const f of files){const ls=await pdfLines(await f.arrayBuffer());parseAttPdf(ls).forEach(x=>found.push(x))}}
  catch(e){console.warn(e);alert('Could not read this PDF.');return}
  if(!found.length){alert('No attendance report found in this PDF (expected an "In / Out report").');return}
- const unmatched=[],plan=[];let nNew=0,nRep=0,nSame=0;
+ const unmatched=[],plan=[],skipI=[];let nNew=0,nRep=0,nSame=0,nSkipI=0;
  found.forEach(x=>{
   const e=data.find(y=>String(y.no).trim()===String(x.no).trim())||data.find(y=>x.name&&String(y.en||'').trim().toLowerCase()===x.name.trim().toLowerCase());
   if(!e){unmatched.push(x.no+(x.name?' ('+x.name+')':''));return}
   x.days.filter(d=>d.in).forEach(d=>{
+   if(inactBlocked(e,d.d)){nSkipI++;const nm=NM(e);if(!skipI.includes(nm))skipI.push(nm);return}
    const old=rec(d.d,e.id);
    if(!old.in)nNew++;else if(old.in===d.in&&(old.out||'')===d.out)nSame++;else nRep++;
    plan.push({id:e.id,d:d.d,in:d.in,out:d.out});
   });
  });
- if(!plan.length){alert('Nothing to import. '+(unmatched.length?'Employees not found in the app: '+unmatched.join(', ')+'.':'No days with a check-in were found.'));return}
+ const skTxt=nSkipI?'\nSkipped: Inactive ('+nSkipI+' row'+(nSkipI>1?'s':'')+') for '+skipI.join(', ')+'.':'';
+ if(!plan.length){alert('Nothing to import. '+(unmatched.length?'Employees not found in the app: '+unmatched.join(', ')+'.':nSkipI?'':'No days with a check-in were found.')+skTxt);return}
  const emps=new Set(plan.map(p=>p.id)).size;
- if(!confirm('Import attendance from PDF?\n\n'+emps+' employee(s), '+plan.length+' day(s) with a check-in.\nNew days: '+nNew+'. Replacing an existing record: '+nRep+'. Already identical: '+nSame+'.\nDays marked Absent in the PDF are skipped.'+(unmatched.length?'\nNot found in the app (skipped): '+unmatched.join(', ')+'.':'')))return;
+ if(!confirm('Import attendance from PDF?\n\n'+emps+' employee(s), '+plan.length+' day(s) with a check-in.\nNew days: '+nNew+'. Replacing an existing record: '+nRep+'. Already identical: '+nSame+'.\nDays marked Absent in the PDF are skipped.'+(unmatched.length?'\nNot found in the app (skipped): '+unmatched.join(', ')+'.':'')+skTxt))return;
  plan.forEach(p=>{att[p.d]=att[p.d]||{};const o={in:p.in};if(p.out)o.out=p.out;att[p.d][p.id]=o});
  logAct('add','attendance import (PDF)',emps+' employee(s)',plan.length+' day(s)');
  saveAtt();render();
