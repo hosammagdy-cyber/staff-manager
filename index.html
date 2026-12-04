@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-110 -->
+<!-- build: team-111 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2346,6 +2346,10 @@ const keyOf={employees:r=>r.id,attendance:r=>r.day+'|'+r.emp_id,leaves:r=>r.id,l
 const pkMatch={employees:r=>({id:r.id}),attendance:r=>({day:r.day,emp_id:r.emp_id}),leaves:r=>({id:r.id}),leave_balances:r=>({emp_id:r.emp_id}),payroll:r=>({emp_id:r.emp_id}),tasks:r=>({id:r.id})};
 const pushing={},needPull={},lastPushed={};let syncAlertAt=0;
 const rowSnap=t=>{try{const m={};enc[t]().forEach(r=>{m[keyOf[t](r)]=JSON.stringify(r)});return m}catch(e){return null}};
+const verMap={};
+function getVer(t){if(!verMap[t]){try{verMap[t]=JSON.parse(localStorage.getItem('staffmanager.ver.'+t)||'null')}catch(e){verMap[t]=null}}return verMap[t]}
+function saveVer(t){try{localStorage.setItem('staffmanager.ver.'+t,JSON.stringify(verMap[t]||{}))}catch(e){}}
+function noteVer(t,r){if(!Array.isArray(r)||!keyOf[t])return;const m={};r.forEach(x=>{try{m[keyOf[t](x)]=x.updated_at||''}catch(e){}});verMap[t]=m;saveVer(t)}
 async function syncTable(table,force){
  if(!session)return;
  pushing[table]=(pushing[table]||0)+1;const errs=[];
@@ -2353,19 +2357,28 @@ async function syncTable(table,force){
   const rows=enc[table](),keys=rows.map(keyOf[table]);
   const{data:cur,error}=await sb.from(table).select('*');
   if(error){console.warn('sync read',table,error);throw new Error('could not read '+table+': '+error.message)}
-  const stale=(cur||[]).filter(r=>!keys.includes(keyOf[table](r)));
+  const V=getVer(table);const curMap={};(cur||[]).forEach(r=>{curMap[keyOf[table](r)]=r});
+  let stale=(cur||[]).filter(r=>!keys.includes(keyOf[table](r)));
+  if(!force)stale=stale.filter(r=>V&&Object.prototype.hasOwnProperty.call(V,keyOf[table](r)));
   if(!force&&stale.length>3&&stale.length>(cur||[]).length*0.15){console.warn('sync: refused mass delete',table,stale.length);throw new Error('this device has an incomplete list ('+stale.length+' '+table+' rows would be deleted). Nothing was deleted. Tap Refresh')}
-  for(const r of stale){const{error:e2}=await sb.from(table).delete().match(pkMatch[table](r));if(e2)console.warn('sync del',table,e2)}
+  for(const r of stale){const{error:e2}=await sb.from(table).delete().match(pkMatch[table](r));if(e2)console.warn('sync del',table,e2);else if(V){delete V[keyOf[table](r)]}}
+  let conflicts=0;
   const curKeys=new Set((cur||[]).map(keyOf[table]));
   const toUpdate=rows.filter(r=>curKeys.has(keyOf[table](r)));
   const toInsert=rows.filter(r=>!curKeys.has(keyOf[table](r)));
   const prev=lastPushed[table]||{},nextSnap=Object.assign({},prev);
   for(const r of toUpdate){const k=keyOf[table](r),js=JSON.stringify(r);if(prev[k]===js)continue;
-   const{data:ud,error:e3}=await sb.from(table).update(r).match(pkMatch[table](r)).select();
+   const base=V&&V[k]?V[k]:'',srv=curMap[k]&&curMap[k].updated_at;
+   if(base&&srv&&String(srv)!==String(base)){conflicts++;continue}
+   let q=sb.from(table).update(r).match(pkMatch[table](r));if(base)q=q.eq('updated_at',base);
+   const{data:ud,error:e3}=await q.select();
    if(e3){console.warn('sync upd',table,e3);errs.push(e3.message)}
+   else if(base&&(!ud||!ud.length)){conflicts++}
    else if(table==='employees'&&(!ud||!ud.length)){errs.push('not allowed to change employee data')}
-   else nextSnap[k]=js}
-  if(toInsert.length){const{error:e4}=await sb.from(table).insert(toInsert);if(e4){console.warn('sync ins',table,e4);errs.push(e4.message)}else toInsert.forEach(r=>{nextSnap[keyOf[table](r)]=JSON.stringify(r)})}
+   else{nextSnap[k]=js;if(V&&ud&&ud[0]&&ud[0].updated_at)V[k]=ud[0].updated_at}}
+  if(conflicts)errs.push(conflicts+' record(s) in '+table+' were changed by someone else first, so your edit to '+(conflicts>1?'them':'it')+' was not saved. The latest version is now shown, please redo your edit if it is still needed');
+  if(toInsert.length){const{error:e4}=await sb.from(table).insert(toInsert);if(e4){console.warn('sync ins',table,e4);errs.push(e4.message)}else toInsert.forEach(r=>{nextSnap[keyOf[table](r)]=JSON.stringify(r);if(V&&!(keyOf[table](r) in V))V[keyOf[table](r)]=''})}
+  if(V)saveVer(table);
   if(!errs.length)lastPushed[table]=nextSnap;
  }catch(e){console.warn('sync',table,e);errs.push(String(e&&e.message||e))}
  pushing[table]--;
@@ -2410,23 +2423,23 @@ async function pullTable(table){
  if(timers[tn]||pushing[table]){needPull[table]=1;return}
  try{
  if(table==='employees'){
-  const{data:r}=await sb.from('employees').select('*').order('no');
+  const{data:r}=await sb.from('employees').select('*').order('no');noteVer('employees',r);
   if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:e.photo||'',civil:e.civil||'',civilExp:fixD(e.civil_exp),nat:e.nat||'',noticeEnd:e.notice_end||'',termDate:e.term_date||'',erState:e.er_state||'',erDate:e.er_date||'',shift:e.shift||'',notes:e.notes||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
  }else if(table==='attendance'){
-  const{data:r}=await sb.from('attendance').select('*');
+  const{data:r}=await sb.from('attendance').select('*');noteVer('attendance',r);
   if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
  }else if(table==='leaves'){
-  const{data:r}=await sb.from('leaves').select('*');
+  const{data:r}=await sb.from('leaves').select('*');noteVer('leaves',r);
   if(r){leaves=r.map(l=>({id:l.id,emp:l.emp_id,type:l.type,from:l.from_date,to:l.to_date,status:l.status}));try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}}
  }else if(table==='leave_balances'){
-  const{data:r}=await sb.from('leave_balances').select('*');
+  const{data:r}=await sb.from('leave_balances').select('*');noteVer('leave_balances',r);
   if(r){bal.emp={};r.forEach(x=>{const o={};if(x.annual!=null)o.annual=+x.annual;if(x.sick!=null)o.sick=+x.sick;if(Object.keys(o).length)bal.emp[x.emp_id]=o});try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}}
  }else if(table==='payroll'){
-  const{data:r,error}=await sb.from('payroll').select('*');
+  const{data:r,error}=await sb.from('payroll').select('*');noteVer('payroll',r);
   if(error&&error.code==='42501'){pay.emp={};pay.rules={late:5,unpaid:true,absent:true,div:30,cur:'KWD'};try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
   if(r){pay.emp={};r.forEach(x=>{const o={};if(x.basic!=null)o.basic=+x.basic;if(x.allow!=null)o.allow=+x.allow;if(x.ded!=null)o.ded=+x.ded;if(Array.isArray(x.allowances)&&x.allowances.length)o.al=x.allowances;if(x.months&&typeof x.months==='object'&&Object.keys(x.months).length)o.mo=x.months;if(Object.keys(o).length)pay.emp[x.emp_id]=o});try{localStorage.setItem(PKEY,JSON.stringify(pay))}catch(e){}}
  }else if(table==='tasks'){
-  const{data:r}=await sb.from('tasks').select('*');
+  const{data:r}=await sb.from('tasks').select('*');noteVer('tasks',r);
   if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,leaders:(Array.isArray(t.leaders)&&t.leaders.length)?t.leaders:(t.emp_id?[t.emp_id]:[]),status:t.status,due:t.due||'',priority:PRI[t.priority]?t.priority:'medium',team:Array.isArray(t.members)?t.members:[],comments:Array.isArray(t.comments)?t.comments:[],hist:Array.isArray(t.history)?t.history:[]}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
  }else if(table==='settings'){
   const{data:r}=await sb.from('settings').select('*');
