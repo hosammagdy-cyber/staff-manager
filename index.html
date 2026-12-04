@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-149 -->
+<!-- build: team-150 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -638,7 +638,7 @@ function openAssign(id){
   if(ev.target===w){w.remove();return}
   const m=ev.target.closest('[data-am]');if(m){mode=m.dataset.am;w.querySelectorAll('[data-am]').forEach(b=>b.classList.toggle('on',b===m));$a('#asgtask').style.display=mode==='task'?'':'none';$a('#asgproj').style.display=mode==='proj'?'':'none';err('');return}
   const xr=ev.target.closest('[data-aexr]');if(xr){const i=+xr.dataset.aexr,a=(EXTRA[e.id]||[])[i];if(!a||!P.edit)return;if(!confirm('Remove '+NM(e)+' from '+(a.dept||'no project')+(a.team?' / '+a.team:'')+'?'))return;EXTRA[e.id].splice(i,1);if(!EXTRA[e.id].length)delete EXTRA[e.id];saveExtra();logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment removed: '+(a.dept||'none')+(a.team?' / '+a.team:''));w.remove();render();openAssign(e.id);toast('Extra assignment removed');return}
-  const pm=ev.target.closest('[data-apm]');if(pm){apm=pm.dataset.apm;w.querySelectorAll('[data-apm]').forEach(b=>b.classList.toggle('on',b===pm));$a('#apmn').textContent=apm==='add'?'Keeps the main project and team, and adds this one. Counted once in the headcount.':'Moves the main project and team.';err('');return}
+  const pm=ev.target.closest('[data-apm]');if(pm){apm=pm.dataset.apm;w.querySelectorAll('[data-apm]').forEach(b=>b.classList.toggle('on',b===pm));$a('#apmn').textContent=apm==='add'?'Keeps the main project and team, and adds this one. Counted once in the headcount.':'Moves the main project and team.';{const ko=$a('#apt option[value="__keep__"]');if(ko)ko.textContent=apm==='add'?'No specific team':'Keep current'+(e.team?' ('+e.team+')':'')}err('');return}
   const r=ev.target.closest('[data-ar]');if(r){if($a('#atk').value==='__new__')return;role=r.dataset.ar;upd();return}
   const x=ev.target.closest('[data-ax]');if(!x)return;
   if(x.dataset.ax==='x'){w.remove();return}
