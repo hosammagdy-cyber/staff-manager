@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-147 -->
+<!-- build: team-148 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1430,23 +1430,27 @@ const empMatch=(e,q)=>{const t=nrm(q).split(' ').filter(Boolean);if(!t.length)re
 /* department / team / job title filters for Attendance (tab 1) and Payroll (tab 3), same options as Reports */
 const fil={1:{d:[],t:[],j:[]},3:{d:[],t:[],j:[]},5:{d:[],t:[],j:[]}};
 const FL={d:['Department','dept','departments'],t:['Team','team','teams'],j:['Job title','title','job titles']};
-const fOk=(tb,e)=>{const f=fil[tb];return(!f.d.length||f.d.includes(e.dept))&&(!f.t.length||f.t.includes(e.team))&&(!f.j.length||f.j.includes(e.title))};
+const nk=v=>String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase();/* filters ignore capital letters and extra spaces, so 'Office Boy' and 'OFFICE BOY' are one value */
+const fHas=(a,v)=>a.some(x=>nk(x)===nk(v));
+const fOk=(tb,e)=>{const f=fil[tb];return(!f.d.length||fHas(f.d,e.dept))&&(!f.t.length||fHas(f.t,e.team))&&(!f.j.length||fHas(f.j,e.title))};
 const fOn=tb=>!!(fil[tb].d.length||fil[tb].t.length||fil[tb].j.length);
 const fScope=tb=>{const f=fil[tb],p=[];['d','t','j'].forEach(k=>{if(f[k].length)p.push(FL[k][0]+': '+f[k].join(', '))});return p.length?' \u00b7 '+p.join(' \u00b7 '):''};
 const fScopeTxt=tb=>fScope(tb).replace(/^ \u00b7 /,'')||'All departments \u00b7 All teams \u00b7 All job titles';
 const fLabel=(tb,k)=>{const v=fil[tb][k];return v.length?(v.length>1?v[0]+' +'+(v.length-1):v[0]):'All '+FL[k][2]};
 const filBar=(tb,n,nonote)=>`<div class="filters" style="margin:8px 0">${['d','t','j'].map(k=>`<button type="button" class="fmb${fil[tb][k].length?' on':''}" data-fmo="${tb}|${k}" aria-label="${FL[k][0]} filter">${esc(fLabel(tb,k))}</button>`).join('')}</div>`+(!nonote&&fOn(tb)?`<div class="note">Showing ${n} employee${n==1?'':'s'}${esc(fScope(tb))} <button type="button" data-filclr="${tb}" style="margin-left:6px">Clear filters</button></div>`:'');
 /* Cascading filters: Team shows only teams that exist in the selected department(s); Job title only titles that exist in the selected department(s) AND team(s) */
-const fPool=(tb,k)=>{const f=fil[tb];return data.filter(e=>(k==='d'||!f.d.length||f.d.includes(e.dept))&&(k!=='j'||!f.t.length||f.t.includes(e.team)))};
+const fPool=(tb,k)=>{const f=fil[tb];return data.filter(e=>(k==='d'||!f.d.length||fHas(f.d,e.dept))&&(k!=='j'||!f.t.length||fHas(f.t,e.team)))};
 function fCascade(tb){const f=fil[tb];
- const teams=new Set(fPool(tb,'t').map(e=>e.team).filter(Boolean));f.t=f.t.filter(v=>teams.has(v));
- const titles=new Set(fPool(tb,'j').map(e=>e.title).filter(Boolean));f.j=f.j.filter(v=>titles.has(v))}
+ const teams=new Set(fPool(tb,'t').map(e=>nk(e.team)).filter(Boolean));f.t=f.t.filter(v=>teams.has(nk(v)));
+ const titles=new Set(fPool(tb,'j').map(e=>nk(e.title)).filter(Boolean));f.j=f.j.filter(v=>titles.has(nk(v)))}
 function openFm(tb,k){
  const old=document.getElementById('fmsheet');if(old)old.remove();
  fCascade(tb);const pool=fPool(tb,k);
- const vals=[...new Set(pool.map(e=>e[FL[k][1]]).filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y))),cnt=v=>pool.filter(e=>e[FL[k][1]]===v).length;
+ const fld=FL[k][1],grp={};pool.forEach(e=>{const v=e[fld];if(!v)return;const key=nk(v),g=grp[key]=grp[key]||{n:0,labels:[]};g.n++;if(!g.labels.includes(v))g.labels.push(v)});
+ const lab=g=>g.labels.find(x=>x!==x.toUpperCase()||x===x.toLowerCase())||g.labels[0];
+ const vals=Object.values(grp).map(lab).sort((x,y)=>String(x).localeCompare(String(y))),cnt=v=>(grp[nk(v)]||{n:0}).n;
  const w=document.createElement('div');w.className='sheet show';w.id='fmsheet';
- w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">${FL[k][0]}</h3><small class="bl">Tick one or more. The list updates as you tick.</small><div class="fmlist">${vals.length?vals.map(v=>`<label class="fmr"><input type="checkbox" value="${esc(v)}" ${fil[tb][k].includes(v)?'checked':''}><span>${esc(v)}</span><small>${cnt(v)}</small></label>`).join(''):'<div class="empty">No values yet.</div>'}</div><div class="row lrow" style="margin-top:10px"><button type="button" data-fmx="done">\u2039 Back</button><button type="button" data-fmx="clr">Clear</button><button type="button" class="save" data-fmx="done">Done</button></div></div>`;
+ w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">${FL[k][0]}</h3><small class="bl">Tick one or more. The list updates as you tick.</small><div class="fmlist">${vals.length?vals.map(v=>`<label class="fmr"><input type="checkbox" value="${esc(v)}" ${fHas(fil[tb][k],v)?'checked':''}><span>${esc(v)}</span><small>${cnt(v)}</small></label>`).join(''):'<div class="empty">No values yet.</div>'}</div><div class="row lrow" style="margin-top:10px"><button type="button" data-fmx="done">\u2039 Back</button><button type="button" data-fmx="clr">Clear</button><button type="button" class="save" data-fmx="done">Done</button></div></div>`;
  document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w){w.remove();return}const b=ev.target.closest('[data-fmx]');if(!b)return;
   if(b.dataset.fmx==='done'){w.remove();return}
