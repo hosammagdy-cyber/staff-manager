@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-146 -->
+<!-- build: team-147 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2575,16 +2575,17 @@ function orgTreeHtml(T){
   const projs=D.projs.map(Pj=>{
    const tb=Pj.teams.map(t=>bx('Team Leader \u00b7 '+t.name,t.leader,pl(t.n,'member')));
    let kids='';
-   if(tb.length>5){let rows='';for(let k=0;k<tb.length;k+=5)rows+='<div class="orw">'+tb.slice(k,k+5).join('')+'</div>';kids=`<div class="otg">${rows}</div>`}
+   const PR=D.projs.length>=3?2:D.projs.length==2?3:5;
+   if(tb.length>PR){let rows='';for(let k=0;k<tb.length;k+=PR)rows+='<div class="orw">'+tb.slice(k,k+PR).join('')+'</div>';kids=`<div class="otg">${rows}</div>`}
    else if(tb.length)kids='<ul>'+tb.map(x=>`<li>${x}</li>`).join('')+'</ul>';
    return {pm:bx('Project Manager \u00b7 '+Pj.name,Pj.mgr,pl(Pj.n,'employee')),kids,nt:Pj.teams.length}});
-  const stack=projs.length>=2&&projs.reduce((a,x)=>a+x.nt,0)>4;
+  const stack=false;
   const ph=stack?`<div class="ops">${projs.map(x=>`<div class="opb">${x.pm}${x.kids}</div>`).join('')}</div>`:(projs.length?'<ul>'+projs.map(x=>`<li>${x.pm}${x.kids}</li>`).join('')+'</ul>':'');
   return `<li>${bx('Department Manager \u00b7 '+D.name,D.mgr)}${stack?'<div class="otg">'+ph+'</div>':ph}</li>`}).join('');
  return `<div class="octr"><div class="ot"><ul><li>${bx('EVP',T.evp)}${divs?'<ul>'+divs+'</ul>':''}</li></ul></div></div>`;
 }
 const ORG_CSS=`<style>
-.octr{width:1100px;height:650px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#111}
+.octr{width:1100px;height:600px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#111}
 .ot{font-size:13px;line-height:1.25;display:inline-block;color:#111;font-family:Arial,Helvetica,sans-serif}
 .ot ul{display:flex;justify-content:center;padding:1.3em 0 0;margin:0;list-style:none;position:relative}
 .ot ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:.12em solid #444;height:1.3em}
@@ -2608,7 +2609,7 @@ const ORG_CSS=`<style>
 function orgFit(){
  const c=document.querySelector('#pv .octr'),t=c&&c.querySelector('.ot');if(!t)return;
  t.style.fontSize='13px';
- const W=t.offsetWidth,H=t.offsetHeight,s=Math.max(.35,Math.min(1080/W,630/H,2.6));
+ const W=t.offsetWidth,H=t.offsetHeight,s=Math.max(.35,Math.min(1080/W,580/H,2.6));
  t.style.fontSize=(13*s).toFixed(2)+'px';
  const pb=document.querySelector('#pv .pbody');if(pb){const cw=pb.clientWidth-(parseFloat(getComputedStyle(pb).paddingLeft)||0)-(parseFloat(getComputedStyle(pb).paddingRight)||0);if(cw<1100)pb.style.zoom=Math.max(.2,(cw-2)/1100)}
 }
