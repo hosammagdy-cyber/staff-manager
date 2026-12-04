@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-124 -->
+<!-- build: team-125 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -892,7 +892,8 @@ body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;margin:0;paddi
 h1{font-size:19px;margin:0 0 2px}
 .sub{color:#555;font-size:12px;margin-bottom:14px}
 table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}
-th,td{border:1px solid #c9d2dc;padding:6px 8px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+th,td{border:1px solid #c9d2dc;padding:6px 8px;text-align:left;vertical-align:middle}
+.brk{overflow-wrap:anywhere}
 th{background:#eef3f8;font-weight:650}
 td.r,th.r{text-align:right}
 @media screen and (max-width:520px){body{padding:14px 12px 18px}table{font-size:11px}th,td{padding:5px 4px}}
@@ -1138,7 +1139,7 @@ function printTab(){
   const k=q.trim().toLowerCase();
   const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k))&&(!stFilter||e.status===stFilter));
   const sc=[stFilter?'Status: '+stFilter:'',resOnly?'Civil ID alerts only':'',k?'Search: "'+q.trim()+'"':''].filter(Boolean);
-  const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(e.title)}</td><td>${esc(e.dept)}</td><td>${esc(e.team)}</td><td>${esc(e.phone)}</td><td>${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
+  const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(e.title)}</td><td>${esc(e.dept)}</td><td>${esc(e.team)}</td><td>${esc(e.phone)}</td><td class="brk">${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
   openPrint('Employees',(sc.length?list.length+' of '+data.length+' employees \u00b7 '+sc.join(' \u00b7 '):list.length+' employees')+' \u00b7 '+today,`<table><tr><th></th><th>Employee ID</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
  }else if(tab===1){
   if(aMode==='day'){
