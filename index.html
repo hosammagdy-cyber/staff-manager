@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-97 -->
+<!-- build: team-98 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -63,7 +63,7 @@ body.pvmode>*:not(#pv){display:none!important}
 body.pvmode #psheet,body.pvmode .toast{display:none!important}
 body.pvmode #pv{position:static;overflow:visible;background:#fff}
 #pv .ptbar{display:none}
-#pv .pbody{padding:10mm}
+#pv .pbody{padding:0}
 #pv.pvcard .pbody{background:#fff!important;display:block!important;padding:0!important;min-height:0!important}
 #pv.pvcard .idc{box-shadow:none;border-radius:0}
 }
@@ -666,7 +666,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  pcalYm=n.getFullYear()+'-'+pad(n.getMonth()+1);pcalSel='';openProf(profId)});
 
 const canShare=()=>!!session&&!P.self;
-function shareTxt(title,text){const full=title+'\n\n'+text;if(navigator.share){navigator.share({title:title,text:full}).catch(()=>{})}else{const done=()=>toast('Copied. Paste it into any app.');const fb=()=>{const a=document.createElement('textarea');a.value=full;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this text',full)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(done,fb);else fb()}}
+function shareTxt(title,text){const full='HRMgr | '+(hfSection()||'App')+'\n'+title+'\n\n'+text+'\n\n--\nShared by '+hfUser()+' | '+hfStamp();if(navigator.share){navigator.share({title:title,text:full}).catch(()=>{})}else{const done=()=>toast('Copied. Paste it into any app.');const fb=()=>{const a=document.createElement('textarea');a.value=full;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this text',full)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(done,fb);else fb()}}
 function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nv=document.querySelector('nav .on,.tabs .on,#nav .on');const nm0=nv?nv.innerText.trim().split('\n').pop():'Report';shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),lines.join('\n').slice(0,6000))}
 function shareEmp(id){if(!canShare())return;const e=data.find(x=>x.id===id);if(!e)return;const today=ymd(new Date());const o=[NM(e)+(e.title?' \u00b7 '+e.title:'')+(e.dept?' \u00b7 '+e.dept:''),'Status: '+stLabel(e)];if(e.team)o.push('Team: '+e.team);if(e.phone&&P.edit)o.push('Phone: '+e.phone);const cur=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);if(cur)o.push('On '+(TYPES[cur.type]||cur.type)+' leave until '+cur.to+', returns '+nextWork(cur.to));const od=overdueOf(e);if(od)o.push('OVERDUE: expected back '+od.ret+' ('+od.days+' day(s) ago), still marked On leave');if(e.noticeEnd)o.push('Notice ends: '+e.noticeEnd);if(P.edit&&e.civilExp)o.push('Civil ID expiry: '+e.civilExp);shareTxt('Employee \u00b7 '+NM(e),o.join('\n'))}
 function shareLeave(id){if(!canShare())return;const l=leaves.find(x=>x.id===id);if(!l)return;const e=data.find(x=>x.id===l.emp);shareTxt('Leave \u00b7 '+NM(e),[NM(e)+(e&&e.title?' \u00b7 '+e.title:''),(TYPES[l.type]||l.type)+' leave: '+l.from+(l.to!==l.from?' to '+l.to:''),'Status: '+l.status,'Return to work: '+nextWork(l.to)].join('\n'))}
@@ -758,6 +758,7 @@ function showPV(title,inner,css,kind,docTitle,orient){
  pvOld=document.title;pvScroll=window.scrollY||0;
  const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
  if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:85.6mm 54mm;margin:0}';document.head.appendChild(g)}
+ else{const g=document.createElement('style');g.id='pgs';g.textContent=hfPrintCss(title);document.head.appendChild(g)}
  const pv=document.createElement('div');pv.id='pv';pv.className='pv'+kind;
  pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button>${canShare()?'<button type="button" id="pvshare">Share PDF</button>':''}</div><div class="pbody">${inner}</div>`;
  document.body.appendChild(pv);document.body.classList.add('pvmode');
@@ -787,6 +788,26 @@ function loadPdfLibs(){
  if(!pdfLibsP)pdfLibsP=Promise.all([window.html2canvas?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),window.jspdf?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(e=>{pdfLibsP=null;throw e});
  return pdfLibsP;
 }
+const hfQ=s=>'"'+hfAscii(s).replace(/[\\"]/g,'')+'"';
+function hfPrintCss(title){return '@page{margin:16mm 10mm 14mm;@top-left{content:'+hfQ('HRMgr  |  '+hfSection())+';font:bold 9pt sans-serif;color:#0b1220}@top-right{content:'+hfQ(title)+';font:8pt sans-serif;color:#555}@bottom-left{content:'+hfQ('Printed by '+hfUser()+'  |  '+hfStamp())+';font:8pt sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#555}}'}
+const hfAscii=s=>String(s==null?'':s).replace(/[\u00b7\u2022]/g,'-').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim();
+function hfUser(){let u='';try{const m=myEmp();if(m)u=NM(m)}catch(e){}if(!u||!hfAscii(u))u=(me&&me.email)||(session&&session.user&&session.user.email)||'User';return hfAscii(u)||'User'}
+function hfSection(){try{return tabs[tab][0]}catch(e){return ''}}
+function hfStamp(){const n=new Date();return ymd(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes())}
+function hfPdf(doc,title,total,PW,PH,M){
+ const sec=hfAscii(hfSection()),tt=hfAscii(title),u=hfUser(),st=hfStamp();
+ for(let p=1;p<=total;p++){
+  doc.setPage(p);
+  doc.setFillColor(11,18,32);doc.rect(0,0,PW,11,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(240,190,70);doc.text('HRMgr',M,7.2);
+  doc.setFont('helvetica','normal');doc.setTextColor(232,238,247);doc.text(sec?'|  '+sec:'',M+14,7.2);
+  doc.setFontSize(8.5);doc.setTextColor(190,200,215);doc.text(tt.length>60?tt.slice(0,57)+'...':tt,PW-M,7.2,{align:'right'});
+  doc.setDrawColor(200,208,218);doc.setLineWidth(0.2);doc.line(M,PH-10.5,PW-M,PH-10.5);
+  doc.setFontSize(8);doc.setTextColor(90,100,115);
+  doc.text('Printed by '+u+'  |  '+st,M,PH-6.2);
+  doc.text('Page '+p+' of '+total,PW-M,PH-6.2,{align:'right'});
+ }
+}
 const PRINT_VARS='--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--soft:#f0f0f0;--pri:#1b6fba;--pri-d:#1b6fba';
 async function savePdf(el,name,mode,share){
  await loadPdfLibs();
@@ -801,15 +822,16 @@ async function savePdf(el,name,mode,share){
   doc=new J({unit:'mm',format:[85.6,54],orientation:'landscape',compress:true});
   doc.addImage(cv.toDataURL('image/png'),'PNG',0,0,85.6,54);
  }else{
-  const land=mode==='landscape',PW=land?297:210,PH=land?210:297,M=8;
+  const land=mode==='landscape',PW=land?297:210,PH=land?210:297,M=8,TOP=15,BOT=14;
   doc=new J({unit:'mm',format:'a4',orientation:land?'landscape':'portrait',compress:true});
-  const iw=PW-2*M,k=iw/cv.width,slice=Math.floor((PH-2*M)/k);
+  const iw=PW-2*M,k=iw/cv.width,slice=Math.floor((PH-TOP-BOT)/k),total=Math.max(1,Math.ceil(cv.height/slice));
   for(let y=0,p=0;y<cv.height;y+=slice,p++){
    const h=Math.min(slice,cv.height-y),c2=document.createElement('canvas');c2.width=cv.width;c2.height=h;
    const x=c2.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c2.width,h);x.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
    if(p)doc.addPage();
-   doc.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',M,M,iw,h*k);
+   doc.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',M,TOP,iw,h*k);
   }
+  hfPdf(doc,name,total,PW,PH,M);
  }
  if(share){await sharePdfFile(doc,fname,name);return}
  doc.save(fname);
@@ -1513,7 +1535,8 @@ $('#otbody').addEventListener('change',e=>{
 $('#pprint').onclick=()=>{
  const e=data.find(x=>x.id===slipId),old=document.title;
  if(e)document.title='Payslip - '+NM(e)+' - '+pMonth;
- window.onafterprint=()=>{document.title=old;window.onafterprint=null};
+ const g2=document.createElement('style');g2.id='pgs2';g2.textContent=hfPrintCss('Payslip - '+(e?NM(e):'')+' - '+pMonth);document.head.appendChild(g2);
+ window.onafterprint=()=>{document.title=old;g2.remove();window.onafterprint=null};
  window.print();
 };
 $('#main').addEventListener('click',e=>{
