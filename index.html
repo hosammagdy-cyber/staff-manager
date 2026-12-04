@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-104 -->
+<!-- build: team-105 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -437,8 +437,11 @@ function render(){
  $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+`<input class="search" id="q" type="search" placeholder="Search name, Employee ID, department…" value="${esc(q)}">`+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
  <div class="info"><b>${esc(NM(e))}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
- ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
- const ra=$('#resall');if(ra)ra.onclick=()=>{resOnly=false;render()};
+ ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'Inactive':'Onleave'}" data-bg="civil" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" data-bg="overdue" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${P.edit?`<select class="stsel ${e.status.replace(' ','')}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${e.status.replace(' ','')}">${e.status}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
+ const ra=$('#resall');if(ra){ra.onclick=()=>{resOnly=false;render()};
+  if(!$('#resact')){const d=document.createElement('div');d.id='resact';d.className='row lrow';d.style.margin='8px 0';
+   d.innerHTML='<button type="button" data-ra="print">Print</button><button type="button" data-ra="pdf">PDF</button>'+(canShare()?'<button type="button" data-ra="share">Share text</button>':'');
+   ra.insertAdjacentElement('afterend',d)}}
  $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=b.dataset.sf===stFilter?'':b.dataset.sf;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
  const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();
  const s=$('#q');s.oninput=()=>{q=s.value;const p=s.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
@@ -775,6 +778,22 @@ $('#main').addEventListener('click',e=>{
  else if('lty' in c.dataset)lTyp=c.dataset.lty;
  render();
 });
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-ra]');if(!b||tab!==0)return;
+ const a=resAlerts(),td=ymd(new Date());
+ if(!a.length){toast('No alerts to share');return}
+ const ln=x=>NM(x.e)+': '+x.lbl+' '+(x.days<0?'expired '+(-x.days)+' day'+(x.days<-1?'s':'')+' ago ('+x.d+')':x.days+' day'+(x.days==1?'':'s')+' left ('+x.d+')');
+ if(b.dataset.ra==='share'){if(!canShare())return;shareTxt('Civil ID alerts \u00b7 '+td,'Dear Team,\n\nThe following Civil ID / residency expiries need action:\n\n'+a.map(x=>'- '+ln(x)).join('\n')+'\n\nKindly start the renewals and confirm once done.\n\nThank you.');return}
+ openPrint('Civil ID alerts',a.length+' alert'+(a.length==1?'':'s')+' \u00b7 '+td,'<table><tr><th>Employee</th><th>Employee ID</th><th>Document</th><th>Expiry</th><th>Status</th></tr>'+a.map(x=>'<tr><td><b>'+esc(x.e.en)+'</b></td><td>'+esc(x.e.no)+'</td><td>'+esc(x.lbl)+'</td><td>'+esc(x.d)+'</td><td>'+(x.days<0?'Expired '+(-x.days)+' days ago':x.days+' days left')+'</td></tr>').join('')+'</table>','portrait');
+ if(b.dataset.ra==='pdf')setTimeout(()=>{const p=document.getElementById('pvpdf');if(p)p.click()},50);
+});
+document.addEventListener('click',e=>{
+ const t=e.target;if(!t.closest)return;
+ const p=t.closest('[data-pe]');
+ if(p&&data.some(x=>x.id===p.dataset.pe)){e.stopPropagation();e.preventDefault();const tv=document.getElementById('tvcard');if(tv)tv.remove();openProf(p.dataset.pe);return}
+ const bg=t.closest('[data-bg]');
+ if(bg){e.stopPropagation();e.preventDefault();if(bg.dataset.bg==='overdue'){tab=2;lMode='requests';lFilt='overdue';render()}else{tab=0;resOnly=true;q='';render()}}
+},true);
 function erAct(e,a){
  if(a==='req'){e.erState='requested';logAct('edit','employee',NM(e),'early release requested');save();openProf(e.id);toast('Early release requested');return}
  if(a==='cancel'){e.erState='';logAct('edit','employee',NM(e),'early release request withdrawn');save();openProf(e.id);return}
@@ -1849,7 +1868,7 @@ function viewTask(id){
  const t=tasks.find(x=>x.id===id);if(!t)return;
  const emps=Object.fromEntries(data.map(e=>[e.id,e])),today=ymd(new Date());
  const od=t.status!=='done'&&t.due&&t.due<today,s=TS[t.status]||TS.open;
- const nm=ids=>ids.length?ids.map(i=>esc(NM(emps[i]))).join(', '):'-';
+ const nm=ids=>ids.length?ids.map(i=>`<span data-pe="${esc(i)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(emps[i]))}</span>`).join(', '):'-';
  const C=t.comments||[],H=t.hist||[];
  let o=document.getElementById('tvcard');if(o)o.remove();
  o=document.createElement('div');o.id='tvcard';
@@ -2507,7 +2526,7 @@ function todayData(){
 function todayHtml(){
  if(!P.edit||!Array.isArray(data)||!Array.isArray(leaves))return'';
  const d=todayData(),c=(k,n,l,red)=>`<button type="button" class="tdc${red&&n?' red':''}" data-today="${k}"><b>${n}</b><span>${l}</span></button>`;
- return `<div class="tdy"><div class="tdh"><b>Today \u00b7 ${d.t}</b>${canShare()?'<button type="button" id="tdshare">Share</button>':''}</div><div class="tdg">${c('overdue',d.od.length,'Overdue returns',1)}${P.approve?c('pending',d.pe.length,'Pending leave',1):''}${c('onleave',d.on.length,'On leave',0)}${c('ending',d.en.length,'Ending soon',0)}${c('civil',d.ra.length,'Civil ID alerts',1)}</div>${d.od.length?`<div class="tdl"><b>Overdue</b>${d.od.slice(0,5).map(x=>`<div>${esc(NM(x.e))} - due back ${esc(x.o.ret)}</div>`).join('')}${d.od.length>5?`<div>+${d.od.length-5} more</div>`:''}</div>`:''}</div>`
+ return `<div class="tdy"><div class="tdh"><b>Today \u00b7 ${d.t}</b>${canShare()?'<button type="button" id="tdshare">Share</button>':''}</div><div class="tdg">${c('overdue',d.od.length,'Overdue returns',1)}${P.approve?c('pending',d.pe.length,'Pending leave',1):''}${c('onleave',d.on.length,'On leave',0)}${c('ending',d.en.length,'Ending soon',0)}${c('civil',d.ra.length,'Civil ID alerts',1)}</div>${d.od.length?`<div class="tdl"><b>Overdue</b>${d.od.slice(0,5).map(x=>`<div data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(x.e))} - due back ${esc(x.o.ret)}</div>`).join('')}${d.od.length>5?`<div>+${d.od.length-5} more</div>`:''}</div>`:''}</div>`
 }
 function todayText(){
  const d=todayData(),L=[];
