@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-139 -->
+<!-- build: team-140 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -123,7 +123,7 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 .t span{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
 .t div{display:flex;gap:6px}
 .t input{min-width:0;flex:1}
-.card[data-id]{flex-wrap:wrap}.card[data-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.card[data-id] .info{flex:1 1 150px;min-width:150px}
+.card[data-id]{flex-wrap:wrap}.card[data-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.ocl{margin-left:14px;padding-left:10px;border-left:2px solid var(--line)}.ocb{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--card)}.ocb small{display:block;color:var(--mute);font-size:11px}.ocb b{font-size:14px}.ocv{opacity:.6;font-style:italic;font-weight:400}.card[data-id] .info{flex:1 1 150px;min-width:150px}
 .stsel{width:auto;padding:4px 6px;font-size:12px;border-radius:999px;margin-left:4px;flex:none}
 .t select[data-fm]{margin-top:4px;padding:5px 8px;font-size:12px;width:auto;background:var(--bg)}
 .t button{border:1px solid var(--line);background:var(--soft);color:var(--pri-d);border-radius:10px;padding:0 10px;font-weight:600;font-size:13px;cursor:pointer}
@@ -2087,7 +2087,7 @@ const priSel=t=>{const p=PRI[tPri(t)];return '<select class="stsel" data-tq="pri
 const stSel=(t,od)=>'<select class="stsel '+(od?'tover':'')+'" data-tq="st" data-id="'+esc(t.id)+'" aria-label="Change status" style="'+(od?'background:#d64545;color:#fff;border:0;font-weight:700':'')+'">'+Object.keys(TS).map(k=>'<option value="'+k+'" '+(k===t.status?'selected':'')+'>'+TS[k][0]+'</option>').join('')+'</select>';
 const tLeads=t=>{const a=Array.isArray(t.leaders)?t.leaders.filter(Boolean):[];return a.length?a:(t.emp?[t.emp]:[])};
 const tTeam=t=>Array.isArray(t.team)?t.team.filter(x=>x&&!tLeads(t).includes(x)):[];
-const dashOpenT=list=>{const ids=new Set(list.map(e=>e.id)),teamSel=fil[5].t.length>0;return tasks.filter(t=>t.status!=='done').filter(t=>!fOn(5)||(teamSel?tLeads(t).some(x=>ids.has(x)):tLeads(t).concat(tTeam(t)).some(x=>ids.has(x))))};
+const dashOpenT=list=>{const ids=new Set(list.map(e=>e.id)),teamSel=fil[5].t.length>0;let lead=null;if(teamSel){lead=new Set();fil[5].t.forEach(tn=>{const keys=Object.keys(ORG.team).filter(k=>k.split('|').slice(1).join('|')===tn&&(!fil[5].d.length||fil[5].d.includes(k.split('|')[0])));if(keys.length)keys.forEach(k=>lead.add(ORG.team[k]));else list.filter(e=>e.team===tn).forEach(e=>lead.add(e.id))})}return tasks.filter(t=>t.status!=='done').filter(t=>!fOn(5)||(teamSel?tLeads(t).some(x=>lead.has(x)):tLeads(t).concat(tTeam(t)).some(x=>ids.has(x))))};
 const myId=()=>{const e=myEmp();return e?e.id:null};
 const canEditTask=t=>!!(P.admin||(myId()&&tLeads(t).includes(myId())));
 const tLogQ=[];
@@ -2477,6 +2477,89 @@ const wdElapsed=ym=>{const t=ymd(new Date()),y=+ym.slice(0,4),m=+ym.slice(5,7),l
 const sparkLine=(vals,fmt,c)=>{const w=340,h=120,pl=6,pr=6,pt=18,pb=22,mx=Math.max(...vals,0),X=i=>pl+(w-pl-pr)*(vals.length>1?i/(vals.length-1):.5),Y=v=>pt+(h-pt-pb)*(1-v/(mx||1)),pts=vals.map((v,i)=>[X(i),Y(v)]),line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;display:block;margin-top:8px" role="img"><path d="${line} L ${X(vals.length-1).toFixed(1)} ${h-pb} L ${X(0).toFixed(1)} ${h-pb} Z" fill="${c}" opacity="0.08"/><path d="${line}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--card)" stroke="${c}" stroke-width="2"/>`).join('')}<text x="${X(0)}" y="${Math.max(10,Y(vals[0])-8)}" font-size="10" text-anchor="start" fill="var(--mute)">${fmt(vals[0])}</text><text x="${X(vals.length-1)}" y="${Math.max(10,Y(vals[vals.length-1])-8)}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(vals[vals.length-1])}</text>${mTrends.map((m,i)=>`<text x="${X(i)}" y="${h-6}" font-size="10" text-anchor="middle" fill="var(--mute)">${mShort(m)}</text>`).join('')}</svg>`};
 let rList='',rPay=(()=>{try{return localStorage.getItem('staffmanager.paymode')==='day'?'day':'month'}catch(e){return'month'}})();
 const payShown=(tot,ym)=>rPay==='day'?tot/(workDays(ym)||1):tot;
+/* ===== Org chart: EVP > Division > Project > Team. Roles live in settings key "org.structure" (employee IDs) ===== */
+const ORGKEY='staffmanager.org';
+let ORG=(()=>{try{const o=JSON.parse(localStorage.getItem(ORGKEY)||'null');if(o&&typeof o==='object')return Object.assign({evp:'',div:{},proj:{},team:{}},o)}catch(e){}return {evp:'',div:{},proj:{},team:{}}})();
+const orgDivName=d=>{d=String(d||'');const i=d.indexOf(' / ');const p=(i>=0?d.slice(0,i):d).trim();return ({FAB:'Fabrication Division'})[p.toUpperCase()]||(i>=0?p:(d||'Unassigned'))};
+const orgProjName=d=>{d=String(d||'');const i=d.indexOf(' / ');return i>=0?d.slice(i+3):(d||'No project')};
+function saveOrg(){try{localStorage.setItem(ORGKEY,JSON.stringify(ORG))}catch(e){}
+ if(typeof sb!=='undefined'&&sb&&session)sb.from('settings').upsert([{key:'org.structure',value:ORG}]).then(r=>{if(r&&r.error)toast('Could not save the org chart: '+r.error.message)});
+ try{logAct('update','org chart','Roles','Org chart roles updated')}catch(e){}}
+function orgTree(list){
+ const divs={};
+ list.forEach(e=>{const d=e.dept||'',dn=orgDivName(d);
+  const D=divs[dn]=divs[dn]||{name:dn,mgr:ORG.div[dn]||'',projs:{}};
+  const Pj=D.projs[d]=D.projs[d]||{dept:d,name:orgProjName(d),mgr:ORG.proj[d]||'',teams:{},none:0,n:0};Pj.n++;
+  if(e.team){const T=Pj.teams[e.team]=Pj.teams[e.team]||{name:e.team,key:d+'|'+e.team,leader:ORG.team[d+'|'+e.team]||'',n:0};T.n++}else Pj.none++});
+ const arr=o=>Object.values(o).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ return {evp:ORG.evp||'',divs:arr(divs).map(D=>Object.assign({},D,{projs:arr(D.projs).map(Pj=>Object.assign({},Pj,{teams:arr(Pj.teams)}))}))};
+}
+const orgBox=(role,id,sub)=>{const e=id?data.find(x=>x.id===id):null;return `<div class="ocb"><small>${esc(role)}</small>${e?`<b data-klemp="${e.id}">${esc(NM(e))}</b>`:'<b class="ocv">Vacant</b>'}${sub?`<small>${esc(sub)}</small>`:''}</div>`};
+function orgScreenHtml(T){
+ let h=orgBox('EVP',T.evp);
+ if(!T.divs.length)return h+'<div class="empty">No employees in this filter.</div>';
+ T.divs.forEach(D=>{h+=`<div class="ocl">${orgBox('Department Manager \u00b7 '+D.name,D.mgr)}`;
+  D.projs.forEach(Pj=>{h+=`<div class="ocl">${orgBox('Project Manager \u00b7 '+Pj.name,Pj.mgr,Pj.n+' employee'+(Pj.n==1?'':'s'))}`;
+   Pj.teams.forEach(t=>{h+=`<div class="ocl">${orgBox('Team Leader \u00b7 '+t.name,t.leader,t.n+' member'+(t.n==1?'':'s'))}</div>`});
+   if(Pj.none)h+=`<div class="ocl"><small class="bl">${Pj.none} without a team</small></div>`;
+   h+='</div>'});
+  h+='</div>'});
+ return h;
+}
+function orgPrintHtml(T){
+ const bx=(role,id,sub)=>{const e=id?data.find(x=>x.id===id):null;return `<div class="pob"><i>${esc(role)}</i><b>${e?esc(NM(e)):'Vacant'}</b>${sub?`<i>${esc(sub)}</i>`:''}</div>`};
+ const css='<style>.octw{display:inline-block;min-width:100%;text-align:center}.oct ul{display:flex;justify-content:center;padding-top:18px;position:relative;margin:0;list-style:none}.oct>ul{padding-top:0}.oct li{position:relative;padding:18px 8px 0;text-align:center;vertical-align:top}.oct>ul>li{padding-top:0}.oct li::before,.oct li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1.5px solid #444}.oct li::after{right:auto;left:50%;border-left:1.5px solid #444}.oct li:only-child::before,.oct li:only-child::after{display:none}.oct li:only-child{padding-top:18px}.oct>ul>li:only-child{padding-top:0}.oct li:first-child::before,.oct li:last-child::after{border:0 none}.oct li:last-child::before{border-right:1.5px solid #444;border-radius:0 6px 0 0}.oct li:first-child::after{border-radius:6px 0 0 0}.oct ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:1.5px solid #444;height:18px}.pob{display:inline-block;border:1.5px solid #222;border-radius:8px;padding:6px 12px;min-width:150px;background:#fff;color:#111;font-size:12px;line-height:1.35}.pob i{display:block;font-style:normal;color:#444;font-size:10.5px}.pob b{display:block;font-size:13px}.pog{display:grid;grid-template-columns:repeat(3,auto);gap:8px;justify-content:center;margin-top:18px;position:relative}.pog::before{content:"";position:absolute;top:-18px;left:50%;border-left:1.5px solid #444;height:18px}.pog .pob{min-width:140px;border-color:#666}</style>';
+ let h='<div class="oct"><ul><li>'+bx('EVP',T.evp);
+ if(T.divs.length){h+='<ul>';T.divs.forEach(D=>{h+='<li>'+bx('Department Manager \u00b7 '+D.name,D.mgr);
+  if(D.projs.length){h+='<ul>';D.projs.forEach(Pj=>{h+='<li>'+bx('Project Manager \u00b7 '+Pj.name,Pj.mgr,Pj.n+' employees');
+   if(Pj.teams.length)h+='<div class="pog">'+Pj.teams.map(t=>bx('Team Leader \u00b7 '+t.name,t.leader,t.n+' members')).join('')+'</div>';
+   h+='</li>'});h+='</ul>'}
+  h+='</li>'});h+='</ul>'}
+ h+='</li></ul></div>';
+ return css+'<div class="octw">'+h+'</div>';
+}
+function printOrg(list){
+ const T=orgTree(list);
+ openPrint('Org chart',fScopeTxt(5)+' \u00b7 '+ymd(new Date()),orgPrintHtml(T),'landscape');
+ const pb=document.querySelector('#pv .pbody'),w=pb&&pb.querySelector('.oct');
+ if(w){const nat=w.scrollWidth,tgt=1020;if(nat>tgt)w.parentNode.style.zoom=Math.max(.3,tgt/nat)}
+}
+function pickEmp(title,cb){
+ const old=document.getElementById('pickov');if(old)old.remove();
+ const L=staffList().slice().sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+ const o=document.createElement('div');o.id='pickov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:440px;border-radius:16px;padding:14px;max-height:80vh;display:flex;flex-direction:column"><div style="font-weight:700;margin-bottom:8px">'+esc(title)+'</div><div style="display:flex;gap:8px"><input id="pkq" type="text" inputmode="numeric" placeholder="Type employee number or name" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="pkk" style="flex:none;padding:10px 12px">ABC</button></div><div id="pkl" style="overflow:auto;margin:8px 0;flex:1"></div><button type="button" id="pkx" style="padding:12px;border-radius:10px">Cancel</button></div>';
+ document.body.appendChild(o);
+ const q=o.querySelector('#pkq'),lst=o.querySelector('#pkl');
+ const fill=()=>{const s=q.value.trim().toLowerCase();const m=L.filter(e=>!s||String(e.no).toLowerCase().includes(s)||String(e.en||'').toLowerCase().includes(s)||String(e.ar||'').toLowerCase().includes(s)).slice(0,60);
+  lst.innerHTML=m.length?m.map(e=>`<div class="klrow" data-pk="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.title||'')}</small></span></div>`).join(''):'<div class="empty">No match.</div>'};
+ q.oninput=fill;fill();
+ o.querySelector('#pkk').onclick=()=>{const n=q.inputMode==='numeric';q.inputMode=n?'text':'numeric';o.querySelector('#pkk').textContent=n?'123':'ABC';q.blur();q.focus()};
+ o.querySelector('#pkx').onclick=()=>o.remove();
+ o.onclick=ev=>{const r=ev.target.closest('[data-pk]');if(r){o.remove();cb(r.dataset.pk)}else if(ev.target===o)o.remove()};
+}
+function orgEdit(list){
+ if(!P.edit)return;
+ const T=orgTree(list);
+ const slots=[{label:'EVP',get:()=>ORG.evp,set:v=>{ORG.evp=v}}];
+ T.divs.forEach(D=>{slots.push({label:'Department Manager \u00b7 '+D.name,get:()=>ORG.div[D.name]||'',set:v=>{if(v)ORG.div[D.name]=v;else delete ORG.div[D.name]}});
+  D.projs.forEach(Pj=>{slots.push({label:'Project Manager \u00b7 '+Pj.name,get:()=>ORG.proj[Pj.dept]||'',set:v=>{if(v)ORG.proj[Pj.dept]=v;else delete ORG.proj[Pj.dept]}});
+   Pj.teams.forEach(t=>slots.push({label:'Team Leader \u00b7 '+t.name+' ('+Pj.name+')',get:()=>ORG.team[t.key]||'',set:v=>{if(v)ORG.team[t.key]=v;else delete ORG.team[t.key]}}))})});
+ const old=document.getElementById('orgedit');if(old)old.remove();
+ const o=document.createElement('div');o.id='orgedit';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+ const draw=()=>{o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:460px;border-radius:16px;padding:14px;max-height:86vh;display:flex;flex-direction:column"><div style="font-weight:700">Edit org chart roles</div><div style="font-size:12px;color:var(--mute,#778);margin-bottom:8px">One person per slot. Slots follow the Reports filters.</div><div style="overflow:auto;flex:1">'+slots.map((s,i)=>{const e=s.get()?data.find(x=>x.id===s.get()):null;return `<div class="klrow" style="gap:6px;align-items:center"><span style="flex:1;min-width:0"><small class="bl">${esc(s.label)}</small><br><b>${e?esc(NM(e)):'<span class="ocv">Vacant</span>'}</b></span><button type="button" data-os="${i}" style="padding:8px 12px">Set</button>${e?`<button type="button" data-oc="${i}" style="padding:8px 12px">Clear</button>`:''}</div>`}).join('')+'</div><button type="button" id="oedone" class="save" style="padding:12px;border-radius:10px;margin-top:8px">Done</button></div>'};
+ draw();document.body.appendChild(o);
+ o.onclick=ev=>{const s=ev.target.closest('[data-os]'),c=ev.target.closest('[data-oc]');
+  if(ev.target.id==='oedone'||ev.target===o){o.remove();render();return}
+  if(s){const sl=slots[+s.dataset.os];pickEmp(sl.label,id=>{sl.set(id);saveOrg();draw();render()})}
+  else if(c){const sl=slots[+c.dataset.oc];if(confirm('Clear '+sl.label+'?')){sl.set('');saveOrg();draw();render()}}};
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-org]');if(!b||tab!==5)return;ev.stopPropagation();const list=staffList().filter(e=>fOk(5,e));if(b.dataset.org==='edit')orgEdit(list);else if(b.dataset.org==='print')printOrg(list)},true);
+function orgCardHtml(list){
+ const T=orgTree(list);
+ return `<div class="arow" id="orgc"><b>Org chart</b><small class="bl">Follows the filters above \u00b7 tap a name to open the profile</small><div style="display:flex;gap:8px;margin:8px 0">${P.edit?'<button type="button" data-org="edit">Edit roles</button>':''}<button type="button" data-org="print">Print / PDF (A3)</button></div>${orgScreenHtml(T)}</div>`;
+}
+
 function renderDash(){
  const today=ymd(new Date()),ym=today.slice(0,7),cur=esc(pay.rules.cur);
  const depts=[...new Set(data.map(e=>e.dept).filter(Boolean))].sort(),teams=[...new Set(data.map(e=>e.team).filter(Boolean))].sort(),titles=[...new Set(data.map(e=>e.title).filter(Boolean))].sort();
@@ -2505,7 +2588,7 @@ function renderDash(){
  ${kpi('Active',actL.length,'status Active, not on leave','act')}
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount','present')}
  ${kpi('On leave',leave,'today, not checked in','leave')}
- ${kpi('Open tasks',openT.length,overdue+' overdue'+(filtered?' \u00b7 '+(fil[5].t.length?'led by the team':'of these employees'):''),'tasks')}
+ ${kpi('Open tasks',openT.length,overdue+' overdue'+(filtered?' \u00b7 '+(fil[5].t.length?'led by the team leader':'of these employees'):''),'tasks')}
  ${P.payroll?`<div class="kpi sk${rList==='pay'?' sel':''}" data-klist="pay"><small>${rPay==='day'?'Payroll \u00b7 today (actual)':'Payroll total'}</small><b>${money(rPay==='day'?actDay:payTotal)}</b><em>${cur} \u00b7 ${rPay==='day'?'in or on paid leave today \u00b7 full strength: '+money(fullDay)+' '+cur:'net, '+monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
  </div>`;
  if(rList){
@@ -2521,6 +2604,7 @@ function renderDash(){
   const kT={hc:'Headcount',act:'Active',present:'Present today',leave:'On leave today',notin:'Not in today',tasks:'Open tasks',pay:'Payroll by employee'},kN={hc:list.length,act:actL.length,present:inL.length,leave:lvL.length,notin:niL.length,tasks:openT.length,pay:pays.length};
   h+=`<div class="arow"><b>${kT[rList]} (${kN[rList]})</b><small class="bl">Tap the number again to close. Tap a row to open it.</small>${lh}</div>`;
  }
+ h+=orgCardHtml(list);
  const seg=[['On time',ontime,'--ok','present'],['On leave',leave,'--pri','leave'],['Not in',notin,'--off','notin']];
  h+=`<div class="arow"><b>Today's attendance</b>
  <div class="stack">${hc?seg.map(s=>s[1]?`<i style="width:${s[1]/hc*100}%;background:var(${s[2]})"></i>`:'').join(''):''}</div>
@@ -2879,6 +2963,7 @@ async function pullTable(table){
    else if(x.key==='payroll.cur')pay.rules.cur=String(x.value);
    else if(x.key==='payroll.unpaid')pay.rules.unpaid=(x.value===true||x.value==='true');
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
+   else if(x.key==='org.structure'&&x.value&&typeof x.value==='object'){ORG=Object.assign({evp:'',div:{},proj:{},team:{}},x.value);try{localStorage.setItem(ORGKEY,JSON.stringify(ORG))}catch(e){}}
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}}
  }
  if(enc[table]){const m=rowSnap(table);if(m)lastPushed[table]=m}
