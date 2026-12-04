@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-127 -->
+<!-- build: team-128 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -312,7 +312,7 @@ header h1::before,#auth h1::before{content:"HM";flex:none;width:30px;height:30px
 <label>Job title</label><input name="title">
 <label>Status</label><select name="status"><option>Active</option><option>On leave</option><option>Terminated</option><option>Resigned</option><option>Inactive</option></select>
 <label>Department / project</label><input name="dept">
-<label>Team</label><div style="display:flex;gap:8px;align-items:center"><select name="team" id="fteam" style="flex:1;min-width:0"></select><button type="button" id="fteamx" aria-label="Clear team" title="Clear team" style="flex:none;padding:10px 14px">\u2715</button></div>
+<label>Team</label><div style="display:flex;gap:8px;align-items:center"><select name="team" id="fteam" style="flex:1;min-width:0"></select><button type="button" id="fteamx" aria-label="Clear team" title="Clear team" style="flex:none;padding:10px 14px">&#10005;</button></div>
 <label>Photo</label><div class="photoin"><div class="av" id="fphoto"></div><button type="button" id="pickphoto">Choose photo</button><button type="button" id="clearphoto" style="display:none">Remove</button><input type="file" id="photof" accept="image/*" style="display:none"></div>
 <div id="fsal" style="display:none"><label>Basic salary (monthly, permanent)</label><input name="basic" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
 <label>Phone</label><input name="phone" type="tel" inputmode="tel">
