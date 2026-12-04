@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-118 -->
+<!-- build: team-119 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -235,6 +235,13 @@ input:disabled,select:disabled{opacity:.55}
 .tdl{margin-top:9px;font-size:12px;color:var(--mute)}.tdl b{display:block;color:var(--ink);margin-bottom:3px}.tdl div{padding:1px 0}
 </style>
 <script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t);const k=localStorage.getItem('staffmanager.th');if(k&&'adef'.indexOf(k)>=0&&k.length===1)document.documentElement.setAttribute('data-th',k);{const m=document.querySelector('meta[name=theme-color]'),H={a:'#0b0b0d',d:'#2a1019',e:'#161b20',f:'#26221f',b:'#0f1d33',c:'#0f6b57'};if(m&&k&&H[k])m.setAttribute('content',H[k])}}catch(e){}</script>
+<style id="dvcss">.dvsum{display:flex;gap:8px;margin-bottom:10px}.dvsum div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.dvsum b{display:block;font-size:20px}.dvsum span{font-size:11px;color:var(--mute)}
+.dvc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}.dvc.dvred{border:2px solid var(--red);background:rgba(194,71,62,.09)}.dvtop{display:flex;gap:10px;align-items:center}.dvc .nm{font-weight:700;font-size:15px}.dvc .sm{color:var(--mute);font-size:12px;margin-top:2px}
+.dvb{margin-left:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}.dvb.a{background:var(--warnb);color:#8a5a00}.dvb.r{background:var(--red);color:#fff}.dvb.g{background:var(--okb);color:#1f6b4c}
+.dvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.dvbtns button{padding:11px 6px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.dvbtns .oka{background:var(--ok);border-color:var(--ok);color:#fff}.dvbtns .noa{background:var(--red);border-color:var(--red);color:#fff}.dvbtns .pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.dvp{margin-top:8px}.dvp label{display:block;font-size:12px;color:var(--mute);margin-top:6px}.dvp input[type=date],.dvp textarea{display:block;width:100%;margin-top:3px;border:1.5px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);box-sizing:border-box}.dvp textarea{min-height:56px;border-color:var(--red)}.dverr{color:var(--red);font-size:12px;margin-top:6px}
+.dvchk{width:22px;height:22px;flex:none}.dvbulk{position:sticky;bottom:70px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.12)}.dvbulk button{flex:1;padding:12px;border-radius:12px;border:0;background:var(--pri);color:#fff;font:inherit;font-weight:700}.dvbulk button:disabled{opacity:.45}
+.dvopen{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 10px;padding:12px;border-radius:14px;border:1.5px solid var(--warn);background:var(--warnb);color:var(--ink);font:inherit;text-align:left}.dvopen.dvred{border-color:var(--red);background:rgba(194,71,62,.12)}.dvopen span{font-size:12px;color:var(--mute)}</style>
 <style id="theme2">
 /* team-107 themes: C day, B night (defaults), A, D, E, F selectable */
 :root,html.light{--onpri:#fff;--hdr:#0f6b57;--hdrink:#fff;--mkbg:#0b4f40;--mkink:#e3c26e}
@@ -1233,11 +1240,15 @@ let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7),aShift=[];
 const rec=(d,id)=>(att[d]&&att[d][id])||{};
 /* Inactive = always out. Terminated/Resigned stay in lists until their notice period end date has passed. */
 const nextWork=d=>{const x=toDate(d);do{x.setDate(x.getDate()+1)}while(x.getDay()===5||HOLIDAYS[ymd(x)]);return ymd(x)};
-const overdueOf=e=>{if(e.status!=='On leave')return null;const t=ymd(new Date()),ls=leaves.filter(l=>l.emp===e.id&&l.status==='Approved');
+const EOS_WD=6;
+const wdBetween=(a,b)=>{let n=0;const x=toDate(a);while(ymd(x)<b){if(x.getDay()!==5&&!HOLIDAYS[ymd(x)])n++;x.setDate(x.getDate()+1)}return n};
+const dueOf=e=>{if(e.status!=='On leave')return null;const t=ymd(new Date()),ls=leaves.filter(l=>l.emp===e.id&&l.status==='Approved');
  if(!ls.length||ls.some(l=>l.from<=t&&t<=l.to))return null;
- const last=ls.filter(l=>l.to<t).sort((a,b)=>b.to.localeCompare(a.to))[0];if(!last)return null;
- const ret=nextWork(last.to);if(t<=ret)return null;
- return{l:last,ret,days:Math.round((toDate(t)-toDate(ret))/864e5)}};
+ const last=ls.filter(l=>l.to<t).sort((a,b)=>b.to.localeCompare(a.to))[0];if(!last||last.rt==='cancelled')return null;
+ const ret=nextWork(last.to);if(t<ret)return null;
+ return{l:last,ret,days:Math.round((toDate(t)-toDate(ret))/864e5),wd:wdBetween(ret,t)}};
+const overdueOf=e=>{const r=dueOf(e);return r&&r.days>0?r:null};
+const dueList=()=>P.edit&&Array.isArray(data)&&Array.isArray(leaves)?data.map(e=>({e,o:dueOf(e)})).filter(x=>x.o).sort((a,b)=>b.o.wd-a.o.wd||a.o.ret.localeCompare(b.o.ret)):[];
 const overdueList=()=>P.edit&&Array.isArray(data)&&Array.isArray(leaves)?data.map(e=>({e,o:overdueOf(e)})).filter(x=>x.o):[];
 /* advance warning: an approved leave ends within 5 working days (Fridays do not count) and no extension covers the day after */
 const endingList=()=>{if(!(P.edit&&Array.isArray(data)&&Array.isArray(leaves)))return[];const t=ymd(new Date()),tm=toDate(t);tm.setDate(tm.getDate()+1);const tms=ymd(tm),out=[];
@@ -1474,11 +1485,12 @@ function renderLeave(){
  if(lMode==='requests'||lMode==='approved'){
   const list=lvFiltered();
   $('#sub').textContent=lMode==='approved'?'Approved leaves \u00b7 '+list.length:'Leave \u00b7 '+leaves.filter(l=>l.status==='Pending').length+' pending';
-  if(lMode==='requests'&&lFilt)h+=`<div class="rban" style="cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Showing: ${LFN[lFilt]} (${list.length})</b><button type="button" data-lclr="1">Show all</button></div>`;
+  if(lMode==='requests'&&lFilt&&lFilt!=='overdue')h+=`<div class="rban" style="cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Showing: ${LFN[lFilt]} (${list.length})</b><button type="button" data-lclr="1">Show all</button></div>`;
   if(lMode==='approved')h+=`<div class="chips">${[['now','Current & upcoming'],['past','Past'],['all','All']].map(x=>`<button data-lper="${x[0]}" class="${lPer===x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="chips">${[['','All types']].concat(Object.keys(TYPES).map(k=>[k,TYPES[k]])).map(x=>`<button data-lty="${x[0]}" class="${(x[0]===''?!lTyp.length:lTyp.includes(x[0]))?'on':''}">${x[1]}</button>`).join('')}</div><small class="bl">Tick one or more types.</small>`;
+  if(lMode==='requests'&&!lFilt&&P.edit){const dl=dueList();if(dl.length){const rd=dl.filter(x=>x.o.wd>=EOS_WD).length;h+=`<button type="button" class="dvopen${rd?' dvred':''}" data-dvopen="1"><b>Due back from leave \u00b7 ${dl.length}</b><span>${dl.filter(x=>x.o.days>0).length} late${rd?' \u00b7 '+rd+' at '+EOS_WD+'+ working days':''}</span></button>`}}
   const me0=myEmp();
   if(me0)h+=`<div class="arow"><b>My leave balance \u00b7 ${lYear}</b><div class="times">${['annual','sick'].map(t=>{const en=entitle(me0.id,t),u=usedDays(me0.id,t,'Approved',lYear),p=usedDays(me0.id,t,'Pending',lYear);return `<div class="t"><span>${TYPES[t]}</span><b class="${en-u<0?'neg':''}">${en-u} left</b><small class="bl">used ${u}${p?' \u00b7 pending '+p:''} of ${en}</small></div>`}).join('')}</div>${P.edit?'':'<small class="bl">Tap + to request leave. An admin will approve or reject it.</small>'}</div>`;
-  h+=list.length?list.map(l=>{
+  h+=(lMode==='requests'&&lFilt==='overdue')?dueHtml():list.length?list.map(l=>{
    const e=emps[l.emp]||{en:'Removed employee',no:''},n=leaveDays(l.from,l.to);
    return `<div class="arow lreq" data-id="${esc(l.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(NM(e))}</b><small>${TYPES[l.type]} · ${l.from}${l.to!==l.from?' → '+l.to:''} · ${n} day${n==1?'':'s'}${l.status==='Approved'?' · returns '+nextWork(l.to):''}</small></div>
@@ -1537,6 +1549,70 @@ $('#lf').onsubmit=ev=>{
  logAct('add','leave',ename(o.emp)+' \u00b7 '+TYPES[o.type],o.from+(o.to!==o.from?' \u2192 '+o.to:''));
  saveLeaves();closeLeave();lMode='requests';render();
 };
+
+/* ===== Due back from leave ===== */
+const dvSt={};let dvSel=new Set();
+const dvWho=()=>(me&&me.email)||(session&&session.user&&session.user.email)||'';
+function dvApply(emp,l,type,date,note){
+ l.rt=type;l.rd=date;l.rn=note||'';l.rb=dvWho();
+ if(type==='on_time'||type==='late'){const was=emp.status;emp.status='Active';logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+was+' \u2192 Active (returned '+(type==='late'?'late':'on time')+' '+date+')');save()}
+ logAct('edit','leave',NM(emp)+' \u00b7 '+(TYPES[l.type]||l.type),(type==='cancelled'?'overdue state cancelled':'returned '+(type==='late'?'late':'on time')+' on '+date)+(note?' \u00b7 '+note:''));
+ saveLeaves();
+}
+function eosDraft(list){
+ return 'Dear Team,\n\nThe following employee'+(list.length>1?'s have':' has')+' not returned from approved leave for '+EOS_WD+' or more working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+x.o.ret+', '+x.o.wd+' working days late').join('\n')+'\n\nKindly start the end-of-service procedures, or send the approved leave extension date.\n\nThank you.'
+}
+function dueHtml(){
+ const L=dueList();
+ const late=L.filter(x=>x.o.days>0).length,red=L.filter(x=>x.o.wd>=EOS_WD).length;
+ let h=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px"><b style="font-size:17px">Due back from leave</b><button type="button" data-lclr="1" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 11px;font:inherit;font-weight:600">\u2039 Back</button></div>
+ <div class="dvsum"><div><b>${L.length}</b><span>Due back</span></div><div><b style="color:var(--red)">${late}</b><span>Late</span></div><div><b style="color:var(--red)">${red}</b><span>${EOS_WD}+ working days</span></div></div>`;
+ if(!L.length)return h+'<div class="empty">Nobody is due back. All returns are confirmed.</div>';
+ const eos=L.filter(x=>x.o.wd>=EOS_WD);
+ if(eos.length)h+=`<div class="dvc dvred"><b style="color:var(--red)">End-of-service reminder</b><div class="sm">${eos.length} employee${eos.length>1?'s are':' is'} ${EOS_WD}+ working days late. Start the end-of-service procedures, or cancel the state with a note, or enter an approved extension date.</div><div class="dvbtns" style="grid-template-columns:1fr"><button type="button" data-dv="eosshare">Share "Dear Team" draft</button></div></div>`;
+ const bulkable=L.filter(x=>x.o.days===0);
+ h+=L.map(x=>{const id=x.e.id,o=x.o,st=dvSt[id]||{},isRed=o.wd>=EOS_WD,due=o.days===0;
+  const badge=due?'<span class="dvb g">Due today</span>':`<span class="dvb ${isRed?'r':'a'}">${o.wd} working day${o.wd==1?'':'s'} late</span>`;
+  let panel='';
+  if(st.m==='on'||st.m==='late'){const late=st.m==='late',dv=st.d||(late?ymd(new Date()):(ymd(new Date())<o.ret?ymd(new Date()):o.ret));
+   panel=`<div class="dvp">${late?'<label>Return date (after '+o.ret+')':'<label>Return date (on or before '+o.ret+')'}<input type="date" data-dvd="${esc(id)}" value="${esc(dv)}"></label>${late?`<label>Reason for the delay (required)<textarea data-dvn="${esc(id)}" placeholder="Why was the return late?">${esc(st.n||'')}</textarea></label>`:''}<div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Cancel</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Save</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
+  else if(st.m==='cancel'){panel=`<div class="dvp"><label>Cancel the overdue state. Note (required)<textarea data-dvn="${esc(id)}" placeholder="Reason">${esc(st.n||'')}</textarea></label><div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Back</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Cancel the state</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
+  return `<div class="dvc${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm">${esc(x.e.en||'?')} <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
+  <div class="dvbtns"><button type="button" class="${st.m==='on'?'oka':''}" data-dv="on" data-id="${esc(id)}">Returned on time</button><button type="button" class="${st.m==='late'?'noa':''}" data-dv="late" data-id="${esc(id)}">Returned late</button></div>
+  ${isRed?`<div class="dvbtns"><button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button><button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
+ const n=[...dvSel].filter(id=>bulkable.some(x=>x.e.id===id)).length;
+ if(bulkable.length)h+=`<div class="dvbulk"><label style="font-size:13px"><input type="checkbox" class="dvchk" data-dv="all" ${n&&n===bulkable.length?'checked':''}> All</label><button type="button" data-dv="bulk" ${n?'':'disabled'}>Confirm ${n} as returned on time</button></div>`;
+ return h;
+}
+$('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dvd){(dvSt[t.dataset.dvd]=dvSt[t.dataset.dvd]||{}).d=t.value}if(t.dataset.dvn){(dvSt[t.dataset.dvn]=dvSt[t.dataset.dvn]||{}).n=t.value}});
+$('#main').addEventListener('click',e=>{
+ if(tab!==2)return;
+ const o=e.target.closest&&e.target.closest('[data-dvopen],[data-dv],[data-dvs]');if(!o)return;
+ e.stopPropagation();
+ if(o.dataset.dvopen!==undefined){lMode='requests';lFilt='overdue';render();return}
+ if(o.dataset.dvs){const id=o.dataset.dvs;if(o.checked)dvSel.add(id);else dvSel.delete(id);render();return}
+ const k=o.dataset.dv,id=o.dataset.id,x=dueList().find(y=>y.e.id===id);
+ if(k==='eosshare'){const L=dueList().filter(y=>y.o.wd>=EOS_WD);if(L.length)shareTxt('End-of-service reminder \u00b7 '+ymd(new Date()),eosDraft(L));return}
+ if(k==='all'){const b=dueList().filter(y=>y.o.days===0).map(y=>y.e.id);if(o.checked)b.forEach(i=>dvSel.add(i));else b.forEach(i=>dvSel.delete(i));render();return}
+ if(k==='bulk'){if(!P.edit)return;const L=dueList().filter(y=>y.o.days===0&&dvSel.has(y.e.id));if(!L.length)return;
+  if(!confirm('Confirm '+L.length+' employee'+(L.length>1?'s':'')+' as returned on time (status Active)?'))return;
+  L.forEach(y=>dvApply(y.e,y.o.l,'on_time',y.o.ret,''));dvSel.clear();render();updBell();toast(L.length+' confirmed: returned on time');return}
+ if(!x)return;
+ if(k==='on'||k==='late'||k==='cancel'){dvSt[id]={m:k==='on'?'on':k,d:'',n:''};render();return}
+ if(k==='x'){delete dvSt[id];render();return}
+ if(k==='ext'){extendLeave(x.e,x.o.l);return}
+ if(k==='save'){if(!P.edit)return;const st=dvSt[id]||{},t0=ymd(new Date());
+  const note=(st.n||'').trim();
+  if(st.m==='cancel'){if(!note){st.err='A note is required.';render();return}dvApply(x.e,x.o.l,'cancelled','',note);delete dvSt[id];render();updBell();toast(NM(x.e)+': state cancelled');return}
+  const d=st.d||(st.m==='late'?t0:(t0<x.o.ret?t0:x.o.ret));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){st.err='Pick a return date.';render();return}
+  if(d>t0){st.err='The return date cannot be in the future.';render();return}
+  if(d<x.o.l.to){st.err='The return date cannot be before the leave ends ('+x.o.l.to+').';render();return}
+  if(st.m==='on'&&d>x.o.ret){st.err='On time means on or before '+x.o.ret+'. Use Returned late.';render();return}
+  if(st.m==='late'&&d<=x.o.ret){st.err='Late means after '+x.o.ret+'. Use Returned on time.';render();return}
+  if(st.m==='late'&&!note){st.err='A reason for the delay is required.';render();return}
+  dvApply(x.e,x.o.l,st.m==='late'?'late':'on_time',d,note);delete dvSt[id];dvSel.delete(id);render();updBell();toast(NM(x.e)+': returned '+(st.m==='late'?'late':'on time'));return}
+},true);
 
 $('#main').addEventListener('click',e=>{
  if(tab!==2)return;
@@ -1865,7 +1941,7 @@ function updBell(){
 function openBell(){
  const OV=overdueList(),EN=endingList(),L=notifs(),old=document.getElementById('bellov');if(old)old.remove();
  const o=document.createElement('div');o.id='bellov';o.className='sheet show';
- o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+OV.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">Overdue</b> '+esc(NM(x.e))+' was due back '+x.o.ret+' ('+x.o.days+'d ago) and is still On leave<div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(NM(x.e))+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellprint">Print</button><button type="button" id="bellpdf">PDF</button>'+(canShare()?'<button type="button" id="bellshare">Share text</button>':'')+'</div><div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
+ o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+OV.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">'+(x.o.wd>=EOS_WD?'End-of-service reminder':'Overdue')+'</b> '+esc(NM(x.e))+' was due back '+x.o.ret+' ('+x.o.wd+' working days late) and is still On leave'+(x.o.wd>=EOS_WD?'. Start the end-of-service procedures, or enter a note or an approved extension date.':'')+'<div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(NM(x.e))+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellprint">Print</button><button type="button" id="bellpdf">PDF</button>'+(canShare()?'<button type="button" id="bellshare">Share text</button>':'')+'</div><div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
  document.body.appendChild(o);
  o.addEventListener('click',ev=>{
   const bi=ev.target.id;
@@ -2486,7 +2562,7 @@ const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payr
 const enc={
  employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.photo||'',civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',notice_end:e.noticeEnd||'',term_date:e.termDate||'',er_state:e.erState||'',er_date:e.erDate||'',shift:e.shift||'',notes:e.notes||''})),
  attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||'',out_next:!!x.on})}));return r},
- leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending'})),
+ leaves:()=>leaves.map(l=>({id:l.id,emp_id:l.emp||'',type:l.type||'annual',from_date:l.from,to_date:l.to,status:l.status||'Pending',ret_type:l.rt||null,ret_date:l.rd||null,ret_note:l.rn||null,ret_by:l.rb||null})),
  leave_balances:()=>Object.keys(bal.emp).map(id=>{const b=bal.emp[id]||{};return{emp_id:id,annual:b.annual==null?null:b.annual,sick:b.sick==null?null:b.sick}}),
  payroll:()=>Object.keys(pay.emp).map(id=>{const p=pay.emp[id]||{};return{emp_id:id,basic:p.basic==null?null:p.basic,allow:p.allow==null?null:p.allow,ded:p.ded==null?null:p.ded,allowances:(p.al||[]).map(x=>({n:x.n||'',a:+x.a||0})),months:p.mo||{}}}),
  tasks:()=>tasks.map(t=>({id:t.id,title:t.title||'',emp_id:tLeads(t)[0]||t.emp||'',status:t.status||'open',due:t.due||null,members:tTeam(t),leaders:tLeads(t),priority:tPri(t)}))
@@ -2579,7 +2655,7 @@ async function pullTable(table){
   if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
  }else if(table==='leaves'){
   const{data:r}=await sb.from('leaves').select('*');noteVer('leaves',r);
-  if(r){leaves=r.map(l=>({id:l.id,emp:l.emp_id,type:l.type,from:l.from_date,to:l.to_date,status:l.status}));try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}}
+  if(r){leaves=r.map(l=>({id:l.id,emp:l.emp_id,type:l.type,from:l.from_date,to:l.to_date,status:l.status,rt:l.ret_type||'',rd:l.ret_date||'',rn:l.ret_note||'',rb:l.ret_by||''}));try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}}
  }else if(table==='leave_balances'){
   const{data:r}=await sb.from('leave_balances').select('*');noteVer('leave_balances',r);
   if(r){bal.emp={};r.forEach(x=>{const o={};if(x.annual!=null)o.annual=+x.annual;if(x.sick!=null)o.sick=+x.sick;if(Object.keys(o).length)bal.emp[x.emp_id]=o});try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}}
@@ -2718,7 +2794,7 @@ function todayData(){
 function todayHtml(){
  if(!P.edit||!Array.isArray(data)||!Array.isArray(leaves))return'';
  const d=todayData(),c=(k,n,l,red)=>`<button type="button" class="tdc${red&&n?' red':''}" data-today="${k}"><b>${n}</b><span>${l}</span></button>`;
- return `<div class="tdy"><div class="tdh"><b>Today \u00b7 ${d.t}</b>${canShare()?'<button type="button" id="tdshare">Share</button>':''}</div><div class="tdg">${c('overdue',d.od.length,'Overdue returns',1)}${P.approve?c('pending',d.pe.length,'Pending leave',1):''}${c('onleave',d.on.length,'On leave',0)}${c('ending',d.en.length,'Ending soon',0)}${c('civil',d.ra.length,'Civil ID alerts',1)}</div>${d.od.length?`<div class="tdl"><b>Overdue</b>${d.od.slice(0,5).map(x=>`<div data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(x.e))} - due back ${esc(x.o.ret)}</div>`).join('')}${d.od.length>5?`<div>+${d.od.length-5} more</div>`:''}</div>`:''}</div>`
+ return `<div class="tdy"><div class="tdh"><b>Today \u00b7 ${d.t}</b>${canShare()?'<button type="button" id="tdshare">Share</button>':''}</div><div class="tdg">${c('overdue',d.od.length,'Overdue returns',1)}${P.approve?c('pending',d.pe.length,'Pending leave',1):''}${c('onleave',d.on.length,'On leave',0)}${c('ending',d.en.length,'Ending soon',0)}${c('civil',d.ra.length,'Civil ID alerts',1)}</div>${d.od.length?`<div class="tdl"><b>Overdue</b>${d.od.slice(0,5).map(x=>`<div data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(x.e))} - due back ${esc(x.o.ret)} (${x.o.wd} wd late${x.o.wd>=EOS_WD?', end-of-service reminder':''})</div>`).join('')}${d.od.length>5?`<div>+${d.od.length-5} more</div>`:''}</div>`:''}</div>`
 }
 function todayText(){
  const d=todayData(),L=[];
