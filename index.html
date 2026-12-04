@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-126 -->
+<!-- build: team-127 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -312,7 +312,7 @@ header h1::before,#auth h1::before{content:"HM";flex:none;width:30px;height:30px
 <label>Job title</label><input name="title">
 <label>Status</label><select name="status"><option>Active</option><option>On leave</option><option>Terminated</option><option>Resigned</option><option>Inactive</option></select>
 <label>Department / project</label><input name="dept">
-<label>Team</label><input name="team" placeholder="e.g. Team A">
+<label>Team</label><div style="display:flex;gap:8px;align-items:center"><select name="team" id="fteam" style="flex:1;min-width:0"></select><button type="button" id="fteamx" aria-label="Clear team" title="Clear team" style="flex:none;padding:10px 14px">\u2715</button></div>
 <label>Photo</label><div class="photoin"><div class="av" id="fphoto"></div><button type="button" id="pickphoto">Choose photo</button><button type="button" id="clearphoto" style="display:none">Remove</button><input type="file" id="photof" accept="image/*" style="display:none"></div>
 <div id="fsal" style="display:none"><label>Basic salary (monthly, permanent)</label><input name="basic" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
 <label>Phone</label><input name="phone" type="tel" inputmode="tel">
@@ -638,8 +638,16 @@ let tqLast=-1;
 })();
 
 
+function teamList(){return [...new Set(data.map(e=>(e.team||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
+function fillTeams(f,cur){const s=f.elements.team,L=teamList();if(cur&&!L.includes(cur))L.push(cur);s.innerHTML='<option value="">No team</option>'+L.map(t=>`<option>${esc(t)}</option>`).join('')+'<option value="__new__">+ Add new team\u2026</option>';s.value=cur||'';s.dataset.prev=s.value}
+document.addEventListener('change',ev=>{const s=ev.target;if(!s||s.id!=='fteam')return;if(s.value!=='__new__'){s.dataset.prev=s.value;return}
+ let n=(prompt('New team name')||'').trim();s.value=s.dataset.prev||'';if(!n)return;
+ const ex=teamList().find(t=>t.toLowerCase()===n.toLowerCase());if(ex)n=ex;
+ if(![...s.options].some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;o.value=n;s.insertBefore(o,s.querySelector('option[value="__new__"]'))}
+ s.value=n;s.dataset.prev=n});
+document.addEventListener('click',ev=>{if(ev.target&&ev.target.id==='fteamx'){const s=$('#fteam');if(s){s.value='';s.dataset.prev=''}}});
 function open(id){
- editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};
+ editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};fillTeams(f,e.team||'');
  $('#ft').textContent=id?'Edit employee':'Add employee';
  for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','noticeEnd','termDate','notes','shift'])f.elements[k].value=e[k]||'';
  formPhoto=e.photo||'';showFormPhoto();
