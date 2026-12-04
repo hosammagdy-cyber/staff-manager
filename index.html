@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-148 -->
+<!-- build: team-149 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -622,13 +622,13 @@ function openAssign(id){
  <div id="asgtask" style="${taskOk?'':'display:none'}"><label>Task</label><select id="atk">${myT.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}${P.att?'<option value="__new__">+ Create new task\u2026</option>':''}</select>
   <div id="atnew" style="display:none"><label>New task title</label><input id="atnt" placeholder="Task title" autocomplete="off"><label>Due date (optional)</label><input type="date" id="atnd"></div>
   <label>Role</label><div class="seg"><button type="button" data-ar="Member" class="on">Member</button><button type="button" data-ar="Leader">Leader</button></div><small class="bl" id="arnote"></small></div>
- <div id="asgproj" style="${taskOk?'display:none':''}"><label>Project (department)</label><select id="apd">${depts.map(d=>`<option ${d===e.dept?'selected':''}>${esc(d)}</option>`).join('')}<option value="__new__">+ Add new project\u2026</option></select>
+ <div id="asgproj" style="${taskOk?'display:none':''}">${(EXTRA[e.id]||[]).length?'<label>Also assigned to</label>'+(EXTRA[e.id]||[]).map((a,i)=>`<div class="klrow" style="cursor:default"><span><b>${esc(a.dept||'No project')}</b> <small class="bl">${esc(a.team||'No team')}</small></span><button type="button" data-aexr="${i}" style="padding:4px 10px">Remove</button></div>`).join(''):''}<div class="seg" style="margin-top:8px"><button type="button" data-apm="move" class="on">Move to</button><button type="button" data-apm="add">Also assign to</button></div><small class="bl" id="apmn">Moves the main project and team.</small><label>Project (department)</label><select id="apd">${depts.map(d=>`<option ${d===e.dept?'selected':''}>${esc(d)}</option>`).join('')}<option value="__new__">+ Add new project\u2026</option></select>
   <label>Team</label><select id="apt"><option value="__keep__">Keep current${e.team?' ('+esc(e.team)+')':''}</option><option value="">No team</option>${teams.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__new__">+ Add new team\u2026</option></select></div>
  <label>Effective date</label><input type="date" id="aed" value="${today}">
  <div class="err" id="aerr" style="margin-top:8px"></div>
  <div class="row lrow" style="margin-top:12px"><button type="button" data-ax="x">Cancel</button><button type="button" class="save" data-ax="ok">Assign</button></div></div>`;
  document.body.appendChild(w);
- let mode=taskOk?'task':'proj',role='Member';const $a=s=>w.querySelector(s);
+ let mode=taskOk?'task':'proj',role='Member',apm='move';const $a=s=>w.querySelector(s);
  const err=m=>{$a('#aerr').textContent=m||''};
  const upd=()=>{const nw=$a('#atk').value==='__new__';$a('#atnew').style.display=nw?'':'none';if(nw)role='Leader';
   w.querySelectorAll('[data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===role));
@@ -637,6 +637,8 @@ function openAssign(id){
  w.addEventListener('click',ev=>{
   if(ev.target===w){w.remove();return}
   const m=ev.target.closest('[data-am]');if(m){mode=m.dataset.am;w.querySelectorAll('[data-am]').forEach(b=>b.classList.toggle('on',b===m));$a('#asgtask').style.display=mode==='task'?'':'none';$a('#asgproj').style.display=mode==='proj'?'':'none';err('');return}
+  const xr=ev.target.closest('[data-aexr]');if(xr){const i=+xr.dataset.aexr,a=(EXTRA[e.id]||[])[i];if(!a||!P.edit)return;if(!confirm('Remove '+NM(e)+' from '+(a.dept||'no project')+(a.team?' / '+a.team:'')+'?'))return;EXTRA[e.id].splice(i,1);if(!EXTRA[e.id].length)delete EXTRA[e.id];saveExtra();logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment removed: '+(a.dept||'none')+(a.team?' / '+a.team:''));w.remove();render();openAssign(e.id);toast('Extra assignment removed');return}
+  const pm=ev.target.closest('[data-apm]');if(pm){apm=pm.dataset.apm;w.querySelectorAll('[data-apm]').forEach(b=>b.classList.toggle('on',b===pm));$a('#apmn').textContent=apm==='add'?'Keeps the main project and team, and adds this one. Counted once in the headcount.':'Moves the main project and team.';err('');return}
   const r=ev.target.closest('[data-ar]');if(r){if($a('#atk').value==='__new__')return;role=r.dataset.ar;upd();return}
   const x=ev.target.closest('[data-ax]');if(!x)return;
   if(x.dataset.ax==='x'){w.remove();return}
@@ -668,6 +670,12 @@ function openAssign(id){
   if(ed>today){err('The effective date cannot be in the future yet. Use today or an earlier date.');return}
   let nd=$a('#apd').value;if(nd==='__new__'){nd=(prompt('New project name')||'').trim();if(!nd){err('Choose a project.');return}const ex=depts.find(z=>z.toLowerCase()===nd.toLowerCase());if(ex)nd=ex}
   const tm=$a('#apt').value,nt=tm==='__keep__'?(e.team||''):tm,od=e.dept||'',ot=e.team||'';
+  if(apm==='add'){const nt2=tm==='__keep__'?'':tm;
+   if(asgList(e).some(a=>nk(a.dept)===nk(nd)&&nk(a.team)===nk(nt2))){err('Already assigned to this project and team.');return}
+   if(!confirm('Also assign '+NM(e)+' to '+nd+(nt2?' / '+nt2:'')+', effective '+ed+'? The main project stays '+(od||'none')+'.'))return;
+   (EXTRA[e.id]=EXTRA[e.id]||[]).push({dept:nd,team:nt2,from:ed});saveExtra();
+   logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment added: '+nd+(nt2?' / '+nt2:'')+', effective '+ed);
+   w.remove();render();toast(NM(e)+' also assigned to '+nd);return}
   if(nd===od&&nt===ot){err('No change: the project and team are the same.');return}
   if(!confirm('Move '+NM(e)+(nd!==od?' from '+(od||'no project')+' to '+nd:'')+(nt!==ot?(nd!==od?' and ':' ')+'team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed+'?'))return;
   e.dept=nd;e.team=nt;
@@ -880,7 +888,7 @@ function openProf(id){
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
  let h=`<button type="button" class="pback" id="pback">\u2039 Back</button><div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(NM(e))}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${esc(stLabel(e))}</span></div></div>`;
- h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Termination / resignation date',e.termDate)+kvr('Notice period end',e.noticeEnd?e.noticeEnd+(inNotice(e)?' \u00b7 '+noticeLeft(e)+' day(s) left':''):'')+kvr('Early release',e.erState==='granted'?'Granted '+(e.erDate||''):e.erState==='requested'?'Requested':'')}${kvr('Notes',e.notes)}</div>`;
+ h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Also assigned',(EXTRA[e.id]||[]).map(a=>[a.dept,a.team].filter(Boolean).join(' / ')).join('; '))}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Termination / resignation date',e.termDate)+kvr('Notice period end',e.noticeEnd?e.noticeEnd+(inNotice(e)?' \u00b7 '+noticeLeft(e)+' day(s) left':''):'')+kvr('Early release',e.erState==='granted'?'Granted '+(e.erDate||''):e.erState==='requested'?'Requested':'')}${kvr('Notes',e.notes)}</div>`;
  {const mt=(tasks||[]).map(t=>({t,r:tLeads(t).includes(e.id)?'Leader':tTeam(t).includes(e.id)?'Member':''})).filter(x=>x.r);if(mt.length)h+=`<div class="psec"><h3>Tasks</h3>${mt.map(x=>`<div class="mini">${esc(x.t.title)} \u00b7 ${x.r} \u00b7 ${esc((TS[x.t.status]||TS.open)[0])}</div>`).join('')}</div>`}
  h+=`<div class="psec"><h3>Civil ID</h3><div class="kv"><span>Civil ID Num.</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
@@ -1432,21 +1440,27 @@ const fil={1:{d:[],t:[],j:[]},3:{d:[],t:[],j:[]},5:{d:[],t:[],j:[]}};
 const FL={d:['Department','dept','departments'],t:['Team','team','teams'],j:['Job title','title','job titles']};
 const nk=v=>String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase();/* filters ignore capital letters and extra spaces, so 'Office Boy' and 'OFFICE BOY' are one value */
 const fHas=(a,v)=>a.some(x=>nk(x)===nk(v));
-const fOk=(tb,e)=>{const f=fil[tb];return(!f.d.length||fHas(f.d,e.dept))&&(!f.t.length||fHas(f.t,e.team))&&(!f.j.length||fHas(f.j,e.title))};
+/* Extra assignments: one employee can work on more than one project/team. Main = e.dept/e.team. Extras live in settings key "assign.extra" (employee id -> [{dept,team}]). Headcount counts each person once. */
+const EXKEY='staffmanager.extra';
+let EXTRA=(()=>{try{const o=JSON.parse(localStorage.getItem(EXKEY)||'null');if(o&&typeof o==='object')return o}catch(e){}return {}})();
+const asgList=e=>[{dept:e.dept||'',team:e.team||''}].concat((EXTRA[e.id]||[]).map(a=>({dept:a.dept||'',team:a.team||''})));
+function saveExtra(){try{localStorage.setItem(EXKEY,JSON.stringify(EXTRA))}catch(e){}
+ if(typeof sb!=='undefined'&&sb&&session)sb.from('settings').upsert([{key:'assign.extra',value:EXTRA}]).then(r=>{if(r&&r.error)toast('Could not save the extra assignments: '+r.error.message)})}
+const fOk=(tb,e)=>{const f=fil[tb];if(f.j.length&&!fHas(f.j,e.title))return false;return asgList(e).some(a=>(!f.d.length||fHas(f.d,a.dept))&&(!f.t.length||fHas(f.t,a.team)))};
 const fOn=tb=>!!(fil[tb].d.length||fil[tb].t.length||fil[tb].j.length);
 const fScope=tb=>{const f=fil[tb],p=[];['d','t','j'].forEach(k=>{if(f[k].length)p.push(FL[k][0]+': '+f[k].join(', '))});return p.length?' \u00b7 '+p.join(' \u00b7 '):''};
 const fScopeTxt=tb=>fScope(tb).replace(/^ \u00b7 /,'')||'All departments \u00b7 All teams \u00b7 All job titles';
 const fLabel=(tb,k)=>{const v=fil[tb][k];return v.length?(v.length>1?v[0]+' +'+(v.length-1):v[0]):'All '+FL[k][2]};
 const filBar=(tb,n,nonote)=>`<div class="filters" style="margin:8px 0">${['d','t','j'].map(k=>`<button type="button" class="fmb${fil[tb][k].length?' on':''}" data-fmo="${tb}|${k}" aria-label="${FL[k][0]} filter">${esc(fLabel(tb,k))}</button>`).join('')}</div>`+(!nonote&&fOn(tb)?`<div class="note">Showing ${n} employee${n==1?'':'s'}${esc(fScope(tb))} <button type="button" data-filclr="${tb}" style="margin-left:6px">Clear filters</button></div>`:'');
 /* Cascading filters: Team shows only teams that exist in the selected department(s); Job title only titles that exist in the selected department(s) AND team(s) */
-const fPool=(tb,k)=>{const f=fil[tb];return data.filter(e=>(k==='d'||!f.d.length||fHas(f.d,e.dept))&&(k!=='j'||!f.t.length||fHas(f.t,e.team)))};
+const fPool=(tb,k)=>{const f=fil[tb],out=[];data.forEach(e=>asgList(e).forEach(a=>{if((k==='d'||!f.d.length||fHas(f.d,a.dept))&&(k!=='j'||!f.t.length||fHas(f.t,a.team)))out.push({id:e.id,dept:a.dept,team:a.team,title:e.title})}));return out};
 function fCascade(tb){const f=fil[tb];
  const teams=new Set(fPool(tb,'t').map(e=>nk(e.team)).filter(Boolean));f.t=f.t.filter(v=>teams.has(nk(v)));
  const titles=new Set(fPool(tb,'j').map(e=>nk(e.title)).filter(Boolean));f.j=f.j.filter(v=>titles.has(nk(v)))}
 function openFm(tb,k){
  const old=document.getElementById('fmsheet');if(old)old.remove();
  fCascade(tb);const pool=fPool(tb,k);
- const fld=FL[k][1],grp={};pool.forEach(e=>{const v=e[fld];if(!v)return;const key=nk(v),g=grp[key]=grp[key]||{n:0,labels:[]};g.n++;if(!g.labels.includes(v))g.labels.push(v)});
+ const fld=FL[k][1],grp={};pool.forEach(e=>{const v=e[fld];if(!v)return;const key=nk(v),g=grp[key]=grp[key]||{n:0,labels:[],ids:new Set()};g.ids.add(e.id);g.n=g.ids.size;if(!g.labels.includes(v))g.labels.push(v)});
  const lab=g=>g.labels.find(x=>x!==x.toUpperCase()||x===x.toLowerCase())||g.labels[0];
  const vals=Object.values(grp).map(lab).sort((x,y)=>String(x).localeCompare(String(y))),cnt=v=>(grp[nk(v)]||{n:0}).n;
  const w=document.createElement('div');w.className='sheet show';w.id='fmsheet';
@@ -2502,10 +2516,10 @@ function saveOrg(){try{localStorage.setItem(ORGKEY,JSON.stringify(ORG))}catch(e)
  try{logAct('update','org chart','Roles','Org chart roles updated')}catch(e){}}
 function orgTree(list){
  const divs={};
- list.forEach(e=>{const d=e.dept||'',dn=orgDivName(d);
+ list.forEach(e0=>asgList(e0).filter(a=>{const f=fil[5];return(!f.d.length||fHas(f.d,a.dept))&&(!f.t.length||fHas(f.t,a.team))}).forEach(e=>{const d=e.dept||'',dn=orgDivName(d);
   const D=divs[dn]=divs[dn]||{name:dn,mgr:ORG.div[dn]||'',projs:{}};
   const Pj=D.projs[d]=D.projs[d]||{dept:d,name:orgProjName(d),mgr:ORG.proj[d]||'',teams:{},none:0,n:0};Pj.n++;
-  if(e.team){const T=Pj.teams[e.team]=Pj.teams[e.team]||{name:e.team,key:d+'|'+e.team,leader:ORG.team[d+'|'+e.team]||'',n:0};T.n++}else Pj.none++});
+  if(e.team){const T=Pj.teams[e.team]=Pj.teams[e.team]||{name:e.team,key:d+'|'+e.team,leader:ORG.team[d+'|'+e.team]||'',n:0};T.n++}else Pj.none++}));
  const arr=o=>Object.values(o).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  return {evp:ORG.evp||'',divs:arr(divs).map(D=>Object.assign({},D,{projs:arr(D.projs).map(Pj=>Object.assign({},Pj,{teams:arr(Pj.teams)}))}))};
 }
@@ -3061,6 +3075,7 @@ async function pullTable(table){
    else if(x.key==='payroll.cur')pay.rules.cur=String(x.value);
    else if(x.key==='payroll.unpaid')pay.rules.unpaid=(x.value===true||x.value==='true');
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
+   else if(x.key==='assign.extra'&&x.value&&typeof x.value==='object'){EXTRA=x.value;try{localStorage.setItem(EXKEY,JSON.stringify(EXTRA))}catch(e){}}
    else if(x.key==='org.structure'&&x.value&&typeof x.value==='object'){ORG=Object.assign({evp:'',div:{},proj:{},team:{}},x.value);try{localStorage.setItem(ORGKEY,JSON.stringify(ORG))}catch(e){}}
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}}
  }
