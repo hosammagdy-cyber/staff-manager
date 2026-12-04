@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-136 -->
+<!-- build: team-137 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1293,7 +1293,7 @@ function printTab(){
   list.forEach(e=>{const r=rec(today,e.id);
    if(r.in&&r.in!=='NP'){ontime++}
    else if(onLeaveToday(e,today))leave++;else notin++});
-  const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
+  const openT=dashOpenT(list),overdue=openT.filter(t=>t.due&&t.due<today).length;
   const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
   const scope=fScopeTxt(5);
   let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?`<th class="r">Payroll total (${rPay==='day'?'daily':'monthly'})</th>`:''}</tr>
@@ -2071,6 +2071,7 @@ const priSel=t=>{const p=PRI[tPri(t)];return '<select class="stsel" data-tq="pri
 const stSel=(t,od)=>'<select class="stsel '+(od?'tover':'')+'" data-tq="st" data-id="'+esc(t.id)+'" aria-label="Change status" style="'+(od?'background:#d64545;color:#fff;border:0;font-weight:700':'')+'">'+Object.keys(TS).map(k=>'<option value="'+k+'" '+(k===t.status?'selected':'')+'>'+TS[k][0]+'</option>').join('')+'</select>';
 const tLeads=t=>{const a=Array.isArray(t.leaders)?t.leaders.filter(Boolean):[];return a.length?a:(t.emp?[t.emp]:[])};
 const tTeam=t=>Array.isArray(t.team)?t.team.filter(x=>x&&!tLeads(t).includes(x)):[];
+const dashOpenT=list=>{const ids=new Set(list.map(e=>e.id)),teamSel=fil[5].t.length>0;return tasks.filter(t=>t.status!=='done').filter(t=>!fOn(5)||(teamSel?tLeads(t).some(x=>ids.has(x)):tLeads(t).concat(tTeam(t)).some(x=>ids.has(x))))};
 const myId=()=>{const e=myEmp();return e?e.id:null};
 const canEditTask=t=>!!(P.admin||(myId()&&tLeads(t).includes(myId())));
 const tLogQ=[];
@@ -2474,7 +2475,7 @@ function renderDash(){
  });
  const actL=list.filter(e=>e.status==='Active');
  const ontime=inL.length,leave=lvL.length,notin=niL.length,present=ontime;
- const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
+ const openT=dashOpenT(list),overdue=openT.filter(t=>t.due&&t.due<today).length;
  const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
  const unpToday=id=>leaves.some(l=>l.emp===id&&l.status==='Approved'&&l.type==='unpaid'&&l.from<=today&&today<=l.to);
  let fullDay=0,actDay=0;const dayMap={};
@@ -2488,7 +2489,7 @@ function renderDash(){
  ${kpi('Active',actL.length,'status Active, not on leave','act')}
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount','present')}
  ${kpi('On leave',leave,'today, not checked in','leave')}
- ${kpi('Open tasks',openT.length,overdue+' overdue','tasks')}
+ ${kpi('Open tasks',openT.length,overdue+' overdue'+(filtered?' \u00b7 '+(fil[5].t.length?'led by the team':'of these employees'):''),'tasks')}
  ${P.payroll?`<div class="kpi sk${rList==='pay'?' sel':''}" data-klist="pay"><small>${rPay==='day'?'Payroll \u00b7 today (actual)':'Payroll total'}</small><b>${money(rPay==='day'?actDay:payTotal)}</b><em>${cur} \u00b7 ${rPay==='day'?'in or on paid leave today \u00b7 full strength: '+money(fullDay)+' '+cur:'net, '+monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
  </div>`;
  if(rList){
