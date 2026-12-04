@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Staff Manager</title>
-<!-- build: team-95 -->
+<title>HRMgr</title>
+<!-- build: team-96 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Staff Manager">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%232a8be0'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='230' font-weight='bold' fill='white'%3ESM%3C/text%3E%3C/svg%3E">
-<link rel="manifest" href='data:application/manifest+json,%7B%22name%22%3A%22Staff%20Manager%22%2C%22short_name%22%3A%22StaffMgr%22%2C%22start_url%22%3A%22.%22%2C%22scope%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f1f7fd%22%2C%22theme_color%22%3A%22%232a8be0%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage/svg%2Bxml%2C%253Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20512%20512%27%253E%253Crect%20width%3D%27512%27%20height%3D%27512%27%20rx%3D%27110%27%20fill%3D%27%25232a8be0%27/%253E%253Ctext%20x%3D%2750%2525%27%20y%3D%2754%2525%27%20dominant-baseline%3D%27middle%27%20text-anchor%3D%27middle%27%20font-family%3D%27Arial%27%20font-size%3D%27230%27%20font-weight%3D%27bold%27%20fill%3D%27white%27%253ESM%253C/text%253E%253C/svg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image/svg%2Bxml%22%2C%22purpose%22%3A%22any%22%7D%5D%7D'>
+<meta name="apple-mobile-web-app-title" content="HM">
+<link rel="apple-touch-icon" sizes="180x180" href="1-hm-apple-180.png">
+<link rel="manifest" href='data:application/manifest+json,%7B%22name%22%3A%22HRMgr%22%2C%22short_name%22%3A%22HM%22%2C%22start_url%22%3A%22https%3A%2F%2Fhosammagdy-cyber.github.io%2Fstaff-manager%2F%22%2C%22scope%22%3A%22https%3A%2F%2Fhosammagdy-cyber.github.io%2Fstaff-manager%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1220%22%2C%22theme_color%22%3A%22%230b1220%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fhosammagdy-cyber.github.io%2Fstaff-manager%2F2-hm-192.png%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%2C%22purpose%22%3A%22any%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Fhosammagdy-cyber.github.io%2Fstaff-manager%2F3-hm-512.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%2C%22purpose%22%3A%22any%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Fhosammagdy-cyber.github.io%2Fstaff-manager%2F4-hm-maskable-512.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%2C%22purpose%22%3A%22maskable%22%7D%5D%7D'>
 
 <style>
 :root{--bg:#f1f7fd;--card:#fff;--ink:#12324f;--mute:#6b8299;--line:#d8e6f3;--pri:#2a8be0;--pri-d:#1b6fba;--soft:#e3f1fd;--red:#d64545;
@@ -202,12 +202,21 @@ input:disabled,select:disabled{opacity:.55}
 #wipeov .wiped-btns button{padding:8px 16px;border-radius:8px;border:1px solid #c9d2dc;background:#fff;cursor:pointer;font-size:14px}
 #wipeov #wipedel{background:#c0392b;border-color:#c0392b;color:#fff;font-weight:700}
 #wipeov #wipedel:disabled{opacity:.45;cursor:default}
+
+#wdg{position:fixed;inset:0;z-index:30;background:#0b1220;color:#e8eef7;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 30px;display:none}
+#wdg .wh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}#wdg .wh b{color:#f0be46;font-size:17px}#wdg .wh small{color:#9fb0c6;display:block;font-size:11px}
+#wdg button{background:#1b2740;color:#e8eef7;border:1px solid #2c3d5c;border-radius:10px;padding:8px 12px;font-size:13px}
+#wdg .wg{display:grid;grid-template-columns:1fr 1fr;gap:10px}#wdg .wc{background:#142036;border:1px solid #243452;border-radius:16px;padding:14px;text-align:left;color:#e8eef7;width:100%}
+#wdg .wc .n{font-size:38px;font-weight:700;color:#f0be46;line-height:1}#wdg .wc .l{font-size:13px;color:#9fb0c6;margin-top:6px}#wdg .wc.red .n{color:#ff7b72}
+#wdg.s .wc{grid-column:1/-1;text-align:center;padding:26px}#wdg.s .wc .n{font-size:84px}#wdg.s .wc .l{font-size:16px}
+#wdg .wl{margin-top:12px;background:#142036;border:1px solid #243452;border-radius:14px;padding:12px;font-size:13px}#wdg .wl b{color:#f0be46;display:block;margin-bottom:6px}#wdg .wl div{padding:3px 0;color:#cdd8e8}
 </style>
 <script>try{const t=localStorage.getItem('staffmanager.theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t)}catch(e){}</script>
 </head>
 <body>
-<header><div class="ht"><h1>Staff Manager</h1><p id="sub"></p></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳<span class="rft"> Refresh</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="dmt" type="button" title="Dark mode">🌙</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>HRMgr</h1><p id="sub"></p></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳<span class="rft"> Refresh</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="dmt" type="button" title="Dark mode">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
+<div id="wdg"></div>
 <button class="fab" id="fab" aria-label="Add">+</button>
 <nav id="nav"></nav>
 
@@ -218,7 +227,7 @@ input:disabled,select:disabled{opacity:.55}
 </div></div>
 <div id="auth">
 <div class="acard">
-<h1>Staff Manager</h1>
+<h1>HRMgr</h1>
 <p class="asub">Team workspace - sign in to continue</p>
 <label>Email</label><input id="aemail" type="email" autocomplete="email">
 <label>Password</label><input id="apass" type="password" autocomplete="current-password">
@@ -368,7 +377,7 @@ function notifyOverdue(){
  try{toast('Overdue return: '+a.map(x=>NM(x.e)).slice(0,3).join(', ')+(a.length>3?' +'+(a.length-3):''));
   if(!('Notification' in window))return;
   const key='ovnotif:'+ymd(new Date());if(localStorage.getItem(key))return;
-  const fire=()=>{try{new Notification('Overdue return from leave - Staff Manager',{body:a.slice(0,5).map(x=>NM(x.e)+' - due back '+x.o.ret).join('\n')});localStorage.setItem(key,'1')}catch(e){}};
+  const fire=()=>{try{new Notification('Overdue return from leave - HRMgr',{body:a.slice(0,5).map(x=>NM(x.e)+' - due back '+x.o.ret).join('\n')});localStorage.setItem(key,'1')}catch(e){}};
   if(Notification.permission==='granted')fire();else if(Notification.permission!=='denied')Notification.requestPermission().then(p2=>{if(p2==='granted')fire()})
  }catch(e){}
 }
@@ -378,7 +387,7 @@ function notifyRes(){
   if(!('Notification' in window))return;
   const key='resnotif:'+ymd(new Date());if(localStorage.getItem(key))return;
   const s=a.slice(0,5).map(x=>NM(x.e)+' - '+x.lbl+(x.days<0?' expired '+(-x.days)+'d ago':' expires in '+x.days+'d')).join('\n')+(a.length>5?'\n+'+(a.length-5)+' more':'');
-  const fire=()=>{try{new Notification('Civil ID alerts - Staff Manager',{body:s});localStorage.setItem(key,'1')}catch(e){}};
+  const fire=()=>{try{new Notification('Civil ID alerts - HRMgr',{body:s});localStorage.setItem(key,'1')}catch(e){}};
   if(Notification.permission==='granted')fire();
   else if(Notification.permission!=='denied')Notification.requestPermission().then(p2=>{if(p2==='granted')fire()})
  }catch(e){}
@@ -657,7 +666,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 const canShare=()=>!!session&&!P.self;
 function shareTxt(title,text){const full=title+'\n\n'+text;if(navigator.share){navigator.share({title:title,text:full}).catch(()=>{})}else{const done=()=>toast('Copied. Paste it into any app.');const fb=()=>{const a=document.createElement('textarea');a.value=full;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this text',full)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(done,fb);else fb()}}
-function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nv=document.querySelector('nav .on,.tabs .on,#nav .on');const nm0=nv?nv.innerText.trim().split('\n').pop():'Report';shareTxt('Staff Manager \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),lines.join('\n').slice(0,6000))}
+function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nv=document.querySelector('nav .on,.tabs .on,#nav .on');const nm0=nv?nv.innerText.trim().split('\n').pop():'Report';shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),lines.join('\n').slice(0,6000))}
 function shareEmp(id){if(!canShare())return;const e=data.find(x=>x.id===id);if(!e)return;const today=ymd(new Date());const o=[NM(e)+(e.title?' \u00b7 '+e.title:'')+(e.dept?' \u00b7 '+e.dept:''),'Status: '+stLabel(e)];if(e.team)o.push('Team: '+e.team);if(e.phone&&P.edit)o.push('Phone: '+e.phone);const cur=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);if(cur)o.push('On '+(TYPES[cur.type]||cur.type)+' leave until '+cur.to+', returns '+nextWork(cur.to));const od=overdueOf(e);if(od)o.push('OVERDUE: expected back '+od.ret+' ('+od.days+' day(s) ago), still marked On leave');if(e.noticeEnd)o.push('Notice ends: '+e.noticeEnd);if(P.edit&&e.civilExp)o.push('Civil ID expiry: '+e.civilExp);shareTxt('Employee \u00b7 '+NM(e),o.join('\n'))}
 function shareLeave(id){if(!canShare())return;const l=leaves.find(x=>x.id===id);if(!l)return;const e=data.find(x=>x.id===l.emp);shareTxt('Leave \u00b7 '+NM(e),[NM(e)+(e&&e.title?' \u00b7 '+e.title:''),(TYPES[l.type]||l.type)+' leave: '+l.from+(l.to!==l.from?' to '+l.to:''),'Status: '+l.status,'Return to work: '+nextWork(l.to)].join('\n'))}
 function shareTask(id){if(!canShare())return;const t=tasks.find(x=>x.id===id);if(!t)return;const n=a=>a.map(i=>NM(data.find(e=>e.id===i))).join(', ')||'-';shareTxt('Task \u00b7 '+t.title,['Task: '+t.title,'Status: '+TS[t.status][0],'Due: '+(t.due||'no due date'),'Leader: '+n(tLeads(t)),'Members: '+n(tTeam(t))].join('\n'))}
@@ -1410,7 +1419,7 @@ function openSlip(id){
  const e=data.find(x=>x.id===id);if(!e)return;
  slipId=id;
  const c=calc(e,pMonth),R=pay.rules,cur=esc(R.cur);
- $('#slip').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Payslip</h2><small>Staff Manager · Amounts in ${cur}</small></div>
+ $('#slip').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Payslip</h2><small>HRMgr · Amounts in ${cur}</small></div>
  <div style="text-align:right"><b>${monthLabel(pMonth)}</b><small>Issued ${ymd(new Date())}</small></div></div>
  <div class="pinfo"><div><small>Employee</small><b>${esc(NM(e))}</b>${e.ar?`<small dir="rtl" lang="ar" style="text-align:right">${esc(e.ar)}</small>`:''}</div>
  <div><small>Employee ID</small><b>${esc(e.no)}</b></div>
@@ -1934,7 +1943,7 @@ async function xlsxPhotos(buf,sheetName){
 }
 function importData(file){
  if(!P.owner){alert('Only the Owner can import data (it replaces everything).');return}
- const bad=()=>alert('This file is not a valid Staff Manager backup.');
+ const bad=()=>alert('This file is not a valid HRMgr backup.');
  if(/\.json$/i.test(file.name||'')){ // legacy JSON backups
   const rd=new FileReader();
   rd.onload=()=>{try{
@@ -2430,7 +2439,7 @@ async function enterApp(s){
  await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
  await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');await pullHist();
  undoStack.length=0;lastSnap=snap();
- hideAuth();tab=0;render();notifyRes();notifyOverdue();
+ hideAuth();tab=0;render();applyGo();wdgRender();notifyRes();notifyOverdue();
  setTimeout(()=>askEmpNo(false),400);
  checkPending();
  subscribe();
@@ -2439,10 +2448,44 @@ async function enterApp(s){
   try{
    await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
    await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');await pullHist();
-   render();checkPending();
+   render();wdgRender();checkPending();
   }catch(e){}
  },30000);
 }
+
+/* dashboard views (?w=s|m|l) and shortcuts (?go=overdue|leaves|attendance) */
+const WQ=new URLSearchParams(location.search),WSZ=['s','m','l'].includes(WQ.get('w'))?WQ.get('w'):'',GO=WQ.get('go')||'';
+function wdgData(){
+ const t=ymd(new Date()),c=[];
+ if(P.self&&!P.edit){const m=myEmp();if(m){const l=(leaves||[]).filter(x=>x.emp===m.id&&x.status==='Approved'&&x.from<=t&&t<=x.to).length;c.push(['My status',m.status||'Active','',0]);c.push(['On leave today',l?'Yes':'No','leave',0])}return{c,lists:[]}}
+ const st=staffList(),on=st.filter(e=>e.status==='On leave'),pr=st.filter(e=>att[t]&&att[t][e.id]&&att[t][e.id].in&&att[t][e.id].in!=='NP');
+ const od=overdueList(),en=endingList(),pe=P.approve?leaves.filter(l=>l.status==='Pending'):[],ra=P.edit?resAlerts():[];
+ const nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):id};
+ c.push(['Overdue returns',od.length,'overdue',od.length?1:0]);
+ if(P.approve)c.push(['Pending leave requests',pe.length,'leaves',pe.length?1:0]);
+ c.push(['On leave today',on.length,'leaves',0]);
+ c.push(['Present today',pr.length,'attendance',0]);
+ if(P.edit){c.push(['Leave ending soon',en.length,'leaves',0]);c.push(['Civil ID alerts',ra.length,'',ra.length?1:0])}
+ const lists=[];
+ if(od.length)lists.push(['Overdue returns',od.slice(0,8).map(x=>NM(x.e)+' - due back '+x.o.ret)]);
+ if(pe.length)lists.push(['Pending leave requests',pe.slice(0,8).map(l=>nm(l.emp)+' - '+l.from+' to '+l.to)]);
+ if(on.length)lists.push(['On leave today',on.slice(0,10).map(e=>NM(e))]);
+ if(en.length)lists.push(['Leave ending soon',en.slice(0,8).map(x=>NM(x.e))]);
+ if(ra.length)lists.push(['Civil ID alerts',ra.slice(0,8).map(x=>NM(x.e)+' - '+(x.days<0?'expired '+(-x.days)+'d ago':x.days+'d left'))]);
+ return{c,lists}
+}
+function wdgGo(k){const w=$('#wdg');w.style.display='none';document.body.dataset.w='';tab=k=='attendance'?1:2;render()}
+function wdgRender(){
+ const w=$('#wdg');if(!WSZ||!w||!session||!me||w.dataset.closed)return;
+ let d;try{d=wdgData()}catch(e){return}
+ let c=d.c;if(WSZ==='s'){c=[c.slice().sort((a,b)=>(b[3]-a[3])||(b[1]-a[1]))[0]].filter(Boolean)}else if(WSZ==='m')c=c.slice(0,4);
+ const now=new Date();
+ w.className=WSZ;w.style.display='block';
+ w.innerHTML=`<div class="wh"><div><b>HRMgr</b><small>Updated ${pad(now.getHours())}:${pad(now.getMinutes())} \u00b7 ${ymd(now)}</small></div><button type="button" id="wOpen">Open app</button></div><div class="wg">${c.map(x=>`<button type="button" class="wc ${x[3]?'red':''}" data-g="${x[2]}"><div class="n">${esc(x[1])}</div><div class="l">${esc(x[0])}</div></button>`).join('')}</div>`+(WSZ==='l'?d.lists.map(l=>`<div class="wl"><b>${esc(l[0])}</b>${l[1].map(s=>`<div>${esc(s)}</div>`).join('')}</div>`).join(''):'');
+ $('#wOpen').onclick=()=>{w.dataset.closed='1';w.style.display='none'};
+ w.querySelectorAll('.wc').forEach(b=>b.onclick=()=>{const g=b.dataset.g;if(g)wdgGo(g);else{w.dataset.closed='1';w.style.display='none';if(P.edit){tab=0;resOnly=true;q='';render()}}})
+}
+function applyGo(){if(GO==='attendance'){tab=1;render()}else if(GO==='leaves'||GO==='overdue'){tab=2;render()}}
 async function boot(){
  if(typeof supabase==='undefined'){$('#sub').textContent='Could not load the sign-in library. Check your connection and reload.';return}
  sb=supabase.createClient(SUPA_URL,SUPA_KEY);
