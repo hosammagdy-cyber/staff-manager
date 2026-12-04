@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-138 -->
+<!-- build: team-139 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -861,7 +861,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 const canShare=()=>!!session&&!P.self;
 function shareTxt(title,text){const full='HRMgr | '+(hfSection()||'App')+'\n'+title+'\n\n'+text+'\n\n--\nShared by '+hfUser()+' | '+hfStamp();if(navigator.share){navigator.share({title:title,text:full}).catch(()=>{})}else{const done=()=>toast('Copied. Paste it into any app.');const fb=()=>{const a=document.createElement('textarea');a.value=full;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this text',full)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(done,fb);else fb()}}
-function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nv=document.querySelector('nav .on,.tabs .on,#nav .on');const nm0=nv?nv.innerText.trim().split('\n').pop():'Report';const full=lines.join('\n');shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),full.length>6000?full.slice(0,6000)+'\n\n(List continues. For the full list use Print, then Share PDF.)':full)}
+function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;if(P.payroll&&tab!==3){askSal(w=>shareScreen2(w));return}shareScreen2(true)}
+function shareScreen2(w){const m=$('#main');if(!m)return;const hid=[];if(!w){m.querySelectorAll('[data-klist="pay"],.arow').forEach(x=>{const b=x.querySelector('b');const t=x.matches('[data-klist]')?(x.querySelector('small')||{}).textContent:(b?b.textContent:'');if(salSec(t||'')){hid.push([x,x.style.display]);x.style.display='none'}})}
+ const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nv=document.querySelector('nav .on,.tabs .on,#nav .on');const nm0=nv?nv.innerText.trim().split('\n').pop():'Report';const full=lines.join('\n');hid.forEach(([x,d])=>x.style.display=d);shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),full.length>6000?full.slice(0,6000)+'\n\n(List continues. For the full list use Print, then Share PDF.)':full)}
 function shareEmp(id){if(!canShare())return;const e=data.find(x=>x.id===id);if(!e)return;const today=ymd(new Date());const o=[NM(e)+(e.title?' \u00b7 '+e.title:'')+(e.dept?' \u00b7 '+e.dept:''),'Status: '+stLabel(e)];if(e.team)o.push('Team: '+e.team);if(e.phone&&P.edit)o.push('Phone: '+e.phone);const cur=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);if(cur)o.push('On '+(TYPES[cur.type]||cur.type)+' leave until '+cur.to+', returns '+nextWork(cur.to));const od=overdueOf(e);if(od)o.push('OVERDUE: expected back '+od.ret+' ('+od.days+' day(s) ago), still marked On leave');if(e.noticeEnd)o.push('Notice ends: '+e.noticeEnd);if(P.edit&&e.civilExp)o.push('Civil ID expiry: '+e.civilExp);shareTxt('Employee \u00b7 '+NM(e),o.join('\n'))}
 function shareLeave(id){if(!canShare())return;const l=leaves.find(x=>x.id===id);if(!l)return;const e=data.find(x=>x.id===l.emp);shareTxt('Leave \u00b7 '+NM(e),[NM(e)+(e&&e.title?' \u00b7 '+e.title:''),(TYPES[l.type]||l.type)+' leave: '+l.from+(l.to!==l.from?' to '+l.to:''),'Status: '+l.status,'Return to work: '+nextWork(l.to)].join('\n'))}
 function shareTask(id){if(!canShare())return;const t=tasks.find(x=>x.id===id);if(!t)return;const n=a=>a.map(i=>NM(data.find(e=>e.id===i))).join(', ')||'-';shareTxt('Task \u00b7 '+t.title,['Task: '+t.title,'Status: '+TS[t.status][0],'Due: '+(t.due||'no due date'),'Leader: '+n(tLeads(t)),'Members: '+n(tTeam(t))].join('\n'))}
@@ -976,6 +978,18 @@ function erAct(e,a){
   e.erState='granted';e.erDate=ymd(new Date());e.status='Inactive';logAct('edit','employee',NM(e),'early release granted, status Inactive');save();render();openProf(e.id);toast(NM(e)+': Inactive (early release)')}
 }
 const pbHtml=()=>$('#pbody').innerHTML.replace(/<button[^>]*id="pback"[^>]*>[^<]*<\/button>/,'');
+/* Salary choice for Share / Print / PDF: only users who may see salaries get the choice; default is Without */
+function askSal(cb){
+ if(!P.payroll){cb(false);return}
+ const old=document.getElementById('salask');if(old)old.remove();
+ const o=document.createElement('div');o.id='salask';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:420px;border-radius:16px;padding:16px"><div style="font-weight:700;margin-bottom:4px">Include salaries?</div><div style="font-size:12px;color:var(--mute,#778);margin-bottom:12px">Choose what goes into this print, PDF or share.</div><button type="button" data-sal="0" class="save" style="width:100%;padding:13px;margin-bottom:8px;border-radius:10px;font-size:15px">Without salaries</button><button type="button" data-sal="1" style="width:100%;padding:13px;margin-bottom:8px;border-radius:10px;font-size:15px">With salaries</button><button type="button" data-sal="x" style="width:100%;padding:13px;border-radius:10px;font-size:15px">Cancel</button></div>';
+ o.onclick=ev=>{const b=ev.target.closest('[data-sal]');if(!b&&ev.target!==o)return;const k=b?b.dataset.sal:'x';o.remove();if(k==='x')return;cb(k==='1')};
+ document.body.appendChild(o);
+}
+const salSec=h=>/^\s*(Payroll|Net pay|Salary)/i.test(h);
+function stripSalHtml(html){const d=document.createElement('div');d.innerHTML=html;d.querySelectorAll('.psec').forEach(x=>{const h=x.querySelector('h3');if(h&&salSec(h.textContent))x.remove()});return d.innerHTML}
+
 const closeProf=()=>{const was=$('#esheet').classList.contains('show');$('#esheet').classList.remove('show');profId=null;if(was&&history.state&&history.state.prof)try{history.back()}catch(x){}};
 window.addEventListener('popstate',()=>{if(window.__opening)return;if($('#esheet').classList.contains('show')){$('#esheet').classList.remove('show');profId=null}});
 $('#esheet').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pback'))closeProf()});
@@ -1227,7 +1241,7 @@ function sheetPages(list){
 }
 function printProfile(){
  const e=data.find(x=>x.id===profId);if(!e)return;
- openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),pbHtml());
+ {const h0=pbHtml();askSal(w=>openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?h0:stripSalHtml(h0)))}
 }
 const tqW=()=>(TQ[tab]||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
 const tqKeep=r=>{const w=tqW();if(!w.length)return true;const t=String(r).replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').toLowerCase();return w.every(x=>t.includes(x))};
@@ -1296,22 +1310,24 @@ function printTab(){
   const openT=dashOpenT(list),overdue=openT.filter(t=>t.due&&t.due<today).length;
   const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
   const scope=fScopeTxt(5);
-  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?`<th class="r">Payroll total (${rPay==='day'?'daily':'monthly'})</th>`:''}</tr>
-  <tr><td>${hc}</td><td>${ontime}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payShown(payTotal,ym))} ${esc(pay.rules.cur)}${rPay==='day'?' / day':''}</td>`:''}</tr></table>`;
-  if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(NM(x.e))}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
-  openPrint('Report \u00b7 '+today,scope,b);
+  const go=ws=>{
+  let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${ws?`<th class="r">Payroll total (${rPay==='day'?'daily':'monthly'})</th>`:''}</tr>
+  <tr><td>${hc}</td><td>${ontime}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${ws?`<td class="r">${money(payShown(payTotal,ym))} ${esc(pay.rules.cur)}${rPay==='day'?' / day':''}</td>`:''}</tr></table>`;
+  if(ws)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(NM(x.e))}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
+  openPrint('Report \u00b7 '+today,scope,b)};
+  askSal(go);
  }
 }
 $('#pcard').onclick=()=>{const id=profId;closeProf();openCard(id)};
-$('#pprint2').onclick=()=>{const html=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait')};
-$('#ppdf2').onclick=async()=>{const html=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)};
+$('#pprint2').onclick=()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait')})};
+$('#ppdf2').onclick=async()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)})};
 $('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;const b=$('#ppdf'),t=b.textContent;b.disabled=true;b.textContent='Saving\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait')}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
 $('#ppshare').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e||!canShare())return;const b=$('#ppshare'),t=b.textContent;b.disabled=true;b.textContent='Preparing\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait',true)}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
-$('#ppshare2').onclick=()=>{const html=pbHtml(),e=data.find(x=>x.id===profId);if(!e||!canShare())return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvshare');if(b)b.click()},50)};
+$('#ppshare2').onclick=()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e||!canShare())return;askSal(w=>{closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait');setTimeout(()=>{const b=document.getElementById('pvshare');if(b)b.click()},50)})};
 $('#prn').onclick=printTab;
 
 /* undo: session-local history of this device\'s own changes */
