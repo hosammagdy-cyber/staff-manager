@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-121 -->
+<!-- build: team-122 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -241,6 +241,10 @@ input:disabled,select:disabled{opacity:.55}
 .dvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.dvbtns button{padding:11px 6px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.dvbtns .oka{background:var(--ok);border-color:var(--ok);color:#fff}.dvbtns .noa{background:var(--red);border-color:var(--red);color:#fff}.dvbtns .pri{background:var(--pri);border-color:var(--pri);color:#fff}
 .dvp{margin-top:8px}.dvp label{display:block;font-size:12px;color:var(--mute);margin-top:6px}.dvp input[type=date],.dvp textarea{display:block;width:100%;margin-top:3px;border:1.5px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);box-sizing:border-box}.dvp textarea{min-height:56px;border-color:var(--red)}.dverr{color:var(--red);font-size:12px;margin-top:6px}
 .dvchk{width:22px;height:22px;flex:none}.dvbulk{position:sticky;bottom:70px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.12)}.dvbulk button{flex:1;padding:12px;border-radius:12px;border:0;background:var(--pri);color:#fff;font:inherit;font-weight:700}.dvbulk button:disabled{opacity:.45}
+form{overflow-x:hidden}input,select,textarea{min-width:0;max-width:100%}
+textarea{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:44px;text-align:left}
+.photoin{flex-wrap:wrap}html.dark,html[data-th="a"],html[data-th="d"],html[data-th="e"]{color-scheme:dark}
 .dvopen{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 10px;padding:12px;border-radius:14px;border:1.5px solid var(--warn);background:var(--warnb);color:var(--ink);font:inherit;text-align:left}.dvopen.dvred{border-color:var(--red);background:rgba(194,71,62,.12)}.dvopen span{font-size:12px;color:var(--mute)}</style>
 <style id="theme2">
 /* team-107 themes: C day, B night (defaults), A, D, E, F selectable */
@@ -317,7 +321,7 @@ header h1::before,#auth h1::before{content:"HM";flex:none;width:30px;height:30px
 <label>Civil ID expiry</label><input name="civilExp" type="date">
 <label>Nationality</label><input name="nat">
 <label>Termination / resignation date (required for Terminated / Resigned)</label><input name="termDate" type="date">
-<label>Notice period end (termination date + 90 days, automatic)</label><input name="noticeEnd" type="date" readonly>
+<label>Notice period end (termination date + 90 days). Enter either date, the other is calculated.</label><input name="noticeEnd" type="date">
 <label>Shift</label><select name="shift"><option value="">Morning</option><option value="evening">Evening</option></select>
 <label>Notes</label><textarea name="notes" rows="2" style="resize:vertical"></textarea>
 <div class="err" id="err"></div>
@@ -532,12 +536,22 @@ function askTerm(emp,st,done,cancel){
  const w=document.createElement('div');w.id='tmpop';w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
  w.innerHTML=`<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><b style="font-size:16px">${st==='Resigned'?'Resignation':'Termination'} date \u00b7 ${esc(NM(emp))}</b><small class="bl" style="display:block;margin:4px 0 10px">Required. A 90-day notice period starts from this date; after it ends (or early release is granted) the status becomes Inactive automatically.</small>
  <label>${st==='Resigned'?'Resignation':'Termination'} date</label><input type="date" id="tmD" value="${emp.termDate||ymd(new Date())}">
+ <label>Notice period end (date + 90 days). Enter either date, the other is calculated.</label><input type="date" id="tmN" value="${add90(emp.termDate||ymd(new Date()))}">
  <div id="tmE" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div>
  <div class="row lrow" style="margin-top:6px"><button type="button" id="tmC">Cancel</button><button type="button" class="save" id="tmOk">Confirm</button></div></div>`;
  document.body.appendChild(w);
+ {const dD=w.querySelector('#tmD'),dN=w.querySelector('#tmN'),k=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||''),m90=d=>{const x=toDate(d);x.setDate(x.getDate()-90);return ymd(x)};
+  ['input','change'].forEach(ev=>{dD.addEventListener(ev,()=>{dN.value=k(dD.value)?add90(dD.value):''});dN.addEventListener(ev,()=>{dD.value=k(dN.value)?m90(dN.value):''})})}
  w.querySelector('#tmC').onclick=()=>{w.remove();if(cancel)cancel()};
  w.querySelector('#tmOk').onclick=()=>{const d=w.querySelector('#tmD').value;if(!d)return w.querySelector('#tmE').textContent='Enter the date.';w.remove();done(d)};
 }
+
+/* termination date and notice end stay in sync (notice end = termination date + 90 days) */
+(()=>{const f=document.getElementById('f');if(!f)return;const ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||''),sub90=d=>{const x=toDate(d);x.setDate(x.getDate()-90);return ymd(x)};
+ const sync=e=>{const t=e.target;if(!t||!t.name)return;
+  if(t.name==='termDate'){f.elements.noticeEnd.value=ok(t.value)?add90(t.value):''}
+  else if(t.name==='noticeEnd'){f.elements.termDate.value=ok(t.value)?sub90(t.value):''}};
+ f.addEventListener('input',sync);f.addEventListener('change',sync)})();
 function applyTerm(emp,st,d){const old=emp.status;emp.status=st;emp.termDate=d;emp.noticeEnd=add90(d);emp.erState='';emp.erDate='';
  logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+st+', date '+d+', notice ends '+emp.noticeEnd);save();render();toast(NM(emp)+': '+st+' \u00b7 notice ends '+emp.noticeEnd);leaveStatusSync()}
 function askExt(emp,l,done){
