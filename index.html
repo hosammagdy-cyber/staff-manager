@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-123 -->
+<!-- build: team-124 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -753,7 +753,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 const canShare=()=>!!session&&!P.self;
 function shareTxt(title,text){const full='HRMgr | '+(hfSection()||'App')+'\n'+title+'\n\n'+text+'\n\n--\nShared by '+hfUser()+' | '+hfStamp();if(navigator.share){navigator.share({title:title,text:full}).catch(()=>{})}else{const done=()=>toast('Copied. Paste it into any app.');const fb=()=>{const a=document.createElement('textarea');a.value=full;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this text',full)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(done,fb);else fb()}}
-function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nv=document.querySelector('nav .on,.tabs .on,#nav .on');const nm0=nv?nv.innerText.trim().split('\n').pop():'Report';shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),lines.join('\n').slice(0,6000))}
+function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nv=document.querySelector('nav .on,.tabs .on,#nav .on');const nm0=nv?nv.innerText.trim().split('\n').pop():'Report';const full=lines.join('\n');shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),full.length>6000?full.slice(0,6000)+'\n\n(List continues. For the full list use Print, then Share PDF.)':full)}
 function shareEmp(id){if(!canShare())return;const e=data.find(x=>x.id===id);if(!e)return;const today=ymd(new Date());const o=[NM(e)+(e.title?' \u00b7 '+e.title:'')+(e.dept?' \u00b7 '+e.dept:''),'Status: '+stLabel(e)];if(e.team)o.push('Team: '+e.team);if(e.phone&&P.edit)o.push('Phone: '+e.phone);const cur=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);if(cur)o.push('On '+(TYPES[cur.type]||cur.type)+' leave until '+cur.to+', returns '+nextWork(cur.to));const od=overdueOf(e);if(od)o.push('OVERDUE: expected back '+od.ret+' ('+od.days+' day(s) ago), still marked On leave');if(e.noticeEnd)o.push('Notice ends: '+e.noticeEnd);if(P.edit&&e.civilExp)o.push('Civil ID expiry: '+e.civilExp);shareTxt('Employee \u00b7 '+NM(e),o.join('\n'))}
 function shareLeave(id){if(!canShare())return;const l=leaves.find(x=>x.id===id);if(!l)return;const e=data.find(x=>x.id===l.emp);shareTxt('Leave \u00b7 '+NM(e),[NM(e)+(e&&e.title?' \u00b7 '+e.title:''),(TYPES[l.type]||l.type)+' leave: '+l.from+(l.to!==l.from?' to '+l.to:''),'Status: '+l.status,'Return to work: '+nextWork(l.to)].join('\n'))}
 function shareTask(id){if(!canShare())return;const t=tasks.find(x=>x.id===id);if(!t)return;const n=a=>a.map(i=>NM(data.find(e=>e.id===i))).join(', ')||'-';shareTxt('Task \u00b7 '+t.title,['Task: '+t.title,'Status: '+TS[t.status][0],'Due: '+(t.due||'no due date'),'Leader: '+n(tLeads(t)),'Members: '+n(tTeam(t))].join('\n'))}
@@ -892,7 +892,7 @@ body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;margin:0;paddi
 h1{font-size:19px;margin:0 0 2px}
 .sub{color:#555;font-size:12px;margin-bottom:14px}
 table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}
-th,td{border:1px solid #c9d2dc;padding:6px 8px;text-align:left;vertical-align:middle}
+th,td{border:1px solid #c9d2dc;padding:6px 8px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
 th{background:#eef3f8;font-weight:650}
 td.r,th.r{text-align:right}
 @media screen and (max-width:520px){body{padding:14px 12px 18px}table{font-size:11px}th,td{padding:5px 4px}}
@@ -926,7 +926,7 @@ function showPV(title,inner,css,kind,docTitle,orient){
  pvOld=document.title;pvScroll=window.scrollY||0;
  const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
  if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:85.6mm 54mm;margin:0}';document.head.appendChild(g)}
- else{const g=document.createElement('style');g.id='pgs';g.textContent=hfPrintCss(title);document.head.appendChild(g)}
+ else{const g=document.createElement('style');g.id='pgs';g.textContent=hfPrintCss(title,orient);document.head.appendChild(g)}
  const pv=document.createElement('div');pv.id='pv';pv.className='pv'+kind;
  pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button>${canShare()?'<button type="button" id="pvshare">Share PDF</button>':''}</div><div class="pbody">${inner}</div>`;
  document.body.appendChild(pv);document.body.classList.add('pvmode');
@@ -934,7 +934,8 @@ function showPV(title,inner,css,kind,docTitle,orient){
  document.title=docTitle||title;
  pv.scrollTop=0;
  document.getElementById('pvback').onclick=closePV;
- document.getElementById('pvprint').onclick=()=>window.print();
+ document.getElementById('pvprint').onclick=()=>{const b=pv.querySelector('.pbody'),z=b.style.zoom;b.style.zoom='';const re=()=>{b.style.zoom=z;window.removeEventListener('afterprint',re)};window.addEventListener('afterprint',re);window.print()};
+ if(kind!=='card')requestAnimationFrame(()=>{const pb0=pv.querySelector('.pbody');let w=0;pb0.querySelectorAll('table').forEach(t=>{w=Math.max(w,t.scrollWidth)});const cw=pb0.clientWidth;if(w>cw+2)pb0.style.zoom=Math.max(.45,(cw-2)/w)});
  const pb=document.getElementById('pvpdf');
  pb.onclick=async()=>{pb.disabled=true;const t=pb.textContent;pb.textContent='Saving\u2026';
   try{ if(kind==='card')await savePdf(pv.querySelector('.idc'),(docTitle||title),'card');
@@ -957,7 +958,7 @@ function loadPdfLibs(){
  return pdfLibsP;
 }
 const hfQ=s=>'"'+hfAscii(s).replace(/[\\"]/g,'')+'"';
-function hfPrintCss(title){return '@page{margin:16mm 10mm 14mm;@top-left{content:'+hfQ('HRMgr  |  '+hfSection())+';font:bold 9pt sans-serif;color:#0b1220}@top-right{content:'+hfQ(title)+';font:8pt sans-serif;color:#555}@bottom-left{content:'+hfQ('Printed by '+hfUser()+'  |  '+hfStamp())+';font:8pt sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#555}}'}
+function hfPrintCss(title,orient){return '@page{size:A4 '+(orient==='portrait'?'portrait':'landscape')+';margin:16mm 10mm 14mm;@top-left{content:'+hfQ('HRMgr  |  '+hfSection())+';font:bold 9pt sans-serif;color:#0b1220}@top-right{content:'+hfQ(title)+';font:8pt sans-serif;color:#555}@bottom-left{content:'+hfQ('Printed by '+hfUser()+'  |  '+hfStamp())+';font:8pt sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#555}}'}
 const hfAscii=s=>String(s==null?'':s).replace(/[\u00b7\u2022]/g,'-').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim();
 function hfUser(){let u='';try{const m=myEmp();if(m)u=NM(m)}catch(e){}if(!u||!hfAscii(u))u=(me&&me.email)||(session&&session.user&&session.user.email)||'User';return hfAscii(u)||'User'}
 function hfSection(){try{return tabs[tab][0]}catch(e){return ''}}
@@ -983,7 +984,7 @@ async function savePdf(el,name,mode,share){
  const opt={scale:mode==='card'?6:2,backgroundColor:'#fff',useCORS:true,logging:false,onclone:d=>{d.documentElement.style.cssText=PRINT_VARS;
    if(mode==='card'){const c=d.querySelector('.idc');if(c){c.style.boxShadow='none';c.style.borderRadius='0'}}}};
  let prev=null;
- if(mode!=='card'&&el.id!=='slip'){prev=el.style.cssText;el.style.width=(mode==='portrait'?'760px':'1120px');el.style.boxSizing='border-box';el.style.background='#fff'}
+ if(mode!=='card'&&el.id!=='slip'){prev=el.style.cssText;el.style.zoom='';el.style.width=(mode==='portrait'?'760px':'1120px');el.style.boxSizing='border-box';el.style.background='#fff'}
  let cv;try{cv=await window.html2canvas(el,opt)}finally{if(prev!==null)el.style.cssText=prev}
  let doc;
  if(mode==='card'){
@@ -1117,54 +1118,63 @@ function printProfile(){
  const e=data.find(x=>x.id===profId);if(!e)return;
  openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),pbHtml());
 }
+const tqW=()=>(TQ[tab]||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+const tqKeep=r=>{const w=tqW();if(!w.length)return true;const t=String(r).replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').toLowerCase();return w.every(x=>t.includes(x))};
+const tqNote=()=>tqW().length?' \u00b7 Search: "'+(TQ[tab]||'').trim()+'"':'';
+const rowCnt=h=>(String(h).match(/<tr>/g)||[]).length;
+const shiftTxt=()=>aShift.length?' \u00b7 '+aShift.map(x=>shiftName({shift:x})).join(' + ')+' shift':'';
 function printOt(){
  if(!P.payroll)return;
  const cur=esc(pay.rules.cur);let tn=0,tf=0,th=0,ta=0;
- const rows=staffList().filter(e=>fOk(3,e)).map(e=>({e,c:calc(e,pMonth)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
+ const rows=staffList().filter(e=>fOk(3,e)).filter(e=>tqKeep(e.no+' '+e.en+' '+(e.ar||''))).map(e=>({e,c:calc(e,pMonth)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
   const h=n=>n?(+n.toFixed(2)):'\u2014';
   return `<tr><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="r">${h(c.otN)}</td><td class="r">${h(c.otF)}</td><td class="r">${h(c.otHol)}</td><td class="r">${h(c.otN+c.otF+c.otHol)}</td><td class="r"><b>${money(c.otAmt)}</b></td></tr>`}).join('');
  const f=n=>+n.toFixed(2);
- openPrint('Overtime \u00b7 '+monthLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208',(fOn(3)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc(fScope(3).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
+ openPrint('Overtime \u00b7 '+monthLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208',((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
 function printTab(){
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):''};
  if(tab===0){
   const k=q.trim().toLowerCase();
-  const list=data.filter(e=>!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k));
+  const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k))&&(!stFilter||e.status===stFilter));
+  const sc=[stFilter?'Status: '+stFilter:'',resOnly?'Civil ID alerts only':'',k?'Search: "'+q.trim()+'"':''].filter(Boolean);
   const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(e.title)}</td><td>${esc(e.dept)}</td><td>${esc(e.team)}</td><td>${esc(e.phone)}</td><td>${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
-  openPrint('Employees',list.length+' employees \u00b7 '+today,`<table><tr><th></th><th>Employee ID</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
+  openPrint('Employees',(sc.length?list.length+' of '+data.length+' employees \u00b7 '+sc.join(' \u00b7 '):list.length+' employees')+' \u00b7 '+today,`<table><tr><th></th><th>Employee ID</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
  }else if(tab===1){
   if(aMode==='day'){
-   const rows=staffList().filter(e=>fOk(1,e)).map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+aDate,(HOLIDAYS[aDate]?holName(aDate)+' (public holiday)':isWeekend(aDate)?'Friday (weekend)':today)+fScope(1),`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
+   const ATL=()=>(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e));
+   const rows=ATL().map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).filter(tqKeep).join('');
+   openPrint('Attendance \u00b7 '+aDate,(HOLIDAYS[aDate]?holName(aDate)+' (public holiday)':isWeekend(aDate)?'Friday (weekend)':today)+' \u00b7 '+rowCnt(rows)+' employees'+fScope(1)+shiftTxt()+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
-   const rows=staffList().filter(e=>fOk(1,e)).map(e=>{let p=0,l=0,a=0,o=0;
+   const ATL=()=>(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e));
+   const rows=ATL().map(e=>{let p=0,l=0,a=0,o=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
      if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++}
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).join('');
-   openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Fridays and public holidays are off'+fScope(1),`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).filter(tqKeep).join('');
+   openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Fridays and public holidays are off \u00b7 '+rowCnt(rows)+' employees'+fScope(1)+shiftTxt()+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
   }
  }else if(tab===2){
   if(lMode!=='balance'){
-   const list=lvFiltered();
-   const rows=list.map(l=>`<tr><td><b>${esc(nm(l.emp))}</b></td><td>${TYPES[l.type]||l.type}</td><td>${l.from}</td><td>${l.to}</td><td>${leaveDays(l.from,l.to)}</td><td>${l.status}</td></tr>`).join('');
-   openPrint(lvLabel(),list.length+' record'+(list.length==1?'':'s')+' \u00b7 '+today,`<table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr>${rows}</table>`);
+   const list=lvFiltered().map(l=>`<tr><td><b>${esc(nm(l.emp))}</b></td><td>${TYPES[l.type]||l.type}</td><td>${l.from}</td><td>${l.to}</td><td>${leaveDays(l.from,l.to)}</td><td>${l.status}</td></tr>`).filter(tqKeep);
+   openPrint(lvLabel(),list.length+' record'+(list.length==1?'':'s')+tqNote()+' \u00b7 '+today,`<table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const rows=staffList().map(e=>{const A=entitle(e.id,'annual'),S=entitle(e.id,'sick'),au=usedDays(e.id,'annual','Approved',lYear),su=usedDays(e.id,'sick','Approved',lYear);
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${A}</td><td>${au}</td><td>${A-au}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).join('');
-   openPrint('Leave balances \u00b7 '+lYear,'Approved working days (Sat\u2013Thu)',`<table><tr><th>Employee</th><th>Employee ID</th><th>Annual ent.</th><th>Used</th><th>Left</th><th>Sick ent.</th><th>Used</th><th>Left</th></tr>${rows}</table>`);
+    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${A}</td><td>${au}</td><td>${A-au}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).filter(tqKeep).join('');
+   openPrint('Leave balances \u00b7 '+lYear,'Approved working days (Sat\u2013Thu) \u00b7 '+rowCnt(rows)+' employees'+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Annual ent.</th><th>Used</th><th>Left</th><th>Sick ent.</th><th>Used</th><th>Left</th></tr>${rows}</table>`);
   }
  }else if(tab===3){
-  const rows=staffList().filter(e=>fOk(3,e)).map(e=>{const c=calc(e,pMonth);
-   return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`}).join('');
-  const tot=staffList().filter(e=>fOk(3,e)).reduce((s,e)=>s+calc(e,pMonth).net,0);
-  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur)+esc(fScope(3)),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
+  const rowP=e=>{const c=calc(e,pMonth);
+   return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`};
+  const PL=staffList().filter(e=>fOk(3,e)).filter(e=>tqKeep(rowP(e)));
+  const rows=PL.map(rowP).join('');
+  const tot=PL.reduce((s,e)=>s+calc(e,pMonth).net,0);
+  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur)+' \u00b7 '+PL.length+' employees'+esc(fScope(3)+tqNote()),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
-  const list=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
-  const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${tLeads(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
-  openPrint('Tasks',tasks.filter(t=>t.status!=='done').length+' open \u00b7 '+today,`<table><tr><th>Title</th><th>Leaders</th><th>Members</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
+  const list=tasks.filter(t=>tFilter==='all'||(tFilter==='done')===(t.status==='done')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${tLeads(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).filter(tqKeep).join('');
+  openPrint('Tasks',rowCnt(rows)+' task'+(rowCnt(rows)==1?'':'s')+' \u00b7 '+({open:'Open',done:'Done',all:'All'}[tFilter]||'')+tqNote()+' \u00b7 '+today,`<table><tr><th>Title</th><th>Leaders</th><th>Members</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
  }else if(tab===5){
   const ym=today.slice(0,7);
   const list=staffList().filter(e=>fOk(5,e)),hc=list.length;
