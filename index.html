@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-114 -->
+<!-- build: team-115 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -46,6 +46,13 @@ main{flex:1;overflow-y:auto;padding:12px 14px 90px}
 .psec h3{margin:0 0 7px;font-size:12px;color:var(--pri-d);text-transform:uppercase;letter-spacing:.5px}
 .filters{display:flex;gap:8px;margin-bottom:10px}
 .filters select{flex:1;min-width:0}
+.fmb{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+.fmb::after{content:' \25be';opacity:.6}
+.fmb.on{border-color:var(--pri);font-weight:600}
+.fmlist{max-height:55vh;overflow:auto;margin-top:6px}
+.fmr{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.fmr input{width:22px;height:22px;flex:none}
+.fmr small{margin-left:auto;color:var(--mute)}
 .photoin{display:flex;gap:10px;align-items:center;margin:4px 0 2px}
 .toast{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:all .2s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.show{opacity:.95;transform:translateX(-50%) translateY(0)}
@@ -1132,14 +1139,14 @@ function printTab(){
   openPrint('Tasks',tasks.filter(t=>t.status!=='done').length+' open \u00b7 '+today,`<table><tr><th>Title</th><th>Leaders</th><th>Members</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
  }else if(tab===5){
   const ym=today.slice(0,7);
-  const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)&&(!rTitle||e.title===rTitle)),hc=list.length;
+  const list=staffList().filter(e=>fOk(5,e)),hc=list.length;
   let ontime=0,leave=0,notin=0;
   list.forEach(e=>{const r=rec(today,e.id);
    if(r.in&&r.in!=='NP'){ontime++}
    else if(onLeaveToday(e,today))leave++;else notin++});
   const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
   const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
-  const scope=(rDept||'All departments')+' \u00b7 '+(rTeam||'All teams')+' \u00b7 '+(rTitle||'All job titles');
+  const scope=fScopeTxt(5);
   let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${P.payroll?`<th class="r">Payroll total (${rPay==='day'?'daily':'monthly'})</th>`:''}</tr>
   <tr><td>${hc}</td><td>${ontime}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${P.payroll?`<td class="r">${money(payShown(payTotal,ym))} ${esc(pay.rules.cur)}${rPay==='day'?' / day':''}</td>`:''}</tr></table>`;
   if(P.payroll)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(NM(x.e))}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
@@ -1247,12 +1254,26 @@ const stLabel=e=>inNotice(e)?e.status+' - in notice period':e.status;
 const isOut=e=>e.status==='Inactive'||((e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd<ymd(new Date()));
 const staffList=()=>data.filter(e=>!isOut(e));
 /* department / team / job title filters for Attendance (tab 1) and Payroll (tab 3), same options as Reports */
-const fil={1:{d:'',t:'',j:''},3:{d:'',t:'',j:''}};
-const fOk=(tb,e)=>{const f=fil[tb];return(!f.d||e.dept===f.d)&&(!f.t||e.team===f.t)&&(!f.j||e.title===f.j)};
-const fOn=tb=>!!(fil[tb].d||fil[tb].t||fil[tb].j);
-const fScope=tb=>{const f=fil[tb],p=[];if(f.d)p.push('Department: '+f.d);if(f.t)p.push('Team: '+f.t);if(f.j)p.push('Job title: '+f.j);return p.length?' \u00b7 '+p.join(' \u00b7 '):''};
-const filBar=(tb,n)=>{const f=fil[tb],u=k=>[...new Set(data.map(e=>e[k]).filter(Boolean))].sort(),o=(k,all,cur)=>`<option value="">${all}</option>`+u(k).map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('');
- return `<div class="filters" style="margin:8px 0"><select data-fil="d" aria-label="Department">${o('dept','All departments',f.d)}</select><select data-fil="t" aria-label="Team">${o('team','All teams',f.t)}</select><select data-fil="j" aria-label="Job title">${o('title','All job titles',f.j)}</select></div>`+(fOn(tb)?`<div class="note">Showing ${n} employee${n==1?'':'s'}${esc(fScope(tb))} <button type="button" data-filclr="${tb}" style="margin-left:6px">Clear filters</button></div>`:'')};
+const fil={1:{d:[],t:[],j:[]},3:{d:[],t:[],j:[]},5:{d:[],t:[],j:[]}};
+const FL={d:['Department','dept','departments'],t:['Team','team','teams'],j:['Job title','title','job titles']};
+const fOk=(tb,e)=>{const f=fil[tb];return(!f.d.length||f.d.includes(e.dept))&&(!f.t.length||f.t.includes(e.team))&&(!f.j.length||f.j.includes(e.title))};
+const fOn=tb=>!!(fil[tb].d.length||fil[tb].t.length||fil[tb].j.length);
+const fScope=tb=>{const f=fil[tb],p=[];['d','t','j'].forEach(k=>{if(f[k].length)p.push(FL[k][0]+': '+f[k].join(', '))});return p.length?' \u00b7 '+p.join(' \u00b7 '):''};
+const fScopeTxt=tb=>fScope(tb).replace(/^ \u00b7 /,'')||'All departments \u00b7 All teams \u00b7 All job titles';
+const fLabel=(tb,k)=>{const v=fil[tb][k];return v.length?(v.length>1?v[0]+' +'+(v.length-1):v[0]):'All '+FL[k][2]};
+const filBar=(tb,n,nonote)=>`<div class="filters" style="margin:8px 0">${['d','t','j'].map(k=>`<button type="button" class="fmb${fil[tb][k].length?' on':''}" data-fmo="${tb}|${k}" aria-label="${FL[k][0]} filter">${esc(fLabel(tb,k))}</button>`).join('')}</div>`+(!nonote&&fOn(tb)?`<div class="note">Showing ${n} employee${n==1?'':'s'}${esc(fScope(tb))} <button type="button" data-filclr="${tb}" style="margin-left:6px">Clear filters</button></div>`:'');
+function openFm(tb,k){
+ const old=document.getElementById('fmsheet');if(old)old.remove();
+ const vals=[...new Set(data.map(e=>e[FL[k][1]]).filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y))),cnt=v=>data.filter(e=>e[FL[k][1]]===v).length;
+ const w=document.createElement('div');w.className='sheet show';w.id='fmsheet';
+ w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">${FL[k][0]}</h3><small class="bl">Tick one or more. The list updates as you tick.</small><div class="fmlist">${vals.length?vals.map(v=>`<label class="fmr"><input type="checkbox" value="${esc(v)}" ${fil[tb][k].includes(v)?'checked':''}><span>${esc(v)}</span><small>${cnt(v)}</small></label>`).join(''):'<div class="empty">No values yet.</div>'}</div><div class="row lrow" style="margin-top:10px"><button type="button" data-fmx="clr">Clear</button><button type="button" class="save" data-fmx="done">Done</button></div></div>`;
+ document.body.appendChild(w);
+ w.addEventListener('click',ev=>{if(ev.target===w){w.remove();return}const b=ev.target.closest('[data-fmx]');if(!b)return;
+  if(b.dataset.fmx==='done'){w.remove();return}
+  fil[tb][k]=[];w.querySelectorAll('input').forEach(i=>i.checked=false);render()});
+ w.addEventListener('change',ev=>{if(!ev.target.matches('input'))return;fil[tb][k]=[...w.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.value);render()});
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest("[data-fmo]");if(!b)return;const[t,k]=b.dataset.fmo.split('|');openFm(+t,k)});
 /* Inactive punch block: only punches dated AFTER the last working day (early-release date, else notice end) are refused */
 function inactBlocked(e,d){
  const out=e.status==='Inactive'||((e.status==='Terminated'||e.status==='Resigned')&&!!e.noticeEnd&&e.noticeEnd<ymd(new Date())&&e.erState!=='granted');
@@ -2092,7 +2113,7 @@ function buildAttTemplate(kind){
  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=cols;XLSX.utils.book_append_sheet(wb,ws,kind==='daily'?'Daily':'Monthly');
  const ins=[['How to use this form'],['1. Fill the sheet. Times are 24-hour HH:MM (07:00, 16:30). 08:00 AM / 04:30 PM also works.'],['2. Type NP for no punch. Leave a cell blank when you have no data: blank cells change nothing in the app.'],['3. A check-out at or before the check-in time counts as the next day.'],['4. Do not change Employee ID, the Month cell (monthly form) or the column order. Employees are matched by Employee ID.'],['5. Send the file back. In the app open Attendance, then Attendance templates, then Upload. You see a summary and confirm before anything is saved.'],['6. Filled cells replace the saved record for that employee and day.']];
  const w2=XLSX.utils.aoa_to_sheet(ins);w2['!cols']=[{wch:110}];XLSX.utils.book_append_sheet(wb,w2,'Instructions');
- return{wb,name:name+(fOn(1)?'-'+fScope(1).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,''):'')+'.xlsx',count:list.length};
+ return{wb,name:name+(fOn(1)?'-'+fScope(1).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,50):'')+'.xlsx',count:list.length};
 }
 function downloadAttTemplate(kind){
  if(!P.att)return;
@@ -2181,12 +2202,12 @@ const mTrends=(()=>{const out=[],d=new Date();for(let i=5;i>=0;i--){const x=new 
 const mShort=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleString('en-US',{month:'short'});
 const wdElapsed=ym=>{const t=ymd(new Date()),y=+ym.slice(0,4),m=+ym.slice(5,7),last=(t.slice(0,7)===ym)?+t.slice(8,10):new Date(y,m,0).getDate();let n=0;for(let d=1;d<=last;d++)if(new Date(y,m-1,d).getDay()!==5&&!HOLIDAYS[ym+'-'+pad(d)])n++;return n};
 const sparkLine=(vals,fmt,c)=>{const w=340,h=120,pl=6,pr=6,pt=18,pb=22,mx=Math.max(...vals,0),X=i=>pl+(w-pl-pr)*(vals.length>1?i/(vals.length-1):.5),Y=v=>pt+(h-pt-pb)*(1-v/(mx||1)),pts=vals.map((v,i)=>[X(i),Y(v)]),line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;display:block;margin-top:8px" role="img"><path d="${line} L ${X(vals.length-1).toFixed(1)} ${h-pb} L ${X(0).toFixed(1)} ${h-pb} Z" fill="${c}" opacity="0.08"/><path d="${line}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--card)" stroke="${c}" stroke-width="2"/>`).join('')}<text x="${X(0)}" y="${Math.max(10,Y(vals[0])-8)}" font-size="10" text-anchor="start" fill="var(--mute)">${fmt(vals[0])}</text><text x="${X(vals.length-1)}" y="${Math.max(10,Y(vals[vals.length-1])-8)}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(vals[vals.length-1])}</text>${mTrends.map((m,i)=>`<text x="${X(i)}" y="${h-6}" font-size="10" text-anchor="middle" fill="var(--mute)">${mShort(m)}</text>`).join('')}</svg>`};
-let rDept='',rTeam='',rTitle='',rList='',rPay=(()=>{try{return localStorage.getItem('staffmanager.paymode')==='day'?'day':'month'}catch(e){return'month'}})();
+let rList='',rPay=(()=>{try{return localStorage.getItem('staffmanager.paymode')==='day'?'day':'month'}catch(e){return'month'}})();
 const payShown=(tot,ym)=>rPay==='day'?tot/(workDays(ym)||1):tot;
 function renderDash(){
  const today=ymd(new Date()),ym=today.slice(0,7),cur=esc(pay.rules.cur);
  const depts=[...new Set(data.map(e=>e.dept).filter(Boolean))].sort(),teams=[...new Set(data.map(e=>e.team).filter(Boolean))].sort(),titles=[...new Set(data.map(e=>e.title).filter(Boolean))].sort();
- const list=staffList().filter(e=>(!rDept||e.dept===rDept)&&(!rTeam||e.team===rTeam)&&(!rTitle||e.title===rTitle)),hc=list.length,filtered=!!(rDept||rTeam||rTitle);
+ const list=staffList().filter(e=>fOk(5,e)),hc=list.length,filtered=fOn(5);
  $('#sub').textContent='Dashboard · '+today;
  const inL=[],lvL=[],niL=[];
  list.forEach(e=>{
@@ -2204,7 +2225,7 @@ function renderDash(){
   const r=rec(today,e.id),onL=onLeaveToday(e,today);let ded=false;
   if(!isOff(today)&&(!r.in||r.in==='NP'))ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
   if(!ded)actDay+=d});
- let h=`<div class="filters"><select id="fd"><option value="">All departments</option>${depts.map(d=>`<option ${d===rDept?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="ft2"><option value="">All teams</option>${teams.map(t=>`<option ${t===rTeam?'selected':''}>${esc(t)}</option>`).join('')}</select><select id="fj"><option value="">All job titles</option>${titles.map(t=>`<option ${t===rTitle?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+ let h=`${filBar(5,hc,true)}
  <div class="grid">
  ${kpi('Headcount',hc,filtered?'of '+data.length+' total':(data.length-hc)+' inactive not counted','hc')}
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount','present')}
@@ -2446,15 +2467,11 @@ $('#main').addEventListener('click',e=>{
 });
 $('#main').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pmode]');if(b&&b.closest('.pmode')){rPay=b.dataset.pmode==='day'?'day':'month';try{localStorage.setItem('staffmanager.paymode',rPay)}catch(x){}render()}});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klist]');if(!b||e.target.closest('[data-pmode]'))return;rList=rList===b.dataset.klist?'':b.dataset.klist;render()});
-$('#main').addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-filclr]');if(c&&fil[tab]){fil[tab]={d:'',t:'',j:''};render()}});
+$('#main').addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-filclr]');if(c&&fil[tab]){fil[tab]={d:[],t:[],j:[]};render()}});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klemp]');if(b)openProf(b.dataset.klemp)});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-kltask]');if(!b)return;tab=4;render();viewTask(b.dataset.kltask)});
 $('#main').addEventListener('change',e=>{
- if(e.target&&e.target.dataset&&e.target.dataset.fil&&fil[tab]){fil[tab][e.target.dataset.fil]=e.target.value;render();return}
  if(e.target&&e.target.id==='impf'&&e.target.files&&e.target.files[0])importData(e.target.files[0]);
- if(e.target&&e.target.id==='fd'){rDept=e.target.value;render()}
- if(e.target&&e.target.id==='ft2'){rTeam=e.target.value;render()}
- if(e.target&&e.target.id==='fj'){rTitle=e.target.value;render()}
 });
 
 /* ===== Cloud sync + sign-in ===== */
