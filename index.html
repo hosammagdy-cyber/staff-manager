@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-135 -->
+<!-- build: team-136 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2472,6 +2472,7 @@ function renderDash(){
   else if(onLeaveToday(e,today))lvL.push(e);
   else if(!isOff(today))niL.push(e);
  });
+ const actL=list.filter(e=>e.status==='Active');
  const ontime=inL.length,leave=lvL.length,notin=niL.length,present=ontime;
  const openT=tasks.filter(t=>t.status!=='done'),overdue=openT.filter(t=>t.due&&t.due<today).length;
  const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
@@ -2484,6 +2485,7 @@ function renderDash(){
  let h=`${filBar(5,hc,true)}
  <div class="grid">
  ${kpi('Headcount',hc,filtered?'of '+data.length+' total':(data.length-hc)+' inactive not counted','hc')}
+ ${kpi('Active',actL.length,'status Active, not on leave','act')}
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount','present')}
  ${kpi('On leave',leave,'today, not checked in','leave')}
  ${kpi('Open tasks',openT.length,overdue+' overdue','tasks')}
@@ -2493,12 +2495,13 @@ function renderDash(){
   const nmRow=(e,x)=>`<div class="klrow" data-klemp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${x||''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`;
   let lh='';
   if(rList==='hc')lh=list.length?list.map(e=>nmRow(e)).join(''):'<div class="empty">No employees in this filter.</div>';
+  else if(rList==='act')lh=actL.length?actL.map(e=>nmRow(e)).join(''):'<div class="empty">No active employees in this filter.</div>';
   else if(rList==='present')lh=inL.length?inL.map(e=>nmRow(e,' \u00b7 in '+esc(rec(today,e.id).in))).join(''):'<div class="empty">Nobody has checked in today.</div>';
   else if(rList==='leave')lh=lvL.length?lvL.map(e=>{const l=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);return nmRow(e,l?' \u00b7 '+esc(TYPES[l.type]||l.type):'')}).join(''):'<div class="empty">Nobody is on leave today.</div>';
   else if(rList==='notin')lh=niL.length?niL.map(e=>nmRow(e)).join(''):'<div class="empty">Everyone is in today.</div>';
   else if(rList==='tasks'){const em0=Object.fromEntries(data.map(e=>[e.id,e]));lh=openT.length?openT.map(t=>`<div class="klrow" data-kltask="${t.id}"><span><b>${esc(t.title)}</b> <small class="bl">${tNames(tLeads(t),em0,2)}</small></span><small class="bl">${(TS[t.status]||[t.status])[0]}${t.due?' \u00b7 due '+esc(t.due):''}${t.due&&t.due<today?' \u00b7 <b style="color:#d64545">overdue</b>':''}</small></div>`).join(''):'<div class="empty">No open tasks.</div>'}
   else if(rList==='pay')lh=pays.length?pays.map(x=>nmRow(x.e,' \u00b7 net '+money(x.net)+' '+cur+(rPay==='day'?' \u00b7 day '+money(dayMap[x.e.id]||0)+' '+cur:''))).join(''):'<div class="empty">No employees.</div>';
-  const kT={hc:'Headcount',present:'Present today',leave:'On leave today',notin:'Not in today',tasks:'Open tasks',pay:'Payroll by employee'},kN={hc:list.length,present:inL.length,leave:lvL.length,notin:niL.length,tasks:openT.length,pay:pays.length};
+  const kT={hc:'Headcount',act:'Active',present:'Present today',leave:'On leave today',notin:'Not in today',tasks:'Open tasks',pay:'Payroll by employee'},kN={hc:list.length,act:actL.length,present:inL.length,leave:lvL.length,notin:niL.length,tasks:openT.length,pay:pays.length};
   h+=`<div class="arow"><b>${kT[rList]} (${kN[rList]})</b><small class="bl">Tap the number again to close. Tap a row to open it.</small>${lh}</div>`;
  }
  const seg=[['On time',ontime,'--ok','present'],['On leave',leave,'--pri','leave'],['Not in',notin,'--off','notin']];
@@ -2522,7 +2525,7 @@ function renderDash(){
  <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}</div>
  <div class="row lrow"><button data-impdf="1">Import attendance PDF</button></div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
- h+='<div class="foot">Headcount = Active and On leave employees. Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Tap any number to see the people behind it. Payroll: Monthly = net for the month after deductions to date. Daily = actual cost for today: basic / working days in the month (Fridays excluded) for each person in or on paid leave today; absent people are deducted at the same rate, and Full strength is the cost if everyone were present. Figures follow the department / team / job title filters.</div>';
+ h+='<div class="foot">Headcount = Active and On leave employees. Active = employees with status Active (follows the filters). Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Tap any number to see the people behind it. Payroll: Monthly = net for the month after deductions to date. Daily = actual cost for today: basic / working days in the month (Fridays excluded) for each person in or on paid leave today; absent people are deducted at the same rate, and Full strength is the cost if everyone were present. Figures follow the department / team / job title filters.</div>';
  $('#main').innerHTML=h;
 }
 
