@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-112 -->
+<!-- build: team-113 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1295,6 +1295,7 @@ function renderAtt(){
  let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button></div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
  const list=(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift||shiftOf(e)===aShift).filter(e=>fOk(1,e));
  h+=filBar(1,list.length);
+ if(P.att)h+=`<details class="arow" id="tplbox"><summary><b>Attendance templates (Excel)</b></summary><small class="bl">Download a form, give it to the team to fill in, then upload it back. The form follows the department, team, job title and shift selected here. You see a summary and confirm before anything is saved. Blank cells change nothing; filled cells replace the saved record.</small><div class="row lrow" style="margin-top:8px"><button type="button" data-tpl="dl|daily">Download daily form</button><button type="button" data-tpl="up|daily">Upload daily form</button></div><div class="row lrow" style="margin-top:6px"><button type="button" data-tpl="dl|monthly">Download monthly form</button><button type="button" data-tpl="up|monthly">Upload monthly form</button></div></details>`;
  h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${aShift===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
  h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
  const mo=missingOut(14);
@@ -2050,6 +2051,126 @@ async function importAttPdfs(files){
 {const inp=document.createElement('input');inp.type='file';inp.id='impdf';inp.accept='.pdf,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);
  inp.addEventListener('change',()=>{const fs=[...inp.files];inp.value='';if(fs.length)importAttPdfs(fs)});
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-impdf]');if(b){if(!P.edit)return;inp.click()}});}
+/* ===== Attendance templates (Excel): download a form, team fills it, upload it back ===== */
+const AT_T={daily:'HRMgr attendance template - DAILY',monthly:'HRMgr attendance template - MONTHLY'};
+function tmParse(v){ // '' (blank), 'NP', 'HH:MM', or null (invalid)
+ if(v==null)return'';
+ if(typeof v==='number'){if(!(v>=0&&v<1))return null;const m=Math.round(v*1440);return pad(Math.floor(m/60)%24)+':'+pad(m%60)}
+ const s=String(v).trim();if(!s)return'';
+ if(/^(np|no punch)$/i.test(s))return'NP';
+ const m=/^(\d{1,2})(?:[:.](\d{2}))?(?::\d{2})?\s*([ap])\.?m?\.?$/i.exec(s)||/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/.exec(s);
+ if(!m)return null;
+ let h=+m[1];const mi=m[2]==null?0:+m[2],ap=m[3]&&m[3].toLowerCase();
+ if(mi>59)return null;
+ if(ap){if(h<1||h>12)return null;h=h%12+(ap==='p'?12:0)}else if(h>23)return null;
+ return pad(h)+':'+pad(mi);
+}
+function dtParse(v){
+ if(typeof v==='number'&&v>20000&&v<80000){const o=XLSX.SSF.parse_date_code(v);return o?o.y+'-'+pad(o.m)+'-'+pad(o.d):null}
+ const s=String(v==null?'':v).trim();let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+ if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+ m=/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec(s);
+ if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);
+ return null;
+}
+function buildAttTemplate(kind){
+ const list=staffList().filter(e=>fOk(1,e)).filter(e=>!aShift||shiftOf(e)===aShift);
+ const wb=XLSX.utils.book_new(),scope=fScope(1).replace(/^ \u00b7 /,'')+(aShift?(fOn(1)?' \u00b7 ':'')+shiftName({shift:aShift})+' shift':'');
+ let aoa,name,cols;
+ if(kind==='daily'){
+  aoa=[[AT_T.daily],['Fill Check-in and Check-out as 24-hour time, for example 07:00 or 16:30 (08:00 AM / 04:30 PM also works). Type NP for no punch. Leave blank when there is no data. You can change the Date for a row. Do not change Employee ID or the columns.'+(scope?' Group: '+scope:'')],[],['Employee ID','Name','Date','Check-in','Check-out']];
+  list.forEach(e=>aoa.push([String(e.no),e.en||'',aDate,'','']));
+  name='attendance-template-daily-'+aDate;cols=[{wch:13},{wch:30},{wch:12},{wch:11},{wch:11}];
+ }else{
+  const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate(),wk=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],days=[],wds=['',''];
+  for(let i=1;i<=dim;i++){days.push(i);wds.push(wk[new Date(y,m-1,i).getDay()])}
+  aoa=[[AT_T.monthly],['Month',aMonth],['In each day cell type check-in-check-out, for example 07:00-16:30. A check-in only (07:00) is fine. Type NP for no punch. Leave blank when there is no data. Do not change Employee ID, Month or the columns.'+(scope?' Group: '+scope:'')],wds,['Employee ID','Name',...days]];
+  list.forEach(e=>aoa.push([String(e.no),e.en||'',...days.map(()=>'')]));
+  name='attendance-template-monthly-'+aMonth;cols=[{wch:13},{wch:30},...days.map(()=>({wch:12}))];
+ }
+ const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=cols;XLSX.utils.book_append_sheet(wb,ws,kind==='daily'?'Daily':'Monthly');
+ const ins=[['How to use this form'],['1. Fill the sheet. Times are 24-hour HH:MM (07:00, 16:30). 08:00 AM / 04:30 PM also works.'],['2. Type NP for no punch. Leave a cell blank when you have no data: blank cells change nothing in the app.'],['3. A check-out at or before the check-in time counts as the next day.'],['4. Do not change Employee ID, the Month cell (monthly form) or the column order. Employees are matched by Employee ID.'],['5. Send the file back. In the app open Attendance, then Attendance templates, then Upload. You see a summary and confirm before anything is saved.'],['6. Filled cells replace the saved record for that employee and day.']];
+ const w2=XLSX.utils.aoa_to_sheet(ins);w2['!cols']=[{wch:110}];XLSX.utils.book_append_sheet(wb,w2,'Instructions');
+ return{wb,name:name+(fOn(1)?'-'+fScope(1).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,''):'')+'.xlsx',count:list.length};
+}
+function downloadAttTemplate(kind){
+ if(!P.att)return;
+ if(typeof XLSX==='undefined'){alert('The Excel library did not load. Check the internet connection and try again.');return}
+ const t=buildAttTemplate(kind);
+ if(!t.count){alert('No employees match the current filters.');return}
+ XLSX.writeFile(t.wb,t.name);toast('Template downloaded ('+t.count+' employees)');
+}
+async function readAttTemplate(kind,file){ // returns {plan,errors,unknown,inactive,fmt} or {fatal}
+ if(typeof XLSX==='undefined')return{fatal:'The Excel library did not load. Check the internet connection and try again.'};
+ let rows;
+ try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''})}
+ catch(e){return{fatal:'Could not read this file. Upload the Excel (.xlsx) form downloaded from the app.'}}
+ const t0=String((rows[0]||[])[0]||'');
+ if(!/^HRMgr attendance template/.test(t0))return{fatal:'This is not an HRMgr attendance form. Download the form from the app and fill that file.'};
+ const isM=/MONTHLY/.test(t0);
+ if(kind==='daily'&&isM)return{fatal:'This is the MONTHLY form. Use "Upload monthly form" instead.'};
+ if(kind==='monthly'&&!isM)return{fatal:'This is the DAILY form. Use "Upload daily form" instead.'};
+ const hi=rows.findIndex(r=>r.some(c=>/^employee id$/i.test(String(c).trim())));
+ if(hi<0)return{fatal:'The header row (Employee ID) was not found. Do not delete or rename the header.'};
+ const H=rows[hi].map(c=>String(c).trim()),iId=H.findIndex(c=>/^employee id$/i.test(c)),today=ymd(new Date());
+ const plan=[],errors=[],unknown=[],inactive=[],seen=new Set();
+ const add=(rn,no,d,inV,outV)=>{
+  const e=data.find(x=>String(x.no).trim()===no);
+  if(!e){if(!unknown.includes(no))unknown.push(no);return}
+  if(d>today){errors.push('Row '+rn+' ('+no+'): date '+d+' is in the future');return}
+  if(outV&&!inV){errors.push('Row '+rn+' ('+no+', '+d+'): check-out without a check-in');return}
+  if(inV==='NP'&&outV&&outV!=='NP'){errors.push('Row '+rn+' ('+no+', '+d+'): no-punch check-in cannot have a check-out time');return}
+  if(!inV)return;
+  const k=e.id+'|'+d;if(seen.has(k)){errors.push('Row '+rn+' ('+no+', '+d+'): duplicate of an earlier row');return}seen.add(k);
+  if(inactBlocked(e,d)){if(!inactive.includes(NM(e)))inactive.push(NM(e));return}
+  plan.push({id:e.id,d,in:inV,out:outV,no});
+ };
+ if(kind==='daily'){
+  const iD=H.findIndex(c=>/^date$/i.test(c)),iI=H.findIndex(c=>/^check-?in$/i.test(c)),iO=H.findIndex(c=>/^check-?out$/i.test(c));
+  if(iD<0||iI<0||iO<0)return{fatal:'The columns Date, Check-in and Check-out were not found. Do not rename them.'};
+  rows.slice(hi+1).forEach((r,k)=>{const rn=hi+k+2,no=String(r[iId]).trim();if(!no)return;
+   const a=tmParse(r[iI]),b=tmParse(r[iO]),d=dtParse(r[iD]);
+   if(a===''&&b==='')return;
+   if(d===null){errors.push('Row '+rn+' ('+no+'): date not understood (use YYYY-MM-DD)');return}
+   if(a===null){errors.push('Row '+rn+' ('+no+'): check-in "'+r[iI]+'" is not a time');return}
+   if(b===null){errors.push('Row '+rn+' ('+no+'): check-out "'+r[iO]+'" is not a time');return}
+   add(rn,no,d,a,b)});
+ }else{
+  let ym=null;
+  for(const r of rows.slice(0,hi)){const j=r.findIndex(c=>/^month$/i.test(String(c).trim()));if(j>=0){const v=r[j+1],s=String(v).trim();const m=/^(\d{4})-(\d{1,2})$/.exec(s);if(m)ym=m[1]+'-'+pad(+m[2]);else{const d=dtParse(v);if(d)ym=d.slice(0,7)}}}
+  if(!ym)return{fatal:'The Month cell was not found or not understood (expected like 2026-12). Do not change it.'};
+  const dim=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),dc=[];
+  H.forEach((c,j)=>{const n=+c;if(c!==''&&Number.isInteger(n)&&n>=1&&n<=31&&j!==iId)dc.push([j,n])});
+  rows.slice(hi+1).forEach((r,k)=>{const rn=hi+k+2,no=String(r[iId]).trim();if(!no)return;
+   dc.forEach(([j,n])=>{const raw=r[j];if(raw===''||raw==null)return;
+    if(n>dim){errors.push('Row '+rn+' ('+no+'): day '+n+' does not exist in '+ym);return}
+    let a,b='';
+    if(typeof raw==='number'){a=tmParse(raw)}
+    else{const parts=String(raw).trim().split(/\s*(?:-|\u2013|\u2014|\bto\b)\s*/);if(parts.length>2){a=null}else{a=tmParse(parts[0]);if(parts.length===2){b=tmParse(parts[1]);if(b===null)a=null}}}
+    if(a===null||a===''){errors.push('Row '+rn+' ('+no+', day '+n+'): "'+raw+'" is not like 07:00-16:30');return}
+    add(rn,no,ym+'-'+pad(n),a,b)})});
+ }
+ return{plan,errors,unknown,inactive};
+}
+async function importAttTemplate(kind,file){
+ if(!P.att)return;
+ toast('Reading the form\u2026');
+ const r=await readAttTemplate(kind,file);
+ if(r.fatal){alert(r.fatal);return}
+ let nNew=0,nRep=0,nSame=0;
+ r.plan.forEach(p=>{const old=rec(p.d,p.id);if(!old.in)nNew++;else if(old.in===p.in&&(old.out||'')===p.out)nSame++;else nRep++});
+ const emps=new Set(r.plan.map(p=>p.id)).size;
+ const probs=(r.errors.length?'\n\nRows with problems (skipped, '+r.errors.length+'):\n'+r.errors.slice(0,8).join('\n')+(r.errors.length>8?'\n\u2026 and '+(r.errors.length-8)+' more':''):'')+(r.unknown.length?'\n\nEmployee IDs not found in the app (skipped): '+r.unknown.slice(0,15).join(', ')+(r.unknown.length>15?' \u2026':''):'')+(r.inactive.length?'\n\nInactive, no punches accepted: '+r.inactive.join(', '):'');
+ if(!r.plan.length){alert('Nothing to import. No new check-in times were found in this form.'+probs);return}
+ if(!confirm('Import the '+kind+' attendance form?\n\n'+emps+' employee(s), '+r.plan.length+' day record(s).\nNew: '+nNew+'. Replacing a saved record: '+nRep+'. Already identical: '+nSame+'.\nBlank cells change nothing.'+probs))return;
+ r.plan.forEach(p=>{att[p.d]=att[p.d]||{};const old=att[p.d][p.id]||{},o={in:p.in};if(p.out)o.out=p.out;if(p.out&&old.on&&old.in===p.in&&old.out===p.out)o.on=old.on;att[p.d][p.id]=o});
+ logAct('add','attendance import ('+kind+' form)',emps+' employee(s)',r.plan.length+' day record(s)');
+ saveAtt();render();
+ toast('Imported '+r.plan.length+' record(s) from the '+kind+' form');
+}
+{let kind='daily';const inp=document.createElement('input');inp.type='file';inp.id='imptpl';inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';inp.style.display='none';document.body.appendChild(inp);
+ inp.addEventListener('change',()=>{const f=inp.files[0];inp.value='';if(f)importAttTemplate(kind,f)});
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tpl]');if(!b||!P.att)return;const[a,k]=b.dataset.tpl.split('|');kind=k;if(a==='dl')downloadAttTemplate(k);else inp.click()});}
 /* ===== Reports dashboard ===== */
 const onLeaveToday=(e,today)=>onLeaveOn(e,today);
 const kpi=(l,v,s,k)=>`<div class="kpi${k?' sk':''}${k&&rList===k?' sel':''}"${k?` data-klist="${k}"`:''}><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
