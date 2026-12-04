@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-116 -->
+<!-- build: team-117 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -811,7 +811,7 @@ $('#main').addEventListener('click',e=>{
  const c=e.target.closest&&e.target.closest('[data-lclr],[data-lper],[data-lty]');if(!c)return;
  if(c.dataset.lclr)lFilt='';
  else if(c.dataset.lper)lPer=c.dataset.lper;
- else if('lty' in c.dataset)lTyp=c.dataset.lty;
+ else if('lty' in c.dataset){const v=c.dataset.lty;if(v==='')lTyp=[];else{lTyp=lTyp.includes(v)?lTyp.filter(x=>x!==v):lTyp.concat(v);if(lTyp.length===Object.keys(TYPES).length)lTyp=[]}}
  render();
 });
 document.addEventListener('click',e=>{
@@ -1229,7 +1229,7 @@ const HOLIDAYS={'2026-01-01':"New Year's Day",'2026-01-16':"Isra wal Mi'raj",'20
 const holName=s=>HOLIDAYS[s]||'';
 const isOff=s=>isWeekend(s)||!!HOLIDAYS[s];
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
-let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7),aShift='';
+let aMode='day',aDate=ymd(new Date()),aMonth=aDate.slice(0,7),aShift=[];
 const rec=(d,id)=>(att[d]&&att[d][id])||{};
 /* Inactive = always out. Terminated/Resigned stay in lists until their notice period end date has passed. */
 const nextWork=d=>{const x=toDate(d);do{x.setDate(x.getDate()+1)}while(x.getDay()===5||HOLIDAYS[ymd(x)]);return ymd(x)};
@@ -1314,10 +1314,10 @@ function status(d,e,today){
 function renderAtt(){
  const today=ymd(new Date());
  let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button></div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
- const list=(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift||shiftOf(e)===aShift).filter(e=>fOk(1,e));
+ const list=(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e));
  h+=filBar(1,list.length);
  if(P.att)h+=`<details class="arow" id="tplbox"><summary><b>Attendance templates (Excel)</b></summary><small class="bl">Download a form, give it to the team to fill in, then upload it back. The form follows the department, team, job title and shift selected here. You see a summary and confirm before anything is saved. Blank cells change nothing; filled cells replace the saved record.</small><div class="row lrow" style="margin-top:8px"><button type="button" data-tpl="dl|daily">Download daily form</button><button type="button" data-tpl="up|daily">Upload daily form</button></div><div class="row lrow" style="margin-top:6px"><button type="button" data-tpl="dl|monthly">Download monthly form</button><button type="button" data-tpl="up|monthly">Upload monthly form</button></div></details>`;
- h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${aShift===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
+ h+=`<div class="seg" style="margin-top:8px">${[['','All shifts'],['morning','Morning'],['evening','Evening']].map(x=>`<button data-sf="${x[0]}" class="${(x[0]===''?!aShift.length:aShift.includes(x[0]))?'on':''}">${x[1]}</button>`).join('')}</div>`;
  h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
  const mo=missingOut(14);
  if(mo.length)h+=`<div class="rban" style="cursor:default"><b>\u26a0 ${mo.length} check-in${mo.length>1?'s':''} without a check-out (last 14 days)</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${mo.slice(0,12).map(x=>`<button type="button" data-jump="${x.d}" style="padding:5px 9px;border-radius:8px;border:1px solid #d9b45a;background:#fff;font-size:12px;cursor:pointer">${esc(NM(x.e))} \u00b7 ${x.d}</button>`).join('')}${mo.length>12?`<small>+${mo.length-12} more</small>`:''}</div></div>`;
@@ -1330,7 +1330,7 @@ function renderAtt(){
     else if(onLeaveOn(e,aDate))lv++;
     else if(aDate>today)return;
     else if(aDate===today)ni++;else ab++});
-   h+=`<div class="arow" id="dsum"><b>Daily summary \u00b7 ${aDate}${aShift?' \u00b7 '+shiftName({shift:aShift}):''}</b><div class="times" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><div class="t"><span>Present</span><b>${pr}</b></div><div class="t"><span>Absent</span><b>${ab}</b></div><div class="t"><span>On leave</span><b>${lv}</b></div><div class="t"><span>${aDate===today?'Not in yet':'No check-out'}</span><b>${aDate===today?ni:op}</b></div><div class="t"><span>Staff</span><b>${list.length}</b></div></div></div>`}
+   h+=`<div class="arow" id="dsum"><b>Daily summary \u00b7 ${aDate}${aShift.length?' \u00b7 '+aShift.map(x=>shiftName({shift:x})).join(' + '):''}</b><div class="times" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><div class="t"><span>Present</span><b>${pr}</b></div><div class="t"><span>Absent</span><b>${ab}</b></div><div class="t"><span>On leave</span><b>${lv}</b></div><div class="t"><span>${aDate===today?'Not in yet':'No check-out'}</span><b>${aDate===today?ni:op}</b></div><div class="t"><span>Staff</span><b>${list.length}</b></div></div></div>`}
   h+=`<div class="dnav"><button data-step="-1" aria-label="Previous day">‹</button><input type="date" id="ad" value="${aDate}"><button data-step="1" aria-label="Next day">›</button></div>`;
   {const nh=data.filter(e=>isOut(e)&&inactBlocked(e,aDate)).length;if(nh)h+=`<div class="note">${nh} inactive employee${nh>1?'s':''} hidden (no punches after the last working day).</div>`}
   if(isWeekend(aDate))h+='<div class="note">Friday is the weekend. Lateness is not applied.</div>';
@@ -1365,7 +1365,7 @@ $('#main').addEventListener('click',e=>{
  const D=b.dataset;
  if(D.jump){aDate=D.jump;aMode='day'}
  else if(D.m)aMode=D.m;
- else if(D.sf!==undefined)aShift=D.sf;
+ else if(D.sf!==undefined){if(D.sf==='')aShift=[];else{aShift=aShift.includes(D.sf)?aShift.filter(x=>x!==D.sf):aShift.concat(D.sf);if(aShift.length===2)aShift=[]}}
  else if(D.step){const d=toDate(aDate);d.setDate(d.getDate()+ +D.step);aDate=ymd(d)}
  else if(D.mstep){const[y,m]=aMonth.split('-').map(Number),d=new Date(y,m-1+ +D.mstep,1);aMonth=d.getFullYear()+'-'+pad(d.getMonth()+1)}
  else if(D.now){applyRec(b.closest('.arow').dataset.id,D.now,nowHM());return}
@@ -1384,7 +1384,7 @@ $('#main').addEventListener('change',e=>{
 });
 /* ===== Leave ===== */
 const LKEY='staffmanager.leave',BKEY='staffmanager.leavebal',TYPES={annual:'Annual',emergency:'Emergency',sick:'Sick',unpaid:'Unpaid'};
-let leaves=[],bal={def:{annual:21,sick:15},emp:{}},lMode='requests',lYear=new Date().getFullYear(),lFilt='',lPer='now',lTyp='';
+let leaves=[],bal={def:{annual:21,sick:15},emp:{}},lMode='requests',lYear=new Date().getFullYear(),lFilt='',lPer='now',lTyp=[];
 try{const a=JSON.parse(localStorage.getItem(LKEY));if(Array.isArray(a))leaves=a}catch(e){}
 try{const b=JSON.parse(localStorage.getItem(BKEY));if(b&&b.def&&b.emp)bal=b}catch(e){}
 /* approved leave drives the employee status (On leave while it runs, back to Active when it ends); the database function does it, also every night at 00:05 Kuwait time */
@@ -1458,7 +1458,7 @@ function lvFiltered(){
  if(lMode==='approved'){
   let a=leaves.filter(l=>l.status==='Approved');
   if(lPer==='now')a=a.filter(l=>l.to>=t);else if(lPer==='past')a=a.filter(l=>l.to<t);
-  if(lTyp)a=a.filter(l=>l.type===lTyp);
+  if(lTyp.length)a=a.filter(l=>lTyp.includes(l.type));
   return a.sort((x,y)=>lPer==='now'?x.from.localeCompare(y.from):y.from.localeCompare(x.from));
  }
  let a=[...leaves].sort((x,y)=>y.from.localeCompare(x.from));
@@ -1467,7 +1467,7 @@ function lvFiltered(){
  else if(lFilt==='ending'){const ids=new Set(endingList().map(x=>x.l.id));a=a.filter(l=>ids.has(l.id))}
  return a;
 }
-function lvLabel(){return lMode==='approved'?'Approved leaves \u00b7 '+({now:'current and upcoming',past:'past',all:'all'}[lPer])+(lTyp?' \u00b7 '+(TYPES[lTyp]||lTyp):''):(lFilt?LFN[lFilt]:'Leave requests')}
+function lvLabel(){return lMode==='approved'?'Approved leaves \u00b7 '+({now:'current and upcoming',past:'past',all:'all'}[lPer])+(lTyp.length?' \u00b7 '+lTyp.map(k=>TYPES[k]||k).join(' + '):''):(lFilt?LFN[lFilt]:'Leave requests')}
 function renderLeave(){
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
  let h=`<div class="seg"><button data-lm="requests" class="${lMode=='requests'?'on':''}">Requests</button><button data-lm="approved" class="${lMode=='approved'?'on':''}">Approved</button><button data-lm="balance" class="${lMode=='balance'?'on':''}">Balances</button></div>`;
@@ -1475,7 +1475,7 @@ function renderLeave(){
   const list=lvFiltered();
   $('#sub').textContent=lMode==='approved'?'Approved leaves \u00b7 '+list.length:'Leave \u00b7 '+leaves.filter(l=>l.status==='Pending').length+' pending';
   if(lMode==='requests'&&lFilt)h+=`<div class="rban" style="cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Showing: ${LFN[lFilt]} (${list.length})</b><button type="button" data-lclr="1">Show all</button></div>`;
-  if(lMode==='approved')h+=`<div class="chips">${[['now','Current & upcoming'],['past','Past'],['all','All']].map(x=>`<button data-lper="${x[0]}" class="${lPer===x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="chips">${[['','All types']].concat(Object.keys(TYPES).map(k=>[k,TYPES[k]])).map(x=>`<button data-lty="${x[0]}" class="${lTyp===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
+  if(lMode==='approved')h+=`<div class="chips">${[['now','Current & upcoming'],['past','Past'],['all','All']].map(x=>`<button data-lper="${x[0]}" class="${lPer===x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="chips">${[['','All types']].concat(Object.keys(TYPES).map(k=>[k,TYPES[k]])).map(x=>`<button data-lty="${x[0]}" class="${(x[0]===''?!lTyp.length:lTyp.includes(x[0]))?'on':''}">${x[1]}</button>`).join('')}</div><small class="bl">Tick one or more types.</small>`;
   const me0=myEmp();
   if(me0)h+=`<div class="arow"><b>My leave balance \u00b7 ${lYear}</b><div class="times">${['annual','sick'].map(t=>{const en=entitle(me0.id,t),u=usedDays(me0.id,t,'Approved',lYear),p=usedDays(me0.id,t,'Pending',lYear);return `<div class="t"><span>${TYPES[t]}</span><b class="${en-u<0?'neg':''}">${en-u} left</b><small class="bl">used ${u}${p?' \u00b7 pending '+p:''} of ${en}</small></div>`}).join('')}</div>${P.edit?'':'<small class="bl">Tap + to request leave. An admin will approve or reject it.</small>'}</div>`;
   h+=list.length?list.map(l=>{
@@ -2095,8 +2095,8 @@ function dtParse(v){
  return null;
 }
 function buildAttTemplate(kind){
- const list=staffList().filter(e=>fOk(1,e)).filter(e=>!aShift||shiftOf(e)===aShift);
- const wb=XLSX.utils.book_new(),scope=fScope(1).replace(/^ \u00b7 /,'')+(aShift?(fOn(1)?' \u00b7 ':'')+shiftName({shift:aShift})+' shift':'');
+ const list=staffList().filter(e=>fOk(1,e)).filter(e=>!aShift.length||aShift.includes(shiftOf(e)));
+ const wb=XLSX.utils.book_new(),scope=fScope(1).replace(/^ \u00b7 /,'')+(aShift.length?(fOn(1)?' \u00b7 ':'')+aShift.map(x=>shiftName({shift:x})).join(' + ')+' shift':'');
  let aoa,name,cols;
  if(kind==='daily'){
   aoa=[[AT_T.daily],['Fill Check-in and Check-out as 24-hour time, for example 07:00 or 16:30 (08:00 AM / 04:30 PM also works). Type NP for no punch. Leave blank when there is no data. You can change the Date for a row. Do not change Employee ID or the columns.'+(scope?' Group: '+scope:'')],[],['Employee ID','Name','Date','Check-in','Check-out']];
