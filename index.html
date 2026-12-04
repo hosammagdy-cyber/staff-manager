@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-145 -->
+<!-- build: team-146 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2577,12 +2577,14 @@ function orgTreeHtml(T){
    let kids='';
    if(tb.length>5){let rows='';for(let k=0;k<tb.length;k+=5)rows+='<div class="orw">'+tb.slice(k,k+5).join('')+'</div>';kids=`<div class="otg">${rows}</div>`}
    else if(tb.length)kids='<ul>'+tb.map(x=>`<li>${x}</li>`).join('')+'</ul>';
-   return `<li>${bx('Project Manager \u00b7 '+Pj.name,Pj.mgr,pl(Pj.n,'employee'))}${kids}</li>`}).join('');
-  return `<li>${bx('Department Manager \u00b7 '+D.name,D.mgr)}${projs?'<ul>'+projs+'</ul>':''}</li>`}).join('');
+   return {pm:bx('Project Manager \u00b7 '+Pj.name,Pj.mgr,pl(Pj.n,'employee')),kids,nt:Pj.teams.length}});
+  const stack=projs.length>=2&&projs.reduce((a,x)=>a+x.nt,0)>4;
+  const ph=stack?`<div class="ops">${projs.map(x=>`<div class="opb">${x.pm}${x.kids}</div>`).join('')}</div>`:(projs.length?'<ul>'+projs.map(x=>`<li>${x.pm}${x.kids}</li>`).join('')+'</ul>':'');
+  return `<li>${bx('Department Manager \u00b7 '+D.name,D.mgr)}${stack?'<div class="otg">'+ph+'</div>':ph}</li>`}).join('');
  return `<div class="octr"><div class="ot"><ul><li>${bx('EVP',T.evp)}${divs?'<ul>'+divs+'</ul>':''}</li></ul></div></div>`;
 }
 const ORG_CSS=`<style>
-.octr{width:1100px;height:720px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#111}
+.octr{width:1100px;height:650px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#111}
 .ot{font-size:13px;line-height:1.25;display:inline-block;color:#111;font-family:Arial,Helvetica,sans-serif}
 .ot ul{display:flex;justify-content:center;padding:1.3em 0 0;margin:0;list-style:none;position:relative}
 .ot ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:.12em solid #444;height:1.3em}
@@ -2596,17 +2598,17 @@ const ORG_CSS=`<style>
 .ot li:first-child::before,.ot li:last-child::after{border:0 none}
 .ot li:last-child::before{border-right:.12em solid #444;border-radius:0 .5em 0 0}
 .ot li:first-child::after{border-radius:.5em 0 0 0}
-.ot .ob{display:inline-block;min-width:9.5em;max-width:13em;border:.12em solid #222;border-radius:.6em;padding:.55em .7em;background:#fff;color:#111;box-sizing:border-box;overflow-wrap:anywhere;word-break:normal}
+.ot .ob{position:relative;z-index:3;display:inline-block;min-width:9.5em;max-width:13em;border:.12em solid #222;border-radius:.6em;padding:.55em .7em;background:#fff;color:#111;box-sizing:border-box;overflow-wrap:anywhere;word-break:normal}
 .ot .ob i{display:block;font-style:normal;font-size:.8em;color:#444}
 .ot .ob b{display:block;font-size:1.05em;margin:.15em 0;color:#111}
 .ot .ob b.ov{color:#777;font-style:italic;font-weight:600}
 .ot .otg{position:relative;padding-top:1.3em}.ot .otg::before{content:"";position:absolute;top:0;left:50%;border-left:.12em solid #444;height:1.3em}
-.ot .orw{display:flex;justify-content:center;gap:.8em;margin-top:.8em}
+.ot .ops{position:relative;display:flex;flex-direction:column;align-items:center}.ot .opb{position:relative;padding-top:1.1em}.ot .opb::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:.12em solid #444}.ot .opb:first-child::before{top:-1.3em}.ot .opb:last-child::before{bottom:auto;height:1.8em}.ot .orw{display:flex;justify-content:center;gap:.8em;margin-top:.8em}
 </style>`;
 function orgFit(){
  const c=document.querySelector('#pv .octr'),t=c&&c.querySelector('.ot');if(!t)return;
  t.style.fontSize='13px';
- const W=t.offsetWidth,H=t.offsetHeight,s=Math.max(.35,Math.min(1080/W,700/H,2.6));
+ const W=t.offsetWidth,H=t.offsetHeight,s=Math.max(.35,Math.min(1080/W,630/H,2.6));
  t.style.fontSize=(13*s).toFixed(2)+'px';
  const pb=document.querySelector('#pv .pbody');if(pb){const cw=pb.clientWidth-(parseFloat(getComputedStyle(pb).paddingLeft)||0)-(parseFloat(getComputedStyle(pb).paddingRight)||0);if(cw<1100)pb.style.zoom=Math.max(.2,(cw-2)/1100)}
 }
