@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-150 -->
+<!-- build: team-151 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -679,6 +679,7 @@ function openAssign(id){
   if(nd===od&&nt===ot){err('No change: the project and team are the same.');return}
   if(!confirm('Move '+NM(e)+(nd!==od?' from '+(od||'no project')+' to '+nd:'')+(nt!==ot?(nd!==od?' and ':' ')+'team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed+'?'))return;
   e.dept=nd;e.team=nt;
+  if((EXTRA[e.id]||[]).length){const k0=EXTRA[e.id].length;EXTRA[e.id]=EXTRA[e.id].filter(a=>!(nk(a.dept)===nk(nd)&&(nk(a.team)===nk(nt)||!a.team)));if(!EXTRA[e.id].length)delete EXTRA[e.id];if(EXTRA[e.id]===undefined||EXTRA[e.id].length!==k0)saveExtra()}
   logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','project '+(od||'none')+' to '+(nd||'none')+(nt!==ot?', team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed);
   save();w.remove();render();toast(NM(e)+' moved to '+nd);
  });
@@ -2516,10 +2517,10 @@ function saveOrg(){try{localStorage.setItem(ORGKEY,JSON.stringify(ORG))}catch(e)
  try{logAct('update','org chart','Roles','Org chart roles updated')}catch(e){}}
 function orgTree(list){
  const divs={};
- list.forEach(e0=>asgList(e0).filter(a=>{const f=fil[5];return(!f.d.length||fHas(f.d,a.dept))&&(!f.t.length||fHas(f.t,a.team))}).forEach(e=>{const d=e.dept||'',dn=orgDivName(d);
+ list.forEach(e0=>{const sp={},st={},sn={};asgList(e0).filter(a=>{const f=fil[5];return(!f.d.length||fHas(f.d,a.dept))&&(!f.t.length||fHas(f.t,a.team))}).forEach(e=>{const d=e.dept||'',dn=orgDivName(d);
   const D=divs[dn]=divs[dn]||{name:dn,mgr:ORG.div[dn]||'',projs:{}};
-  const Pj=D.projs[d]=D.projs[d]||{dept:d,name:orgProjName(d),mgr:ORG.proj[d]||'',teams:{},none:0,n:0};Pj.n++;
-  if(e.team){const T=Pj.teams[e.team]=Pj.teams[e.team]||{name:e.team,key:d+'|'+e.team,leader:ORG.team[d+'|'+e.team]||'',n:0};T.n++}else Pj.none++}));
+  const Pj=D.projs[d]=D.projs[d]||{dept:d,name:orgProjName(d),mgr:ORG.proj[d]||'',teams:{},none:0,n:0};if(!sp[d]){sp[d]=1;Pj.n++}
+  if(e.team){const T=Pj.teams[e.team]=Pj.teams[e.team]||{name:e.team,key:d+'|'+e.team,leader:ORG.team[d+'|'+e.team]||'',n:0};if(!st[d+'|'+e.team]){st[d+'|'+e.team]=1;T.n++}}else if(!sn[d]){sn[d]=1;Pj.none++}});});
  const arr=o=>Object.values(o).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  return {evp:ORG.evp||'',divs:arr(divs).map(D=>Object.assign({},D,{projs:arr(D.projs).map(Pj=>Object.assign({},Pj,{teams:arr(Pj.teams)}))}))};
 }
