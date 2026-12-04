@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-101 -->
+<!-- build: team-102 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -81,6 +81,10 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 nav button{flex:1;border:0;background:none;padding:8px 0 7px;color:var(--mute);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
 nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--pri)}
+.pback{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;width:auto;margin:0 0 10px;padding:9px 16px 9px 12px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--pri-d);font-weight:700;font-size:16px}
+@media(prefers-color-scheme:dark){.pback{color:#8cc4f5}}
+#main .arow[data-id] .av,#main .arow[data-id] .info>b:first-child{cursor:pointer}
+#main .arow[data-id] .info>b:first-child{text-decoration:underline dotted;text-underline-offset:3px}
 .sheet{position:fixed;inset:0;background:rgba(10,30,50,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.show{display:flex}
 form{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -693,7 +697,7 @@ function openProf(id){
    else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++}}
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
- let h=`<div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(NM(e))}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${esc(stLabel(e))}</span></div></div>`;
+ let h=`<button type="button" class="pback" id="pback">\u2039 Back</button><div class="phead">${avHtml(e,'av-lg')}<div><h2 style="margin:0">${esc(NM(e))}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${e.status.replace(' ','')}">${esc(stLabel(e))}</span></div></div>`;
  h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Termination / resignation date',e.termDate)+kvr('Notice period end',e.noticeEnd?e.noticeEnd+(inNotice(e)?' \u00b7 '+noticeLeft(e)+' day(s) left':''):'')+kvr('Early release',e.erState==='granted'?'Granted '+(e.erDate||''):e.erState==='requested'?'Requested':'')}${kvr('Notes',e.notes)}</div>`;
  h+=`<div class="psec"><h3>Civil ID</h3><div class="kv"><span>Civil ID Num.</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
@@ -714,6 +718,7 @@ function openProf(id){
  $('#pbody').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>erAct(e,b.dataset.er));
  $('#pedit').style.display=P.edit?'':'none';
  $('#esheet').classList.add('show');
+ if(!(history.state&&history.state.prof))try{history.pushState({prof:1},'')}catch(x){}
 }
 function erAct(e,a){
  if(a==='req'){e.erState='requested';logAct('edit','employee',NM(e),'early release requested');save();openProf(e.id);toast('Early release requested');return}
@@ -722,7 +727,20 @@ function erAct(e,a){
   if(!confirm('Grant early release to '+NM(e)+'? The status becomes Inactive now.'))return;
   e.erState='granted';e.erDate=ymd(new Date());e.status='Inactive';logAct('edit','employee',NM(e),'early release granted, status Inactive');save();render();openProf(e.id);toast(NM(e)+': Inactive (early release)')}
 }
-const closeProf=()=>{$('#esheet').classList.remove('show');profId=null};
+const pbHtml=()=>$('#pbody').innerHTML.replace(/<button[^>]*id="pback"[^>]*>[^<]*<\/button>/,'');
+const closeProf=()=>{const was=$('#esheet').classList.contains('show');$('#esheet').classList.remove('show');profId=null;if(was&&history.state&&history.state.prof)try{history.back()}catch(x){}};
+window.addEventListener('popstate',()=>{if($('#esheet').classList.contains('show')){$('#esheet').classList.remove('show');profId=null}});
+$('#esheet').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pback'))closeProf()});
+/* tap a photo or name on the Attendance, Leave and Payroll lists to open that employee's profile */
+document.addEventListener('click',e=>{
+ if(![1,2,3].includes(tab))return;
+ const t=e.target;if(!t.closest||t.closest('#esheet'))return;
+ const hit=t.closest('.arow[data-id] .av, .arow[data-id] .info>b:first-child');if(!hit)return;
+ const c=hit.closest('.arow[data-id]');let id=c.dataset.id;
+ const lv=leaves.find(l=>l.id===id);if(lv)id=lv.emp;
+ if(!data.some(x=>x.id===id))return;
+ e.stopPropagation();e.preventDefault();openProf(id);
+},true);
 $('#pclose2').onclick=closeProf;
 $('#esheet').onclick=e=>{if(e.target.id=='esheet')closeProf()};
 $('#pedit').onclick=()=>{const id=profId;closeProf();open(id)};
@@ -957,7 +975,7 @@ function sheetPages(list){
 }
 function printProfile(){
  const e=data.find(x=>x.id===profId);if(!e)return;
- openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),document.querySelector('#pbody').innerHTML);
+ openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),pbHtml());
 }
 function printOt(){
  if(!P.payroll)return;
@@ -1024,15 +1042,15 @@ function printTab(){
  }
 }
 $('#pcard').onclick=()=>{const id=profId;closeProf();openCard(id)};
-$('#pprint2').onclick=()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait')};
-$('#ppdf2').onclick=async()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)};
+$('#pprint2').onclick=()=>{const html=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait')};
+$('#ppdf2').onclick=async()=>{const html=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)};
 $('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;const b=$('#ppdf'),t=b.textContent;b.disabled=true;b.textContent='Saving\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait')}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
 $('#ppshare').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e||!canShare())return;const b=$('#ppshare'),t=b.textContent;b.disabled=true;b.textContent='Preparing\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait',true)}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
-$('#ppshare2').onclick=()=>{const html=document.querySelector('#pbody').innerHTML,e=data.find(x=>x.id===profId);if(!e||!canShare())return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvshare');if(b)b.click()},50)};
+$('#ppshare2').onclick=()=>{const html=pbHtml(),e=data.find(x=>x.id===profId);if(!e||!canShare())return;closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),html,'portrait');setTimeout(()=>{const b=document.getElementById('pvshare');if(b)b.click()},50)};
 $('#prn').onclick=printTab;
 
 /* undo: session-local history of this device\'s own changes */
