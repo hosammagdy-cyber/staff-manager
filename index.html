@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-119 -->
+<!-- build: team-120 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -461,7 +461,7 @@ function resCell(e,k){const d=e[k]||'';if(!d)return'\u2014';
 const resAlertOf=e=>{if(isOut(e))return null;const t=ymd(new Date());let w=null;[['civilExp','Civil ID']].forEach(pr=>{const d=e[pr[0]];if(!d)return;const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30&&(!w||days<w.days))w={days,lbl:pr[1]}});return w};
 function render(){
  nav();updUndoBtn();resBanner();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&canShare())?'':'none';
- $('#fab').style.display=((tab==0&&P.edit)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp()))?'':'none';
+ $('#fab').style.display=((tab==0&&P.edit)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp())&&!(lMode==='requests'&&lFilt==='overdue'))?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
  if(tab==3){if(P.payroll)renderPay();else renderPaySelf();return}
@@ -1569,7 +1569,7 @@ function dueHtml(){
  <div class="dvsum"><div><b>${L.length}</b><span>Due back</span></div><div><b style="color:var(--red)">${late}</b><span>Late</span></div><div><b style="color:var(--red)">${red}</b><span>${EOS_WD}+ working days</span></div></div>`;
  if(!L.length)return h+'<div class="empty">Nobody is due back. All returns are confirmed.</div>';
  const eos=L.filter(x=>x.o.wd>=EOS_WD);
- if(eos.length)h+=`<div class="dvc dvred"><b style="color:var(--red)">End-of-service reminder</b><div class="sm">${eos.length} employee${eos.length>1?'s are':' is'} ${EOS_WD}+ working days late. Start the end-of-service procedures, or cancel the state with a note, or enter an approved extension date.</div><div class="dvbtns" style="grid-template-columns:1fr"><button type="button" data-dv="eosshare">Share "Dear Team" draft</button></div></div>`;
+ if(eos.length)h+=`<div class="dvc dvred"><b style="color:var(--red)">End-of-service reminder</b><div class="sm">${eos.length} employee${eos.length>1?'s are':' is'} ${EOS_WD}+ working days late. Start the end-of-service procedures, or cancel the state with a note, or enter an approved extension date.</div><div class="sm" style="margin-top:6px">${eos.map(x=>`<span data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;font-weight:700">${esc(x.e.en||'?')} (${esc(x.e.no||'')})</span>`).join(' \u00b7 ')}</div><div class="dvbtns" style="grid-template-columns:1fr"><button type="button" data-dv="eosshare">Share "Dear Team" draft</button></div></div>`;
  const bulkable=L.filter(x=>x.o.days===0);
  h+=L.map(x=>{const id=x.e.id,o=x.o,st=dvSt[id]||{},isRed=o.wd>=EOS_WD,due=o.days===0;
   const badge=due?'<span class="dvb g">Due today</span>':`<span class="dvb ${isRed?'r':'a'}">${o.wd} working day${o.wd==1?'':'s'} late</span>`;
@@ -1577,12 +1577,12 @@ function dueHtml(){
   if(st.m==='on'||st.m==='late'){const late=st.m==='late',dv=st.d||(late?ymd(new Date()):(ymd(new Date())<o.ret?ymd(new Date()):o.ret));
    panel=`<div class="dvp">${late?'<label>Return date (after '+o.ret+')':'<label>Return date (on or before '+o.ret+')'}<input type="date" data-dvd="${esc(id)}" value="${esc(dv)}"></label>${late?`<label>Reason for the delay (required)<textarea data-dvn="${esc(id)}" placeholder="Why was the return late?">${esc(st.n||'')}</textarea></label>`:''}<div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Cancel</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Save</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
   else if(st.m==='cancel'){panel=`<div class="dvp"><label>Cancel the overdue state. Note (required)<textarea data-dvn="${esc(id)}" placeholder="Reason">${esc(st.n||'')}</textarea></label><div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Back</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Cancel the state</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
-  return `<div class="dvc${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm">${esc(x.e.en||'?')} <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
+  return `<div class="dvc${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(x.e.en||'?')}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
   <div class="dvbtns"><button type="button" class="${st.m==='on'?'oka':''}" data-dv="on" data-id="${esc(id)}">Returned on time</button><button type="button" class="${st.m==='late'?'noa':''}" data-dv="late" data-id="${esc(id)}">Returned late</button></div>
   ${isRed?`<div class="dvbtns"><button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button><button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
  const n=[...dvSel].filter(id=>bulkable.some(x=>x.e.id===id)).length;
  if(bulkable.length)h+=`<div class="dvbulk"><label style="font-size:13px"><input type="checkbox" class="dvchk" data-dv="all" ${n&&n===bulkable.length?'checked':''}> All</label><button type="button" data-dv="bulk" ${n?'':'disabled'}>Confirm ${n} as returned on time</button></div>`;
- return h;
+ return h+'<div style="height:96px"></div>';
 }
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dvd){(dvSt[t.dataset.dvd]=dvSt[t.dataset.dvd]||{}).d=t.value}if(t.dataset.dvn){(dvSt[t.dataset.dvn]=dvSt[t.dataset.dvn]||{}).n=t.value}});
 $('#main').addEventListener('click',e=>{
