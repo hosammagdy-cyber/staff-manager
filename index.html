@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-102 -->
+<!-- build: team-103 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#2a8be0">
@@ -85,6 +85,10 @@ nav button.on{color:var(--pri)}
 @media(prefers-color-scheme:dark){.pback{color:#8cc4f5}}
 #main .arow[data-id] .av,#main .arow[data-id] .info>b:first-child{cursor:pointer}
 #main .arow[data-id] .info>b:first-child{text-decoration:underline dotted;text-underline-offset:3px}
+#pbody [data-pg],#pbody [data-ptid]{cursor:pointer}
+#pbody [data-pg]::after,#pbody [data-ptid]::after{content:' \203a';color:var(--pri-d);font-weight:700}
+#pbody #pcday[data-pg]::after{content:''}
+#retpill{position:fixed;left:12px;top:max(10px,env(safe-area-inset-top));z-index:9500;display:flex;align-items:center;gap:6px;padding:10px 16px 10px 12px;border-radius:24px;border:0;background:var(--pri);color:#fff;font-weight:700;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .sheet{position:fixed;inset:0;background:rgba(10,30,50,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.show{display:flex}
 form{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -714,12 +718,55 @@ function openProf(id){
  if(inNotice(e)&&P.edit){h+=`<div class="psec"><h3>Early release</h3><div class="mini">${e.erState==='requested'?'Early release requested, waiting for approval.':'No early release request.'}</div><div class="row lrow" style="margin-top:6px">${e.erState==='requested'?'<button type="button" data-er="cancel">Withdraw request</button>':'<button type="button" data-er="req">Record request</button>'}${P.approve?'<button type="button" class="save" data-er="grant">Grant early release</button>':''}</div></div>`}
  if(canShare())h+=`<div style="margin-top:14px"><button type="button" class="save" data-sh="emp|${esc(e.id)}" style="width:100%">Share</button></div>`;
  $('#pbody').innerHTML=h;
+ profLinks(e);
  $('#pbody').querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const od=overdueOf(e);if(b.dataset.ov==='back')markBack(e);else if(od)extendLeave(e,od.l)});
  $('#pbody').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>erAct(e,b.dataset.er));
  $('#pedit').style.display=P.edit?'':'none';
  $('#esheet').classList.add('show');
  if(!(history.state&&history.state.prof))try{history.pushState({prof:1},'')}catch(x){}
 }
+function profLinks(e){
+ const root=$('#pbody');if(!root)return;
+ const et=tasks.filter(t=>tHas(t,e.id));
+ root.querySelectorAll('.psec').forEach(sec=>{
+  const h3=sec.querySelector('h3'),t=h3?h3.textContent:'';
+  if(/^Leave/.test(t)){[...sec.children].forEach(c=>{if(c!==h3)c.setAttribute('data-pg','leave')})}
+  else if(/^Civil/i.test(t)){[...sec.children].forEach(c=>{if(c!==h3)c.setAttribute('data-pg','civil')})}
+  else if(/^Payroll/.test(t)&&P.payroll){const c=[...sec.children].find(x=>x!==h3);if(c)c.setAttribute('data-pg','slip')}
+  else if(/^Tasks/.test(t)){[...sec.querySelectorAll('.mini')].forEach((c,i)=>{if(et[i])c.setAttribute('data-ptid',et[i].id)})}
+  else if(sec.querySelector('#pcday')){const d=sec.querySelector('#pcday');d.setAttribute('data-pg','att')}
+ });
+ root.querySelectorAll('.kv').forEach(r=>{if(/Civil|Residen/i.test(r.textContent))r.setAttribute('data-pg','civil')});
+}
+/* go from the profile to another screen, with a Back button (and swipe-back) that returns to the profile */
+let retId=null,retTab=0,retTarget=-1,retUndo=null;
+function clearRet(){retId=null;retUndo=null;const p=document.getElementById('retpill');if(p)p.remove()}
+function goFrom(id,target,fn,undo){
+ retTab=tab;retId=id;retTarget=target;retUndo=undo||null;
+ $('#esheet').classList.remove('show');profId=null;
+ try{history.replaceState({ret:1},'')}catch(x){}
+ tab=target;fn();
+ let p=document.getElementById('retpill');if(!p){p=document.createElement('button');p.id='retpill';p.type='button';p.textContent='\u2039 Back to profile';document.body.appendChild(p);
+  p.onclick=()=>{if(history.state&&history.state.ret)history.back();else backToProf()}}
+}
+function backToProf(){
+ const id=retId,tb=retTab,u=retUndo;if(!id)return;
+ clearRet();document.querySelectorAll('#tvcard,#slipov').forEach(x=>x.remove());try{$('#psheet').classList.remove('show')}catch(x){}
+ if(u)u();tab=tb;render();openProf(id);
+}
+window.addEventListener('popstate',()=>{if(retId&&!(history.state&&history.state.ret))backToProf()});
+$('#esheet').addEventListener('click',ev=>{
+ const t=ev.target.closest&&ev.target.closest('[data-pg],[data-ptid]');if(!t||!profId)return;
+ const id=profId,e=data.find(x=>x.id===id);if(!e)return;
+ if(t.dataset.ptid){const tid=t.dataset.ptid;goFrom(id,4,()=>{render();viewTask(tid)});return}
+ const g=t.dataset.pg;
+ if(g==='leave')goFrom(id,2,()=>{TQ[2]=e.no||'';render()},()=>{TQ[2]=''});
+ else if(g==='civil')goFrom(id,0,()=>{resOnly=true;q='';render()},()=>{resOnly=false});
+ else if(g==='slip')goFrom(id,3,()=>{render();openSlip(id)});
+ else if(g==='att'){const d=pcalSel||ymd(new Date());goFrom(id,1,()=>{aMode='day';aDate=d;TQ[1]=e.no||'';render()},()=>{TQ[1]=''})}
+});
+const _renderR=render;
+render=function(){if(retId&&tab!==retTarget)clearRet();return _renderR.apply(this,arguments)};
 function erAct(e,a){
  if(a==='req'){e.erState='requested';logAct('edit','employee',NM(e),'early release requested');save();openProf(e.id);toast('Early release requested');return}
  if(a==='cancel'){e.erState='';logAct('edit','employee',NM(e),'early release request withdrawn');save();openProf(e.id);return}
