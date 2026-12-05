@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-151 -->
+<!-- build: team-152 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -243,7 +243,7 @@ input:disabled,select:disabled{opacity:.55}
 .dvb{margin-left:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}.dvb.a{background:var(--warnb);color:#8a5a00}.dvb.r{background:var(--red);color:#fff}.dvb.g{background:var(--okb);color:#1f6b4c}
 .dvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.dvbtns button{padding:11px 6px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.dvbtns .oka{background:var(--ok);border-color:var(--ok);color:#fff}.dvbtns .noa{background:var(--red);border-color:var(--red);color:#fff}.dvbtns .pri{background:var(--pri);border-color:var(--pri);color:#fff}
 .dvp{margin-top:8px}.dvp label{display:block;font-size:12px;color:var(--mute);margin-top:6px}.dvp input[type=date],.dvp textarea{display:block;width:100%;margin-top:3px;border:1.5px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);box-sizing:border-box}.dvp textarea{min-height:56px;border-color:var(--red)}.dverr{color:var(--red);font-size:12px;margin-top:6px}
-.dvchk{width:22px;height:22px;flex:none}.dvbulk{position:sticky;bottom:70px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.12)}.dvbulk button{flex:1;padding:12px;border-radius:12px;border:0;background:var(--pri);color:#fff;font:inherit;font-weight:700}.dvbulk button:disabled{opacity:.45}
+.dvchk{width:22px;height:22px;flex:none}.dvbulk{position:static;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.12)}.dvbulk button{flex:1;padding:12px;border-radius:12px;border:0;background:var(--pri);color:#fff;font:inherit;font-weight:700}.dvbulk button:disabled{opacity:.45}
 form{overflow-x:hidden}input,select,textarea{min-width:0;max-width:100%}
 textarea{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:44px;text-align:left}
@@ -1796,6 +1796,8 @@ function dueHtml(){
  const eos=L.filter(x=>x.o.wd>=EOS_WD);
  if(eos.length)h+=`<div class="dvc dvred"><b style="color:var(--red)">End-of-service reminder</b><div class="sm">${eos.length} employee${eos.length>1?'s are':' is'} ${EOS_WD}+ working days late. Start the end-of-service procedures, or cancel the state with a note, or enter an approved extension date.</div><div class="sm" style="margin-top:6px">${eos.map(x=>`<span data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;font-weight:700">${esc(x.e.en||'?')} (${esc(x.e.no||'')})</span>`).join(' \u00b7 ')}</div><div class="dvbtns" style="grid-template-columns:1fr"><button type="button" data-dv="eosshare">Share "Dear Team" draft</button></div></div>`;
  const bulkable=L.filter(x=>x.o.days===0);
+ const n=[...dvSel].filter(id=>bulkable.some(x=>x.e.id===id)).length;
+ if(bulkable.length)h+=`<div class="dvbulk"><label style="font-size:13px"><input type="checkbox" class="dvchk" data-dv="all" ${n&&n===bulkable.length?'checked':''}> All</label><button type="button" data-dv="bulk" ${n?'':'disabled'}>Confirm ${n} as returned on time</button></div>`;
  h+=L.map(x=>{const id=x.e.id,o=x.o,st=dvSt[id]||{},isRed=o.wd>=EOS_WD,due=o.days===0;
   const badge=due?'<span class="dvb g">Due today</span>':`<span class="dvb ${isRed?'r':'a'}">${o.wd} working day${o.wd==1?'':'s'} late</span>`;
   let panel='';
@@ -1804,10 +1806,8 @@ function dueHtml(){
   else if(st.m==='cancel'){panel=`<div class="dvp"><label>Cancel the overdue state. Note (required)<textarea data-dvn="${esc(id)}" placeholder="Reason">${esc(st.n||'')}</textarea></label><div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Back</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Cancel the state</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
   return `<div class="dvc${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(x.e.en||'?')}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
   <div class="dvbtns"><button type="button" class="${st.m==='on'?'oka':''}" data-dv="on" data-id="${esc(id)}">Returned on time</button><button type="button" class="${st.m==='late'?'noa':''}" data-dv="late" data-id="${esc(id)}">Returned late</button></div>
-  ${isRed?`<div class="dvbtns"><button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button><button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
- const n=[...dvSel].filter(id=>bulkable.some(x=>x.e.id===id)).length;
- if(bulkable.length)h+=`<div class="dvbulk"><label style="font-size:13px"><input type="checkbox" class="dvchk" data-dv="all" ${n&&n===bulkable.length?'checked':''}> All</label><button type="button" data-dv="bulk" ${n?'':'disabled'}>Confirm ${n} as returned on time</button></div>`;
- return h+'<div style="height:96px"></div>';
+  ${true?`<div class="dvbtns"><button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button><button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
+ return h+'<div style="height:24px"></div>';
 }
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dvd){(dvSt[t.dataset.dvd]=dvSt[t.dataset.dvd]||{}).d=t.value}if(t.dataset.dvn){(dvSt[t.dataset.dvn]=dvSt[t.dataset.dvn]||{}).n=t.value}});
 $('#main').addEventListener('click',e=>{
