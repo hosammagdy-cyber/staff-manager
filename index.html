@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-154 -->
+<!-- build: team-155 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2504,7 +2504,7 @@ function xlXchk(){
  const w=document.createElement('div');w.className='sheet show';w.id='xcsheet';
  w.innerHTML=`<div class="lc" style="max-height:92vh;overflow:auto"><h3 style="margin:0 0 2px">Cross-check: fingerprint vs Excel</h3><small class="bl">${Object.keys(XLS).length} cycle(s) loaded \u00b7 ${coded} Excel-coded day(s) checked \u00b7 the Excel is the final word; this only lists the disagreements</small>
  ${rows.length?`<div class="dverr">${rows.length} disagreement(s) found. The days below follow the Excel, not the fingerprint.</div>`:'<div class="note" style="margin-top:8px">No disagreements: every Excel-coded day matches the fingerprint record.</div>'}
- ${rows.map(x=>`<div class="xlrow" style="cursor:default"><span><b>${esc(NM(x.e))}</b> <small class="bl">(${esc(x.e.no||'')})</small><br><small class="bl">${x.d} \u00b7 Excel: ${esc(x.xl)} \u00b7 <b style="color:var(--red)">${esc(x.mis)}</b></small></span></div>`).join('')}
+ ${(()=>{const g={};rows.forEach(x=>{(g[x.e.id]=g[x.e.id]||{e:x.e,r:[]}).r.push(x)});return Object.values(g).map(o=>`<div class="xlrow" style="cursor:default;display:block"><b>${esc(NM(o.e))}</b> <small class="bl">${o.r.length} day(s)</small>${o.r.map(x=>`<small class="bl" style="display:block">${x.d} \u00b7 Excel: ${esc(x.xl)} \u00b7 <b style="color:var(--red)">${esc(x.mis)}</b></small>`).join('')}</div>`).join('')})()}
  <div class="row lrow" style="margin-top:12px"><button type="button" data-xc="x">Close</button>${rows.length?'<button type="button" class="save" data-xc="p">Print</button>':''}</div></div>`;
  document.body.appendChild(w);
 }
