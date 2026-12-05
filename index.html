@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-152 -->
+<!-- build: team-153 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -243,7 +243,7 @@ input:disabled,select:disabled{opacity:.55}
 .dvb{margin-left:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}.dvb.a{background:var(--warnb);color:#8a5a00}.dvb.r{background:var(--red);color:#fff}.dvb.g{background:var(--okb);color:#1f6b4c}
 .dvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.dvbtns button{padding:11px 6px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.dvbtns .oka{background:var(--ok);border-color:var(--ok);color:#fff}.dvbtns .noa{background:var(--red);border-color:var(--red);color:#fff}.dvbtns .pri{background:var(--pri);border-color:var(--pri);color:#fff}
 .dvp{margin-top:8px}.dvp label{display:block;font-size:12px;color:var(--mute);margin-top:6px}.dvp input[type=date],.dvp textarea{display:block;width:100%;margin-top:3px;border:1.5px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);box-sizing:border-box}.dvp textarea{min-height:56px;border-color:var(--red)}.dverr{color:var(--red);font-size:12px;margin-top:6px}
-.dvchk{width:22px;height:22px;flex:none}.dvbulk{position:static;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.12)}.dvbulk button{flex:1;padding:12px;border-radius:12px;border:0;background:var(--pri);color:#fff;font:inherit;font-weight:700}.dvbulk button:disabled{opacity:.45}
+.xlrow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}.xlrow input{width:22px;height:22px;flex:none;margin-top:2px}.xlno{opacity:.6}.dvchk{width:22px;height:22px;flex:none}.dvbulk{position:static;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.12)}.dvbulk button{flex:1;padding:12px;border-radius:12px;border:0;background:var(--pri);color:#fff;font:inherit;font-weight:700}.dvbulk button:disabled{opacity:.45}
 form{overflow-x:hidden}input,select,textarea{min-width:0;max-width:100%}
 textarea{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:44px;text-align:left}
@@ -850,6 +850,7 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 function pcalHtml(e,ym){
  const today=ymd(new Date()),[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+1)%7; // week starts Saturday
  const dayCls=d=>{const r=rec(d,e.id);
+  {const xc=xlOf(e.id,d);if(xc){if(xc==='V')return['c-an','Annual leave (timesheet)'];if(xc==='SL')return['c-sk','Sick leave (timesheet)'];if(xc==='A')return['c-a','Absent (timesheet)'];if(xc==='T'||xc==='R')return['c-fr',xc==='T'?'Terminated (timesheet)':'Resigned (timesheet)'];if(xlIsH(xc)&&!(r.in&&r.in!=='NP'))return['c-p','Present '+xc+' h (timesheet)']}}
   if(HOLIDAYS[d])return['c-hol',holName(d)];
   if(isWeekend(d))return['c-fr','Friday'];
   if(r.in&&r.in!=='NP'){if(r.out==='NP'||noOut(r,d))return['c-g','Missing punch'];return['c-p','Present']}
@@ -1504,6 +1505,7 @@ function setRec(d,id,f,v){ // returns an error message, or null when saved
 }
 function status(d,e,today){
  const r=rec(d,e.id);
+ {const xc=xlOf(e.id,d);if(xc){const pu=r.in&&r.in!=='NP';if(xc==='V')return['On leave (timesheet)','wk'];if(xc==='SL')return['Sick leave (timesheet)','wk'];if(xc==='A')return['Absent (timesheet)','absent'];if(xc==='T'||xc==='R')return[(xc==='T'?'Terminated':'Resigned')+' (timesheet)','wk'];if(xlIsH(xc)&&!pu)return['Present '+xc+' h (timesheet)','ontime']}}
  if(r.in==='NP'){if(isWeekend(d))return['Weekend','wk'];if(HOLIDAYS[d])return[holName(d),'wk'];if(onLeaveOn(e,d))return['On leave','wk'];if(d>today)return['',''];return['No check-in','absent']}
  if(r.in){if(r.out==='NP')return['No check-out','absent'];if(!r.out)return noOut(r,d)?['No check-out','absent']:['Checked in','ontime'];return ['Present','ontime']}
  if(isWeekend(d))return['Weekend','wk'];if(HOLIDAYS[d])return[holName(d),'wk'];
@@ -1513,7 +1515,7 @@ function status(d,e,today){
 }
 function renderAtt(){
  const today=ymd(new Date());
- let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button></div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
+ let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button><button data-impxl="1">Import timesheet (Excel)</button></div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
  const list=(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e));
  h+=filBar(1,list.length);
  if(P.att)h+=`<details class="arow" id="tplbox"><summary><b>Attendance templates (Excel)</b></summary><small class="bl">Download a form, give it to the team to fill in, then upload it back. The form follows the department, team, job title and shift selected here. You see a summary and confirm before anything is saved. Blank cells change nothing; filled cells replace the saved record.</small><div class="row lrow" style="margin-top:8px"><button type="button" data-tpl="dl|daily">Download daily form</button><button type="button" data-tpl="up|daily">Upload daily form</button></div><div class="row lrow" style="margin-top:6px"><button type="button" data-tpl="dl|monthly">Download monthly form</button><button type="button" data-tpl="up|monthly">Upload monthly form</button></div></details>`;
@@ -1525,6 +1527,7 @@ function renderAtt(){
   $('#sub').textContent='Attendance · '+aDate;
   {let pr=0,fl=0,sh=0,op=0,ab=0,lv=0,ni=0;
    list.forEach(e=>{const r=rec(aDate,e.id);
+    {const xc=xlOf(e.id,aDate);if(xc&&!(r.in&&r.in!=='NP')){if(xlIsH(xc))pr++;else if(xc==='V'||xc==='SL')lv++;else if(xc==='A')ab++;return}}
     if(r.in&&r.in!=='NP'){pr++;if(r.out==='NP')op++;else if(!r.out){if(noOut(r,aDate))op++}else fl++}
     else if(isOff(aDate))return;
     else if(onLeaveOn(e,aDate))lv++;
@@ -1910,6 +1913,7 @@ function absentDays(id,ym){ // past working days (Sat-Thu) with no check-in and 
  const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),today=ymd(new Date());let n=0;
  for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i);
   if(isOff(d)||d>=today)continue;
+  {const xc=xlOf(id,d);if(xc){if(xc==='A')n++;continue}}
   const rr0=rec(d,id);if(rr0.in&&rr0.in!=='NP')continue;
   const onLeave=leaves.some(l=>l.emp===id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
   if(!onLeave)n++}
@@ -2376,6 +2380,95 @@ async function importAttPdfs(files){
 {const inp=document.createElement('input');inp.type='file';inp.id='impdf';inp.accept='.pdf,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);
  inp.addEventListener('change',()=>{const fs=[...inp.files];inp.value='';if(fs.length)importAttPdfs(fs)});
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-impdf]');if(b){if(!P.edit)return;inp.click()}});}
+/* ===== Excel timesheet (16th to 15th cycle): final arbiter over the fingerprint punches ===== */
+const XLKEY='staffmanager.xl';
+let XLS=(()=>{try{const o=JSON.parse(localStorage.getItem(XLKEY)||'null');if(o&&typeof o==='object')return o}catch(e){}return {}})();
+let XLD={};
+function xlRebuild(){XLD={};Object.keys(XLS).sort().forEach(k=>{const c=XLS[k];Object.keys((c&&c.emps)||{}).forEach(id=>{const o=XLD[id]=XLD[id]||{};Object.assign(o,c.emps[id])})})}
+xlRebuild();
+const xlOf=(id,d)=>(XLD[id]&&XLD[id][d])||'';
+const xlIsH=c=>/^\d\d:\d\d$/.test(c||'');
+function saveXl(start){try{localStorage.setItem(XLKEY,JSON.stringify(XLS))}catch(e){}
+ if(typeof sb!=='undefined'&&sb&&session)sb.from('settings').upsert([{key:'att.xl.'+start,value:XLS[start]}]).then(r=>{if(r&&r.error)toast('Could not save the timesheet: '+r.error.message)})}
+const XL_MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function xlParse(buf){
+ if(typeof XLSX==='undefined')return{err:'The Excel library did not load. Check the internet connection and try again.'};
+ let rows;try{const wb=XLSX.read(buf,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}catch(e){return{err:'Could not read this file. Upload the Excel timesheet (.xlsx).'}}
+ let start=null;
+ for(let i=0;i<10&&i<rows.length&&!start;i++){const t=rows[i].map(x=>String(x)).join(' ');if(!/period/i.test(t))continue;const m=/(\d{1,2})\s*(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?\s*,?\s+(\d{4})/i.exec(t);if(m){const mo=XL_MON[m[2].slice(0,3).toLowerCase()];if(mo!=null)start=m[3]+'-'+pad(mo+1)+'-'+pad(+m[1])}}
+ let h=-1;for(let i=0;i<15&&i<rows.length;i++){if(/^emp/i.test(String(rows[i][1]).trim())){h=i;break}}
+ if(h<0)return{err:'This is not a timesheet in the expected format (no "Emp#" column found).'};
+ const dayCols=[];for(let j=5;j<rows[h].length;j++){const v=rows[h][j];if(v===''||isNaN(+v))break;dayCols.push({j,dn:+v})}
+ if(!dayCols.length)return{err:'No day columns found next to the job title column.'};
+ const out=[];
+ for(let r=h+1;r<rows.length;r++){const no=String(rows[r][1]).trim();if(!/^\d+$/.test(no))continue;out.push({no,dep:String(rows[r][2]||'').trim(),name:String(rows[r][3]||'').trim(),cells:dayCols.map(c=>rows[r][c.j])})}
+ return{start,dayCols,rows:out};
+}
+function xlDates(start,n){const a=[];const x=toDate(start);for(let i=0;i<n;i++){a.push(ymd(x));x.setDate(x.getDate()+1)}return a}
+function xlCode(v){
+ if(v==null||v==='')return'';
+ if(typeof v==='number'){if(v>0&&v<1){const m=Math.round(v*1440);return pad(Math.floor(m/60))+':'+pad(m%60)}return v===0?'':'N:'+v}
+ const s=String(v).trim();if(!s)return'';
+ const u=s.toUpperCase();if(['V','SL','A','T','R'].includes(u))return u;
+ const m=/^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);if(m)return pad(+m[1])+':'+m[2];
+ return'N:'+s.slice(0,30);
+}
+let XLP=null;
+function xlOpen(parsed,fname){
+ if(!parsed.start)parsed.start=ymd(new Date());
+ XLP={p:parsed,f:fname,sel:{}};xlDraw();
+}
+const xlNm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+function xlBuild(){
+ const P0=XLP.p,dates=xlDates(P0.start,P0.dayCols.length),bad=P0.dayCols.some((c,i)=>c.dn!==toDate(dates[i]).getDate());
+ const old=XLS[P0.start]&&XLS[P0.start].emps||{};
+ const list=P0.rows.map(r=>{const e=data.find(x=>String(x.no).trim()===r.no);const days={};let cnt={p:0,V:0,SL:0,A:0,T:0,R:0,o:0};
+  r.cells.forEach((v,i)=>{const c=xlCode(v);if(!c)return;days[dates[i]]=c;if(xlIsH(c))cnt.p++;else if(cnt[c]!=null)cnt[c]++;else cnt.o++});
+  const a=xlNm(r.name),b=e?xlNm(e.en):[],same=!e||a.some(w=>b.includes(w));
+  const prev=e&&old[e.id],ident=prev&&JSON.stringify(prev)===JSON.stringify(days);
+  if(e&&XLP.sel[r.no]===undefined)XLP.sel[r.no]=!ident;
+  return{r,e,days,cnt,same,prev:!!prev,ident:!!ident}});
+ return{list,dates,bad};
+}
+function xlDraw(){
+ const old=document.getElementById('xlsheet');if(old)old.remove();
+ const B=xlBuild(),P0=XLP.p,end=B.dates[B.dates.length-1];
+ const nsel=B.list.filter(x=>x.e&&XLP.sel[x.r.no]).length,miss=B.list.filter(x=>!x.e);
+ const w=document.createElement('div');w.className='sheet show';w.id='xlsheet';
+ w.innerHTML=`<div class="lc" style="max-height:92vh;overflow:auto"><h3 style="margin:0 0 2px">Import timesheet (Excel)</h3><small class="bl">${esc(XLP.f||'')} \u00b7 ${B.list.length} employees</small>
+ <label>Cycle starts on the 16th</label><input type="date" id="xls" value="${esc(P0.start)}"><small class="bl">Cycle: ${esc(P0.start)} \u2192 ${esc(end)} (${B.dates.length} days). Day columns must match the dates.</small>
+ ${B.bad?'<div class="dverr">The day numbers in the sheet do not match this start date. Change the start date.</div>':''}
+ <div class="note" style="margin-top:8px">The Excel is the final word: time = present (hours worked), V = vacation, SL = sick, A = absent, T/R = terminated/resigned, blank = no change. The machine\u2019s Late In is ignored. Nothing is added to employees. Employees not found in the app are skipped.</div>
+ ${miss.length?`<div class="dverr">Not in the app (skipped): ${miss.map(x=>esc(x.r.no+' '+x.r.name)).join(', ')}</div>`:''}
+ <div style="margin:8px 0;display:flex;gap:8px"><button type="button" data-xl="all">Tick all</button><button type="button" data-xl="none">Untick all</button></div>
+ <div class="xllist">${B.list.map(x=>`<label class="xlrow${x.e?'':' xlno'}"><input type="checkbox" data-xlc="${esc(x.r.no)}" ${x.e&&XLP.sel[x.r.no]?'checked':''} ${x.e?'':'disabled'}><span><b>${esc(x.r.name||'?')}</b> <small class="bl">(${esc(x.r.no)}) ${esc(x.r.dep)}</small><br><small class="bl">Present ${x.cnt.p} \u00b7 Vacation ${x.cnt.V} \u00b7 Sick ${x.cnt.SL} \u00b7 Absent ${x.cnt.A}${x.cnt.T||x.cnt.R?' \u00b7 T/R '+(x.cnt.T+x.cnt.R):''}${x.cnt.o?' \u00b7 Other '+x.cnt.o:''}${!x.e?' \u00b7 not in the app':''}${x.e&&!x.same?' \u00b7 <b style="color:var(--red)">name differs from the app ('+esc(x.e.en||'')+')</b>':''}${x.ident?' \u00b7 already saved, identical':x.prev?' \u00b7 replaces the saved cycle':''}</small></span></label>`).join('')}</div>
+ <div class="row lrow" style="margin-top:12px"><button type="button" data-xl="x">Cancel</button><button type="button" class="save" data-xl="ok" ${nsel&&!B.bad?'':'disabled'}>Import ${nsel}</button></div></div>`;
+ document.body.appendChild(w);
+}
+document.addEventListener('change',e=>{
+ if(!XLP)return;const t=e.target;
+ if(t.id==='xls'&&t.value){XLP.p.start=t.value;XLP.sel={};xlDraw();return}
+ if(t.dataset&&t.dataset.xlc){XLP.sel[t.dataset.xlc]=t.checked;xlDraw()}
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-xl]');if(!b||!XLP)return;
+ const k=b.dataset.xl,B=xlBuild();
+ if(k==='x'){XLP=null;document.getElementById('xlsheet').remove();return}
+ if(k==='all'||k==='none'){B.list.forEach(x=>{if(x.e)XLP.sel[x.r.no]=k==='all'});xlDraw();return}
+ if(k==='ok'){if(!P.edit||B.bad)return;
+  const pick=B.list.filter(x=>x.e&&XLP.sel[x.r.no]);if(!pick.length)return;
+  if(!confirm('Import the timesheet for '+pick.length+' employee(s), cycle '+XLP.p.start+' to '+B.dates[B.dates.length-1]+'?\nIt replaces what is saved for these employees in this cycle.'))return;
+  const st=XLP.p.start,c=XLS[st]=XLS[st]||{emps:{}};c.src=XLP.f||'';c.at=new Date().toISOString();c.by=(typeof hfUser==='function'?hfUser():'');c.emps=c.emps||{};
+  pick.forEach(x=>{c.emps[x.e.id]=x.days});
+  xlRebuild();saveXl(st);
+  logAct('add','attendance import (Excel timesheet)',pick.length+' employee(s)','cycle '+st+' to '+B.dates[B.dates.length-1]);
+  XLP=null;document.getElementById('xlsheet').remove();render();toast('Timesheet imported: '+pick.length+' employee(s)');
+ }
+});
+{const inp=document.createElement('input');inp.type='file';inp.id='impxl';inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';inp.style.display='none';document.body.appendChild(inp);
+ inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f||!P.edit)return;const r=xlParse(await f.arrayBuffer());if(r.err){alert(r.err);return}if(!r.rows.length){alert('No employee rows found in this timesheet.');return}xlOpen(r,f.name)});
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-impxl]');if(b&&P.edit)inp.click()})}
+
 /* ===== Attendance templates (Excel): download a form, team fills it, upload it back ===== */
 const AT_T={daily:'HRMgr attendance template - DAILY',monthly:'HRMgr attendance template - MONTHLY'};
 function tmParse(v){ // '' (blank), 'NP', 'HH:MM', or null (invalid)
@@ -3076,6 +3169,7 @@ async function pullTable(table){
    else if(x.key==='payroll.cur')pay.rules.cur=String(x.value);
    else if(x.key==='payroll.unpaid')pay.rules.unpaid=(x.value===true||x.value==='true');
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
+   else if(typeof x.key==='string'&&x.key.indexOf('att.xl.')===0&&x.value&&typeof x.value==='object'){XLS[x.key.slice(7)]=x.value;xlRebuild();try{localStorage.setItem(XLKEY,JSON.stringify(XLS))}catch(e){}}
    else if(x.key==='assign.extra'&&x.value&&typeof x.value==='object'){EXTRA=x.value;try{localStorage.setItem(EXKEY,JSON.stringify(EXTRA))}catch(e){}}
    else if(x.key==='org.structure'&&x.value&&typeof x.value==='object'){ORG=Object.assign({evp:'',div:{},proj:{},team:{}},x.value);try{localStorage.setItem(ORGKEY,JSON.stringify(ORG))}catch(e){}}
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}}
