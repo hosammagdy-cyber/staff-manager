@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-155 -->
+<!-- build: team-156 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1963,7 +1963,7 @@ function renderPay(){
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
   <div class="t"><span>Absence deducts pay</span><select data-r="absent" ${PD}><option value="1" ${R.absent?'selected':''}>Yes</option><option value="0" ${R.absent?'':'selected'}>No</option></select></div>
   <div class="t"><span>Unpaid leave divisor (days)</span><input type="number" inputmode="decimal" min="1" step="any" data-r="div" value="${R.div}" ${PD}></div></div>
-  <small class="bl">Absence deduction = monthly salary / working days in the month (all days except Fridays) \u00d7 absence days. Absence day = past working day with no check-in and no approved leave. Unpaid leave days = approved Unpaid leave in the month, deducted at basic salary / ${R.div}.</small></div>`;
+  <small class="bl">Absence deduction = monthly salary / working days in the pay cycle (16th to 15th, all days except Fridays and holidays) \u00d7 absence days. Absence day = past working day with no check-in and no approved leave. Unpaid leave days = approved Unpaid leave in the pay cycle (16th to 15th), deducted at basic salary / ${R.div}.</small></div>`;
  h+=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">‹</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">›</button>${P.payroll?'<button data-otprint="1" style="margin-left:auto;width:auto;padding:0 14px">Print overtime</button>':''}</div>`;
  h+=filBar(3,list.length);
  const rows=list.map(e=>({e,c:calc(e,pMonth)})),tot=rows.reduce((s,x)=>s+x.c.net,0);
