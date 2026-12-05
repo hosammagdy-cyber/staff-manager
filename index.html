@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-153 -->
+<!-- build: team-154 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -899,7 +899,7 @@ function openProf(id){
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${entitle(e.id,'annual')-usedDays(e.id,'annual','Approved',y)} left</b> of ${entitle(e.id,'annual')} \u00b7 Sick: <b>${entitle(e.id,'sick')-usedDays(e.id,'sick','Approved',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}${x.status==='Approved'?' \u00b7 returns '+nextWork(x.to):''}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
-  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
+  h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)} \u00b7 ${cycLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  if(P.payroll){const hh=salHist.filter(x=>x.emp===e.id).slice(-8).reverse();if(hh.length)h+=`<div class="psec"><h3>Salary history</h3>${hh.map(x=>`<div class="mini" style="margin-bottom:4px"><b>${esc(x.d)}</b> \u00b7 basic ${money(x.basic)} \u00b7 allowances ${money(x.allow)} \u00b7 deductions ${money(x.ded)}${x.note?' \u00b7 '+esc(x.note):''}</div>`).join('')}</div>`}
  const et=tasks.filter(t=>tHas(t,e.id));
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${tLeads(t).includes(e.id)?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
@@ -1265,7 +1265,7 @@ function printOt(){
   const h=n=>n?(+n.toFixed(2)):'\u2014';
   return `<tr><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="r">${h(c.otN)}</td><td class="r">${h(c.otF)}</td><td class="r">${h(c.otHol)}</td><td class="r">${h(c.otN+c.otF+c.otHol)}</td><td class="r"><b>${money(c.otAmt)}</b></td></tr>`}).join('');
  const f=n=>+n.toFixed(2);
- openPrint('Overtime \u00b7 '+monthLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208',((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
+ openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208',((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
 function printTab(){
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):''};
@@ -1305,7 +1305,7 @@ function printTab(){
   const PL=staffList().filter(e=>fOk(3,e)).filter(e=>tqKeep(rowP(e)));
   const rows=PL.map(rowP).join('');
   const tot=PL.reduce((s,e)=>s+calc(e,pMonth).net,0);
-  openPrint('Payroll \u00b7 '+monthLabel(pMonth),'Amounts in '+esc(pay.rules.cur)+' \u00b7 '+PL.length+' employees'+esc(fScope(3)+tqNote()),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
+  openPrint('Payroll \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+esc(pay.rules.cur)+' \u00b7 '+PL.length+' employees'+esc(fScope(3)+tqNote()),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
   const list=tasks.filter(t=>tFilter==='all'||(tFilter==='done')===(t.status==='done')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
   const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${tLeads(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).filter(tqKeep).join('');
@@ -1323,7 +1323,7 @@ function printTab(){
   const go=ws=>{
   let b=`<table><tr><th>Headcount</th><th>Present today</th><th>On leave</th><th>Not in</th><th>Open tasks</th><th>Overdue</th>${ws?`<th class="r">Payroll total (${rPay==='day'?'daily':'monthly'})</th>`:''}</tr>
   <tr><td>${hc}</td><td>${ontime}</td><td>${leave}</td><td>${notin}</td><td>${openT.length}</td><td>${overdue}</td>${ws?`<td class="r">${money(payShown(payTotal,ym))} ${esc(pay.rules.cur)}${rPay==='day'?' / day':''}</td>`:''}</tr></table>`;
-  if(ws)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(NM(x.e))}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
+  if(ws)b+=`<h1 style="font-size:14px;margin:12px 0 6px">Net pay by employee \u00b7 ${monthLabel(ym)} \u00b7 ${cycLabel(ym)}</h1><table><tr><th>Employee</th><th>Employee ID</th><th class="r">Net</th></tr>${pays.map(x=>`<tr><td><b>${esc(NM(x.e))}</b></td><td>${esc(x.e.no)}</td><td class="r">${money(x.net)}</td></tr>`).join('')}</table>`;
   openPrint('Report \u00b7 '+today,scope,b)};
   askSal(go);
  }
@@ -1380,8 +1380,8 @@ const legacyLeave=(e,d)=>e.status==='On leave'&&d>=ymd(new Date())&&!leaves.some
 const onLeaveOn=(e,d)=>legacyLeave(e,d)||leaves.some(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
 /* overtime hours worked in a month, taken from attendance: {n: normal days, f: Fridays} */
 function autoOt(id,ym){
- const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0,f=0,h=0;
- for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i),x=otMin(rec(d,id),d);if(isWeekend(d))f+=x;else if(HOLIDAYS[d])h+=x;else n+=x}
+ let n=0,f=0,h=0;
+ for(const d of cycDays(ym)){const x=otMin(rec(d,id),d);if(isWeekend(d))f+=x;else if(HOLIDAYS[d])h+=x;else n+=x}
  return{n:Math.round(n/60*100)/100,f:Math.round(f/60*100)/100,h:Math.round(h/60*100)/100};
 }
 /* checked in on a past day but never checked out */
@@ -1515,7 +1515,7 @@ function status(d,e,today){
 }
 function renderAtt(){
  const today=ymd(new Date());
- let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button><button data-impxl="1">Import timesheet (Excel)</button></div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
+ let h=(P.edit?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button><button data-impxl="1">Import timesheet (Excel)</button>${Object.keys(XLS).length?'<button data-xchk="1">Cross-check (PDF vs Excel)</button>':''}</div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
  const list=(aMode==='day'?data.filter(e=>!isOut(e)||!inactBlocked(e,aDate)):staffList()).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e));
  h+=filBar(1,list.length);
  if(P.att)h+=`<details class="arow" id="tplbox"><summary><b>Attendance templates (Excel)</b></summary><small class="bl">Download a form, give it to the team to fill in, then upload it back. The form follows the department, team, job title and shift selected here. You see a summary and confirm before anything is saved. Blank cells change nothing; filled cells replace the saved record.</small><div class="row lrow" style="margin-top:8px"><button type="button" data-tpl="dl|daily">Download daily form</button><button type="button" data-tpl="up|daily">Upload daily form</button></div><div class="row lrow" style="margin-top:6px"><button type="button" data-tpl="dl|monthly">Download monthly form</button><button type="button" data-tpl="up|monthly">Upload monthly form</button></div></details>`;
@@ -1903,15 +1903,19 @@ function histSnap(id,note){try{
 const r2=n=>Math.round((+n||0)*100)/100;
 const money=n=>r2(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const monthLabel=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleString('en-US',{month:'long',year:'numeric'})};
-function unpaidDays(id,ym){ // approved unpaid leave, working days (Sat–Thu) inside the month
+/* Pay cycle: the month labelled YYYY-MM runs from the 16th of the previous month to the 15th of this month ("2026-11" = 16 Oct - 15 Nov). Saved monthly entries (pay.emp.*.mo[ym]) keep their label and now apply to that cycle. */
+function cycDays(ym){const[y,m]=ym.split('-').map(Number);const a=[];const d=new Date(y,m-2,16),end=new Date(y,m-1,15);while(d<=end){a.push(ymd(d));d.setDate(d.getDate()+1)}return a}
+const cycOf=d=>+d.slice(8,10)<=15?d.slice(0,7):ymd(new Date(+d.slice(0,4),+d.slice(5,7),1)).slice(0,7);
+function cycLabel(ym){const[y,m]=ym.split('-').map(Number);const s=new Date(y,m-2,16),e=new Date(y,m-1,15);const f=x=>x.toLocaleString('en-US',{day:'numeric',month:'short'});return f(s)+' \u2013 '+f(e)+' '+e.getFullYear()}
+function unpaidDays(id,ym){ // approved unpaid leave, working days (Sat-Thu) inside the pay cycle
  return leaves.filter(l=>l.emp===id&&l.type==='unpaid'&&l.status==='Approved').reduce((s,l)=>{
-  let n=0;for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&ymd(d).slice(0,7)===ym)n++;
+  let n=0;for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&cycOf(ymd(d))===ym)n++;
   return s+n},0);
 }
-function workDays(ym){const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=dim;i++)if(!isOff(ym+'-'+pad(i)))n++;return n}
-function absentDays(id,ym){ // past working days (Sat-Thu) with no check-in and no approved leave
- const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),today=ymd(new Date());let n=0;
- for(let i=1;i<=dim;i++){const d=ym+'-'+pad(i);
+function workDays(ym){let n=0;cycDays(ym).forEach(d=>{if(!isOff(d))n++});return n}
+function absentDays(id,ym){ // past working days (Sat-Thu) of the pay cycle with no check-in and no approved leave
+ const today=ymd(new Date());let n=0;
+ for(const d of cycDays(ym)){
   if(isOff(d)||d>=today)continue;
   {const xc=xlOf(id,d);if(xc){if(xc==='A')n++;continue}}
   const rr0=rec(d,id);if(rr0.in&&rr0.in!=='NP')continue;
@@ -1941,7 +1945,7 @@ function lstGet(id,k,make){
 }
 function renderPaySelf(){
  const e=myEmp(),cur=esc(pay.rules.cur);
- $('#sub').textContent='My payslip \u00b7 '+monthLabel(pMonth);
+ $('#sub').textContent='My payslip \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth);
  let h=`<div class="dnav"><button data-pstep="-1" aria-label="Previous month">\u2039</button><input type="month" id="pm" value="${pMonth}"><button data-pstep="1" aria-label="Next month">\u203a</button></div>`;
  if(!e)h+='<div class="empty">Your account is not linked to an Employee ID yet.</div>';
  else if(!pay.emp[e.id]||pay.emp[e.id].basic==null)h+='<div class="empty">No payroll data has been entered for you yet.</div>';
@@ -1953,7 +1957,7 @@ function renderPaySelf(){
 }
 function renderPay(){
  const list=staffList().filter(e=>fOk(3,e)),R=pay.rules,cur=esc(R.cur),PD=P.payroll?'':'disabled';
- $('#sub').textContent='Payroll · '+monthLabel(pMonth);
+ $('#sub').textContent='Payroll · '+monthLabel(pMonth)+' · '+cycLabel(pMonth);
  let h=`<div class="arow"><b>Deduction rules</b><div class="times">
   <div class="t"><span>Currency</span><input data-r="cur" maxlength="6" value="${cur}" ${PD}></div>
   <div class="t"><span>Unpaid leave deducts pay</span><select data-r="unpaid" ${PD}><option value="1" ${R.unpaid?'selected':''}>Yes</option><option value="0" ${R.unpaid?'':'selected'}>No</option></select></div>
@@ -1988,7 +1992,7 @@ function openSlip(id){
  slipId=id;
  const c=calc(e,pMonth),R=pay.rules,cur=esc(R.cur);
  $('#slip').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Payslip</h2><small>HRMgr · Amounts in ${cur}</small></div>
- <div style="text-align:right"><b>${monthLabel(pMonth)}</b><small>Issued ${ymd(new Date())}</small></div></div>
+ <div style="text-align:right"><b>${monthLabel(pMonth)} \u00b7 ${cycLabel(pMonth)}</b><small>Issued ${ymd(new Date())}</small></div></div>
  <div class="pinfo"><div><small>Employee</small><b>${esc(NM(e))}</b>${e.ar?`<small dir="rtl" lang="ar" style="text-align:right">${esc(e.ar)}</small>`:''}</div>
  <div><small>Employee ID</small><b>${esc(e.no)}</b></div>
  <div><small>Job title</small><b>${esc(e.title)||'—'}</b></div>
@@ -2026,7 +2030,7 @@ function renderOt(){
  const e=data.find(x=>x.id===otId);if(!e)return;
  const c=calc(e,pMonth),cur=esc(pay.rules.cur),PD=P.payroll?'':'disabled';
  const p=pay.emp[e.id]||{},mo=(p.mo&&p.mo[pMonth])||{};
- $('#otbody').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Overtime</h2><small>${esc(NM(e))} \u00b7 ${monthLabel(pMonth)} \u00b7 hourly = basic / 208 = ${money(c.hr)} ${cur}</small></div></div>
+ $('#otbody').innerHTML=`<div class="pshead">${avHtml(e,'sav')}<div style="flex:1"><h2>Overtime</h2><small>${esc(NM(e))} \u00b7 ${monthLabel(pMonth)} \u00b7 ${cycLabel(pMonth)} \u00b7 hourly = basic / 208 = ${money(c.hr)} ${cur}</small></div></div>
  <div class="times" style="grid-template-columns:1fr">
  <div class="t"><span>Normal days hours (\u00d7 1.25)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="auto: ${c.auN}" data-ot="ot" value="${mo.ot==null?'':mo.ot}" ${PD}></div>
  <div class="t"><span>Friday hours (\u00d7 1.5)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="auto: ${c.auF}" data-ot="otf" value="${mo.otf==null?'':mo.otf}" ${PD}></div>
@@ -2388,6 +2392,10 @@ function xlRebuild(){XLD={};Object.keys(XLS).sort().forEach(k=>{const c=XLS[k];O
 xlRebuild();
 const xlOf=(id,d)=>(XLD[id]&&XLD[id][d])||'';
 const xlIsH=c=>/^\d\d:\d\d$/.test(c||'');
+/* V = annual leave, SL = sick leave: consecutive coded days merge into one range across Fridays/holidays */
+function xlGapOk(a,b){const x=toDate(a);x.setDate(x.getDate()+1);while(ymd(x)<b){if(x.getDay()!==5&&!HOLIDAYS[ymd(x)])return false;x.setDate(x.getDate()+1)}return true}
+function xlLeaves(days){const out=[];['V','SL'].forEach(cd=>{const ds=Object.keys(days).filter(d=>days[d]===cd).sort();let cur=null;ds.forEach(d=>{if(cur&&xlGapOk(cur.to,d))cur.to=d;else{if(cur)out.push(cur);cur={type:cd==='V'?'annual':'sick',from:d,to:d}}});if(cur)out.push(cur)});return out}
+const xlCovered=(id,r)=>leaves.some(l=>l.emp===id&&l.from<=r.to&&l.to>=r.from);
 function saveXl(start){try{localStorage.setItem(XLKEY,JSON.stringify(XLS))}catch(e){}
  if(typeof sb!=='undefined'&&sb&&session)sb.from('settings').upsert([{key:'att.xl.'+start,value:XLS[start]}]).then(r=>{if(r&&r.error)toast('Could not save the timesheet: '+r.error.message)})}
 const XL_MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
@@ -2427,13 +2435,15 @@ function xlBuild(){
   const a=xlNm(r.name),b=e?xlNm(e.en):[],same=!e||a.some(w=>b.includes(w));
   const prev=e&&old[e.id],ident=prev&&JSON.stringify(prev)===JSON.stringify(days);
   if(e&&XLP.sel[r.no]===undefined)XLP.sel[r.no]=!ident;
-  return{r,e,days,cnt,same,prev:!!prev,ident:!!ident}});
+  const lv=e?xlLeaves(days):[],lvN=lv.filter(r2=>!xlCovered(e.id,r2)).length,lvE=lv.length-lvN;
+  return{r,e,days,cnt,same,prev:!!prev,ident:!!ident,lvN,lvE}});
  return{list,dates,bad};
 }
 function xlDraw(){
  const old=document.getElementById('xlsheet');if(old)old.remove();
  const B=xlBuild(),P0=XLP.p,end=B.dates[B.dates.length-1];
  const nsel=B.list.filter(x=>x.e&&XLP.sel[x.r.no]).length,miss=B.list.filter(x=>!x.e);
+ const lvNew=B.list.filter(x=>x.e&&XLP.sel[x.r.no]).reduce((t,x)=>t+x.lvN,0),lvOld=B.list.filter(x=>x.e&&XLP.sel[x.r.no]).reduce((t,x)=>t+x.lvE,0);
  const w=document.createElement('div');w.className='sheet show';w.id='xlsheet';
  w.innerHTML=`<div class="lc" style="max-height:92vh;overflow:auto"><h3 style="margin:0 0 2px">Import timesheet (Excel)</h3><small class="bl">${esc(XLP.f||'')} \u00b7 ${B.list.length} employees</small>
  <label>Cycle starts on the 16th</label><input type="date" id="xls" value="${esc(P0.start)}"><small class="bl">Cycle: ${esc(P0.start)} \u2192 ${esc(end)} (${B.dates.length} days). Day columns must match the dates.</small>
@@ -2441,7 +2451,8 @@ function xlDraw(){
  <div class="note" style="margin-top:8px">The Excel is the final word: time = present (hours worked), V = vacation, SL = sick, A = absent, T/R = terminated/resigned, blank = no change. The machine\u2019s Late In is ignored. Nothing is added to employees. Employees not found in the app are skipped.</div>
  ${miss.length?`<div class="dverr">Not in the app (skipped): ${miss.map(x=>esc(x.r.no+' '+x.r.name)).join(', ')}</div>`:''}
  <div style="margin:8px 0;display:flex;gap:8px"><button type="button" data-xl="all">Tick all</button><button type="button" data-xl="none">Untick all</button></div>
- <div class="xllist">${B.list.map(x=>`<label class="xlrow${x.e?'':' xlno'}"><input type="checkbox" data-xlc="${esc(x.r.no)}" ${x.e&&XLP.sel[x.r.no]?'checked':''} ${x.e?'':'disabled'}><span><b>${esc(x.r.name||'?')}</b> <small class="bl">(${esc(x.r.no)}) ${esc(x.r.dep)}</small><br><small class="bl">Present ${x.cnt.p} \u00b7 Vacation ${x.cnt.V} \u00b7 Sick ${x.cnt.SL} \u00b7 Absent ${x.cnt.A}${x.cnt.T||x.cnt.R?' \u00b7 T/R '+(x.cnt.T+x.cnt.R):''}${x.cnt.o?' \u00b7 Other '+x.cnt.o:''}${!x.e?' \u00b7 not in the app':''}${x.e&&!x.same?' \u00b7 <b style="color:var(--red)">name differs from the app ('+esc(x.e.en||'')+')</b>':''}${x.ident?' \u00b7 already saved, identical':x.prev?' \u00b7 replaces the saved cycle':''}</small></span></label>`).join('')}</div>
+ <div class="xllist">${B.list.map(x=>`<label class="xlrow${x.e?'':' xlno'}"><input type="checkbox" data-xlc="${esc(x.r.no)}" ${x.e&&XLP.sel[x.r.no]?'checked':''} ${x.e?'':'disabled'}><span><b>${esc(x.r.name||'?')}</b> <small class="bl">(${esc(x.r.no)}) ${esc(x.r.dep)}</small><br><small class="bl">Present ${x.cnt.p} \u00b7 Vacation ${x.cnt.V} \u00b7 Sick ${x.cnt.SL} \u00b7 Absent ${x.cnt.A}${x.cnt.T||x.cnt.R?' \u00b7 T/R '+(x.cnt.T+x.cnt.R):''}${x.cnt.o?' \u00b7 Other '+x.cnt.o:''}${!x.e?' \u00b7 not in the app':''}${x.e&&!x.same?' \u00b7 <b style="color:var(--red)">name differs from the app ('+esc(x.e.en||'')+')</b>':''}${x.ident?' \u00b7 already saved, identical':x.prev?' \u00b7 replaces the saved cycle':''}${x.lvN||x.lvE?' \u00b7 leaves: '+x.lvN+' new'+(x.lvE?', '+x.lvE+' already exist':''):''}</small></span></label>`).join('')}</div>
+ ${lvNew+lvOld?`<small class="bl" style="display:block;margin-top:8px">Leave records for the ticked employees: <b>${lvNew} new</b> approved (V = annual, SL = sick, deducted from the leave balance)${lvOld?' \u00b7 '+lvOld+' already exist and are skipped':''}.</small>`:''}
  <div class="row lrow" style="margin-top:12px"><button type="button" data-xl="x">Cancel</button><button type="button" class="save" data-xl="ok" ${nsel&&!B.bad?'':'disabled'}>Import ${nsel}</button></div></div>`;
  document.body.appendChild(w);
 }
@@ -2457,17 +2468,52 @@ document.addEventListener('click',e=>{
  if(k==='all'||k==='none'){B.list.forEach(x=>{if(x.e)XLP.sel[x.r.no]=k==='all'});xlDraw();return}
  if(k==='ok'){if(!P.edit||B.bad)return;
   const pick=B.list.filter(x=>x.e&&XLP.sel[x.r.no]);if(!pick.length)return;
-  if(!confirm('Import the timesheet for '+pick.length+' employee(s), cycle '+XLP.p.start+' to '+B.dates[B.dates.length-1]+'?\nIt replaces what is saved for these employees in this cycle.'))return;
+  const lvT=pick.reduce((t,x)=>t+x.lvN,0);
+  if(!confirm('Import the timesheet for '+pick.length+' employee(s), cycle '+XLP.p.start+' to '+B.dates[B.dates.length-1]+'?\nIt replaces what is saved for these employees in this cycle.'+(lvT?'\nAlso creates '+lvT+' approved leave record(s) (V = annual, SL = sick; these deduct from the leave balance).':'')))return;
   const st=XLP.p.start,c=XLS[st]=XLS[st]||{emps:{}};c.src=XLP.f||'';c.at=new Date().toISOString();c.by=(typeof hfUser==='function'?hfUser():'');c.emps=c.emps||{};
   pick.forEach(x=>{c.emps[x.e.id]=x.days});
   xlRebuild();saveXl(st);
+  let lN=0;pick.forEach(x=>{xlLeaves(x.days).forEach(r2=>{if(xlCovered(x.e.id,r2))return;leaves.unshift({id:'l'+Date.now()+'x'+lN,emp:x.e.id,type:r2.type,from:r2.from,to:r2.to,status:'Approved'});lN++})});
+  if(lN){saveLeaves();logAct('add','leave','Excel timesheet, cycle '+st,lN+' approved leave record(s) (V = annual, SL = sick)');leaveStatusSync()}
   logAct('add','attendance import (Excel timesheet)',pick.length+' employee(s)','cycle '+st+' to '+B.dates[B.dates.length-1]);
-  XLP=null;document.getElementById('xlsheet').remove();render();toast('Timesheet imported: '+pick.length+' employee(s)');
+  XLP=null;document.getElementById('xlsheet').remove();render();toast('Timesheet imported: '+pick.length+' employee(s)'+(lN?', '+lN+' leave record(s) created':''));
  }
 });
 {const inp=document.createElement('input');inp.type='file';inp.id='impxl';inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';inp.style.display='none';document.body.appendChild(inp);
  inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f||!P.edit)return;const r=xlParse(await f.arrayBuffer());if(r.err){alert(r.err);return}if(!r.rows.length){alert('No employee rows found in this timesheet.');return}xlOpen(r,f.name)});
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-impxl]');if(b&&P.edit)inp.click()})}
+/* ===== Fingerprint (PDF) vs Excel timesheet cross-check ===== */
+let XCHK=null;
+function xlXchk(){
+ const rows=[];let coded=0;
+ Object.keys(XLS).sort().forEach(st=>{const c=XLS[st]||{};Object.keys(c.emps||{}).forEach(id=>{const e=data.find(x=>x.id===id);if(!e)return;
+  Object.keys(c.emps[id]).sort().forEach(d=>{const cd=c.emps[id][d];const r=rec(d,id),pu=r.in&&r.in!=='NP';let xl='';
+   if(xlIsH(cd))xl='present '+cd+' h';
+   else if(cd==='A')xl='absent';
+   else if(cd==='V')xl='vacation';
+   else if(cd==='SL')xl='sick leave';
+   else if(cd==='T')xl='terminated';
+   else if(cd==='R')xl='resigned';
+   else return;
+   coded++;let mis='';
+   if(xlIsH(cd)){if(!pu)mis='no fingerprint punch'}
+   else if(pu)mis='fingerprint in '+r.in+(r.out&&r.out!=='NP'?', out '+r.out:'');
+   if(mis)rows.push({e,d,xl,mis})})})});
+ XCHK={rows,coded,at:new Date()};
+ const old=document.getElementById('xcsheet');if(old)old.remove();
+ const w=document.createElement('div');w.className='sheet show';w.id='xcsheet';
+ w.innerHTML=`<div class="lc" style="max-height:92vh;overflow:auto"><h3 style="margin:0 0 2px">Cross-check: fingerprint vs Excel</h3><small class="bl">${Object.keys(XLS).length} cycle(s) loaded \u00b7 ${coded} Excel-coded day(s) checked \u00b7 the Excel is the final word; this only lists the disagreements</small>
+ ${rows.length?`<div class="dverr">${rows.length} disagreement(s) found. The days below follow the Excel, not the fingerprint.</div>`:'<div class="note" style="margin-top:8px">No disagreements: every Excel-coded day matches the fingerprint record.</div>'}
+ ${rows.map(x=>`<div class="xlrow" style="cursor:default"><span><b>${esc(NM(x.e))}</b> <small class="bl">(${esc(x.e.no||'')})</small><br><small class="bl">${x.d} \u00b7 Excel: ${esc(x.xl)} \u00b7 <b style="color:var(--red)">${esc(x.mis)}</b></small></span></div>`).join('')}
+ <div class="row lrow" style="margin-top:12px"><button type="button" data-xc="x">Close</button>${rows.length?'<button type="button" class="save" data-xc="p">Print</button>':''}</div></div>`;
+ document.body.appendChild(w);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-xchk]');if(b){if(P.edit)xlXchk();return}
+ const c=e.target.closest&&e.target.closest('[data-xc]');if(!c)return;
+ if(c.dataset.xc==='x'){const w=document.getElementById('xcsheet');if(w)w.remove();return}
+ if(c.dataset.xc==='p'&&XCHK){const cur=esc(pay.rules.cur);openPrint('Fingerprint vs Excel cross-check',XCHK.rows.length+' disagreement(s) \u00b7 '+XCHK.coded+' Excel-coded day(s) checked \u00b7 the Excel is the final word',`<table><tr><th>Employee</th><th>Employee ID</th><th>Date</th><th>Excel</th><th>Fingerprint</th></tr>${XCHK.rows.map(x=>`<tr><td><b>${esc(NM(x.e))}</b></td><td>${esc(x.e.no||'')}</td><td>${x.d}</td><td>${esc(x.xl)}</td><td>${esc(x.mis)}</td></tr>`).join('')}</table>`)}
+});
 
 /* ===== Attendance templates (Excel): download a form, team fills it, upload it back ===== */
 const AT_T={daily:'HRMgr attendance template - DAILY',monthly:'HRMgr attendance template - MONTHLY'};
