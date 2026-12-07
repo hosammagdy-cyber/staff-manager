@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-258 -->
+<!-- build: team-259 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1787,6 +1787,18 @@ body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#e8
 .idc-photo3 .ini{width:100%;height:100%;display:grid;place-items:center;color:#0f6b57;font-weight:800;font-size:6mm}
 .idc-no3{font-size:4mm;font-weight:800;color:#334;margin-top:1mm;text-align:center;position:relative}
 .idc-name,.idc-ar,.idc-title{flex:none;line-height:1.1}
+.idc-d,.idc-d *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.idc-d .idd-bar{background:#0f6b57;height:16mm;flex:none;position:relative}
+.idc-d .idd-slot{position:absolute;left:50%;top:2mm;width:12.8mm;height:2.6mm;margin-left:-6.4mm;border-radius:1.3mm;background:#fff;border:.25mm solid #9e9e9e}
+.idc-d .idd-pill{position:absolute;left:4.4mm;top:5.2mm;background:#fff;border-radius:1.6mm;padding:.7mm 1.6mm;display:block}
+.idc-d .idd-logo{height:8.2mm;width:auto;display:block}
+.idc-d .idd-gold{height:.6mm;background:#b8964a;flex:none}
+.idc-d .idd-photo{flex:none;width:18mm;height:22.4mm;border-radius:1.6mm;overflow:hidden;border:.7mm solid #0f6b57;margin:3.2mm auto 0;background:#dfe9f3;position:relative}
+.idc-d .idd-photo img{width:100%;height:100%;object-fit:cover}
+.idc-d .idd-photo .ini{width:100%;height:100%;display:grid;place-items:center;color:#0f6b57;font-weight:800;font-size:6mm}
+.idc-d .idd-dv{width:14mm;height:.4mm;background:#b8964a;margin:2.6mm auto 2mm;flex:none}
+.idc-d .idd-t{text-align:center;padding:0 2mm;line-height:1.1;flex:none;margin-bottom:1.3mm}
+.idc-d .idd-foot{margin-top:auto;background:#0f6b57;color:#fff;font-weight:800;font-size:3mm;letter-spacing:1.5px;text-align:center;height:6.2mm;display:flex;align-items:center;justify-content:center;flex:none;line-height:1;padding-top:.5mm}
 .idc-back{align-items:center;justify-content:center}
 .idc-back-in{padding:5mm 4.5mm;text-align:center;font-size:2.5mm;color:#334;line-height:1.55;position:relative}
 .idc-bt{font-weight:750;color:#0f6b57;font-size:3mm;margin-bottom:4mm;letter-spacing:.3px}
@@ -1800,15 +1812,16 @@ function cardHtml(e){
  const photo=e.photo?`<img src="${e.photo}" alt="">`:`<div class="ini">${ini}</div>`;
  const en=TC(String(e.en||'')),ar=String(e.ar||''),ti=TC(String(e.title||''));
  const nf=en.length<=18?4.4:en.length<=26?3.6:3.0,af=ar.length<20?3.8:2.9,tf=ti.length<22?3.8:ti.length<30?3.2:2.8;
- return `<div class="idc">
- <img class="idc-wm" alt="" src="${SPETCO_LOGO}">
- <div class="idc-top3"><span class="idc-pill3"><img class="idc-logo3" alt="SPETCO" src="${SPETCO_LOGO}"></span><div class="idc-co">SPETCO</div></div>
- <div class="idc-photo3">${photo}</div>
- <div class="idc-name" style="font-size:${nf}mm;font-weight:800">${esc(en)}</div>
- ${ar?`<div class="idc-ar" style="font-size:${af}mm">${esc(ar)}</div>`:''}
- <div class="idc-title" style="font-size:${tf}mm;font-weight:800;color:${teamCol(e.team)}">${esc(ti)||'&nbsp;'}</div>
- <div class="idc-no3">ID ${esc(e.no)}</div>
- </div>`;
+ return `<div class="idc idc-d">
+ <div class="idd-bar"><span class="idd-slot"></span><span class="idd-pill"><img class="idd-logo" alt="SPETCO" src="${SPETCO_LOGO}"></span></div>
+ <div class="idd-gold"></div>
+ <div class="idd-photo">${photo}</div>
+ <div class="idd-dv"></div>
+ <div class="idc-name idd-t" style="font-size:${nf}mm;font-weight:800;color:#14181d">${esc(en)}</div>
+ ${ar?`<div class="idc-ar idd-t" style="font-size:${af}mm">${esc(ar)}</div>`:''}
+ <div class="idc-title idd-t" style="font-size:${tf}mm;font-weight:800;color:#0f6b57">${esc(ti)||'&nbsp;'}</div>
+ <div class="idc-no3 idd-t" style="margin-top:0">ID ${esc(e.no)}</div>
+ <div class="idd-foot">SPETCO</div>`;
 }
 function openCard(id){
  const e=data.find(x=>x.id===id);if(!e)return;
