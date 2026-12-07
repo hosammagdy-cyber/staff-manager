@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-275 -->
+<!-- build: team-276 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -6392,6 +6392,7 @@ function hbHandoverModal(){
  h+='<div style="font-weight:700;margin:10px 0 4px">Only leavers left, bed kept ('+H.leavers.length+')</div>'+(H.leavers.length?H.leavers.map(x=>'<div style="padding:4px 0">'+esc(x.t)+' \u00b7 '+x.n+' person'+(x.n>1?'s':'')+'</div>').join(''):'<div style="color:var(--mute,#778)">None</div>');
  h+='<div class="row lrow" style="margin-top:12px"><button type="button" class="sec" id="hbho_c">Close</button></div>';
  const o=hfModal('hbho',h);o.querySelector('#hbho_c').onclick=()=>o.remove()}
+const hbFlatsTxt=n=>{const q=Math.floor(n/4),r=n%4,p=[];if(q||!r)p.push(q+' flat'+(q===1?'':'s'));if(r)p.push(r+' bed'+(r===1?'':'s'));return p.join(' + ')};
 function renderHousing(){
  $('#sub').textContent='Accommodation';
  if(!P.hs){$('#main').innerHTML='<div class="empty">Accommodation is limited to the owner, the Accommodation officer and project managers.</div>';return}
@@ -6402,7 +6403,7 @@ function renderHousing(){
  const ql=hbQ.trim().toLowerCase();
  const L=R.filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)&&kAny(hbF,k=>k==='empty'?r.empty:(k==='leave'||k==='late')?!!(r.e&&r.e.status==='On leave'):k==='left'?r.left:k==='miss'?(r.miss||hbXfer(r)):k==='indiv'?r.indiv:k==='shared'?!r.indiv:k==='beds'?!r.single:k==='occ'?!!r.b.emp_no:true)&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
  let h=hbErr?`<div class="rban" style="cursor:default">Could not load: ${esc(hbErr)}</div>`:'';
- h+=`<div class="grid">${hfKp('Flats',new Set(R.filter(hbInB).map(r=>[r.b.building,r.b.floor,r.b.flat].join('\u0001'))).size,'total flats','data-hbf','all')}${hfKp('Beds',cnt.all,'in this list','data-hbf','all')}${hfKp('Empty beds',cnt.empty,'free','data-hbf','empty')}${hfKp('On leave',cnt.leave,'bed kept'+(cnt.late?' \u00b7 incl. '+cnt.late+' late':''),'data-hbf','leave')}${hfKp('Left, still has a bed',cnt.left,'check with HR','data-hbf','left')}${hfKp('Other Projects',cnt.miss,'not in staff list \u00b7 transferred','data-hbf','miss')}${hbExtraKpis(R)}</div>`;
+ h+=`<div class="grid">${hfKp('Flats',hbFlatsTxt(cnt.all),'4 beds = 1 flat','data-hbf','all')}${hfKp('Beds',cnt.all,'in this list','data-hbf','all')}${hfKp('Empty beds',cnt.empty,'free','data-hbf','empty')}${hfKp('On leave',cnt.leave,'bed kept'+(cnt.late?' \u00b7 incl. '+cnt.late+' late':''),'data-hbf','leave')}${hfKp('Left, still has a bed',cnt.left,'check with HR','data-hbf','left')}${hfKp('Other Projects',cnt.miss,'not in staff list \u00b7 transferred','data-hbf','miss')}${hbExtraKpis(R)}</div>`;
  h+=`<input type="search" class="search" id="hbq" data-hbq="1" placeholder="Name, Employee ID, flat, project" value="${esc(hbQ)}" autocomplete="off">`;
  h+=`<div class="row lrow" style="margin:0 0 8px;gap:8px"><select data-hbb="1" style="flex:1"><option value="">All buildings</option>${builds.map(x=>`<option value="${esc(x)}" ${hbB===x?'selected':''}>Building ${esc(x)}</option>`).join('')}</select><select data-hbp="1" style="flex:1"><option value="">All projects</option>${projs.map(x=>`<option value="${esc(x)}" ${hbP===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`;
  if(P.hsEdit)h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><button type="button" class="save" data-hbadd="1">+ Assign bed</button><span style="flex:1"></span><button type="button" class="sec" data-hbimp="1">Import Excel</button><button type="button" class="sec" data-hbxls="1">Export Excel</button></div>`;
