@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-278 -->
+<!-- build: team-279 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -660,7 +660,7 @@ function renderHome(){
   else{const IS=hbIndivSet(),R=hbRows().filter(r=>!hmOn()||((!hmB||r.b.building===hmB)&&(!hmP||hbProj(r)===hmP)&&(!hmQ.trim()||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.sheet_project].join(' ').toLowerCase().includes(hmQ.trim().toLowerCase()))));R.forEach(r=>{r.indiv=IS.has(hbRoomKey(r.b))});
    const beds=R.filter(r=>!r.single),occ=beds.filter(r=>r.b.emp_no).length,emp=beds.filter(r=>r.empty).length,left=beds.filter(r=>r.left).length;
    const rm=new Map();R.forEach(r=>rm.set(hbRoomKey(r.b),r.indiv));let ni=0,ns=0;rm.forEach(v=>{v?ni++:ns++});
-   const H=hbHandover(R),ho=H.empty.length+H.moves.filter(m=>m.tgt).length;
+   const H=hbHandover(hmOn()&&hmP&&hbIsFab(hmP)?hbHoRows2(hmB,hmP):R),ho=H.empty.length+H.moves.filter(m=>m.tgt).length;
    const hbL=r=>{const b=r.b,e=r.e,loc='Bld '+esc(b.building||'-')+' \u00b7 Floor '+esc(b.floor||'-')+' \u00b7 Flat '+esc(b.flat||'-')+' \u00b7 '+esc(roomLbl(b.room));return `<div class="klrow" ${e?`data-hemp="${e.id}"`:''}><span><b>${r.empty?'Empty bed':r.single?'Single':esc(e?NM(e):(b.sheet_name||b.emp_no)+' ('+b.emp_no+')')}</b>${e&&!r.empty?` <small class="bl">${esc(TC(e.title||''))}</small>`:''}</span><small class="bl">${loc}</small></div>`};
    const HBS={beds:['Beds',beds],occ:['Occupied',beds.filter(r=>r.b.emp_no)],empty:['Empty beds',beds.filter(r=>r.empty)],indiv:['Single rooms',beds.filter(r=>r.indiv)],shared:['Shared rooms',beds.filter(r=>!r.indiv)],left:['Left, still has a bed',beds.filter(r=>r.left)]};
    const hk0=hK.hb,hbSel=hk0&&(HBS[hk0]||hk0==='handover');
@@ -6361,6 +6361,9 @@ const hbProjOpts=()=>{const S=new Set();(data||[]).forEach(e=>{if(e.dept)S.add(h
 const hbBaseFor=(b,no)=>{const e=no?hfEmp(no):null;return (no||'')+'|'+hbRaw(Object.assign({},b,{emp_no:no}),e)};
 const hbXfer=r=>/transferred/i.test(String((r.b&&r.b.remarks)||''));
 
+const hbIsFab=p=>/^FAB\b/i.test(String(p||'').trim());
+function hbHoRows2(B,P){const base=hbRows().filter(r=>!B||r.b.building===B);if(!P||!hbIsFab(P))return base.filter(r=>!P||hbProj(r)===P);const fk=r=>[r.b.building,r.b.floor,r.b.flat].join('\u0001');const F=new Set(base.filter(r=>hbIsFab(hbProj(r))).map(fk));return base.filter(r=>F.has(fk(r)))}
+function hbHoRows(){return hbHoRows2(hbB,hbP)}
 const hbCurSt=e=>!!e&&(e.status==='Active'||e.status==='On leave');
 function hbHandover(R){
  const IS=hbIndivSet(),F=new Map(),rooms=new Map();
@@ -6380,10 +6383,10 @@ function hbExtraKpis(R){
  const RR=R.filter(hbInB),rm=new Map();
  RR.forEach(r=>{const k=hbRoomKey(r.b);if(!rm.has(k))rm.set(k,{indiv:r.indiv,ppl:0});if(r.b.emp_no)rm.get(k).ppl++});
  let ni=0,pi=0,ns=0,ps=0;rm.forEach(m=>{if(m.indiv){ni++;pi+=m.ppl}else{ns++;ps+=m.ppl}});
- const H=hbHandover(RR),n=H.empty.length+H.moves.filter(m=>m.tgt).length;
+ const H=hbHandover(hbP&&hbIsFab(hbP)?hbHoRows().filter(r=>hbSearchOk(r)):RR),n=H.empty.length+H.moves.filter(m=>m.tgt).length;
  return hfKp('Single rooms',ni,pi+' people','data-hbf','indiv')+hfKp('Shared rooms',ns,ps+' people','data-hbf','shared')+hfKp('Flats to hand over',n+(H.leavers.length?' <span style="font-size:12px;font-weight:600">(+'+H.leavers.length+' after leavers go)</span>':''),'tap for the list','data-hbf','handover')}
 function hbHandoverModal(){
- const H=hbHandover(hbRows().filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)));
+ const H=hbHandover(hbHoRows());
  let h='<h3 style="margin:0 0 6px">Flats to hand over</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:10px">A suggestion only. Nobody is moved by this list. A move can go to any flat; the cost stays charged to the employee\u2019s own project.</div>';
  h+='<div style="font-weight:700;margin:8px 0 4px">Empty now ('+H.empty.length+')</div>'+(H.empty.length?H.empty.map(x=>'<div style="padding:4px 0">'+esc(x.t)+'</div>').join(''):'<div style="color:var(--mute,#778)">None</div>');
  const mv=H.moves.filter(m=>m.tgt);
