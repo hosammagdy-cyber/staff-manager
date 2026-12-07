@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-246 -->
+<!-- build: team-245 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -83,7 +83,6 @@ body.pvmode #pv{position:static;overflow:visible;background:#fff}
 .info small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar{direction:rtl;text-align:right;font-size:14px;color:var(--mute)}
 .badge{font-size:12px;padding:3px 9px;border-radius:99px;font-weight:600;white-space:nowrap}
-.hbd .lift{transition:transform .15s;transform-box:fill-box;transform-origin:center}.hbd .lift:hover{transform:translateY(-3px)}.hbd text{font-family:inherit}
 .hbr{flex-wrap:wrap}.hbr .info{flex:1 1 150px;min-width:0}.hbr .info b,.hbr .info small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal}.hbchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}.hbchips .badge{margin-top:0}@media(max-width:600px){.hbchips{flex:1 1 100%;margin-left:0}.hbr .avatar,.hbr .av{flex:none}}.nxb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.badge.LateLv,html.dark .badge.LateLv,.LateLv{background:#b3261e;color:#fff}.badge.LeftBed,html.dark .badge.LeftBed{background:#d64545;color:#fff}.badge.Pending,html.dark .badge.Pending{background:#5b4a8a;color:#fff}.Active{background:#1f8a64;color:#fff}.Onleave{background:#fde8b8;color:#8a5a00}.Terminated{background:#7a1f1f;color:#fff}.Resigned{background:#8a4b00;color:#fff}.Inactive{background:#e3e5e8;color:#5b6570}
 .empty{text-align:center;color:var(--mute);padding:36px 10px}
 .fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:28px;box-shadow:0 4px 14px rgba(15,107,87,.45);cursor:pointer}
@@ -5923,47 +5922,15 @@ function renderHousing(){
  const gk=[...groups.keys()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  h+=gk.length?gk.map(k=>{const ord=r=>r.empty?1:r.single?2:0,rs=groups.get(k).slice().sort((x,y)=>String(x.b.room==null?'':x.b.room).localeCompare(String(y.b.room==null?'':y.b.room),undefined,{numeric:true})||ord(x)-ord(y)||(x.b.seq||0)-(y.b.seq||0)),[bl,fl,ft]=k.split('\u0001');
   const rh=(ri,r)=>(ri===0||String(rs[ri-1].b.room)!==String(r.b.room))?`<div style="font-weight:700;font-size:13px;margin:10px 0 0;padding-top:6px;border-top:2px solid #0f6b5733;color:var(--mute,#667)">${esc(roomLbl(r.b.room))} <span style="font-weight:600;font-size:12px">\u00b7 ${r.indiv?'Single room':'Shared room'}</span></div>`:'';
-  return hbDoll(rs,bl,fl,ft)}).join('')
+  return `<div class="arow"><div style="font-weight:700;color:var(--g,#0f6b57);margin-bottom:6px">Building ${esc(bl||'-')} \u00b7 Floor ${esc(fl||'-')} \u00b7 Flat ${esc(ft||'-')}</div>`+rs.map((r,ri)=>{const b=r.b,e=r.e;
+   const who=r.single?`<div class="info"><b style="font-weight:600;font-style:italic">SINGLE</b><small>${esc(roomLbl(b.room))} \u00b7 second bed not used</small></div>`:r.empty?`<div class="info"><b style="font-weight:600;font-style:italic">Empty Bed</b><small>${esc(roomLbl(b.room))}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
+    :e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(roomLbl(b.room))} \u00b7 ${esc(e.title||'')}${e.dept?' \u00b7 '+esc(projNorm(e.dept)):''}${b.out_date||b.in_date?' \u00b7 '+esc([b.out_date&&'Out '+b.out_date,b.in_date&&'In '+b.in_date].filter(Boolean).join(' ')):''}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
+    :`<div class="info"><b>${esc(b.sheet_name||b.emp_no)} (${esc(b.emp_no)})</b><small>${esc(roomLbl(b.room))} \u00b7 not in the staff list${b.sheet_project?' \u00b7 '+esc(projNorm(b.sheet_project)):''}</small></div>`;
+   const tb=hfBadge(r.indiv?'Single':'Shared',r.indiv?'#2b4a7a;color:#fff':'#1d3b2f;color:#fff');const chips=tb+(r.single?stBadge('Free','Not a free bed'):r.empty?stBadge('Free','Free'):(r.miss?stBadge('Pending','Not in app'):(e&&isLate(e)?stBadge('Late from leave'):e&&e.status==='On leave'?stBadge('On leave'):r.left?stBadge('LeftBed','Left, still has a bed'):stBadge(e?e.status:'Inactive'))));
+   return rh(ri,r)+`<div class="ahead hbr" style="border-top:1px solid #0001;padding:6px 0">${who}<div class="hbchips">${chips}${P.hsEdit?`<button type="button" class="sec" data-hbed="${b.id}">Edit</button>`:''}</div></div>`}).join('')+`</div>`}).join('')
   :'<div class="empty">No beds match.</div>';
  h+=`<div class="foot">Name, title, project and status come from the app (the staff list is the source of truth). Housing stores only building, floor, flat, room, dates and remarks. Linked by Employee ID.${P.hsEdit?' Owner and Housing officer can edit; project managers see their own project only.':''}</div>`;
  $('#main').innerHTML=h}
-/* ===== Housing flat card: side-view dollhouse (build 246). All colors come from theme variables. ===== */
-function hbKind(r){const e=r.e;return r.single?'sng':r.empty?'free':r.miss?'miss':!e?'miss':isLate(e)?'late':e.status==='On leave'?'leave':r.left?'left':e.status==='Active'?'act':'off'}
-const HBC={act:'var(--ok)',late:'var(--red)',leave:'var(--warn)',sng:'var(--pri)',free:'var(--off)',miss:'var(--warn)',left:'var(--warn)',off:'var(--off)'};
-const HBS={act:'Active',late:'Late',leave:'Leave',sng:'Single',free:'Empty',miss:'No app',left:'Left',off:'Off'};
-const HBL={act:'Active',late:'Late from leave',leave:'On leave',sng:'Not a free bed',free:'Empty bed',miss:'Not in app',left:'Left, has a bed'};
-function hbDoll(rs,bl,fl,ft){
- const rooms=[];rs.forEach(r=>{const k=String(r.b.room==null?'':r.b.room);let m=rooms.find(x=>x.k===k);if(!m){m={k:k,rows:[]};rooms.push(m)}m.rows.push(r)});
- const n=Math.max(1,rooms.length),W=572,rw=W/n,x0=14,S=(c,x)=>`style="${c}"`;
- const people=rs.filter(r=>r.e||r.b.emp_no).length,sr=rooms.filter(m=>m.rows.some(r=>r.indiv)).length;
- let g=`<path d="M0 62 L300 8 L600 62 Z" style="fill:var(--pri);stroke:var(--pri-d);stroke-width:4;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))"/>`;
- g+=`<rect x="14" y="62" width="572" height="330" style="fill:var(--soft);stroke:var(--ink);stroke-width:8;stroke-opacity:.75"/>`;
- g+=`<rect x="24" y="340" width="552" height="42" style="fill:var(--pri);fill-opacity:.28;stroke:var(--ink);stroke-opacity:.6;stroke-width:3"/>`;
- for(let i=1;i<n;i++)g+=`<rect x="${x0+rw*i-5}" y="62" width="10" height="330" style="fill:var(--ink);fill-opacity:.75"/>`;
- rooms.forEach((m,i)=>{const cx=x0+rw*i,w=rw;
-  g+=`<rect x="${cx+w*.12}" y="96" width="${Math.min(70,w*.22)}" height="58" rx="4" style="fill:var(--card);stroke:var(--pri);stroke-width:3"/><path d="M${cx+w*.12+Math.min(70,w*.22)/2} 96V154" style="stroke:var(--pri);stroke-width:3"/>`;
-  g+=`<rect x="${cx+w-44}" y="190" width="30" height="150" rx="3" style="fill:var(--pri);fill-opacity:.55;stroke:var(--pri-d);stroke-width:2"/>`;
-  g+=`<circle cx="${cx+w*.62}" cy="104" r="9" style="fill:var(--warn);fill-opacity:.7;stroke:var(--pri-d);stroke-width:2"/><path d="M${cx+w*.62} 113v22" style="stroke:var(--pri-d);stroke-width:2"/>`;
-  const nb=m.rows.length,sw=(w-20)/nb,tw=Math.min(sw-6,124);
-  m.rows.forEach((r,j)=>{const k=hbKind(r),col=HBC[k],e=r.e,bx=cx+10+sw*j,bw=Math.min(sw-8,132),tx=bx+(bw-tw)/2,mid=bx+bw/2;
-   const free=k==='free'||k==='sng';
-   let s=`<g class="lift"><rect x="${bx}" y="268" width="6" height="72" style="fill:var(--pri-d)"/><rect x="${bx+bw-6}" y="296" width="6" height="44" style="fill:var(--pri-d)"/><rect x="${bx}" y="316" width="${bw}" height="14" rx="4" style="fill:var(--pri)"/>`;
-   s+=`<rect x="${bx+6}" y="298" width="${bw-10}" height="20" rx="8" style="fill:var(--card);stroke:var(--line)"/>`;
-   if(!free)s+=`<path d="M${bx+bw*.34} 296 Q${bx+bw*.64} 280 ${bx+bw-6} 296 L${bx+bw-6} 322 L${bx+bw*.34} 322 Z" style="fill:${col}"/>`;
-   s+=`<rect x="${bx+8}" y="286" width="${Math.min(38,bw*.3)}" height="16" rx="8" style="fill:var(--card);stroke:var(--line)"/>`;
-   if(!free&&e){const ax=bx+bw*.24,ay=270;s+=`<circle cx="${ax}" cy="${ay}" r="18" style="fill:${col};opacity:.55;filter:blur(4px)"/><circle cx="${ax}" cy="${ay}" r="14" style="fill:var(--card);stroke:${col};stroke-width:3"/><text x="${ax}" y="${ay+5}" text-anchor="middle" font-size="13" font-weight="800" style="fill:var(--ink)">${ini(e)}</text>`}
-   s+=`</g>`;
-   const nm=r.single?'SINGLE':r.empty?'Empty bed':e?(e.en||'?'):(r.b.sheet_name||r.b.emp_no||'?'),no=(r.single||r.empty)?'':(e?e.no:r.b.emp_no),fs=Math.max(8,Math.min(13,tw/9)),fs2=Math.max(6.5,Math.min(9.5,tw/12)),mx=Math.max(4,Math.floor(tw/(fs*.72))),sh=nm.length>mx?nm.slice(0,mx-1)+'\u2026':nm;
-   const pe=e?` data-pe="${esc(e.id)}"`:'';
-   s+=`<g${pe} class="lift" style="${e?'cursor:pointer':''}"><title>${esc(e?NM(e):nm)}</title><rect x="${tx}" y="178" width="${tw}" height="52" rx="9" style="fill:var(--card);stroke:${col};stroke-width:2.5;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))"/><text x="${tx+tw/2}" y="195" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="800" style="fill:var(--ink)">${esc(sh)}</text>${no?`<text x="${tx+tw/2}" y="209" text-anchor="middle" font-size="${Math.min(12,fs).toFixed(1)}" font-weight="700" style="fill:var(--mute)">${esc(no)}</text>`:''}<text x="${tx+tw/2}" y="223" text-anchor="middle" font-size="${fs2.toFixed(1)}" font-weight="800" style="fill:${col}">${(tw<80?HBS[k]:HBL[k]).toUpperCase()}</text></g>`;
-   if(P.hsEdit)s+=`<g data-hbed="${r.b.id}" style="cursor:pointer"><circle cx="${tx+tw-4}" cy="182" r="11" style="fill:var(--pri)"/><text x="${tx+tw-4}" y="187" text-anchor="middle" font-size="13" style="fill:var(--onpri,#fff)">\u270e</text></g>`;
-   g+=s});
-  const occ=m.rows.filter(r=>r.e||r.b.emp_no).length,tot=m.rows.length,ind=m.rows.some(r=>r.indiv),ringc=ind?'var(--pri)':(occ===tot?'var(--ok)':'var(--warn)');
-  g+=`<text x="${cx+12}" y="368" font-size="12.5" font-weight="800" style="fill:var(--ink)">${esc(roomLbl(m.k).toUpperCase())} \u00b7 ${ind?'SINGLE':'SHARED'}</text>`;
-  const rx=cx+w-30,ry=363;g+=`<circle cx="${rx}" cy="${ry}" r="11" style="fill:none;stroke:var(--line);stroke-width:5"/><circle cx="${rx}" cy="${ry}" r="11" style="fill:none;stroke:${ringc};stroke-width:5" stroke-dasharray="${(69.1*(tot?occ/tot:0)).toFixed(1)} 69.1" transform="rotate(-90 ${rx} ${ry})"/><text x="${rx}" y="${ry+4}" text-anchor="middle" font-size="10" font-weight="800" style="fill:var(--ink)">${occ}/${tot}</text>`});
- g+=`<rect x="238" y="34" width="124" height="30" rx="8" style="fill:var(--pri);stroke:var(--pri-d);stroke-width:2.5;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))"/><text x="300" y="55" text-anchor="middle" font-size="16" font-weight="800" style="fill:var(--onpri,#fff)">FLAT ${esc(ft||'-')}</text>`;
- const sub=`${people} ${people===1?'person':'people'} \u00b7 ${n} ${n===1?'room':'rooms'}${sr?' \u00b7 '+sr+' Single':''}`;
- return `<div class="arow hbd"><div style="font-weight:700;color:var(--pri);margin-bottom:2px">Building ${esc(bl||'-')} \u00b7 Floor ${esc(fl||'-')} \u00b7 Flat ${esc(ft||'-')}</div><div style="font-size:12px;color:var(--mute);margin-bottom:4px">${esc(sub)}</div><svg viewBox="0 0 600 400" style="width:100%;height:auto;display:block" role="img" aria-label="Flat ${esc(ft||'')}">${g}</svg></div>`}
 function hbEdit(id){if(!P.hsEdit)return;const isNew=id==null,b=isNew?{building:'',floor:'',flat:'',room:'',emp_no:'',out_date:'',in_date:'',remarks:''}:(HB||[]).find(x=>String(x.id)===String(id));if(!b)return;
  const o=hfModal('hbedit',`<h3 style="margin:0 0 2px">${isNew?'Assign bed':'Edit bed'}</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:10px">Building, floor, flat and room. Leave Employee ID empty for a free bed.</div>
 ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1px solid #0f6b57;border-radius:10px;overflow:hidden">${['SINGLE','SHARED','EMPTY'].map(k=>`<button type="button" data-bt="${k}" style="flex:1;border:0;padding:9px 0;font-weight:700;background:#fff;color:#0f6b57">${k}</button>`).join('')}</div><div id="hbe_btn" style="font-size:12px;color:#8a5a00;background:#fde8b8;border-radius:8px;padding:6px 8px;margin-top:6px;display:none"></div>`}
