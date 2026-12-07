@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-274 -->
+<!-- build: team-275 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -5666,12 +5666,13 @@ function renderCustody(){
  if(!CU){cuLoad();$('#main').innerHTML='<div class="empty">Loading petty cash\u2026</div>';return}
  if(cuErr){$('#main').innerHTML='<div class="empty">Could not load petty cash ('+esc(cuErr)+').</div><div class="row lrow"><button type="button" data-cu="retry">Try again</button></div>';return}
  if(cuView){renderCuDetail();return}
+ if(P.owner&&cuTab!=='list'){renderLedger();return}
  const ql=cuQ.trim().toLowerCase();
  const L=CU.filter(c=>(cuT==='all'||c.type===cuT)&&(cuS==='all'||c.status===cuS)&&(!cuP||c.project===cuP)&&(!cuE||c.emp_no===cuE)&&(!ql||(c.number+' '+cuName(c.emp_no)+' '+c.project).toLowerCase().includes(ql)));
  const projs=[...new Set(CU.map(c=>c.project).filter(Boolean))].sort(),emps=[...new Set(CU.map(c=>c.emp_no))].sort((a,b)=>cuName(a).localeCompare(cuName(b)));
  const given=L.reduce((t,c)=>t+Number(c.amount),0),spent=L.reduce((t,c)=>t+cuSpent(c),0);
  const sel=(id,v,opts)=>`<select id="${id}" style="margin-top:6px">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
- $('#main').innerHTML=`<div class="row lrow" style="margin:0 0 8px"><input id="cuq" type="search" placeholder="Search petty cash no, name or project" value="${esc(cuQ)}" style="flex:1;min-width:0">${P.owner?'<button type="button" data-cu="new" style="flex:none">+ New petty cash</button>':''}</div>
+ $('#main').innerHTML=cuTabsHtml()+`<div class="row lrow" style="margin:0 0 8px"><input id="cuq" type="search" placeholder="Search petty cash no, name or project" value="${esc(cuQ)}" style="flex:1;min-width:0">${P.owner?'<button type="button" data-cu="new" style="flex:none">+ New petty cash</button>':''}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${sel('cut',cuT,[['all','All types'],['temporary','Temporary'],['permanent','Permanent']])}${sel('cus',cuS,[['all','All statuses'],['open','Open'],['settlement_requested','Settlement requested'],['closed','Closed']])}${sel('cue',cuE,[['','All people']].concat(emps.map(n=>[n,cuName(n)])))}${sel('cup',cuP,[['','All projects']].concat(projs.map(p=>[p,p])))}</div>
  <div class="arow" style="margin-top:8px"><small class="bl" style="margin:0">${L.length} petty cash entr${L.length===1?'y':'ies'} \u00b7 Given ${k3(given)} \u00b7 Spent ${k3(spent)} \u00b7 Remaining ${k3(given-spent)} KWD</small></div>`+
  (L.length?L.map(c=>`<div class="arow" data-cuopen="${c.id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>#${esc(c.number)} \u00b7 ${cuNameHtml(c.emp_no)}</b>${cuChip(c)}</div><small class="bl">${c.type==='permanent'?'Permanent':'Temporary'}${c.project?' \u00b7 '+esc(c.project):''} \u00b7 ${esc(c.cust_date)}</small><small class="bl">Given ${k3(c.amount)} \u00b7 Spent ${k3(cuSpent(c))} \u00b7 Remaining ${k3(Number(c.amount)-cuSpent(c))}</small>${cuBar(c)}</div>`).join(''):(P.owner?'<div class="empty">No petty cash yet. Tap "+ New petty cash".</div>':'<div class="empty">No petty cash yet.</div>'));
@@ -5775,12 +5776,65 @@ function cuExpForm(c,x){
    const r=x?await sb.from('custody_expenses').update(row).eq('id',x.id):await sb.from('custody_expenses').insert(row);
    if(r.error)return 'Could not save ('+(r.error.message||'')+')';
    await cuLoad();toast(x?'Expense saved':'Expense added');return ''})}
+/* ===== Petty cash ledger (owner only): imported historical expenses + analysis dashboard ===== */
+let CL=null,clErr='',clLoading=false,cuTab='list',clQ='',clYr='',clAcc='',clPrj='',clFlg='',clLim=60,dsYr='',dsPrj='';
+async function clLoad(){
+ if(clLoading||!P.owner)return;clLoading=true;
+ try{let all=[];for(let from=0;;from+=1000){const r=await sb.from('custody_ledger').select('id,src_row,code,entry_at,account_no,account_name,inv_no,inv_date,amount,description,project,staff_name,file_no,emp_id,type,flags').order('id',{ascending:true}).range(from,from+999);if(r.error)throw r.error;all=all.concat(r.data||[]);if(!r.data||r.data.length<1000)break}
+  CL=all.map(x=>({...x,amount:Number(x.amount),d:String(x.entry_at||'').slice(0,10),m:String(x.entry_at||'').slice(0,7)}));clErr=''}
+ catch(e){clErr=e.message||String(e);CL=CL||[]}
+ clLoading=false;if(tab===10)render()}
+const CL_FLAGS={duplicate:'Duplicate line',negative:'Negative amount',inv_date_after_entry:'Invoice date after entry date',inv_date_old:'Very old invoice date',late_posting:'Posted over 180 days late'};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const clMon=m=>MON[+m.slice(5,7)-1]+' '+m.slice(0,4);
+function cuTabsHtml(){if(!P.owner)return '';const t=(k,l)=>`<button type="button" data-cu="t_${k}" style="flex:1;min-width:0;${cuTab===k?'background:#0f6b57;color:#fff;border-color:#0f6b57':''}">${l}</button>`;return `<div class="row lrow" style="margin:0 0 8px">${t('list','Petty cash')}${t('ledger','Ledger')}${t('dash','Dashboard')}</div>`}
+function clStaff(x){if(!x.staff_name&&!x.file_no)return '';const e=x.emp_id?data.find(z=>z.id===x.emp_id):null;if(e)return `<span data-pe="${esc(e.id)}" style="text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(e))}</span>`;return esc((x.staff_name||'').trim())+(x.file_no?' ('+esc(String(x.file_no).replace(/^0+/,''))+')':'')}
+function clFilter(){const q=clQ.trim().toLowerCase();return CL.filter(x=>(!clYr||x.m.slice(0,4)===clYr)&&(!clAcc||x.account_name===clAcc)&&(!clPrj||x.project===clPrj)&&(!clFlg||(clFlg==='any'?!!x.flags:(x.flags||'').includes(clFlg)))&&(!q||((x.code||'')+' '+(x.account_name||'')+' '+(x.description||'')+' '+(x.inv_no||'')+' '+(x.staff_name||'')+' '+(x.file_no||'')).toLowerCase().includes(q)))}
+const clSel=(id,v,opts)=>`<select id="${id}" style="margin-top:6px">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+const clShort=p=>String(p||'').replace(/^FAB - /,'').replace(/ Contract SE\/\d+\/\d+$/,'').slice(0,34);
+function renderLedger(){
+ $('#sub').textContent='Petty cash';
+ if(!CL){clLoad();$('#main').innerHTML=cuTabsHtml()+'<div class="empty">Loading ledger\u2026</div>';return}
+ if(clErr){$('#main').innerHTML=cuTabsHtml()+'<div class="empty">Could not load the ledger ('+esc(clErr)+').</div>';return}
+ if(cuTab==='dash'){renderDash();return}
+ const L=clFilter(),tot=L.reduce((t,x)=>t+x.amount,0);
+ const yrs=[...new Set(CL.map(x=>x.m.slice(0,4)))].sort().reverse(),accs=[...new Set(CL.map(x=>x.account_name).filter(Boolean))].sort(),prjs=[...new Set(CL.map(x=>x.project).filter(Boolean))].sort();
+ $('#main').innerHTML=cuTabsHtml()+`<div class="row lrow" style="margin:0 0 8px"><input id="clq" type="search" placeholder="Search code, account, description, invoice, name" value="${esc(clQ)}" style="flex:1;min-width:0"></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${clSel('clyr',clYr,[['','All years']].concat(yrs.map(y=>[y,y])))}${clSel('clflg',clFlg,[['','All lines'],['any','Flagged lines only']].concat(Object.keys(CL_FLAGS).map(k=>[k,CL_FLAGS[k]])))}${clSel('clacc',clAcc,[['','All accounts']].concat(accs.map(a=>[a,a])))}${clSel('clprj',clPrj,[['','All projects']].concat(prjs.map(p=>[p,clShort(p)])))}</div>
+ <div class="arow" style="margin-top:8px"><small class="bl" style="margin:0">${L.length} line${L.length===1?'':'s'} \u00b7 Total ${k3(tot)} KWD \u00b7 imported history, read only</small></div>`+
+ L.slice(0,clLim).map(x=>`<div class="arow"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.account_name||x.account_no||'Expense')}</b><b style="color:${x.amount<0?'#b3261e':'inherit'}">${k3(x.amount)}</b></div><small class="bl">${esc(x.d)} \u00b7 Code ${esc(x.code||'\u2014')} \u00b7 Invoice ${esc(x.inv_no||'\u2014')}${x.inv_date?' ('+esc(String(x.inv_date).slice(0,10))+')':''}${x.account_no?' \u00b7 Acc '+esc(x.account_no):''}</small>${x.description?`<small class="bl">${esc(x.description)}</small>`:''}<small class="bl">${esc(clShort(x.project)||'\u2014')} \u00b7 ${esc(x.type||'')}${clStaff(x)?' \u00b7 '+clStaff(x):''}</small>${x.flags?'<div style="margin-top:4px">'+x.flags.split(',').map(f=>`<span style="background:#fff3d6;border:1px solid #d98e04;color:#7a4e00;border-radius:10px;padding:1px 7px;font-size:11px;margin-right:4px">${esc(CL_FLAGS[f]||f)}</span>`).join('')+'</div>':''}</div>`).join('')+
+ (L.length>clLim?`<div class="row lrow"><button type="button" data-cu="clmore">Show more (${L.length-clLim} left)</button></div>`:'')}
+function dsBars(rows,fmt,max){const m=max||Math.max(1,...rows.map(r=>Math.abs(r[1])));return rows.map(r=>`<div style="margin:5px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r[0])}</span><b>${fmt(r[1])}</b></div><div style="height:8px;background:var(--line,#eee);border-radius:4px"><i style="display:block;height:8px;width:${Math.max(1,Math.abs(r[1])/m*100)}%;background:${r[1]<0?'#b3261e':'#0f6b57'};border-radius:4px"></i></div></div>`).join('')}
+function renderDash(){
+ const L=CL.filter(x=>(!dsYr||x.m.slice(0,4)===dsYr)&&(!dsPrj||x.project===dsPrj));
+ const yrs=[...new Set(CL.map(x=>x.m.slice(0,4)))].sort().reverse(),prjs=[...new Set(CL.map(x=>x.project).filter(Boolean))].sort();
+ const sum=a=>a.reduce((t,x)=>t+x.amount,0),grp=(a,f)=>{const o={};a.forEach(x=>{const k=f(x)||'(none)';o[k]=(o[k]||0)+x.amount});return o};
+ const byM=grp(L,x=>x.m),ms=Object.keys(byM).sort(),byA=Object.entries(grp(L,x=>x.account_name)).sort((a,b)=>b[1]-a[1]),byP=Object.entries(grp(L,x=>clShort(x.project))).sort((a,b)=>b[1]-a[1]);
+ const tot=sum(L),topM=ms.slice().sort((a,b)=>byM[b]-byM[a])[0];
+ const last=CL.map(x=>x.m).sort().pop()||'',mAdd=(m,n)=>{let y=+m.slice(0,4),k=+m.slice(5,7)-1+n;y+=Math.floor(k/12);k=((k%12)+12)%12;return y+'-'+String(k+1).padStart(2,'0')};
+ const r3=[0,1,2].map(i=>mAdd(last,-i)),p3=[3,4,5].map(i=>mAdd(last,-i));
+ const accR=a=>{const o={};CL.forEach(x=>{const k=x.account_name||'(none)';if(!o[k])o[k]=[0,0];if(r3.includes(x.m))o[k][0]+=x.amount;if(p3.includes(x.m))o[k][1]+=x.amount});return Object.entries(o).map(([k,v])=>[k,v[0],v[1],v[0]-v[1]]).filter(z=>z[3]>0).sort((a,b)=>b[3]-a[3]).slice(0,6)}
+ const rise=last?accR():[];
+ const st=L.filter(x=>x.staff_name||x.file_no),stg=Object.entries(st.reduce((o,x)=>{const k=clStaff(x).replace(/<[^>]+>/g,'');o[k]=(o[k]||0)+x.amount;return o},{})).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const fl=L.filter(x=>x.flags).length;
+ const card=(h,b)=>`<div class="arow"><b>${h}</b>${b}</div>`,kpi=(l,v)=>`<div class="arow" style="margin:0"><small class="bl" style="margin:0">${l}</small><div style="font-size:18px;font-weight:700">${v}</div></div>`;
+ $('#main').innerHTML=cuTabsHtml()+`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${clSel('dsyr',dsYr,[['','All years']].concat(yrs.map(y=>[y,y])))}${clSel('dsprj',dsPrj,[['','All projects']].concat(prjs.map(p=>[p,clShort(p)])))}</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">${kpi('Total spent (KWD)',k3(tot))}${kpi('Lines',L.length.toLocaleString('en-US'))}${kpi('Average per month',k3(ms.length?tot/ms.length:0))}${kpi('Highest month',topM?esc(clMon(topM))+'<div style="font-size:12px;font-weight:400">'+k3(byM[topM])+'</div>':'\u2014')}</div>
+ ${card('Spending by month',dsBars(ms.slice(-24).map(m=>[clMon(m),byM[m]]),k3)+(ms.length>24?'<small class="bl">Last 24 months shown</small>':''))}
+ ${card('By account category',dsBars(byA.slice(0,10),k3)+(byA.length>10?`<small class="bl">Top 10 of ${byA.length} accounts</small>`:''))}
+ ${card('By project',dsBars(byP,k3))}
+ ${last?card('Rising: last 3 months vs the 3 before',rise.length?rise.map(z=>`<div style="padding:6px 0;border-top:1px solid var(--line,#eee);display:flex;justify-content:space-between;gap:8px"><span>${esc(z[0])}</span><span style="text-align:right"><b style="color:#b3261e">+${k3(z[3])}</b><small class="bl" style="margin:0">${k3(z[2])} to ${k3(z[1])}</small></span></div>`).join('')+`<small class="bl">${esc(clMon(p3[2]))} to ${esc(clMon(p3[0]))} vs ${esc(clMon(r3[2]))} to ${esc(clMon(r3[0]))}. Not affected by the filters above.</small>`:'<small class="bl">Nothing is rising.</small>'):''}
+ ${card('Lines charged to a person',stg.length?dsBars(stg,k3)+`<small class="bl">${st.length} lines with a staff name or employee number. Tap a name in the Ledger tab to open the profile.</small>`:'<small class="bl">None in this selection.</small>')}
+ ${card('Data checks',`<small class="bl">${fl} flagged line${fl===1?'':'s'} in this selection (duplicates, negative, invoice date after entry date, very old invoice date, posted over 180 days late). Nothing was removed.</small>`)}`}
+
 document.addEventListener('click',async e=>{
  if(tab!==10)return;
  const t=e.target;if(t.closest&&t.closest('[data-pe]'))return;
  const b=t.closest&&t.closest('[data-cu],[data-cuopen],[data-cux],[data-cud]');if(!b)return;
  e.preventDefault();e.stopPropagation();
  if(b.dataset.cuopen){cuView=+b.dataset.cuopen;render();return}
+ if(b.dataset.cu&&b.dataset.cu.slice(0,2)==='t_'){cuTab=b.dataset.cu.slice(2);cuView=null;if(cuTab!=='list'&&!CL)clLoad();render();return}
+ if(b.dataset.cu==='clmore'){clLim+=60;render();return}
  if(b.dataset.cu==='new'){if(P.owner)cuNewForm(null);return}
  if(b.dataset.cu==='retry'){cuErr='';CU=null;render();return}
  if(b.dataset.cu==='back'){cuView=null;render();return}
@@ -5825,8 +5879,8 @@ document.addEventListener('click',async e=>{
   const ok=await permSecure({rpc:'custody_delete_expense',args:{p_id:x.id},title:'Delete expense?',btn:'Delete',label:'Petty cash #'+c.number,rows:[['Petty cash','#'+c.number+' \u00b7 '+cuName(c.emp_no)],['Expense',(x.account_name||'Expense')+' \u00b7 '+k3(x.amount)],['Invoice',(x.invoice_no||'\u2014')+' \u00b7 '+x.inv_date]]});
   if(ok){await cuLoad();toast('Expense deleted')}}
 },true);
-document.addEventListener('input',e=>{if(tab===10&&e.target.id==='cuq'){cuQ=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('cuq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}});
-document.addEventListener('change',e=>{if(tab!==10)return;const m={cut:v=>cuT=v,cus:v=>cuS=v,cue:v=>cuE=v,cup:v=>cuP=v}[e.target.id];if(m){m(e.target.value);render()}});
+document.addEventListener('input',e=>{if(tab===10&&e.target.id==='clq'){clQ=e.target.value;clLim=60;const p=e.target.selectionStart;render();const i=document.getElementById('clq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}return}if(tab===10&&e.target.id==='cuq'){cuQ=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('cuq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}});
+document.addEventListener('change',e=>{if(tab!==10)return;const m={cut:v=>cuT=v,cus:v=>cuS=v,cue:v=>cuE=v,cup:v=>cuP=v,clyr:v=>{clYr=v;clLim=60},clacc:v=>{clAcc=v;clLim=60},clprj:v=>{clPrj=v;clLim=60},clflg:v=>{clFlg=v;clLim=60},dsyr:v=>dsYr=v,dsprj:v=>dsPrj=v}[e.target.id];if(m){m(e.target.value);render()}});
 function gpDelK(k){const[no,a]=gpKeyParse(k);if(a==='KNPC')gpDel(no);else gpRemoveX(no,a,()=>render())}
 async function gpDel(no){
  if(!P.gp)return;
