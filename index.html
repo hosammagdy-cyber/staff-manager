@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-253 -->
+<!-- build: team-255 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -428,7 +428,18 @@ function fixD(v){ // Excel serial / d-m-y / Date -> yyyy-mm-dd
 }
 try{data=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(data))data.forEach(e=>{e.civilExp=fixD(e.civilExp);e.noticeEnd=fixD(e.noticeEnd);e.termDate=fixD(e.termDate)})}catch(e){}
 if(!Array.isArray(data)){data=sample.map((e,i)=>({id:'s'+i,...e}));save()}
-const NM=e=>e?((e.en||'?')+(e.no?' ('+e.no+')':'')):'?';
+/* Display-only case rule: names, job titles, nationalities, teams and projects are drawn as "First Letter Capital, rest small". Stored data is never changed. */
+const TC_KEEP=new Set(['FAB','KGOC','KNPC','KOC','KIPIC','QC','QA','HSE','IVMS','HR','IT','CNC','TIG','ARC','MIG','NDT','CCTV','HVAC','SUV','AC','DIV','PMO','MEP','WPS','HRMGR','EMPTY','SINGLE','KT','CEO','GRP','PVC','LPG','PPE','CAD','GP','ID','UAE','KSA','KW','EIC','PDO','LNG']);
+const TC_SMALL=new Set(['of','and','the','for','in','on','to','at']);
+function TC(v){if(typeof v!=='string'||!v||/[\u0600-\u06FF]/.test(v))return v;let first=true;
+ return v.replace(/[A-Za-z0-9]+/g,w=>{const f=first;first=false;if(/\d/.test(w))return w;const u=w.toUpperCase();if(TC_KEEP.has(u))return u;
+  if(w.length>1&&w!==u&&w!==w.toLowerCase()&&w[0]===w[0].toUpperCase())return w;
+  const l=w.toLowerCase();if(!f&&TC_SMALL.has(l))return l;return l[0].toUpperCase()+l.slice(1)})}
+const NM=e=>e?(TC(e.en||'?')+(e.no?' ('+e.no+')':'')):'?';
+
+/* Display-only case rule for dropdown options: the stored text stays as the value, the label is drawn with the case rule. */
+{const fixOpt=o=>{if(!o||o.tagName!=='OPTION'||o.dataset.tc)return;const t=o.textContent,n=TC(t);o.dataset.tc='1';if(n!==t&&!o.hasAttribute('value'))o.setAttribute('value',t);if(n!==t)o.textContent=n};
+ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='OPTION')fixOpt(n);else if(n.querySelectorAll)n.querySelectorAll('option').forEach(fixOpt)}))).observe(document.documentElement,{childList:true,subtree:true})}
 const ename=id=>{const e=data.find(x=>x.id===id);return e?NM(e):id};
 function logAct(action,entity,label,details){
  try{
@@ -545,7 +556,7 @@ function homeSets(raw){
 /* ===== Notification texts: approved per-type Management and Team drafts (copy only, nothing is sent) ===== */
 const NX_SIGN='Hossameldin Magdy',NX_PU={t:0,L:null};
 const nxOk=e=>e&&String(e.no||'').trim()!=='1424';
-const nxN=e=>(e.en||e.ar||'?')+' ('+(e.no||'')+')';
+const nxN=e=>TC(e.en||e.ar||'?')+' ('+(e.no||'')+')';
 const nxD=x=>fmtDMY(x),nxTd=()=>fmtDMY(ymd(new Date()));
 const nxPlural=(n,w)=>n+' '+w+(n==1?'':'s');
 function nxTypes(){
@@ -618,7 +629,7 @@ function renderHome(){
  let h='<div class="hmwrap">'+hmBar()+`<div class="arow"><b>Today's attendance</b><small class="bl">Tap a tile to see those employees</small><div class="hgrid">${T.map(t=>`<button type="button" class="htile${hList===t[0]?' sel':''}" data-hl="${t[0]}"><b${t[2]?` style="color:${t[2]}"`:''}>${S[t[0]].length}</b><small>${t[1]}</small></button>`).join('')}</div>
  <div class="hmore" data-hgo="att">Open Attendance \u203a</div></div>`;
  if(hList){
-  const nm=(e,x)=>`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b>${x?` <small class="bl">${x.replace(/^ \u00b7 /,'')}</small>`:''}</span><small class="bl">${esc(e.title||'')}</small></div>`;
+  const nm=(e,x)=>`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b>${x?` <small class="bl">${x.replace(/^ \u00b7 /,'')}</small>`:''}</span><small class="bl">${esc(TC(e.title||''))}</small></div>`;
   const L=S[hList],ttl=T.find(t=>t[0]===hList)[1];
   const x=e=>{const r=rec(today,e.id);if(hList==='present'||hList==='noout'||hList==='short'){const w=workedMin(r);return ' \u00b7 in '+esc(r.in)+(r.out&&r.out!=='NP'?' out '+esc(r.out):'')+(hList==='short'&&w!==null?' \u00b7 worked '+hm(Math.max(0,w)):'')}if(hList==='leave'){const l=leaves.find(z=>z.emp===e.id&&z.status==='Approved'&&z.from<=today&&today<=z.to);return l?' \u00b7 '+esc(TYPES[l.type]||l.type)+' until '+esc(l.to):''}return ''};
   h+=`<div class="arow"><b>${ttl} (${L.length})</b><small class="bl">Tap a name to open the profile. Tap the tile again to close.</small>${L.length?L.map(e=>nm(e,x(e))).join(''):'<div class="empty">Nobody in this list.</div>'}</div>`;
@@ -646,14 +657,21 @@ function renderHome(){
    const beds=R.filter(r=>!r.single),occ=beds.filter(r=>r.b.emp_no).length,emp=beds.filter(r=>r.empty).length,left=beds.filter(r=>r.left).length;
    const rm=new Map();R.forEach(r=>rm.set(hbRoomKey(r.b),r.indiv));let ni=0,ns=0;rm.forEach(v=>{v?ni++:ns++});
    const H=hbHandover(R),ho=H.empty.length+H.moves.filter(m=>m.tgt).length;
-   h+=`<div class="arow"><b>Accommodation</b><small class="bl">Tap to open Accommodation</small><div class="hgrid">`+[['Beds',beds.length],['Occupied',occ],['Empty beds',emp],['Single rooms',ni],['Shared rooms',ns],['Flats to hand over',ho]].map(t=>`<button type="button" class="htile" data-hgo="housing"><b>${t[1]}</b><small>${t[0]}</small></button>`).join('')+`</div>${left?`<div class="klrow" data-hgo="housing"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}<div class="hmore" data-hgo="housing">Open Accommodation \u203a</div></div>`}
+   const hbL=r=>{const b=r.b,e=r.e,loc='Bld '+esc(b.building||'-')+' \u00b7 Floor '+esc(b.floor||'-')+' \u00b7 Flat '+esc(b.flat||'-')+' \u00b7 '+esc(roomLbl(b.room));return `<div class="klrow" ${e?`data-hemp="${e.id}"`:''}><span><b>${r.empty?'Empty bed':r.single?'Single':esc(e?NM(e):(b.sheet_name||b.emp_no)+' ('+b.emp_no+')')}</b>${e&&!r.empty?` <small class="bl">${esc(TC(e.title||''))}</small>`:''}</span><small class="bl">${loc}</small></div>`};
+   const HBS={beds:['Beds',beds],occ:['Occupied',beds.filter(r=>r.b.emp_no)],empty:['Empty beds',beds.filter(r=>r.empty)],indiv:['Single rooms',beds.filter(r=>r.indiv)],shared:['Shared rooms',beds.filter(r=>!r.indiv)],left:['Left, still has a bed',beds.filter(r=>r.left)]};
+   const hk0=hK.hb,hbSel=hk0&&(HBS[hk0]||hk0==='handover');
+   let hbList='';
+   if(hbSel){if(hk0==='handover'){const mv=H.moves.filter(m=>m.tgt);hbList=`<div style="font-weight:700;margin:10px 0 4px">Flats to hand over (${ho})</div>`+(H.empty.map(x=>`<div class="klrow"><span><b>${esc(x.t)}</b></span><small class="bl">Empty now</small></div>`).join('')+mv.map(m=>`<div class="klrow"><span><b>${esc(m.t)}</b></span><small class="bl">Move ${esc(NM(m.p.e)||m.p.b.emp_no)}</small></div>`).join('')||'<div class="empty">Nothing in this list.</div>')}
+    else{const L=HBS[hk0][1];hbList=`<div style="font-weight:700;margin:10px 0 4px">${HBS[hk0][0]} (${L.length})</div>`+(L.length?L.slice(0,15).map(hbL).join('')+(L.length>15?`<small class="bl">+${L.length-15} more. Open Accommodation to see all.</small>`:''):'<div class="empty">Nothing in this list.</div>')}}
+   h+=`<div class="arow"><b>Accommodation</b><small class="bl">Tap a tile to see the list. Tap again to clear.</small><div class="hgrid">`+[['beds','Beds',beds.length],['occ','Occupied',occ],['empty','Empty beds',emp],['indiv','Single rooms',ni],['shared','Shared rooms',ns],['handover','Flats to hand over',ho]].map(t=>hkTile('hb',t[0],t[2],t[1],'')).join('')+`</div>${left?`<div class="klrow${hk0==='left'?' sel':''}" data-hk="hb:left" style="cursor:pointer"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}${hbList}<div class="hmore" data-hgo="housing${hbSel?':'+hk0:''}">Open Accommodation${hbSel?' (filtered)':''} \u203a</div>`}
  }
  const od=overdueList().filter(x=>hmOk(x.e)).length,en=endingList().filter(x=>hmOk(x.e||(x.o&&x.o.e))).length,cp=(P.owner||CU_MINE)?cuPendAll().filter(z=>!hmOn()||hmOk(hfEmp(z.c.emp_no))).length:0;
  const ar=[];if(P.edit){ar.push(['Overdue from leave',od,'od','overdue']);ar.push(['Leave ending in 5 days',en,'wn','ending'])}
  if(P.owner||CU_MINE)ar.push(['Petty cash waiting for approval',cp,'wn','cash']);
  if(ar.length){const L1={overdue:overdueList().filter(x=>hmOk(x.e)),ending:endingList().filter(x=>hmOk(x.e||(x.o&&x.o.e)))};
-  const rows=hK.na&&L1[hK.na]?L1[hK.na].slice(0,8).map(x=>{const e=x.e||(x.o&&x.o.e);return e?`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b></span><small class="bl">${esc(e.title||'')}</small></div>`:''}).join(''):'';
-  h+=`<div class="arow"><b>Also needs attention</b><small class="bl">Tap a tile to see the names. Petty cash opens its screen.</small><div class="hgrid" style="grid-template-columns:repeat(${ar.length},1fr)">${ar.map(a=>a[3]==='cash'?`<button type="button" class="htile" data-hgo="cash"><b style="color:var(--warn)">${a[1]}</b><small>Petty cash waiting</small></button>`:hkTile('na',a[3],a[1],a[0],a[2]==='od'?'#c2473e':'var(--warn)')).join('')}</div>${rows}${hK.na?`<div class="hmore" data-hgo="${hK.na}">Open Leave \u203a</div>`:''}</div>`}
+  const CPL=(P.owner||CU_MINE)?cuPendAll().filter(z=>!hmOn()||hmOk(hfEmp(z.c.emp_no))):[];
+  const rows=hK.na==='cash'?(CPL.length?CPL.slice(0,8).map(z=>{const e=hfEmp(z.c.emp_no);return `<div class="klrow"${e?` data-hemp="${e.id}"`:''}><span><b>${esc(e?NM(e):cuName(z.c.emp_no)+' ('+z.c.emp_no+')')}</b></span><small class="bl">Petty cash #${esc(z.c.number)} \u00b7 spent ${k3(z.s.spent)} of ${k3(z.c.amount)} KWD</small></div>`}).join(''):'<div class="empty">Nothing waiting.</div>'):hK.na&&L1[hK.na]?L1[hK.na].slice(0,8).map(x=>{const e=x.e||(x.o&&x.o.e);return e?`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b></span><small class="bl">${esc(TC(e.title||''))}</small></div>`:''}).join(''):'';
+  h+=`<div class="arow"><b>Also needs attention</b><small class="bl">Tap a tile to see the names. Tap again to clear.</small><div class="hgrid" style="grid-template-columns:repeat(${ar.length},1fr)">${ar.map(a=>a[3]==='cash'?hkTile('na','cash',a[1],'Petty cash waiting','var(--warn)'):hkTile('na',a[3],a[1],a[0],a[2]==='od'?'#c2473e':'var(--warn)')).join('')}</div>${rows}${hK.na?`<div class="hmore" data-hgo="${hK.na}">Open ${hK.na==='cash'?'Petty cash':'Leave'} \u203a</div>`:''}</div>`}
  $('#main').innerHTML=h+'</div>';
 }
 $('#main').addEventListener('click',e=>{if(tab!==11)return;
@@ -662,12 +680,12 @@ $('#main').addEventListener('click',e=>{if(tab!==11)return;
  const t=e.target.closest&&e.target.closest('[data-hl]');if(t){hList=hList===t.dataset.hl?'':t.dataset.hl;render();return}
  const g=e.target.closest&&e.target.closest('[data-hgo]');
  if(g){const k=g.dataset.hgo;
-  if(k==='att'){tab=1;aMode='day';aDate=ymd(new Date())}
+  if(k==='att'){tab=1;aMode='day';aDate=ymd(new Date());dsF='';const mp={present:'pr',leave:'lv',notin:'ni',noout:'op',staff:'st'};if(hList&&mp[hList]){dsF=mp[hList];dsFd=aDate}}
   else if(k==='pend'){tab=2;lMode='requests';lFilt='pending'}
   else if(k==='overdue'||k==='ending'){tab=2;lMode='requests';lFilt=k}
-  else if(k==='gp'){tab=9;gpF='all'}
+  else if(k==='gp'){tab=9;gpF=hK.gp==='expired'?'expired':(hK.gp==='w7'||hK.gp==='w30')?'soon':'all'}
   else if(k==='cash'){tab=10}
-  else if(k==='housing'){tab=12}
+  else if(k.split(':')[0]==='housing'){tab=12;const hk=k.split(':')[1]||'';hbB=hmB;hbP=hmP;hbQ=hmQ;hbF=hk==='handover'?'all':(hk||'all');if(hk==='handover'){render();hbHandoverModal();return}}
   render();return}
  const m=e.target.closest&&e.target.closest('[data-hemp]');if(m)openProf(m.dataset.hemp)});
 {const st=document.createElement('style');st.textContent='.hgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}.htile{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;font:inherit;color:var(--ink);cursor:pointer}.htile b{display:block;font-size:24px}.htile small{color:var(--mute);font-size:11px}.htile:after{content:"\\203a";position:absolute;right:7px;top:4px;color:var(--pri);font-weight:700}.htile.sel{outline:2px solid var(--pri)}.hmore{text-align:center;color:var(--pri);font-size:13px;font-weight:600;padding-top:10px;cursor:pointer}';document.head.appendChild(st)}
@@ -730,7 +748,7 @@ function render(){
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
  $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
- <div class="info"><b>${esc(NM(e))}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(e.title)}${e.dept?' · '+esc(e.dept):''}${e.team?' · '+esc(e.team):''}</small></div>
+ <div class="info"><b>${esc(NM(e))}</b>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}<small>${esc(e.no)} · ${esc(TC(e.title))}${e.dept?' · '+esc(TC(e.dept)):''}${e.team?' · '+esc(TC(e.team)):''}</small></div>
  ${(()=>{const w=resAlertOf(e);return w?`<span class="badge ${w.days<0?'LeftBed':'Onleave'}" data-bg="civil" style="margin-right:6px">${w.lbl} ${w.days<0?'expired':w.days+'d'}</span>`:''})()}${(()=>{const od=overdueOf(e);return od?`<span class="badge tover" data-bg="overdue" style="margin-right:6px" title="Expected back ${od.ret}">Overdue ${od.days}d</span>`:''})()}${canAsg()&&asgOk(e)?`<button type="button" class="asgb" data-asg="${e.id}">Assign</button>`:''}${P.edit?`<select class="stsel ${stCls(e)}" data-st="${e.id}" aria-label="Change status" title="${esc(stLabel(e))}">${isLate(e)?'<option selected disabled>Late from leave</option>':''}${['Active','On leave','Terminated','Resigned','Inactive'].map(x=>`<option ${x===e.status&&!isLate(e)?'selected':''}>${x}</option>`).join('')}</select>`:`<span class="badge ${stCls(e)}">${esc(stLabel(e))}</span>`}</div>`).join(''):`<div class="empty">${stFilter&&data.length?'No '+stFilter+' employees'+(k||resOnly?' match your search.':'.'):resOnly?'No Civil ID expiry alerts.':data.length?'No employees match your search.':'No employees yet. Tap + to add one.'}</div>`);
  const ra=$('#resall');if(ra){ra.onclick=()=>{resOnly=false;render()};
   if(!$('#resact')){const d=document.createElement('div');d.id='resact';d.className='row lrow';d.style.margin='8px 0';
@@ -819,7 +837,7 @@ function askExt(emp,l,done){
 function extendLeave(emp,l){
  askExt(emp,l,(v,nf)=>{
   if(P.approve){const o=l.to;l.to=v;logAct('edit','leave',NM(emp)+' \u00b7 '+TYPES[l.type],'extended '+o+' \u2192 '+v+', returns '+nextWork(v));saveLeaves();toast(NM(emp)+': leave extended, returns '+nextWork(v))}
-  else{leaves.unshift({id:'l'+Date.now(),emp:emp.id,type:l.type,from:nf,to:v,status:'Pending'});logAct('add','leave',NM(emp)+' \u00b7 '+TYPES[l.type],nf+' \u2192 '+v+' \u00b7 extension request');saveLeaves();toast('Extension request sent for approval')}
+  else{leaves.unshift({id:'l'+Date.now(),emp:emp.id,type:l.type,from:nf,to:v,status:'Pending'});logAct('add','leave',NM(emp)+' \u00b7 '+TYPES[l.type],nf+' \u2192 '+v+' \u00b7 extension request');saveLeaves();toast('Extension request sent for approval.')}
   render();if(profId===emp.id)openProf(emp.id);updBell()})
 }
 function markBack(emp){
@@ -862,13 +880,13 @@ function openAssign(id){
  const depts=[...new Set(data.map(x=>(x.dept||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(e.dept&&!depts.includes(e.dept))depts.push(e.dept);
  const teams=teamList();
  const w=document.createElement('div');w.className='sheet show';w.id='asgsheet';
- w.innerHTML=`<div class="lc"><h3 style="margin:0 0 2px">Assign</h3><small class="bl"><b>${esc(NM(e))}</b>${e.dept?' \u00b7 '+esc(e.dept):''}${e.team?' \u00b7 '+esc(e.team):''}</small>
+ w.innerHTML=`<div class="lc"><h3 style="margin:0 0 2px">Assign</h3><small class="bl"><b>${esc(NM(e))}</b>${e.dept?' \u00b7 '+esc(TC(e.dept)):''}${e.team?' \u00b7 '+esc(TC(e.team)):''}</small>
  <div class="seg" style="margin-top:10px">${taskOk?'<button type="button" data-am="task" class="on">Task</button>':''}${projOk?'<button type="button" data-am="proj"'+(taskOk?'':' class="on"')+'>Project</button>':''}</div>
- <div id="asgtask" style="${taskOk?'':'display:none'}"><label>Task</label><select id="atk">${myT.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}${P.att?'<option value="__new__">+ Create new task\u2026</option>':''}</select>
+ <div id="asgtask" style="${taskOk?'':'display:none'}"><label>Task</label><select id="atk">${myT.map(t=>`<option value="${esc(t.id)}">${esc(TC(t.title))}</option>`).join('')}${P.att?'<option value="__new__">+ Create new task\u2026</option>':''}</select>
   <div id="atnew" style="display:none"><label>New task title</label><input id="atnt" placeholder="Task title" autocomplete="off"><label>Due date (optional)</label><input type="date" id="atnd"></div>
   <label>Role</label><div class="seg"><button type="button" data-ar="Member" class="on">Member</button><button type="button" data-ar="Leader">Leader</button></div><small class="bl" id="arnote"></small></div>
- <div id="asgproj" style="${taskOk?'display:none':''}">${(EXTRA[e.id]||[]).length?'<label>Also assigned to</label>'+(EXTRA[e.id]||[]).map((a,i)=>`<div class="klrow" style="cursor:default"><span><b>${esc(a.dept||'No project')}</b> <small class="bl">${esc(a.team||'No team')}</small></span><button type="button" data-aexr="${i}" style="padding:4px 10px">Remove</button></div>`).join(''):''}<div class="seg" style="margin-top:8px"><button type="button" data-apm="move" class="on">Move to</button><button type="button" data-apm="add">Also assign to</button></div><small class="bl" id="apmn">Moves the main project and team.</small><label>Project (department)</label><select id="apd">${depts.map(d=>`<option ${d===e.dept?'selected':''}>${esc(d)}</option>`).join('')}<option value="__new__">+ Add new project\u2026</option></select>
-  <label>Team</label><select id="apt"><option value="__keep__">Keep current${e.team?' ('+esc(e.team)+')':''}</option><option value="">No team</option>${teams.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__new__">+ Add new team\u2026</option></select></div>
+ <div id="asgproj" style="${taskOk?'display:none':''}">${(EXTRA[e.id]||[]).length?'<label>Also assigned to</label>'+(EXTRA[e.id]||[]).map((a,i)=>`<div class="klrow" style="cursor:default"><span><b>${esc(TC(a.dept||'No project'))}</b> <small class="bl">${esc(TC(a.team||'No team'))}</small></span><button type="button" data-aexr="${i}" style="padding:4px 10px">Remove</button></div>`).join(''):''}<div class="seg" style="margin-top:8px"><button type="button" data-apm="move" class="on">Move to</button><button type="button" data-apm="add">Also assign to</button></div><small class="bl" id="apmn">Moves the main project and team.</small><label>Project (department)</label><select id="apd">${depts.map(d=>`<option ${d===e.dept?'selected':''}>${esc(d)}</option>`).join('')}<option value="__new__">+ Add new project\u2026</option></select>
+  <label>Team</label><select id="apt"><option value="__keep__">Keep current${e.team?' ('+esc(TC(e.team))+')':''}</option><option value="">No team</option>${teams.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__new__">+ Add new team\u2026</option></select></div>
  <label>Effective date</label><input type="date" id="aed" value="${today}">
  <div class="err" id="aerr" style="margin-top:8px"></div>
  <div class="row lrow" style="margin-top:12px"><button type="button" data-ax="x">Cancel</button><button type="button" class="save" data-ax="ok">Assign</button></div></div>`;
@@ -1056,7 +1074,7 @@ async function requestStatus(e,ch){
  const{error}=await sb.from('status_requests').insert({emp_id:e.id,emp_label:NM(e)+' ('+(e.no||'')+')',from_status:e.status||'',changes:ch,requested_by_email:session.user.email});
  if(error){alert('Could not send the status request: '+error.message);return}
  logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','status change requested: '+(ch.status||e.status));
- toast('Status change sent to the owner/admin for approval')}
+ toast('Status change sent to the owner or admin for approval.')}
 async function sreqPanel(){
  const old=document.getElementById('sreq');if(old)old.remove();
  if(!sb||!session||!P.admin||tab!==0)return;
@@ -1194,7 +1212,7 @@ function shareTextOnly(title,full){if(navigator.share){navigator.share({title:ti
 async function shareCardGo(mode,title,full,sp){
  if(mode==='text'){shareTextOnly(title,full);return}
  await cardLoadPhotos(sp);let blob;try{const cv=cardDraw(sp);blob=await new Promise(r=>cv.toBlob(r,'image/png'))}catch(e){blob=null}
- if(!blob){toast('Could not make the card, sharing text');shareTextOnly(title,full);return}
+ if(!blob){toast('Could not make the card. Sharing the text instead.');shareTextOnly(title,full);return}
  const fn='HRMgr-'+(String(title).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'card')+'.png',file=new File([blob],fn,{type:'image/png'}),d={files:[file],title:title};if(mode==='both')d.text=full;
  let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
  const save=()=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);if(mode==='both')shareTextOnly(title,full);else toast('Card saved to your device')};
@@ -1237,7 +1255,7 @@ function cardPrint(urls){
  const imgs=[...p.querySelectorAll('img')];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>{try{window.print()}catch(e){done()}},150))}
 function shareTxt(title,text,sp){const full='HRMgr | '+(hfSection()||'App')+'\n'+title+'\n\n'+text+'\n\n--\nShared by '+hfUser()+' | '+hfStamp();shareSheet(title,full,sp||cardAuto(title,text),text)}
 
-function cardNm(e){return e?(e.en||NM(e)):''}
+function cardNm(e){return e?TC(e.en||NM(e)):''}
 function cardDate(d){try{return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(',','')}catch(e){return d||''}}
 function cardLeaveTone(l,e){const t=ymd(new Date());if(l.status==='Pending')return['Pending approval','amb'];if(l.status==='Rejected')return['Rejected','red'];const od=e&&overdueOf(e);if(od&&l.to<t&&od.ret>l.to)return['Overdue return','red'];if(l.from<=t&&l.to>=t)return['Approved \u00b7 On leave','grn'];if(l.from>t)return['Approved \u00b7 Starting later','grn'];return['Ended','gry']}
 function cardLeave(l,e){const ct=cardLeaveTone(l,e);return {chip:ct[0],tone:ct[1],sect:'Leave',rows:[{n:cardNm(e),i:(e?e.no:'')+' \u00b7 '+(TYPES[l.type]||l.type)+' leave',nb:1}],kv:[['From',cardDate(l.from)],['To',cardDate(l.to)],['Working days',leaveDays(l.from,l.to)+' (Sat-Thu)'],['Back at work',cardDate(nextWork(l.to))],['Status',l.status]],foot:'Shared by '+hfUser()+' \u00b7 '+hfStamp()}}
@@ -1352,10 +1370,10 @@ function openProf(id){
    else if(r.in&&r.in!=='NP'){p++}
    else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++}}
  const y=+today.slice(0,4);
- const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(v)}</div>`:'';
+ const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(/^(Team|Nationality|Job title|Department|Project)$/.test(k)?TC(v):v)}</div>`:'';
  let h=`<button type="button" class="pback" id="pback">\u2039 Back</button><div class="phead"><div style="position:relative;flex:none">${avHtml(e,'av-lg')}${P.emp&&String(e.no)!=='1424'?`<button type="button" data-phcam="${e.id}" aria-label="Change photo" style="position:absolute;right:-4px;bottom:-4px;width:28px;height:28px;border-radius:50%;border:2px solid var(--card);background:var(--pri);color:#fff;display:grid;place-items:center;padding:0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>`:''}</div><div><h2 style="margin:0">${esc(NM(e))}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${stCls(e)}">${esc(stLabel(e))}</span></div></div>`;
  h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Also assigned',(EXTRA[e.id]||[]).map(a=>[a.dept,a.team].filter(Boolean).join(' / ')).join('; '))}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Termination / resignation date',e.termDate)+kvr('Notice period end',e.noticeEnd?e.noticeEnd+(inNotice(e)?' \u00b7 '+noticeLeft(e)+' day(s) left':''):'')+kvr('Early release',e.erState==='granted'?'Granted '+(e.erDate||''):e.erState==='requested'?'Requested':'')}${kvr('Notes',e.notes)}</div>`;
- {const mt=(tasks||[]).map(t=>({t,r:tLeads(t).includes(e.id)?'Leader':tTeam(t).includes(e.id)?'Member':''})).filter(x=>x.r);if(mt.length)h+=`<div class="psec"><h3>Tasks</h3>${mt.map(x=>`<div class="mini">${esc(x.t.title)} \u00b7 ${x.r} \u00b7 ${esc((TS[x.t.status]||TS.open)[0])}</div>`).join('')}</div>`}
+ {const mt=(tasks||[]).map(t=>({t,r:tLeads(t).includes(e.id)?'Leader':tTeam(t).includes(e.id)?'Member':''})).filter(x=>x.r);if(mt.length)h+=`<div class="psec"><h3>Tasks</h3>${mt.map(x=>`<div class="mini">${esc(TC(x.t.title))} \u00b7 ${x.r} \u00b7 ${esc((TS[x.t.status]||TS.open)[0])}</div>`).join('')}</div>`}
  try{h+=fvProfBlock(e)}catch(_e){}
  try{const pj=[...new Set([e.dept,...(EXTRA[e.id]||[]).map(a=>a.dept)].filter(Boolean))];if(pj.length>=2){const cur=pj.includes(e.costDept)?e.costDept:e.dept;h+=`<div class="psec"><h3>Cost allocation</h3><div class="mini">Payroll for this employee is costed to one project.</div>${divMgrC()?`<select id="costsel">${pj.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<div><b>${esc(cur)}</b></div>`}</div>`}}catch(x){}
  h+=`<div class="psec"><h3>Civil ID</h3><div class="kv"><span>Civil ID Num.</span><div>${esc(e.civil||'\u2014')}</div><span>Civil ID expiry</span><div>${resCell(e,'civilExp')}</div></div><div class="mini">Alerts appear 30 days before an expiry date.</div></div>`;
@@ -1370,7 +1388,7 @@ function openProf(id){
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)} \u00b7 ${cycLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  if(P.payroll){const hh=salHist.filter(x=>x.emp===e.id).slice(-8).reverse();if(hh.length)h+=`<div class="psec"><h3>Salary history</h3>${hh.map(x=>`<div class="mini" style="margin-bottom:4px"><b>${esc(x.d)}</b> \u00b7 basic ${money(x.basic)} \u00b7 allowances ${money(x.allow)} \u00b7 deductions ${money(x.ded)}${x.note?' \u00b7 '+esc(x.note):''}</div>`).join('')}</div>`}
  const et=tasks.filter(t=>tHas(t,e.id));
- h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(t.title)} \u00b7 ${tLeads(t).includes(e.id)?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
+ h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(TC(t.title))} \u00b7 ${tLeads(t).includes(e.id)?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
  {const od=overdueOf(e);if(od){h+=`<div class="psec"><h3 style="color:#d64545">Overdue return</h3><div>Leave ended ${od.l.to}. Expected back <b>${od.ret}</b>, ${od.days} day(s) ago, and still marked On leave.</div>${P.edit?`<div class="row lrow" style="margin-top:6px"><button type="button" data-ov="ext">Extend leave</button><button type="button" class="save" data-ov="back">Mark as returned</button></div>`:''}</div>`}}
  if(inNotice(e)&&P.edit){h+=`<div class="psec"><h3>Early release</h3><div class="mini">${e.erState==='requested'?'Early release requested, waiting for approval.':'No early release request.'}</div><div class="row lrow" style="margin-top:6px">${e.erState==='requested'?'<button type="button" data-er="cancel">Withdraw request</button>':'<button type="button" data-er="req">Record request</button>'}${P.approve?'<button type="button" class="save" data-er="grant">Grant early release</button>':''}</div></div>`}
  if(canShare())h+=`<div style="margin-top:14px"><button type="button" class="save" data-sh="emp|${esc(e.id)}" style="width:100%">Share</button></div>`;
@@ -1440,7 +1458,7 @@ document.addEventListener('click',e=>{
  if(!a.length){toast('No alerts to share');return}
  const ln=x=>NM(x.e)+': '+x.lbl+' '+(x.days<0?'expired '+(-x.days)+' day'+(x.days<-1?'s':'')+' ago ('+x.d+')':x.days+' day'+(x.days==1?'':'s')+' left ('+x.d+')');
  if(b.dataset.ra==='share'){if(!canShare())return;shareTxt('Civil ID alerts \u00b7 '+td,'Dear Team,\n\nThe following Civil ID / residency expiries need action:\n\n'+a.map(x=>'- '+ln(x)).join('\n')+'\n\nKindly start the renewals and confirm once done.\n\nThank you.');return}
- openPrint('Civil ID alerts',a.length+' alert'+(a.length==1?'':'s')+' \u00b7 '+td,'<table><tr><th>Employee</th><th>Employee ID</th><th>Document</th><th>Expiry</th><th>Status</th></tr>'+a.map(x=>'<tr><td><b>'+esc(x.e.en)+'</b></td><td>'+esc(x.e.no)+'</td><td>'+esc(x.lbl)+'</td><td>'+esc(x.d)+'</td><td>'+(x.days<0?'Expired '+(-x.days)+' days ago':x.days+' days left')+'</td></tr>').join('')+'</table>','portrait');
+ openPrint('Civil ID alerts',a.length+' alert'+(a.length==1?'':'s')+' \u00b7 '+td,'<table><tr><th>Employee</th><th>Employee ID</th><th>Document</th><th>Expiry</th><th>Status</th></tr>'+a.map(x=>'<tr><td><b>'+esc(TC(x.e.en))+'</b></td><td>'+esc(x.e.no)+'</td><td>'+esc(x.lbl)+'</td><td>'+esc(x.d)+'</td><td>'+(x.days<0?'Expired '+(-x.days)+' days ago':x.days+' days left')+'</td></tr>').join('')+'</table>','portrait');
  if(b.dataset.ra==='pdf')setTimeout(()=>{const p=document.getElementById('pvpdf');if(p)p.click()},50);
 });
 document.addEventListener('click',e=>{
@@ -1451,7 +1469,7 @@ document.addEventListener('click',e=>{
  if(bg){e.stopPropagation();e.preventDefault();if(bg.dataset.bg==='overdue'){tab=2;lMode='requests';lFilt='overdue';render()}else{tab=0;resOnly=true;q='';render()}}
 },true);
 function erAct(e,a){
- if(a==='req'){e.erState='requested';logAct('edit','employee',NM(e),'early release requested');save();openProf(e.id);toast('Early release requested');return}
+ if(a==='req'){e.erState='requested';logAct('edit','employee',NM(e),'early release requested');save();openProf(e.id);toast('Early release requested.');return}
  if(a==='cancel'){e.erState='';logAct('edit','employee',NM(e),'early release request withdrawn');save();openProf(e.id);return}
  if(a==='grant'){if(!P.approve){alert('Granting early release needs approval permission.');return}
   if(!confirm('Grant early release to '+NM(e)+'? The status becomes Inactive now.'))return;
@@ -1714,7 +1732,7 @@ const teamCol=t=>TEAMCOL[String(t||'').trim().toLowerCase()]||'#14181d';
 function cardHtml(e){
  const ini=esc((e.en||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase());
  const photo=e.photo?`<img src="${e.photo}" alt="">`:`<div class="ini">${ini}</div>`;
- const en=String(e.en||''),ar=String(e.ar||''),ti=String(e.title||'');
+ const en=TC(String(e.en||'')),ar=String(e.ar||''),ti=TC(String(e.title||''));
  const nf=en.length<=18?4.4:en.length<=26?3.6:3.0,af=ar.length<20?3.8:2.9,tf=ti.length<22?3.8:ti.length<30?3.2:2.8;
  return `<div class="idc">
  <img class="idc-wm" alt="" src="${SPETCO_LOGO}">
@@ -1741,7 +1759,7 @@ function idPicker(){
   o.innerHTML='<div style="position:sticky;top:calc(-12px - env(safe-area-inset-top,0px));z-index:2;background:var(--bg);margin:calc(-12px - env(safe-area-inset-top,0px)) -12px 10px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)"><button type="button" id="idpx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:9px 14px;font-weight:600">\u2039 Back</button><b style="flex:1;font-size:17px">Print ID cards</b></div>'
   +'<div class="mini" style="margin-bottom:8px">'+src.length+' employee'+(src.length>1?'s':'')+' in the current list. Tick the people to print.</div>'
   +'<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" id="idpa" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">Select all</button><button type="button" id="idpn" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">Clear</button></div>'
-  +src.map(e=>'<label class="card" style="cursor:pointer"><input type="checkbox" data-pk="'+esc(e.id)+'" '+(sel.has(e.id)?'checked':'')+' style="width:20px;height:20px;flex:none"><div class="info" style="flex:1;min-width:0"><b>'+esc(NM(e))+'</b><small style="display:block">'+(e.title?esc(e.title)+' \u00b7 ':'')+esc(stLabel(e))+'</small></div></label>').join('')
+  +src.map(e=>'<label class="card" style="cursor:pointer"><input type="checkbox" data-pk="'+esc(e.id)+'" '+(sel.has(e.id)?'checked':'')+' style="width:20px;height:20px;flex:none"><div class="info" style="flex:1;min-width:0"><b>'+esc(NM(e))+'</b><small style="display:block">'+(e.title?esc(TC(e.title))+' \u00b7 ':'')+esc(stLabel(e))+'</small></div></label>').join('')
   +'<div style="position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)"><button type="button" id="idpg" '+(sel.size?'':'disabled')+' style="width:100%;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px">Print selected ('+sel.size+')</button></div>';
   o.querySelector('#idpx').onclick=()=>o.remove();
   o.querySelector('#idpa').onclick=()=>{src.forEach(e=>sel.add(e.id));draw()};
@@ -1783,7 +1801,7 @@ function printOt(){
  const cur=esc(pay.rules.cur);let tn=0,tf=0,th=0,ta=0;
  const rows=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep(e.no+' '+e.en+' '+(e.ar||''))).map(e=>({e,c:calc(e,pMonth)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
   const h=n=>n?(+n.toFixed(2)):'\u2014';
-  return `<tr><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="r">${h(c.otN)}</td><td class="r">${h(c.otF)}</td><td class="r">${h(c.otHol)}</td><td class="r">${h(c.otN+c.otF+c.otHol)}</td><td class="r"><b>${money(c.otAmt)}</b></td></tr>`}).join('');
+  return `<tr><td>${esc(e.no)}</td><td><b>${esc(TC(e.en))}</b></td><td class="r">${h(c.otN)}</td><td class="r">${h(c.otF)}</td><td class="r">${h(c.otHol)}</td><td class="r">${h(c.otN+c.otF+c.otHol)}</td><td class="r"><b>${money(c.otAmt)}</b></td></tr>`}).join('');
  const f=n=>+n.toFixed(2);
  openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208',((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
@@ -1793,13 +1811,13 @@ function printTab(){
   const k=q.trim().toLowerCase();
   const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k))&&(!stFilter||e.status===stFilter));
   const sc=[stFilter?'Status: '+stFilter:'',resOnly?'Civil ID alerts only':'',k?'Search: "'+q.trim()+'"':''].filter(Boolean);
-  const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(e.en)}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(e.title)}</td><td>${esc(e.dept)}</td><td>${esc(e.team)}</td><td>${esc(e.phone)}</td><td class="brk">${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
+  const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(TC(e.en))}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(TC(e.title))}</td><td>${esc(TC(e.dept))}</td><td>${esc(TC(e.team))}</td><td>${esc(e.phone)}</td><td class="brk">${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
   openPrint('Employees',(sc.length?list.length+' of '+data.length+' employees \u00b7 '+sc.join(' \u00b7 '):list.length+' employees')+' \u00b7 '+today,`<table><tr><th></th><th>Employee ID</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
  }else if(tab===1){
   if(aMode==='day'){
    const ATL=()=>(aMode==='day'?data.filter(e=>!hideInact(e,aDate)&&!attEx(e)):data.filter(e=>(!isOut(e)||monthHas(e,aMonth))&&!attEx(e))).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e)&&!attEx(e));
    const rows=ATL().map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).filter(tqKeep).join('');
+    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).filter(tqKeep).join('');
    openPrint('Attendance \u00b7 '+aDate,(HOLIDAYS[aDate]?holName(aDate)+' (public holiday)':isWeekend(aDate)?'Friday (weekend)':today)+' \u00b7 '+rowCnt(rows)+' employees'+fScope(1)+shiftTxt()+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
@@ -1807,7 +1825,7 @@ function printTab(){
    const rows=ATL().map(e=>{let p=0,l=0,a=0,o=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
      if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++}
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).filter(tqKeep).join('');
+    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).filter(tqKeep).join('');
    openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Fridays and public holidays are off \u00b7 '+rowCnt(rows)+' employees'+fScope(1)+shiftTxt()+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
   }
  }else if(tab===2){
@@ -1816,19 +1834,19 @@ function printTab(){
    openPrint(lvLabel(),list.length+' record'+(list.length==1?'':'s')+tqNote()+' \u00b7 '+today,`<table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const rows=staffList().map(e=>{const A=entitle(e.id,'annual'),S=entitle(e.id,'sick'),au=usedDays(e.id,'annual','Approved',lYear),su=usedDays(e.id,'sick','Approved',lYear);
-    return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td>${A}</td><td>${au}</td><td>${A-au}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).filter(tqKeep).join('');
+    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${A}</td><td>${au}</td><td>${A-au}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).filter(tqKeep).join('');
    openPrint('Leave balances \u00b7 '+lYear,'Approved working days (Sat\u2013Thu) \u00b7 '+rowCnt(rows)+' employees'+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Annual ent.</th><th>Used</th><th>Left</th><th>Sick ent.</th><th>Used</th><th>Left</th></tr>${rows}</table>`);
   }
  }else if(tab===3){
   const rowP=e=>{const c=calc(e,pMonth);
-   return `<tr><td><b>${esc(e.en)}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`};
+   return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`};
   const PL=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep(rowP(e)));
   const rows=PL.map(rowP).join('');
   const tot=PL.reduce((s,e)=>s+calc(e,pMonth).net,0);
   openPrint('Payroll \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+esc(pay.rules.cur)+' \u00b7 '+PL.length+' employees'+esc(fScope(3)+tqNote()),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
   const list=tasks.filter(t=>tFilter==='all'||(tFilter==='done')===(t.status==='done')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
-  const rows=list.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${tLeads(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).filter(tqKeep).join('');
+  const rows=list.map(t=>`<tr><td><b>${esc(TC(t.title))}</b></td><td>${tLeads(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).filter(tqKeep).join('');
   openPrint('Tasks',rowCnt(rows)+' task'+(rowCnt(rows)==1?'':'s')+' \u00b7 '+({open:'Open',done:'Done',all:'All'}[tFilter]||'')+tqNote()+' \u00b7 '+today,`<table><tr><th>Title</th><th>Leaders</th><th>Members</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
  }else if(tab===5){
   const ym=today.slice(0,7);
@@ -2103,7 +2121,7 @@ function renderAtt(){
   h+=list.length?(dsF&&dsFd===aDate&&DSL&&DSL[dsF]?list.filter(e=>DSL[dsF].some(x=>x[0].id===e.id)):list).map(e=>{
    const r=rec(aDate,e.id),[t,c]=status(aDate,e,today);
    return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
-   <div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(e.title):''} · ${shiftName(e)}${(()=>{const w=workedMin(r);return w===null?'':' · worked '+hm(Math.max(0,w))+(otMin(r,aDate)?' · OT '+hm(otMin(r,aDate)):'')})()}</small></div>${t?`<span class="badge ${c}">${t}</span>`:''}</div>
+   <div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(TC(e.title)):''} · ${shiftName(e)}${(()=>{const w=workedMin(r);return w===null?'':' · worked '+hm(Math.max(0,w))+(otMin(r,aDate)?' · OT '+hm(otMin(r,aDate)):'')})()}</small></div>${t?`<span class="badge ${c}">${t}</span>`:''}</div>
    <div class="times"><div class="t"><span>Check-in</span><div><input type="time" data-f="in" value="${r.in&&r.in!=='NP'?r.in:''}" ${P.punch&&r.in!=='NP'?'':'disabled'}>${P.punch&&r.in!=='NP'?'<button data-now="in">Now</button>':''}</div><select data-fm="in" ${P.punch?'':'disabled'}><option value="" ${r.in!=='NP'?'selected':''}>time</option><option value="NP" ${r.in==='NP'?'selected':''}>No punch</option></select></div>
    <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out&&r.out!=='NP'?r.out:''}" ${P.punch&&r.out!=='NP'?'':'disabled'}>${P.punch&&r.out!=='NP'?'<button data-now="out">Now</button>':''}</div><select data-fm="out" ${P.punch?'':'disabled'}><option value="" ${r.out!=='NP'?'selected':''}>time</option><option value="NP" ${r.out==='NP'?'selected':''}>No punch</option></select>${r.out&&r.out!=='NP'&&r.in&&r.in!=='NP'&&(r.out<=r.in||r.on)?`<small class="bl" style="margin-top:4px;display:block">Next day (worked ${hm(Math.max(0,workedMin(r)))})</small>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
  }else{
@@ -2118,7 +2136,7 @@ function renderAtt(){
     else if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}
     else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++;
    }
-   return `<tr><td><b>${esc(e.en)}</b><small>${shiftName(e)}</small></td><td>${p}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
+   return `<tr><td><b>${esc(TC(e.en))}</b><small>${shiftName(e)}</small></td><td>${p}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
   h+=`<div class="dnav"><button data-mstep="-1" aria-label="Previous month">‹</button><input type="month" id="am" value="${aMonth}"><button data-mstep="1" aria-label="Next month">›</button></div>`;
   h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Absent</th><th>OT</th></tr>${rows}</table>
   <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend. The "No punch" option explicitly marks that there is no check-in or check-out punch: a no-punch check-in counts as absent and gives no worked hours or overtime; a no-punch check-out counts as No check-out and is not nagged about in the missing check-out banner.</div>`:'<div class="empty">No active employees.</div>';
@@ -2227,10 +2245,10 @@ function openLeaveCard(l){
  const row=(lab,sub,x,cls)=>{const g=seg(x.from,x.to);return `<div class="gr"><div class="gl"><b>${esc(lab)}</b><span>${esc(sub)}</span></div><div class="tr"><div class="bar ${cls}" style="left:${g.l}%;width:${g.w}%"></div></div></div>`};
  const td=ymd(new Date()),tdi=td>=ws&&td<=we?`<div class="td" style="left:${(ix(td)+.5)/D*100}%"></div>`:'';
  const w=document.createElement('div');w.id='lcard';w.className='sheet show';
- w.innerHTML=`<div class="lc"><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(e.title):''}${e.dept?' \u00b7 '+esc(e.dept):''}</small></div><span class="badge ${l.status}">${l.status}</span></div>
+ w.innerHTML=`<div class="lc"><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(TC(e.title)):''}${e.dept?' \u00b7 '+esc(TC(e.dept)):''}</small></div><span class="badge ${l.status}">${l.status}</span></div>
  <div class="kv"><div>Type<b>${TYPES[l.type]}</b></div><div>Working days<b>${n}</b></div><div>From<b>${l.from}</b></div><div>To<b>${l.to}</b></div><div>Return to work<b>${nextWork(l.to)}</b></div><div>${TYPES[l.type==='emergency'?'annual':l.type]||'Balance'} balance ${y}<b class="${left<0?'neg':''}">${left} left</b></div></div>
 ${canShare()?`<button type="button" class="save" data-sh="leave|${esc(l.id)}" style="width:100%;margin:6px 0">Share</button>`:''}
- <h3>Same job title${e.title?': '+esc(e.title):''}</h3>
+ <h3>Same job title${e.title?': '+esc(TC(e.title)):''}</h3>
  <div class="stat">${tt?`${sameHead} active ${sameHead==1?'person holds':'people hold'} this title.<br>${sameL.length} other leave${sameL.length==1?'':'s'} booked for them (${sameL.filter(x=>x.status==='Approved').length} approved, ${sameL.filter(x=>x.status==='Pending').length} pending).<br>${sameOv.length?`<b class="neg">${sameOv.length} overlap${sameOv.length==1?'s':''} with these dates.</b> At the busiest day ${peak} of ${sameHead} would be on leave.`:'<b>No overlap with these dates.</b>'}`:'No job title set for this employee.'}${allOv.length>sameOv.length?`<br>${allOv.length-sameOv.length} other leave${allOv.length-sameOv.length==1?'':'s'} (other titles) overlap too.`:''}</div>
  <h3>Timeline</h3><div class="gt">${row('This request',l.from+(l.to!==l.from?' \u2192 '+l.to:''),l,'me')}${shown.map(r=>row(nameOf(r.x.emp),r.x.from+(r.x.to!==r.x.from?' \u2192 '+r.x.to:'')+' \u00b7 '+r.x.status,r.x,r.k)).join('')}${rows.length>shown.length?`<small class="bl">+${rows.length-shown.length} more overlapping leaves not shown</small>`:''}${!rows.length?'<small class="bl">No other leave overlaps these dates.</small>':''}${bands.map(b=>{const g=seg(b.f,b.t);return `<div class="band" style="left:${g.l}%;width:${g.w}%"></div>`}).join('')}${tdi}</div>
  <div class="ax"><span>${ws}</span><span>${we}</span></div>
@@ -2522,7 +2540,7 @@ function openLeave(){
  if(!list.length){alert(P.edit?'Add an active employee first.':'Link your Employee ID first (My employee card).');return}
  const es=f.elements.emp,qi=$('#empqi'),qk=$('#empqk'),qb=$('#empq');
  const fill=q=>{q=(q||'').trim();const m=list.filter(e=>empMatch(e,q));
-  es.innerHTML=m.map(e=>`<option value="${esc(e.id)}">${esc(e.en)} (${esc(e.no)})</option>`).join('');
+  es.innerHTML=m.map(e=>`<option value="${esc(e.id)}">${esc(TC(e.en))} (${esc(e.no)})</option>`).join('');
   if(m.length){const ex=m.find(e=>String(e.no).toLowerCase()===q.toLowerCase());es.value=(ex||m[0]).id}
   es.size=Math.min(5,Math.max(2,m.length))};
  fill('');qi.value='';qi.inputMode='text';qk.textContent='123';
@@ -2550,7 +2568,7 @@ $('#lf').onsubmit=ev=>{
   sb.from('leaves').insert(row).then(async({error})=>{
    if(error){err('Could not send the request: '+error.message);return}
    logAct('add','leave request',ename(o.emp)+' \u00b7 '+TYPES[o.type],o.from+(o.to!==o.from?' \u2192 '+o.to:''));
-   await pullTable('leaves');closeLeave();lMode='list';lsT='all';render();toast('Request sent for approval');
+   await pullTable('leaves');closeLeave();lMode='list';lsT='all';render();toast('Request sent for approval.');
   });
   return;
  }
@@ -2572,12 +2590,12 @@ const fmtDMY=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)r
 const eosList=list=>list.filter(x=>String(x.e.no||'').trim()!=='1424');
 function eosMailMgmt(list0){const list=eosList(list0),pl=list.length>1,td=fmtDMY(ymd(new Date()));
  const wd=n=>n+' working day'+(n==1?'':'s');
- return 'Subject: End-of-Service Notice \u2013 Employees Not Returned from Approved Leave ('+td+')\n\nDear Management,\n\nPlease be informed that the following employee'+(pl?'s have':' has')+' not returned from approved leave, exceeding '+EOS_WD+' working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+fmtDMY(x.o.ret)+', '+wd(x.o.wd)+' overdue').join('\n')+'\n\nIn line with policy, we recommend initiating the end-of-service procedures. Kindly advise if you approve, or if an extension has been authorized for '+(pl?'either employee':'the employee')+'.\n\nBest regards,\nHossameldin Magdy'}
+ return 'Subject: End-of-Service Notice \u2013 Employees Not Returned from Approved Leave ('+td+')\n\nDear Management,\n\nPlease be informed that the following employee'+(pl?'s have':' has')+' not returned from approved leave, exceeding '+EOS_WD+' working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+TC(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+fmtDMY(x.o.ret)+', '+wd(x.o.wd)+' overdue').join('\n')+'\n\nIn line with policy, we recommend initiating the end-of-service procedures. Kindly advise if you approve, or if an extension has been authorized for '+(pl?'either employee':'the employee')+'.\n\nBest regards,\nHossameldin Magdy'}
 function eosMailTeam(list0){const list=eosList(list0),pl=list.length>1,td=fmtDMY(ymd(new Date()));
  const wd=n=>n+' working day'+(n==1?'':'s');
- return 'Subject: Follow-up Required \u2013 Employees Not Returned from Leave ('+td+')\n\nDear Team,\n\nThe following employee'+(pl?'s have':' has')+' not returned from approved leave for '+EOS_WD+' or more working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+fmtDMY(x.o.ret)+', '+wd(x.o.wd)+' late').join('\n')+'\n\nKindly start the end-of-service procedures, or send the approved leave extension date by end of day.\n\nThank you.\nHossameldin Magdy'}
+ return 'Subject: Follow-up Required \u2013 Employees Not Returned from Leave ('+td+')\n\nDear Team,\n\nThe following employee'+(pl?'s have':' has')+' not returned from approved leave for '+EOS_WD+' or more working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+TC(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+fmtDMY(x.o.ret)+', '+wd(x.o.wd)+' late').join('\n')+'\n\nKindly start the end-of-service procedures, or send the approved leave extension date by end of day.\n\nThank you.\nHossameldin Magdy'}
 function eosDraft(list){
- return 'Dear Team,\n\nThe following employee'+(list.length>1?'s have':' has')+' not returned from approved leave for '+EOS_WD+' or more working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+x.o.ret+', '+x.o.wd+' working days late').join('\n')+'\n\nKindly start the end-of-service procedures, or send the approved leave extension date.\n\nThank you.'
+ return 'Dear Team,\n\nThe following employee'+(list.length>1?'s have':' has')+' not returned from approved leave for '+EOS_WD+' or more working days (Fridays and public holidays excluded):\n\n'+list.map(x=>'- '+TC(x.e.en||'?')+' ('+(x.e.no||'')+'): due back '+x.o.ret+', '+x.o.wd+' working days late').join('\n')+'\n\nKindly start the end-of-service procedures, or send the approved leave extension date.\n\nThank you.'
 }
 function dueHtml(){
  const LA=dueList(),L=LA.filter(x=>dvF==='late'?x.o.days>0:dvF==='red'?x.o.wd>=EOS_WD:true);
@@ -2587,7 +2605,7 @@ function dueHtml(){
  if(!LA.length)return h+'<div class="empty">Nobody is due back. All returns are confirmed.</div>';
  if(!L.length)return h+'<div class="empty">Nobody in this group.</div>';
  const eos=L.filter(x=>x.o.wd>=EOS_WD);
- if(eos.length)h+=`<div class="dvc dvred"><b style="color:var(--red)">End-of-service reminder</b><div class="sm">${eos.length} employee${eos.length>1?'s are':' is'} ${EOS_WD}+ working days late. Start the end-of-service procedures, or cancel the state with a note, or enter an approved extension date.</div><div class="sm" style="margin-top:6px">${eos.map(x=>`<span data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;font-weight:700">${esc(x.e.en||'?')} (${esc(x.e.no||'')})</span>`).join(' \u00b7 ')}</div><div class="dvbtns"><button type="button" data-dv="eoscopym">Copy for management</button><button type="button" data-dv="eoscopyt">Copy for team</button></div><div class="dvbtns" style="grid-template-columns:1fr;margin-top:6px"><button type="button" data-dv="eosshare">Share "Dear Team" draft</button></div></div>`;
+ if(eos.length)h+=`<div class="dvc dvred"><b style="color:var(--red)">End-of-service reminder</b><div class="sm">${eos.length} employee${eos.length>1?'s are':' is'} ${EOS_WD}+ working days late. Start the end-of-service procedures, or cancel the state with a note, or enter an approved extension date.</div><div class="sm" style="margin-top:6px">${eos.map(x=>`<span data-pe="${esc(x.e.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;font-weight:700">${esc(TC(x.e.en||'?'))} (${esc(x.e.no||'')})</span>`).join(' \u00b7 ')}</div><div class="dvbtns"><button type="button" data-dv="eoscopym">Copy for management</button><button type="button" data-dv="eoscopyt">Copy for team</button></div><div class="dvbtns" style="grid-template-columns:1fr;margin-top:6px"><button type="button" data-dv="eosshare">Share "Dear Team" draft</button></div></div>`;
  const bulkable=L.filter(x=>x.o.days===0);
  const n=[...dvSel].filter(id=>bulkable.some(x=>x.e.id===id)).length;
  if(bulkable.length)h+=`<div class="dvbulk"><label style="font-size:13px"><input type="checkbox" class="dvchk" data-dv="all" ${n&&n===bulkable.length?'checked':''}> All</label><button type="button" data-dv="bulk" ${n?'':'disabled'}>Confirm ${n} as returned on time</button></div>`;
@@ -2597,7 +2615,7 @@ function dueHtml(){
   if(st.m==='on'||st.m==='late'){const late=st.m==='late',dv=st.d||(late?ymd(new Date()):(ymd(new Date())<o.ret?ymd(new Date()):o.ret));
    panel=`<div class="dvp">${late?'<label>Return date (after '+o.ret+')':'<label>Return date (on or before '+o.ret+')'}<input type="date" data-dvd="${esc(id)}" value="${esc(dv)}"></label>${late?`<label>Reason for the delay (required)<textarea data-dvn="${esc(id)}" placeholder="Why was the return late?">${esc(st.n||'')}</textarea></label>`:''}<div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Cancel</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Save</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
   else if(st.m==='cancel'){panel=`<div class="dvp"><label>Cancel the overdue state. Note (required)<textarea data-dvn="${esc(id)}" placeholder="Reason">${esc(st.n||'')}</textarea></label><div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Back</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Cancel the state</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
-  return `<div class="dvc${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(x.e.en||'?')}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
+  return `<div class="dvc${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(TC(x.e.en||'?'))}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
   <div class="dvbtns"><button type="button" class="${st.m==='on'?'oka':''}" data-dv="on" data-id="${esc(id)}">Returned on time</button><button type="button" class="${st.m==='late'?'noa':''}" data-dv="late" data-id="${esc(id)}">Returned late</button></div>
   ${true?`<div class="dvbtns"><button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button><button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
  return h+'<div style="height:24px"></div>';
@@ -2753,7 +2771,7 @@ function renderPaySelf(){
  if(!e)h+='<div class="empty">Your account is not linked to an Employee ID yet.</div>';
  else if(!pay.emp[e.id]||pay.emp[e.id].basic==null)h+='<div class="empty">No payroll data has been entered for you yet.</div>';
  else{const c=calc(e,pMonth);
-  h+=`<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(e.title):''}</small></div><b class="net ${c.net<0?'neg':''}">${money(c.net)} ${cur}</b></div>
+  h+=`<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(TC(e.title)):''}</small></div><b class="net ${c.net<0?'neg':''}">${money(c.net)} ${cur}</b></div>
   <small class="bl">Gross ${money(c.gross)} \u00b7 Deductions \u2212${money(c.totalDed)} \u00b7 Net ${money(c.net)} ${cur}</small>
   <div class="row lrow"><button class="save" data-slip="1">Open payslip</button></div></div>`}
  $('#main').innerHTML=h;
@@ -2774,7 +2792,7 @@ function renderPay(){
  h+=rows.length?rows.map(({e,c})=>{
   const p=pay.emp[e.id]||{},mo=(p.mo&&p.mo[pMonth])||{};
   return `<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
-  <div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(e.title):''}</small></div>
+  <div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(TC(e.title)):''}</small></div>
   <b class="net ${c.net<0?'neg':''}">${money(c.net)}</b></div>
   <div class="times c3">
   <div class="t"><span>Basic (permanent)</span><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-p="basic" value="${p.basic==null?'':p.basic}" ${PD}></div>
@@ -2798,8 +2816,8 @@ function openSlip(id){
  <div style="text-align:right"><b>${monthLabel(pMonth)} \u00b7 ${cycLabel(pMonth)}</b><small>Issued ${ymd(new Date())}</small></div></div>
  <div class="pinfo"><div><small>Employee</small><b>${esc(NM(e))}</b>${e.ar?`<small dir="rtl" lang="ar" style="text-align:right">${esc(e.ar)}</small>`:''}</div>
  <div><small>Employee ID</small><b>${esc(e.no)}</b></div>
- <div><small>Job title</small><b>${esc(e.title)||'—'}</b></div>
- <div><small>Department / project</small><b>${esc(e.dept)||'—'}</b></div></div>
+ <div><small>Job title</small><b>${esc(TC(e.title))||'—'}</b></div>
+ <div><small>Department / project</small><b>${esc(TC(e.dept))||'—'}</b></div></div>
  <table class="pt">
  <tr><th colspan="2">Earnings</th></tr>
  <tr><td>Basic salary${c.basicOver?'<small>adjusted for this month</small>':''}</td><td>${money(c.basic)}</td></tr>
@@ -3049,7 +3067,7 @@ document.addEventListener('click',async e=>{
   if(g('tcc_pr')){
    if(!await prtAsk('Task chat','portrait','Print')){b.disabled=false;return}
    let pv=document.getElementById('tcprint');if(!pv){pv=document.createElement('div');pv.id='tcprint';document.body.appendChild(pv)}
-   pv.innerHTML='<h2 style="font-size:16px;margin:0 0 8px">Task chat - '+esc(t.title)+'</h2>'+(L.length?L.map(m=>'<div style="padding:4px 0;border-bottom:1px solid #ddd"><small style="color:#555">'+esc(m.sender_name||'?')+' \u00b7 '+esc(tcFmt(m.created_at))+'</small><div>'+esc(m.kind==='text'?(m.body||''):(m.kind+': '+(m.file_name||'')))+'</div></div>').join(''):'<small>No messages.</small>');
+   pv.innerHTML='<h2 style="font-size:16px;margin:0 0 8px">Task chat - '+esc(TC(t.title))+'</h2>'+(L.length?L.map(m=>'<div style="padding:4px 0;border-bottom:1px solid #ddd"><small style="color:#555">'+esc(m.sender_name||'?')+' \u00b7 '+esc(tcFmt(m.created_at))+'</small><div>'+esc(m.kind==='text'?(m.body||''):(m.kind+': '+(m.file_name||'')))+'</div></div>').join(''):'<small>No messages.</small>');
    const st2=document.createElement('style');st2.id='pgs3';st2.textContent=hfPrintCss('Task chat - '+hfAscii(t.title),'portrait')+'@media print{body>*:not(#tcprint){display:none!important}#tcprint{display:block!important;color:#111;background:#fff;font:11pt sans-serif}}';document.head.appendChild(st2);
    await new Promise(r=>setTimeout(r,60));window.print();setTimeout(()=>{st2.remove();pv.remove()},3000);
   }
@@ -3097,7 +3115,7 @@ document.addEventListener('input',e=>{
  const all=!q||'all'.indexOf(q)===0;
  if(!list.length&&!all){box.style.display='none';tcTok=null;return}
  tcTok={start:pos-mm[0].length,end:pos};
- box.innerHTML=(all?'<button type="button" data-tmen="*all*"><b>@all</b> <small class="bl">everyone on this task</small></button>':'')+list.map(em=>'<button type="button" data-tmen="'+esc(em.id)+'">@'+esc(NM(em))+(em.title?' <small class="bl">'+esc(em.title)+'</small>':'')+'</button>').join('');
+ box.innerHTML=(all?'<button type="button" data-tmen="*all*"><b>@all</b> <small class="bl">everyone on this task</small></button>':'')+list.map(em=>'<button type="button" data-tmen="'+esc(em.id)+'">@'+esc(NM(em))+(em.title?' <small class="bl">'+esc(TC(em.title))+'</small>':'')+'</button>').join('');
  box.style.display='block';
 });
 document.addEventListener('click',e=>{
@@ -3121,7 +3139,7 @@ document.addEventListener('click',e=>{
 function tcOpen(id){
  const t=tasks.find(x=>x.id===id);if(!t||!tcAllowed(t))return;tcId=id;
  const o=document.createElement('div');o.className='sheet show';o.id='tcsheet';
- o.innerHTML='<div class="lc" style="max-height:92vh;overflow:auto"><div class="row lrow" style="margin:0 0 8px"><button type="button" data-tcx="1">\u2039 Back</button></div><h3 style="margin:0 0 6px">'+esc(t.title)+'</h3><div id="tchat"></div></div>';
+ o.innerHTML='<div class="lc" style="max-height:92vh;overflow:auto"><div class="row lrow" style="margin:0 0 8px"><button type="button" data-tcx="1">\u2039 Back</button></div><h3 style="margin:0 0 6px">'+esc(TC(t.title))+'</h3><div id="tchat"></div></div>';
  document.body.appendChild(o);tcRender();tcMarkRead(id).then(()=>{if(!document.querySelector('.sheet.show:not(#tcsheet)'))render()})}
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-tcc]');if(b){tcOpen(b.dataset.tcc);return}
@@ -3218,7 +3236,7 @@ function openBell(){
     else if(av){const a2=AEV.find(z=>String(z.id)===av);if(a2)e=data.find(z=>z.id===a2.emp_id)}
     if(!e)e=data.find(z=>z.en&&z.en.length>4&&tx.indexOf(z.en)>=0&&(!z.no||String(z.no)!=='1424'))||null;
     if(e&&String(e.no)==='1424')e=null;
-    return[k,e?String(e.no):'',e?(e.en||''):'',e?(e.ar||''):'',tx,at]});
+    return[k,e?String(e.no):'',e?TC(e.en||''):'',e?(e.ar||''):'',tx,at]});
    if(!rows.length){toast('No notifications to export');return}
    const td=ymd(new Date()),ws=XLSX.utils.aoa_to_sheet([['Type','Emp No','Name','Arabic name','Details','Time'],...rows]);
    ws['!cols']=[{wch:20},{wch:9},{wch:28},{wch:26},{wch:90},{wch:18}];
@@ -3255,7 +3273,7 @@ function renderTasks(){
  h+=list.length?list.map(t=>{
   const e=emps[tLeads(t)[0]],od=t.status!=='done'&&t.due&&t.due<today,s=TS[t.status]||TS.open;
   return `<div class="card${od?' tover':''}" data-tid="${esc(t.id)}">${e?avHtml(e):'<div class="av">?</div>'}
-  <div class="info"><b>${esc(t.title)}</b> ${canEditTask(t)?priSel(t):priChip(t)}<small>${tLeads(t).length?(tLeads(t).length>1?'Leaders: ':'Leader: ')+tNames(tLeads(t),emps,3):'No leader'}${tTeam(t).length?' · Members: '+tNames(tTeam(t),emps,3):''}${apLabel(t)?' · <span class="neg">'+esc(apLabel(t))+'</span>':''}${t.due?' · Due '+esc(t.due):' · No due date'}${od?' · <span class="neg">Overdue</span>':''}</small>${tcAllowed(t)?'<button type="button" data-tcc="'+esc(t.id)+'" style="margin-top:6px;padding:5px 12px;border-radius:8px">Chat'+(tcUnread(t.id)?' ('+tcUnread(t.id)+' new)':'')+(tcMent(t.id)?' <b style="color:#c2473e">@'+tcMent(t.id)+'</b>':'')+'</button>':''}</div>
+  <div class="info"><b>${esc(TC(t.title))}</b> ${canEditTask(t)?priSel(t):priChip(t)}<small>${tLeads(t).length?(tLeads(t).length>1?'Leaders: ':'Leader: ')+tNames(tLeads(t),emps,3):'No leader'}${tTeam(t).length?' · Members: '+tNames(tTeam(t),emps,3):''}${apLabel(t)?' · <span class="neg">'+esc(apLabel(t))+'</span>':''}${t.due?' · Due '+esc(t.due):' · No due date'}${od?' · <span class="neg">Overdue</span>':''}</small>${tcAllowed(t)?'<button type="button" data-tcc="'+esc(t.id)+'" style="margin-top:6px;padding:5px 12px;border-radius:8px">Chat'+(tcUnread(t.id)?' ('+tcUnread(t.id)+' new)':'')+(tcMent(t.id)?' <b style="color:#c2473e">@'+tcMent(t.id)+'</b>':'')+'</button>':''}</div>
   ${canEditTask(t)?stSel(t,od):(od?'<span class="badge tover">Overdue</span>':`<span class="badge ${s[1]}">${s[0]}</span>`)}</div>`}).join('')
   :'<div class="empty">No tasks here. Tap + to assign one.</div>';
  $('#main').innerHTML=h;
@@ -3268,7 +3286,7 @@ function openTask(id){
  if(!t&&!P.att)return;
  {const L=new Set(t?tLeads(t):[]),M=new Set(t?tTeam(t):[]),pool=staffList().slice();
   [...L,...M].forEach(id=>{const c=data.find(x=>x.id===id);if(c&&!pool.includes(c))pool.push(c)});
-  const box=(set,dis)=>pool.map(e=>`<label data-s="${esc(empHay(e))}"><input type="checkbox" value="${esc(e.id)}" ${set.has(e.id)?'checked':''} ${dis&&L.has(e.id)?'disabled':''}> ${esc(e.en)} (${esc(e.no)})</label>`).join('')||'<small>No employees.</small>';
+  const box=(set,dis)=>pool.map(e=>`<label data-s="${esc(empHay(e))}"><input type="checkbox" value="${esc(e.id)}" ${set.has(e.id)?'checked':''} ${dis&&L.has(e.id)?'disabled':''}> ${esc(TC(e.en))} (${esc(e.no)})</label>`).join('')||'<small>No employees.</small>';
   $('#tlead').innerHTML=box(L,false);$('#tmem').innerHTML=box(M,true);$('#tlsr').value='';$('#tmsr').value='';}
  f.elements.title.value=t?t.title:'';
  f.elements.due.value=t?t.due:addDays(7);
@@ -3295,7 +3313,7 @@ function viewTask(id){
  const row=(k,v)=>'<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="width:92px;flex:none;opacity:.65;font-size:13px">'+k+'</span><span style="flex:1;min-width:0;word-break:break-word">'+v+'</span></div>';
  const it=c=>'<div class="it" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>'+esc(c.n||'?')+'</b>: '+esc(c.x||'')+'<small style="display:block;opacity:.65">'+esc(tFmt(c.t))+'</small></div>';
  o.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 10px"><button type="button" id="tvx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">\u2039 Back</button><b style="flex:1;text-align:center">Task</b><span style="width:64px"></span></div>'
- +'<div style="flex:1;overflow-y:auto;padding:0 14px 14px"><h2 style="margin:6px 0 4px;font-size:20px;word-break:break-word">'+esc(t.title)+'</h2>'
+ +'<div style="flex:1;overflow-y:auto;padding:0 14px 14px"><h2 style="margin:6px 0 4px;font-size:20px;word-break:break-word">'+esc(TC(t.title))+'</h2>'
  +'<div style="margin-bottom:8px"><span class="badge '+(od?'tover':s[1])+'">'+(od?'Overdue':s[0])+'</span> '+priChip(t)+'</div>'
  +row('Priority',canEditTask(t)?priSel(t):priChip(t))+row('Status',canEditTask(t)?stSel(t,od):esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))
  +'<h4 style="margin:16px 0 4px">Comments ('+C.length+')</h4>'+(C.length?C.map(it).join(''):'<small>No comments yet.</small>')
@@ -3522,7 +3540,7 @@ function xlDraw(){
  <div class="note" style="margin-top:8px">The Excel is the final word: time = present (hours worked), V = vacation, SL = sick, A = absent, T/R = terminated/resigned, blank = no change. The machine\u2019s Late In is ignored. Nothing is added to employees. Employees not found in the app are skipped.</div>
  ${miss.length?`<div class="dverr">Not in the app (skipped): ${miss.map(x=>esc(x.r.no+' '+x.r.name)).join(', ')}</div>`:''}
  <div style="margin:8px 0;display:flex;gap:8px"><button type="button" data-xl="all">Tick all</button><button type="button" data-xl="none">Untick all</button></div>
- <div class="xllist">${B.list.map(x=>`<label class="xlrow${x.e?'':' xlno'}"><input type="checkbox" data-xlc="${esc(x.r.no)}" ${x.e&&XLP.sel[x.r.no]?'checked':''} ${x.e?'':'disabled'}><span><b>${esc(x.r.name||'?')}</b> <small class="bl">(${esc(x.r.no)}) ${esc(x.r.dep)}</small><br><small class="bl">Present ${x.cnt.p} \u00b7 Vacation ${x.cnt.V} \u00b7 Sick ${x.cnt.SL} \u00b7 Absent ${x.cnt.A}${x.cnt.T||x.cnt.R?' \u00b7 T/R '+(x.cnt.T+x.cnt.R):''}${x.cnt.o?' \u00b7 Other '+x.cnt.o:''}${!x.e?' \u00b7 not in the app':''}${x.e&&!x.same?' \u00b7 <b style="color:var(--red)">name differs from the app ('+esc(x.e.en||'')+')</b>':''}${x.ident?' \u00b7 already saved, identical':x.prev?' \u00b7 replaces the saved cycle':''}${x.lvN||x.lvE?' \u00b7 leaves: '+x.lvN+' new'+(x.lvE?', '+x.lvE+' already exist':''):''}</small></span></label>`).join('')}</div>
+ <div class="xllist">${B.list.map(x=>`<label class="xlrow${x.e?'':' xlno'}"><input type="checkbox" data-xlc="${esc(x.r.no)}" ${x.e&&XLP.sel[x.r.no]?'checked':''} ${x.e?'':'disabled'}><span><b>${esc(x.r.name||'?')}</b> <small class="bl">(${esc(x.r.no)}) ${esc(x.r.dep)}</small><br><small class="bl">Present ${x.cnt.p} \u00b7 Vacation ${x.cnt.V} \u00b7 Sick ${x.cnt.SL} \u00b7 Absent ${x.cnt.A}${x.cnt.T||x.cnt.R?' \u00b7 T/R '+(x.cnt.T+x.cnt.R):''}${x.cnt.o?' \u00b7 Other '+x.cnt.o:''}${!x.e?' \u00b7 not in the app':''}${x.e&&!x.same?' \u00b7 <b style="color:var(--red)">name differs from the app ('+esc(TC(x.e.en||''))+')</b>':''}${x.ident?' \u00b7 already saved, identical':x.prev?' \u00b7 replaces the saved cycle':''}${x.lvN||x.lvE?' \u00b7 leaves: '+x.lvN+' new'+(x.lvE?', '+x.lvE+' already exist':''):''}</small></span></label>`).join('')}</div>
  ${(()=>{const pk=B.list.filter(x=>x.e&&XLP.sel[x.r.no]),nf=pk.reduce((t,x)=>t+x.fill.length,0),nsg=pk.reduce((t,x)=>t+x.fill.filter(f=>f.single).length,0),sgx=pk.filter(x=>x.fill.some(f=>f.single)).slice(0,3).map(x=>{const f=x.fill.find(f=>f.single);return esc(x.r.no)+' '+f.d+': only punch '+(f.single==='in'?f.in+' taken as check-in':f.out+' taken as check-out')+' ('+f.shift+' shift) \u2192 '+f.in+' to '+f.out}).join('<br>'),ns=pk.filter(x=>x.skip.length),ex=pk.filter(x=>x.fill.length).slice(0,4).map(x=>esc(x.r.no)+': '+x.fill.length+' day(s), e.g. '+x.fill[0].d+' in '+x.fill[0].in+' (copied from '+x.fill[0].from+') out '+x.fill[0].out).join('<br>');return nf||ns.length?`<small class="bl" style="display:block;margin-top:8px"><b>${nf} day(s) come from the Excel only</b> (hours in the Excel, no fingerprint punch): attendance is written with check-in = the time of day copied from the employee\u2019s latest earlier check-in in the PDF data (the date stays the missing day); days with a single punch are completed from it and check-out = check-in + the Excel hours. Days with both punches are not touched.${nsg?'<br><b>'+nsg+' of these have a single punch</b> (it is kept; the other side is completed from the Excel hours):<br>'+sgx:''}${ex?'<br>'+ex:''}${ns.length?`<br><span style="color:var(--red)">No earlier PDF check-in exists (or the single punch cannot be completed) for: ${ns.map(x=>esc(x.r.no+' '+x.r.name)+' ('+x.skip.length+' day(s))').join(', ')}. Check-in is left blank and no punch is written on those days (flagged).</span>`:''}</small>`:''})()}
  ${lvNew+lvOld?`<small class="bl" style="display:block;margin-top:8px">Leave records for the ticked employees: <b>${lvNew} new</b> approved (V = annual, SL = sick, deducted from the leave balance)${lvOld?' \u00b7 '+lvOld+' already exist and are skipped':''}.</small>`:''}
  <div class="row lrow" style="margin-top:12px"><button type="button" data-xl="x">Cancel</button><button type="button" class="save" data-xl="ok" ${nsel&&!B.bad?'':'disabled'}>Import ${nsel}</button></div></div>`;
@@ -3618,13 +3636,13 @@ function buildAttTemplate(kind){
  let aoa,name,cols;
  if(kind==='daily'){
   aoa=[[AT_T.daily],['Fill Check-in and Check-out as 24-hour time, for example 07:00 or 16:30 (08:00 AM / 04:30 PM also works). Type NP for no punch. Leave blank when there is no data. You can change the Date for a row. Do not change Employee ID or the columns.'+(scope?' Group: '+scope:'')],[],['Employee ID','Name','Date','Check-in','Check-out']];
-  list.forEach(e=>aoa.push([String(e.no),e.en||'',aDate,'','']));
+  list.forEach(e=>aoa.push([String(e.no),TC(e.en||''),aDate,'','']));
   name='attendance-template-daily-'+aDate;cols=[{wch:13},{wch:30},{wch:12},{wch:11},{wch:11}];
  }else{
   const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate(),wk=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],days=[],wds=['',''];
   for(let i=1;i<=dim;i++){days.push(i);wds.push(wk[new Date(y,m-1,i).getDay()])}
   aoa=[[AT_T.monthly],['Month',aMonth],['In each day cell type check-in-check-out, for example 07:00-16:30. A check-in only (07:00) is fine. Type NP for no punch. Leave blank when there is no data. Do not change Employee ID, Month or the columns.'+(scope?' Group: '+scope:'')],wds,['Employee ID','Name',...days]];
-  list.forEach(e=>aoa.push([String(e.no),e.en||'',...days.map(()=>'')]));
+  list.forEach(e=>aoa.push([String(e.no),TC(e.en||''),...days.map(()=>'')]));
   name='attendance-template-monthly-'+aMonth;cols=[{wch:13},{wch:30},...days.map(()=>({wch:12}))];
  }
  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=cols;XLSX.utils.book_append_sheet(wb,ws,kind==='daily'?'Daily':'Monthly');
@@ -3664,7 +3682,7 @@ function tsFormAoa(kind){
  const lg=totC+2;[['Identification / Meaning',''],['R','Employee has resigned (to be marked after the Last Working Day)'],['T','Termination Employee (Day Off)'],['A','Absent'],['SL','Sick Leave'],['V','Onleave/Vacation']].forEach((x,i)=>{put(i,lg,x[0]);put(i,lg+1,x[1])});
  const hr=5;['Srl','Emp#','DEP.','Name','Job Title'].forEach((h,i)=>put(hr,i,h));
  days.forEach((d,i)=>put(hr,c0+i,String(+d.slice(8,10))));put(hr,totC,'Actual\nWDs. Day ');
- list.forEach((e,k)=>{const r=hr+1+k;put(r,0,k+1);put(r,1,/^\d+$/.test(String(e.no).trim())?Number(e.no):String(e.no));put(r,2,e.dept||'');put(r,3,NM(e));put(r,4,e.title||'');
+ list.forEach((e,k)=>{const r=hr+1+k;put(r,0,k+1);put(r,1,/^\d+$/.test(String(e.no).trim())?Number(e.no):String(e.no));put(r,2,TC(e.dept||''));put(r,3,NM(e));put(r,4,TC(e.title||''));
   let cnt=0;days.forEach((d,i)=>{const v=tsCell(e,d);if(!v)return;if(xlIsH(v)){const[h,m]=v.split(':').map(Number);put(r,c0+i,(h*60+m)/1440);cnt++}else put(r,c0+i,v)});
   put(r,totC,{t:'n',f:'COUNT('+colL(c0)+(r+1)+':'+colL(lastC)+(r+1)+')',v:cnt})});
  const me0=myEmp(),prep={n:me0?NM(me0):(me&&me.email)||'',t:me0?(me0.title||''):''};
@@ -3827,7 +3845,7 @@ function orgTree(list){
  const arr=o=>Object.values(o).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  return {evp:ORG.evp||'',divs:arr(divs).map(D=>Object.assign({},D,{projs:arr(D.projs).map(Pj=>Object.assign({},Pj,{teams:arr(Pj.teams)}))}))};
 }
-const orgBox=(role,id,sub)=>{const e=id?data.find(x=>x.id===id):null;return `<div class="ocb"><small>${esc(role)}</small>${e?`<b data-klemp="${e.id}">${esc(NM(e))}</b>`:'<b class="ocv">Vacant</b>'}${sub?`<small>${esc(sub)}</small>`:''}</div>`};
+const orgBox=(role,id,sub)=>{const e=id?data.find(x=>x.id===id):null;return `<div class="ocb"><small>${esc(role)}</small>${e?`<b data-klemp="${e.id}">${esc(NM(e))}</b>`:'<b class="ocv">Vacant</b>'}${sub?`<small>${esc(TC(sub))}</small>`:''}</div>`};
 function orgScreenHtml(T){
  let h=orgBox('EVP',T.evp);
  if(!T.divs.length)return h+'<div class="empty">No employees in this filter.</div>';
@@ -3948,7 +3966,7 @@ function pickEmp(title,cb){
  document.body.appendChild(o);
  const q=o.querySelector('#pkq'),lst=o.querySelector('#pkl'),cnt=document.createElement('small');cnt.className='bl';cnt.style.cssText='margin:6px 0 2px';lst.parentNode.insertBefore(cnt,lst);
  const fill=()=>{const m=L.filter(e=>empMatch(e,q.value)).slice(0,300);
-  lst.innerHTML=m.length?m.map(e=>`<div class="klrow" data-pk="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.title||'')}</small></span></div>`).join(''):'<div class="empty">No match.</div>';cnt.textContent=m.length+' of '+L.length+' employees'};
+  lst.innerHTML=m.length?m.map(e=>`<div class="klrow" data-pk="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(TC(e.title||''))}</small></span></div>`).join(''):'<div class="empty">No match.</div>';cnt.textContent=m.length+' of '+L.length+' employees'};
  q.oninput=fill;fill();
  o.querySelector('#pkk').onclick=()=>{const n=q.inputMode==='numeric';q.inputMode=n?'text':'numeric';o.querySelector('#pkk').textContent=n?'123':'ABC';q.blur();q.focus()};
  o.querySelector('#pkx').onclick=()=>o.remove();
@@ -4015,7 +4033,7 @@ function renderDash(){
   else if(rList==='present')lh=inL.length?inL.map(e=>nmRow(e,' \u00b7 in '+esc(rec(today,e.id).in))).join(''):'<div class="empty">Nobody has checked in today.</div>';
   else if(rList==='leave')lh=lvL.length?lvL.map(e=>{const l=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);return nmRow(e,l?' \u00b7 '+esc(TYPES[l.type]||l.type):'')}).join(''):'<div class="empty">Nobody is on leave today.</div>';
   else if(rList==='notin')lh=niL.length?niL.map(e=>nmRow(e)).join(''):'<div class="empty">Everyone is in today.</div>';
-  else if(rList==='tasks'){const em0=Object.fromEntries(data.map(e=>[e.id,e]));lh=openT.length?openT.map(t=>`<div class="klrow" data-kltask="${t.id}"><span><b>${esc(t.title)}</b> <small class="bl">${tNames(tLeads(t),em0,2)}</small></span><small class="bl">${(TS[t.status]||[t.status])[0]}${t.due?' \u00b7 due '+esc(t.due):''}${t.due&&t.due<today?' \u00b7 <b style="color:#d64545">overdue</b>':''}</small></div>`).join(''):'<div class="empty">No open tasks.</div>'}
+  else if(rList==='tasks'){const em0=Object.fromEntries(data.map(e=>[e.id,e]));lh=openT.length?openT.map(t=>`<div class="klrow" data-kltask="${t.id}"><span><b>${esc(TC(t.title))}</b> <small class="bl">${tNames(tLeads(t),em0,2)}</small></span><small class="bl">${(TS[t.status]||[t.status])[0]}${t.due?' \u00b7 due '+esc(t.due):''}${t.due&&t.due<today?' \u00b7 <b style="color:#d64545">overdue</b>':''}</small></div>`).join(''):'<div class="empty">No open tasks.</div>'}
   else if(rList==='pay')lh=pays.length?pays.map(x=>nmRow(x.e,' \u00b7 net '+money(x.net)+' '+cur+(rPay==='day'?' \u00b7 day '+money(dayMap[x.e.id]||0)+' '+cur:''))).join(''):'<div class="empty">No employees.</div>';
   const kT={hc:'Headcount',act:'Active',present:'Present today',leave:'On leave today',notin:'Not in today',tasks:'Open tasks',pay:'Payroll by employee'},kN={hc:list.length,act:actL.length,present:inL.length,leave:lvL.length,notin:niL.length,tasks:openT.length,pay:pays.length};
   h+=`<div class="arow"><b>${kT[rList]} (${kN[rList]})</b><small class="bl">Tap the number again to close. Tap a row to open it.</small>${lh}</div>`;
@@ -4036,7 +4054,7 @@ function renderDash(){
  h+=`<div class="arow"><b>Tasks by status</b>${Object.keys(TS).map(k=>hbar(TS[k][0],tc[k],tc[k]/tm*100,tcol[k])).join('')}</div>`;
  const pm=Math.max(1,...pays.map(x=>x.net));
  {const od=tasks.filter(t=>t.status!=='done'&&t.due&&t.due<today).sort((a,b)=>a.due.localeCompare(b.due)),em0=Object.fromEntries(data.map(e=>[e.id,e]));
- if(od.length)h+=`<div class="arow" style="border-left:5px solid #d64545"><b style="color:#d64545">Overdue tasks (${od.length})</b>${od.slice(0,12).map(t=>`<small class="bl">${esc(t.title)} \u00b7 ${esc(tNames(tLeads(t),em0,2))} \u00b7 due ${esc(t.due)} (${Math.round((new Date(today+'T00:00:00')-new Date(t.due+'T00:00:00'))/864e5)} days late)</small>`).join('')}</div>`}
+ if(od.length)h+=`<div class="arow" style="border-left:5px solid #d64545"><b style="color:#d64545">Overdue tasks (${od.length})</b>${od.slice(0,12).map(t=>`<small class="bl">${esc(TC(t.title))} \u00b7 ${esc(tNames(tLeads(t),em0,2))} \u00b7 due ${esc(t.due)} (${Math.round((new Date(today+'T00:00:00')-new Date(t.due+'T00:00:00'))/864e5)} days late)</small>`).join('')}</div>`}
  if(P.payroll)h+=`<div class="arow"><b>Net pay by employee</b><small class="bl">${monthLabel(ym)} · ${cur}</small>${pays.length?pays.map(x=>hbar(esc(NM(x.e)),money(x.net),x.net/pm*100,'--pri')).join(''):'<div class="empty">No active employees.</div>'}</div>`;
  h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
  <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}</div>
@@ -4118,7 +4136,7 @@ function importData(file){
   rd.onload=()=>{try{
    const o=JSON.parse(rd.result);
    if(!o||o.app!=='staff-manager'||typeof o.data!=='object'||!o.data)throw 0;
-   if(!confirm('Import will REPLACE all current data with the backup file. Continue?'))return;
+   if(!confirm('Import will replace all current data with the backup file. Continue?'))return;
    ALLKEYS.forEach(k=>{if(k in o.data){try{if(o.data[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(o.data[k]))}catch(e){}}});
    if(!P.edit){location.reload();return}
    (async()=>{try{
@@ -4222,7 +4240,7 @@ function importData(file){
    if(byT[k]){dupT++;Object.assign(byT[k],o)}else{byT[k]=o;nt.push(o)}})}
   
  const dups=(dupE+dupL+dupT)?' Duplicates merged: '+[dupE?dupE+' employee(s)':'',dupL?dupL+' leave(s)':'',dupT?dupT+' task(s)':''].filter(Boolean).join(', ')+'.':' No duplicates found.';
-  if(!confirm('Import will REPLACE all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+(nph?' '+nph+' employee photo(s) read from the file.':'')+dups+' Existing records are updated, not duplicated. Continue?'))return;
+  if(!confirm('Import will replace all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+(nph?' '+nph+' employee photo(s) read from the file.':'')+dups+' Existing records are updated, not duplicated. Continue?'))return;
   logAct('import','all',nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s)','Duplicates merged: '+(dupE+dupL+dupT)+' - data replaced from file');
   localStorage.setItem(KEY,JSON.stringify(nd));
   localStorage.setItem(AKEY,JSON.stringify(natt));
@@ -4590,7 +4608,7 @@ function myBanner(){
  if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your Employee ID to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my Employee ID</button></div></div>`;
  const m=myEmp();
  if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your Employee ID: ${esc(me.emp_no)} \u00b7 Role: ${esc(roleText())}</small><small class="bl">No employee with this Employee ID was found yet. Check it or ask an admin.</small><div class="row"><button type="button" data-mynum="1">Change Employee ID</button></div></div>`;
- return `<div class="arow"><div class="ahead">${avHtml(m)}<div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(m.title||'')}${m.dept?' \u00b7 '+esc(m.dept):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl">Account role: ${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button><button type="button" data-mynum="1">Change Employee ID</button></div></div>`;
+ return `<div class="arow"><div class="ahead">${avHtml(m)}<div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(TC(m.title||''))}${m.dept?' \u00b7 '+esc(TC(m.dept)):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl">Account role: ${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button><button type="button" data-mynum="1">Change Employee ID</button></div></div>`;
 }
 let empAsked=false;
 function askEmpNo(force){
@@ -4674,7 +4692,7 @@ async function renderUsers(){
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${locked||adm?'disabled':''}> Approve / reject leave</label>
   <label class="chk"><input type="checkbox" data-ur="can_payroll" ${u.can_payroll?'checked':''} ${locked||adm?'disabled':''}> Manage payroll (salaries)</label>
   <label class="chk"><input type="checkbox" data-ur="can_payslip" ${u.can_payslip?'checked':''} ${locked||adm?'disabled':''}> View own payslip only</label>
-  ${scoped?(ue?`<small class="bl">${u.role==='supervisor'?'Sees only employees in team "'+esc(ue.team||'-')+'"':'Sees only own record'}. Check that this is really ${esc(NM(ue))}.</small>`:'<small class="bl" style="color:#c0392b">Not linked to an employee yet: sees nothing until they enter a valid Employee ID.</small>'):''}`}
+  ${scoped?(ue?`<small class="bl">${u.role==='supervisor'?'Sees only employees in team "'+esc(TC(ue.team||'-'))+'"':'Sees only own record'}. Check that this is really ${esc(NM(ue))}.</small>`:'<small class="bl" style="color:#c0392b">Not linked to an employee yet: sees nothing until they enter a valid Employee ID.</small>'):''}`}
   ${why}${acts}
   ${(!self&&!own&&!pend)?'<div class="row lrow"><button class="primary" data-act="savechg">Approve / Save changes</button><button data-act="cancelchg">Cancel</button></div>':''}
   ${(P.owner&&!self&&!own&&!pend)?'<div class="row lrow"><button data-act="resetpw">Reset password\u2026</button></div>':''}
@@ -4799,7 +4817,7 @@ $('#ref').onclick=async()=>{
  const run=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML='';if(q.length<2)return;
   let h='';
   const em=data.filter(e=>!attEx(e)&&(empMatch(e,q)||[e.phone,e.civil].join(' ').toLowerCase().includes(q))).slice(0,12);
-  h+=grp('Employees',em.map(e=>`<div class="klrow" data-semp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${e.title?' \u00b7 '+esc(e.title):''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`).join(''));
+  h+=grp('Employees',em.map(e=>`<div class="klrow" data-semp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${e.title?' \u00b7 '+esc(TC(e.title)):''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`).join(''));
   const emps=Object.fromEntries(data.map(e=>[e.id,e]));
   const lv=leaves.filter(l=>{const e=emps[l.emp];if(e&&attEx(e))return false;return (((e?e.en+' '+e.no:'')+' '+(TYPES[l.type]||l.type)+' '+l.from+' '+l.to+' '+l.status).toLowerCase()).includes(q)}).slice(0,6);
   h+=grp('Leaves',lv.map(l=>{const e=emps[l.emp]||{en:'?',no:''};return `<div class="klrow" data-slv="${l.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${l.from} \u2192 ${l.to}</small></span><small class="bl">${esc(l.status)}</small></div>`}).join(''));
@@ -5058,7 +5076,7 @@ function renderGate(){
  if(P.gp)h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><button type="button" class="save" data-gpadd="1">+ Add permit</button><span style="flex:1"></span><button type="button" class="sec" data-gpimp="1">Import Excel</button><button type="button" class="sec" data-gpxls="1">Export Excel</button><button type="button" class="sec" data-gpact="1">Activity</button><button type="button" class="sec" data-gppdf="1">Export PDF</button></div>`;
  const BC={valid:'#1f8a64;color:#fff',soon:'#fde8b8;color:#8a5a00',expired:'#d64545;color:#fff',none:'#e3e5e8;color:#5b6570'};
  if(ql||gpF!=='all'){const ne=new Set(L.map(r=>String(r.g.emp_no))).size,au=[...new Set(L.map(r=>r.a))];h+=`<div class="mini" style="margin:2px 2px 8px;color:var(--mute,#778)">${ne} employee${ne===1?'':'s'} \u00b7 ${L.length} permit${L.length===1?'':'s'}${au.length?' ('+au.map(esc).join(', ')+')':''}</div>`}
- h+=L.length?L.map(r=>{const e=r.e,g=r.g,a=r.a,K=gpKey(r),sj=(g.sheet_job||g.sheet_nat)?g:(gpKn(g.emp_no)||g);const hd=e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(e.no)} \u00b7 ${esc(e.title||'')}</small></div>`:`<div class="info"><b>${esc(r.nm)}</b><small>${esc(g.emp_no)} \u00b7 Permit only, not in the staff list${sj.sheet_job?` \u00b7 ${esc(sj.sheet_job)}`:''}${sj.sheet_nat?` \u00b7 ${esc(sj.sheet_nat)}`:''}</small></div>`;
+ h+=L.length?L.map(r=>{const e=r.e,g=r.g,a=r.a,K=gpKey(r),sj=(g.sheet_job||g.sheet_nat)?g:(gpKn(g.emp_no)||g);const hd=e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(e.no)} \u00b7 ${esc(TC(e.title||''))}</small></div>`:`<div class="info"><b>${esc(r.nm)}</b><small>${esc(g.emp_no)} \u00b7 Permit only, not in the staff list${sj.sheet_job?` \u00b7 ${esc(TC(sj.sheet_job))}`:''}${sj.sheet_nat?` \u00b7 ${esc(TC(sj.sheet_nat))}`:''}</small></div>`;
   const chip=`<div style="margin:10px 0 2px"><span style="display:inline-block;padding:3px 12px;border-radius:14px;background:#0f6b57;color:#fff;font-size:12px;font-weight:700;letter-spacing:.4px">${esc(a)}</span></div>`;
   const body=a==='KNPC'?`<div class="kv"><span>Gate pass no.</span><b>${esc(g.gp_no||'\u2014')}</b><span>Gate pass expiry</span><b>${esc(g.gp_expiry||'\u2014')}</b><span>MAA refinery</span><b>${g.refinery==null||g.refinery===''?'\u2014':(String(g.refinery)==='1'?'Yes':esc(g.refinery))}</b>${g.remarks?`<span>Remarks</span><b>${esc(g.remarks)}</b>`:''}</div>`:`<div class="kv"><span>Gate pass no.</span><b>${esc(g.gp_no||'\u2014')}</b><span>Gate pass expiry</span><b>${esc(g.gp_expiry||'\u2014')}</b><span>Status</span><b>${GPL[r.st]}</b>${g.remarks?`<span>Notes</span><b>${esc(g.remarks)}</b>`:''}</div>`;
   return `<div class="arow" data-auth="${esc(a)}"><div class="ahead hbr">${hd}<div class="hbchips"><span class="badge" style="background:${BC[r.st]}">${GPL[r.st]}</span>${e?`<span class="badge ${stCls(e)}">${esc(stLabel(e))}</span>`:''}</div></div>
@@ -5104,9 +5122,9 @@ function gpEdit(no){
  <div style="font-size:12px;color:var(--mute,#778);margin-bottom:12px">${isNew?'New gate pass, keyed by Employee ID and authority.':esc(e?NM(e):(g.sheet_name||g.emp_no))}</div>
  ${isNew?'<label>Permit authority</label><input id="gpe_auth" value="" placeholder="Type the authority name" autocomplete="off">':'<div style="font-size:13px;margin:6px 0 2px"><b>Authority: KNPC</b></div>'}
  <label>Employee ID</label><input id="gpe_no" value="${esc(g.emp_no)}" ${isNew?'':'disabled'} inputmode="numeric" autocomplete="off">
- ${permit?`<label>Name</label><input id="gpe_name" value="${esc(g.sheet_name||'')}" autocomplete="off">
- <label>Job</label><input id="gpe_job" value="${esc(g.sheet_job||'')}" autocomplete="off">
- <label>Nationality</label><input id="gpe_nat" value="${esc(g.sheet_nat||'')}" autocomplete="off">`:''}
+ ${permit?`<label>Name</label><input id="gpe_name" value="${esc(TC(g.sheet_name||''))}" autocomplete="off">
+ <label>Job</label><input id="gpe_job" value="${esc(TC(g.sheet_job||''))}" autocomplete="off">
+ <label>Nationality</label><input id="gpe_nat" value="${esc(TC(g.sheet_nat||''))}" autocomplete="off">`:''}
  <label>Gate pass no.</label><input id="gpe_gp" value="${esc(g.gp_no||'')}" inputmode="numeric" autocomplete="off">
  <label>Gate pass expiry</label><input type="date" id="gpe_exp" value="${esc(g.gp_expiry||'')}">
  <div id="gpe_kn" style="display:${isNew?'none':'block'}"><label>MAA refinery</label><select id="gpe_ref"><option value="" ${!g.refinery?'selected':''}>No</option><option value="1" ${String(g.refinery)==='1'?'selected':''}>Yes</option></select>
@@ -5244,7 +5262,7 @@ function permSecure(o){
   const ov=document.createElement('div');ov.id='permsec';
   ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
   const col=o.warn?'#c76a00':'#b3261e';
-  ov.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);border-radius:16px;padding:16px;max-width:400px;width:100%;box-sizing:border-box;font-size:14px;max-height:90vh;overflow:auto"><div style="font-weight:700;font-size:17px;color:'+col+';margin-bottom:8px">'+esc(o.title)+'</div>'+
+  ov.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);border-radius:16px;padding:16px;max-width:400px;width:100%;box-sizing:border-box;font-size:14px;max-height:90vh;overflow:auto"><div style="font-weight:700;font-size:17px;color:'+col+';margin-bottom:8px">'+esc(TC(o.title))+'</div>'+
    o.rows.map(r=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line,#eee)"><span style="color:var(--mute,#777)">'+esc(r[0])+'</span><b style="text-align:right">'+esc(r[1])+'</b></div>').join('')+
    '<div style="margin:12px 0 4px;font-size:12px">Enter your password to confirm</div><input id="ps_pw" type="password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#ccc);border-radius:10px;font-size:15px;background:transparent;color:inherit">'+
    '<div id="ps_er" style="color:#b3261e;font-size:12px;margin-top:6px;min-height:16px"></div>'+
@@ -5442,7 +5460,7 @@ document.addEventListener('click',async e=>{
    const r=await sb.rpc('custody_request_settlement',{p_cid:c.id,p_year:y});
    if(r.error)return 'Could not submit ('+r.error.message+')';
    if(!r.data||!r.data.ok)return 'Could not submit ('+((r.data&&r.data.err)||'error')+')';
-   await cuLoad();toast('Settlement submitted');return ''});return}
+   await cuLoad();toast('Settlement submitted.');return ''});return}
  if(b.dataset.cu==='appr'&&c&&cuApprover(c)){
   const pd=CUS.find(x=>x.custody_id===c.id&&x.status==='requested');if(!pd)return;
   const g=Number(c.amount),sp=Number(pd.spent),temp=c.type==='temporary',dr=temp?Math.max(0,g-sp):0,dm=temp?Math.max(0,sp-g):0;
@@ -5501,8 +5519,8 @@ function gpSheetHtml(rows,comp,forPrint){
  const trs=rows.map(r=>{const e=r.e,g=r.g;i++;
   const y=/resign|termin/i.test(g.remarks||'')?' class="gpy"':'';
   return `<tr${y} data-gped="${esc(g.emp_no)}"><td>${i}</td><td>${cell(g.emp_no)}</td>`+
-   (e?`<td class="gpnm" data-pe="${esc(e.id)}">${cell(NM(e))}</td><td dir="rtl">${cell(e.ar)}</td><td>${cell(e.title)}</td><td>${cell(e.civil)}</td><td>${cell(e.civilExp)}</td><td>${cell(e.nat)}</td>`
-     :`<td>${cell(g.sheet_name)}</td><td></td><td>${cell(g.sheet_job)}</td><td></td><td></td><td>${cell(g.sheet_nat)}</td>`)+
+   (e?`<td class="gpnm" data-pe="${esc(e.id)}">${cell(NM(e))}</td><td dir="rtl">${cell(e.ar)}</td><td>${cell(TC(e.title))}</td><td>${cell(e.civil)}</td><td>${cell(e.civilExp)}</td><td>${cell(TC(e.nat))}</td>`
+     :`<td>${cell(g.sheet_name)}</td><td></td><td>${cell(TC(g.sheet_job))}</td><td></td><td></td><td>${cell(TC(g.sheet_nat))}</td>`)+
    `<td>${cell(g.gp_no)}</td><td>${cell(g.gp_expiry)}</td><td>${cell(g.refinery)}</td><td>${cell(g.remarks)}</td><td>${cell(g.submittal)}</td></tr>`}).join('');
  const maa=rows.filter(r=>String(r.g.refinery||'').trim()!=='').length,sub=rows.filter(r=>String(r.g.submittal||'').trim()!=='').length;
  return `<div class="gpwb"><table class="gpx"${forPrint?' style="min-width:0"':''}>
@@ -5581,7 +5599,7 @@ function gpImport(){
    if(gs)auth=gs.auth;
    else{
     let a=prompt('Which authority is this file for? The file name and sheet names do not say.\nType the authority name, for example KNPC. Nothing is saved until you confirm the preview.\nFile: '+fname+'\nSheets: '+SN.join(', '),'');
-    if(a==null||!a.trim()){toast('Import cancelled, nothing saved');return}
+    if(a==null||!a.trim()){toast('Import cancelled. Nothing was saved.');return}
     a=a.trim();const kn=['KNPC'].concat((GPX||[]).map(x=>String(x.authority))).find(n=>n.toLowerCase()===a.toLowerCase());auth=kn||a;
    }
    const U=n=>n.trim().toUpperCase(),byAuth=SN.find(n=>U(n)===U(auth)),byComp=SN.find(n=>U(n)===U(gpComp));
@@ -5684,7 +5702,7 @@ async function gpExpXls(){
   let rn=5,i=0;
   rows.forEach(r=>{const e=r.e,g=r.g;i++;
    const row=ws.getRow(rn++);
-   row.values=[i,String(g.emp_no),e?NM(e):(g.sheet_name||''),e?(e.ar||''):'',e?(e.title||''):(g.sheet_job||''),e?(e.civil||''):'',e?dto(e.civilExp):'',e?(e.nat||''):(g.sheet_nat||''),g.gp_no?String(g.gp_no):'',dto(g.gp_expiry),g.refinery?String(g.refinery):'',g.remarks||'',dto(g.submittal)];
+   row.values=[i,String(g.emp_no),e?NM(e):TC(g.sheet_name||''),e?(e.ar||''):'',TC(e?(e.title||''):(g.sheet_job||'')),e?(e.civil||''):'',e?dto(e.civilExp):'',TC(e?(e.nat||''):(g.sheet_nat||'')),g.gp_no?String(g.gp_no):'',dto(g.gp_expiry),g.refinery?String(g.refinery):'',g.remarks||'',dto(g.submittal)];
    row.font={size:12};
    [7,10,13].forEach(c=>{const x=row.getCell(c);if(x.value instanceof Date)x.numFmt='yyyy-mm-dd'});
    if(/resign|termin/i.test(g.remarks||''))for(let c=1;c<=13;c++)row.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};
@@ -5762,7 +5780,7 @@ async function lvExportXlsx(){
    ws.getCell(2,1).value='Filters: '+(sc.length?sc.join(' \u00b7 '):'none')+' \u00b7 generated '+ymd(new Date());ws.getCell(2,1).font={italic:true,color:A('6F7A73')};
    head.forEach((h,i)=>{const c=ws.getCell(3,i+1);c.value=h;c.font={bold:true};c.fill=fill('FFC000');c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};ws.getColumn(i+1).width=wid[i]});
    ws.getRow(3).height=30;
-   list.forEach((r,i)=>{const e=r.e,l=r.l,row=ws.getRow(4+i),v=[String(e.no),e.en||'',e.dept||'',e.team||'',e.title||'',TYPES[l.type]||l.type,l.from,l.to,r.days,r.ret,r.st,r.late||0,r.note];
+   list.forEach((r,i)=>{const e=r.e,l=r.l,row=ws.getRow(4+i),v=[String(e.no),TC(e.en||''),TC(e.dept||''),TC(e.team||''),TC(e.title||''),TYPES[l.type]||l.type,l.from,l.to,r.days,r.ret,r.st,r.late||0,r.note];
     const bg=byType?(LXTC[l.type]||'FFF2CC'):'FFF2CC',fg=byType?(LXTX[l.type]||'7F6000'):'7F6000';
     v.forEach((x,c)=>{const cell=row.getCell(c+1);cell.value=x;cell.border=bd;if(c===5||c===0||c===1){cell.fill=fill(bg);cell.font={bold:c===5,color:A(fg)}}if([0,6,7,8,9,11].includes(c))cell.alignment={horizontal:'center'}});
     const sc2=stCol[r.st];if(sc2){const cell=row.getCell(11);cell.fill=fill(sc2[0]);cell.font={bold:true,color:A(sc2[1])};cell.alignment={horizontal:'center'}}
@@ -5983,7 +6001,7 @@ function renderHousing(){
  const builds=[...new Set(R.map(r=>r.b.building).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
  const projs=[...new Set(R.map(hbProj).filter(Boolean))].sort();
  const ql=hbQ.trim().toLowerCase();
- const L=R.filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)&&(hbF==='all'||(hbF==='empty'?r.empty:hbF==='leave'?(r.e&&r.e.status==='On leave'&&!isLate(r.e)):hbF==='late'?(r.e&&isLate(r.e)):hbF==='left'?r.left:hbF==='miss'?r.miss:hbF==='indiv'?r.indiv:hbF==='shared'?!r.indiv:true))&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
+ const L=R.filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)&&(hbF==='all'||(hbF==='empty'?r.empty:hbF==='leave'?(r.e&&r.e.status==='On leave'&&!isLate(r.e)):hbF==='late'?(r.e&&isLate(r.e)):hbF==='left'?r.left:hbF==='miss'?r.miss:hbF==='indiv'?r.indiv:hbF==='shared'?!r.indiv:hbF==='beds'?!r.single:hbF==='occ'?!!r.b.emp_no:true))&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
  let h=hbErr?`<div class="rban" style="cursor:default">Could not load: ${esc(hbErr)}</div>`:'';
  h+=`<div class="grid">${hfKp('Flats',new Set(R.filter(hbInB).map(r=>[r.b.building,r.b.floor,r.b.flat].join('\u0001'))).size,'total flats','data-hbf','all')}${hfKp('Beds',cnt.all,'in this list','data-hbf','all')}${hfKp('Empty beds',cnt.empty,'free','data-hbf','empty')}${hfKp('On leave',cnt.leave,'bed kept','data-hbf','leave')}${hfKp('Late from leave',cnt.late||0,'bed kept','data-hbf','late')}${hfKp('Left, still has a bed',cnt.left,'check with HR','data-hbf','left')}${hfKp('Not in app',cnt.miss,'no employee record','data-hbf','miss')}${hbExtraKpis(R)}</div>`;
  h+=`<input type="search" class="search" id="hbq" data-hbq="1" placeholder="Name, Employee ID, flat, project" value="${esc(hbQ)}" autocomplete="off">`;
@@ -5996,7 +6014,7 @@ function renderHousing(){
   const rh=(ri,r)=>(ri===0||String(rs[ri-1].b.room)!==String(r.b.room))?`<div style="font-weight:700;font-size:13px;margin:10px 0 0;padding-top:6px;border-top:2px solid #0f6b5733;color:var(--mute,#667)">${esc(roomLbl(r.b.room))} <span style="font-weight:600;font-size:12px">\u00b7 ${r.indiv?'Single room':'Shared room'}</span></div>`:'';
   return `<div class="arow"><div style="font-weight:700;color:var(--g,#0f6b57);margin-bottom:6px">Building ${esc(bl||'-')} \u00b7 Floor ${esc(fl||'-')} \u00b7 Flat ${esc(ft||'-')}</div>`+rs.map((r,ri)=>{const b=r.b,e=r.e;
    const who=r.single?`<div class="info"><b style="font-weight:600;font-style:italic">SINGLE</b><small>${esc(roomLbl(b.room))} \u00b7 second bed not used</small></div>`:r.empty?`<div class="info"><b style="font-weight:600;font-style:italic">Empty Bed</b><small>${esc(roomLbl(b.room))}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
-    :e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(roomLbl(b.room))} \u00b7 ${esc(e.title||'')}${e.dept?' \u00b7 '+esc(projNorm(e.dept)):''}${b.out_date||b.in_date?' \u00b7 '+esc([b.out_date&&'Out '+b.out_date,b.in_date&&'In '+b.in_date].filter(Boolean).join(' ')):''}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
+    :e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(roomLbl(b.room))} \u00b7 ${esc(TC(e.title||''))}${e.dept?' \u00b7 '+esc(TC(projNorm(e.dept))):''}${b.out_date||b.in_date?' \u00b7 '+esc([b.out_date&&'Out '+b.out_date,b.in_date&&'In '+b.in_date].filter(Boolean).join(' ')):''}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
     :`<div class="info"><b>${esc(b.sheet_name||b.emp_no)} (${esc(b.emp_no)})</b><small>${esc(roomLbl(b.room))} \u00b7 not in the staff list${b.sheet_project?' \u00b7 '+esc(projNorm(b.sheet_project)):''}</small></div>`;
    const tb=hfBadge(r.indiv?'Single':'Shared',r.indiv?'#2b4a7a;color:#fff':'#1d3b2f;color:#fff');const chips=tb+(r.single?stBadge('Free','Not a free bed'):r.empty?stBadge('Free','Free'):(r.miss?stBadge('Pending','Not in app'):(e&&isLate(e)?stBadge('Late from leave'):e&&e.status==='On leave'?stBadge('On leave'):r.left?stBadge('LeftBed','Left, still has a bed'):stBadge(e?e.status:'Inactive'))));
    return rh(ri,r)+`<div class="ahead hbr" style="border-top:1px solid #0001;padding:6px 0">${who}<div class="hbchips">${chips}${P.hsEdit?`<button type="button" class="sec" data-hbed="${b.id}">Edit</button>`:''}</div></div>`}).join('')+`</div>`}).join('')
@@ -6040,8 +6058,8 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
   try{const lb='B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room;if(isNew){const nid=r.data&&r.data[0]&&r.data[0].id;if(nid)ruPush({tbl:'housing_beds',id:nid,label:lb,msg:'Bed added',undo:{op:'delete'},redo:{op:'insert',row:rec}})}else{const old=ruStrip(b),nw=Object.assign({},rec);ruPush({tbl:'housing_beds',id:b.id,label:lb,msg:'Bed saved',undo:{op:'update',row:old},redo:{op:'update',row:nw}})}}catch(_e){}
   try{logAct(isNew?'add':'edit','housing',(e?NM(e):(no||'free bed'))+' \u00b7 B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room,isNew?'bed assigned':'bed changed')}catch(_e){}
   o.remove();await hbLoad(true);render();toast('Saved')};
- const rmb=o.querySelector('#hbe_rm');if(rmb)rmb.onclick=async()=>{if(!confirm('Remove the person and keep the bed as an Empty Bed?'))return;const rec={emp_no:null,sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:'',updated_at:new Date().toISOString()};if(String(b.remarks||'').trim().toUpperCase()!=='SINGLE')rec.remarks='';const r=await sb.from('housing_beds').update(rec).eq('id',b.id);if(r.error){alert('Could not save: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Person removed',undo:{op:'update',row:ruStrip(b)},redo:{op:'update',row:rec}})}catch(_e){}try{logAct('edit','housing',NM(hfEmp(b.emp_no))+' \u00b7 B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'person removed, bed kept as Empty Bed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Person removed. The bed is now an Empty Bed')};
- const d=o.querySelector('#hbe_d');if(d)d.onclick=async()=>{if(!confirm('Delete this bed SLOT permanently?\n\nThe room will have one bed less. To only take the person out and keep the bed, use Remove person instead.'))return;if(!confirm('Are you sure? Delete the bed slot of '+roomLbl(b.room)+', Flat '+b.flat+'?'))return;const r=await sb.from('housing_beds').delete().eq('id',b.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Deleted',undo:{op:'insert',row:ruStrip(b)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'bed removed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Deleted')}}
+ const rmb=o.querySelector('#hbe_rm');if(rmb)rmb.onclick=async()=>{if(!confirm('Remove the person and keep the bed as an Empty Bed?'))return;const rec={emp_no:null,sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:'',updated_at:new Date().toISOString()};if(String(b.remarks||'').trim().toUpperCase()!=='SINGLE')rec.remarks='';const r=await sb.from('housing_beds').update(rec).eq('id',b.id);if(r.error){alert('Could not save: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Person removed',undo:{op:'update',row:ruStrip(b)},redo:{op:'update',row:rec}})}catch(_e){}try{logAct('edit','housing',NM(hfEmp(b.emp_no))+' \u00b7 B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'person removed, bed kept as Empty Bed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Person removed. The bed is now empty.')};
+ const d=o.querySelector('#hbe_d');if(d)d.onclick=async()=>{if(!confirm('Delete this bed slot permanently?\n\nThe room will have one bed less. To only take the person out and keep the bed, use Remove person instead.'))return;if(!confirm('Are you sure? Delete the bed slot of '+roomLbl(b.room)+', Flat '+b.flat+'?'))return;const r=await sb.from('housing_beds').delete().eq('id',b.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Deleted',undo:{op:'insert',row:ruStrip(b)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'bed removed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Deleted')}}
 
 /* ===== Row undo (Housing + Fleet): last 10 changes, 10-second Undo toast, Ctrl+Z / Ctrl+Y on desktop ===== */
 const RU={u:[],r:[],cfg:{housing_beds:{tab:12,can:()=>P.hsEdit,load:()=>hbLoad(true)},fleet_vehicles:{tab:13,can:()=>P.flEdit,load:()=>fvLoad(true)}}};
@@ -6074,11 +6092,11 @@ function hbExpXls(){const R=hbRows().slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq
  const ps=Object.keys(pj).sort(),allF=new Set();R.forEach(r=>{if(r.b.emp_no)allF.add([r.b.building,r.b.floor,r.b.flat].join('|'))});
  const occ=R.filter(r=>r.b.emp_no).length,IS=hbIndivSet(),pad=a=>{while(a.length<14)a.push('');return a};
  const aoa=[pad(['Accommodation - ']),pad(['Total employees:','','','',occ]),pad([]),pad(['','','','','','Flats used by each project']),pad(['','','','','','Project / Dept.','Flats Used','Employees'])];
- ps.forEach(p=>aoa.push(pad(['','','','','',p,pj[p].f.size,pj[p].n])));for(let k=ps.length;k<5;k++)aoa.push(pad([]));
+ ps.forEach(p=>aoa.push(pad(['','','','','',TC(p),pj[p].f.size,pj[p].n])));for(let k=ps.length;k<5;k++)aoa.push(pad([]));
  aoa.push(pad(['','','','','','Total (distinct flats)',allF.size,occ]));aoa.push(pad(['','','','','','Note: a flat shared by several projects is counted once under each project.']));
  aoa.push(HB_HEAD.slice());
  R.forEach(r=>{const b=r.b,e=r.e,st=(r.empty||r.single)?'':(e?(isLate(e)?'LATE FROM LEAVE':e.status==='Active'?'ACTIVE':e.status==='On leave'?'ON LEAVE':String(e.status||'').toUpperCase()):(b.sheet_status||''));
-  aoa.push([b.seq,b.building,b.floor,b.flat,b.room,r.single?'SINGLE':r.empty?'EMPTY':(e?(e.en||''):b.sheet_name),(r.empty||r.single)?'':hfNo(b.emp_no),e?(e.title||''):b.sheet_designation,e?(e.nat||b.sheet_nat):b.sheet_nat,projNorm(e?(e.dept||b.sheet_project):b.sheet_project),b.out_date,b.in_date,r.single?'':b.remarks,st,IS.has(hbRoomKey(b))?'Single':'Shared'])});
+  aoa.push([b.seq,b.building,b.floor,b.flat,b.room,r.single?'SINGLE':r.empty?'EMPTY':TC(e?(e.en||''):b.sheet_name),(r.empty||r.single)?'':hfNo(b.emp_no),TC(e?(e.title||''):b.sheet_designation),TC(e?(e.nat||b.sheet_nat):b.sheet_nat),TC(projNorm(e?(e.dept||b.sheet_project):b.sheet_project)),b.out_date,b.in_date,r.single?'':b.remarks,st,IS.has(hbRoomKey(b))?'Single':'Shared'])});
  hfSave('All Employees',aoa,[5.9,13,9.2,9,11.1,48,14.8,37,17.6,20.3,17.6,17.6,31.4,22.2,12].map(w=>({wch:w})));
  toast('Excel downloaded ('+R.length+' beds)');try{logAct('export','housing','Accommodation list',R.length+' beds')}catch(_e){}}
 function hbParse(wb){const sn=wb.SheetNames.find(n=>/all employees/i.test(n))||wb.SheetNames[wb.SheetNames.length-1],rows=hfSheetRows(wb.Sheets[sn]);
@@ -6129,7 +6147,7 @@ function renderFleet(){
  h+=`<div class="row lrow" style="margin:0 0 8px;gap:8px"><select data-fvc="1" style="flex:1"><option value="">All companies</option>${comps.map(x=>`<option value="${esc(x)}" ${fvC===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`;
  if(P.flEdit)h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><button type="button" class="save" data-fvadd="1">+ Add vehicle</button><span style="flex:1"></span><button type="button" class="sec" data-fvimp="1">Import Excel</button><button type="button" class="sec" data-fvxls="1">Export Excel</button></div>`;
  else h+=`<div class="row lrow" style="margin:0 0 10px;gap:8px"><span style="flex:1"></span><button type="button" class="sec" data-fvxls="1">Export Excel</button></div>`;
- const who=(r,v)=>{const e=r.e;return e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(e.title||'')}${e.dept?' \u00b7 '+esc(e.dept):''}</small></div>`:(r.pool?`<div class="info"><b style="font-style:italic;font-weight:600">${esc(v.assigned_to||'Unassigned')}</b><small>Pool, no employee</small></div>`:`<div class="info"><b>${esc(v.assigned_to||v.emp_no)} (${esc(v.emp_no)})</b><small>Not in the staff list</small></div>`)};
+ const who=(r,v)=>{const e=r.e;return e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(TC(e.title||''))}${e.dept?' \u00b7 '+esc(TC(e.dept)):''}</small></div>`:(r.pool?`<div class="info"><b style="font-style:italic;font-weight:600">${esc(v.assigned_to||'Unassigned')}</b><small>Pool, no employee</small></div>`:`<div class="info"><b>${esc(v.assigned_to||v.emp_no)} (${esc(v.emp_no)})</b><small>Not in the staff list</small></div>`)};
  const st=r=>(r.e?(r.left?stBadge('LeftBed','Left, still assigned'):isLate(r.e)?stBadge('Late from leave'):r.e.status==='On leave'?stBadge('On leave'):''):(r.pool?stBadge('Free','Pool'):stBadge('Pending','Not in app')));
  const fvKind=v=>{const t=String(v.vehicle_type||'').toLowerCase();if(/bus|coaster|minibus/.test(t))return'bus';if(/pickup|pick[ -]?up|l200|hilux/.test(t))return'pickup';if(/suv|prado|patrol|cruiser|pajero/.test(t))return'suv';return'sedan'};
  const fvKC={suv:'#0f6b57',pickup:'#8a5a20',bus:'#2b4a7a',sedan:'#5a5a52'};
@@ -6165,8 +6183,8 @@ const FV_H2=['','','','Fuel Card #','Fuel Card\n Amount \n(Ltr.)','Vehicle Assig
 const fvToD=s=>{const d=hfIso(s);return d?new Date(d+'T00:00:00'):(s||'')};
 const fvNum=s=>{const t=String(s||'').trim();return t!==''&&/^-?\d+(\.\d+)?$/.test(t)&&t.length<=15?Number(t):(s||'')};
 function fvExpXls(){const R=fvRows('vehicle').slice().sort((a,b)=>(a.v.seq||0)-(b.v.seq||0)),F=fvRows('fuelcard').slice().sort((a,b)=>(a.v.seq||0)-(b.v.seq||0));
- const nm=r=>r.e?(r.e.en||''):(r.v.assigned_to||'');
- const aoa=[[],FV_H1.slice()];R.forEach(r=>{const v=r.v;aoa.push([v.seq,fvNum(v.kt_no),fvNum(v.sticker_no),v.alfa_tap,v.fuel_card,v.vehicle_type,fvNum(v.vehicle_year),fvToD(v.reg_expiry),v.company,fvToD(v.received_date),fvNum(v.monthly_rental),fvToD(v.contract_expiry),nm(r),v.emp_no==null?'':fvNum(hfNo(v.emp_no)),projNorm(r.e?(r.e.dept||v.project):v.project),v.ivms_status])});
+ const nm=r=>TC(r.e?(r.e.en||''):(r.v.assigned_to||''));
+ const aoa=[[],FV_H1.slice()];R.forEach(r=>{const v=r.v;aoa.push([v.seq,fvNum(v.kt_no),fvNum(v.sticker_no),v.alfa_tap,v.fuel_card,v.vehicle_type,fvNum(v.vehicle_year),fvToD(v.reg_expiry),v.company,fvToD(v.received_date),fvNum(v.monthly_rental),fvToD(v.contract_expiry),nm(r),v.emp_no==null?'':fvNum(hfNo(v.emp_no)),TC(projNorm(r.e?(r.e.dept||v.project):v.project)),v.ivms_status])});
  aoa.push([]);aoa.push(FV_H2.slice());F.forEach(r=>{const v=r.v;aoa.push(['','','',v.alfa_tap,fvNum(v.fuel_card),nm(r),v.emp_no==null?'':fvNum(hfNo(v.emp_no)),r.e?(r.e.dept||v.project):v.project])});
  hfSave('Sheet1',aoa,[5.5,12,12,20,12,38.3,12,25.6,10.3,10.1,12,10.1,39.6,10,10.3,10.4].map(w=>({wch:w})),ws=>{Object.keys(ws).forEach(k=>{const c=ws[k];if(c&&c.t==='d')c.z='d/m/yyyy'})});
  toast('Excel downloaded ('+R.length+' vehicles, '+F.length+' fuel cards)');try{logAct('export','fleet','Fleet list',R.length+' vehicles')}catch(_e){}}
