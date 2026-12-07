@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-266 -->
+<!-- build: team-269 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -175,7 +175,7 @@ input:focus,select:focus,.search:focus{outline:2px solid var(--pri);outline-offs
 .kpi b{display:block;font-size:24px;line-height:1.15;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .kpi em{display:block;font-style:normal;color:var(--mute);font-size:12px;margin-top:2px}
 .kpi.sk{cursor:pointer}
-.kpi.sel{outline:2px solid #0f6b57}
+.kpi.sel{outline:2px solid #0f6b57;position:relative}.kpi.sel::after{content:'\2713 selected';position:absolute;top:6px;right:8px;font-size:10px;font-weight:700;color:#0f6b57}
 .legend span[data-klist]{cursor:pointer}
 .klrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 2px;border-top:1px dashed var(--line);cursor:pointer}
 .klrow:first-of-type{border-top:0}
@@ -786,7 +786,12 @@ function bphShow(rows){
  document.body.appendChild(o);draw();
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-bph]');if(!b)return;ev.preventDefault();bphOpen()},true);
+const kHas=(c,k)=>!!c&&c!=='all'&&String(c).split(',').includes(k);
+const kAny=(c,fn)=>!c||c==='all'||String(c).split(',').some(fn);
+const kTog=(c,k,none)=>{if(!k||k==='all')return none;let a=(!c||c==='all')?[]:String(c).split(',');a=a.includes(k)?a.filter(x=>x!==k):a.concat(k);return a.length?a.join(','):none};
+let __lt=null;
 function render(){
+ if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
  try{beatIf()}catch(_e){}
  nav();updUndoBtn();resBanner();const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==8&&tab!==10&&tab!==11)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&tab!==10&&tab!==11&&canShare())?'':'none';
@@ -808,9 +813,9 @@ function render(){
  const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x&&(x!=='On leave'||!isLate(e))).length);cnt['Late from leave']=base.filter(e=>isLate(e)).length;
- const list=stFilter==='Late from leave'?base.filter(e=>isLate(e)):stFilter?base.filter(e=>e.status===stFilter&&(stFilter!=='On leave'||!isLate(e))):base;window.__elist=list;
+ const list=stFilter?base.filter(e=>kAny(stFilter,x=>x==='Late from leave'?isLate(e):(e.status===x&&(x!=='On leave'||!isLate(e))))):base;window.__elist=list;
  $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
- const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${stFilter==='Late from leave'?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`;
+ const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${kHas(stFilter,x)?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${kHas(stFilter,'Late from leave')?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`;
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
  $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
@@ -820,7 +825,7 @@ function render(){
   if(!$('#resact')){const d=document.createElement('div');d.id='resact';d.className='row lrow';d.style.margin='8px 0';
    d.innerHTML='<button type="button" data-ra="print">Print</button><button type="button" data-ra="pdf">PDF</button>'+(canShare()?'<button type="button" data-ra="share">Share text</button>':'');
    ra.insertAdjacentElement('afterend',d)}}
- $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=b.dataset.sf===stFilter?'':b.dataset.sf;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
+ $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=kTog(stFilter,b.dataset.sf,'');const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
  const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();
 }
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.more){openMore();return}if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
@@ -1888,7 +1893,7 @@ function printTab(){
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):''};
  if(tab===0){
   const k=q.trim().toLowerCase();
-  const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k))&&(!stFilter||e.status===stFilter));
+  const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k))&&(!stFilter||kAny(stFilter,x=>e.status===x)));
   const sc=[stFilter?'Status: '+stFilter:'',resOnly?'Civil ID alerts only':'',k?'Search: "'+q.trim()+'"':''].filter(Boolean);
   const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(TC(e.en))}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(TC(e.title))}</td><td>${esc(TC(e.dept))}</td><td>${esc(TC(e.team))}</td><td>${esc(e.phone)}</td><td class="brk">${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
   openPrint('Employees',(sc.length?list.length+' of '+data.length+' employees \u00b7 '+sc.join(' \u00b7 '):list.length+' employees')+' \u00b7 '+today,`<table><tr><th></th><th>Employee ID</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
@@ -2515,7 +2520,8 @@ function lvListSet(){const [a,b]=lvPer(),K=lvKindMap();
  let x=lvScope().filter(l=>l.from<=b&&l.to>=a);
  if(lsTy)x=x.filter(l=>l.type===lsTy);
  return {all:x,K}}
-function lvStatOk(l,k){return lsT==='all'||(lsT==='pending'&&k==='pending')||(lsT==='rejected'&&k==='rejected')||(lsT==='ended'&&k==='ended')||(lsT==='now'&&k==='now')||(lsT==='later'&&k==='later')||(lsT==='overdue'&&k==='overdue')||(lsT==='approved'&&(k==='overdue'||k==='now'||k==='later'))}
+function lvStatOk(l,k){return kAny(lsT,t=>lvStat1(t,k))}
+function lvStat1(lsT,k){return lsT==='all'||(lsT==='pending'&&k==='pending')||(lsT==='rejected'&&k==='rejected')||(lsT==='ended'&&k==='ended')||(lsT==='now'&&k==='now')||(lsT==='later'&&k==='later')||(lsT==='overdue'&&k==='overdue')||(lsT==='approved'&&(k==='overdue'||k==='now'||k==='later'))}
 function lvFilterBar(){
  const em=data.filter(e=>!hidIds().has(e.id));
  const pr=new Set(),tm=new Set(),ti=new Set();em.forEach(e=>{lvAsg(e).forEach(a=>{if(a.d)pr.add(a.d);if(a.t)tm.add(a.t)});if(e.title)ti.add(e.title)});
@@ -2553,7 +2559,7 @@ function lvList(){
  const order=['pending','overdue','now','later','ended','rejected'],G={};order.forEach(k=>G[k]=[]);rows.forEach(l=>G[K(l)].push(l));
  order.forEach(k=>G[k].sort((x,y)=>k==='later'?x.from.localeCompare(y.from):y.from.localeCompare(x.from)));
  let h=lvPeriodBar()+lvFilterBar();
- h+=`<div class="chips">${[['all','All'],['pending','Pending'],['now','On leave now'],['later','Starting later'],['overdue','Overdue'],['approved','Approved'],['rejected','Rejected'],['ended','Ended']].map(x=>`<button data-lst="${x[0]}" class="${lsT===x[0]?'on':''}">${x[1]} \u00b7 ${cnt[x[0]]}</button>`).join('')}</div>`;
+ h+=`<div class="chips">${[['all','All'],['pending','Pending'],['now','On leave now'],['later','Starting later'],['overdue','Overdue'],['approved','Approved'],['rejected','Rejected'],['ended','Ended']].map(x=>`<button data-lst="${x[0]}" class="${kHas(lsT,x[0])?'on':''}">${x[1]} \u00b7 ${cnt[x[0]]}</button>`).join('')}</div>`;
  h+=`<div class="chips">${[['','All types']].concat(Object.keys(TYPES).map(k=>[k,TYPES[k]])).map(x=>`<button data-lsty="${x[0]}" class="${lsTy===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
  let shown=0;
  order.forEach(k=>{if(!G[k].length||shown>=lshow)return;const part=G[k].slice(0,lshow-shown);shown+=part.length;
@@ -2566,7 +2572,7 @@ $('#main').addEventListener('click',e=>{
  if(tab!==2)return;const c=e.target.closest&&e.target.closest('[data-lmo],[data-lst],[data-lsty],[data-lmore],[data-lgo]');if(!c)return;
  const D=c.dataset;
  if('lmo' in D){lov.m=+D.lmo===lov.m&&lMode==='overview'?0:+D.lmo;lshow=20}
- else if(D.lst){lsT=D.lst;lshow=20}
+ else if(D.lst){lsT=kTog(lsT,D.lst,'all');lshow=20}
  else if('lsty' in D){lsTy=D.lsty;lshow=20}
  else if(D.lmore)lshow+=20;
  else if(D.lgo){lMode='list';lshow=20;lsT={pending:'pending',all:'all',now:'now',later:'later',overdue:'overdue'}[D.lgo]||'approved'}
@@ -3945,7 +3951,7 @@ async function importAttTemplate(kind,file){
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tpl]');if(!b||!P.punch)return;const[a,k]=b.dataset.tpl.split('|');kind=k;if(a==='dl')downloadTsForm(k);else{const x=document.getElementById('impxl');if(x)x.click()}});}
 /* ===== Reports dashboard ===== */
 const onLeaveToday=(e,today)=>onLeaveOn(e,today);
-const kpi=(l,v,s,k)=>`<div class="kpi${k?' sk':''}${k&&rList===k?' sel':''}"${k?` data-klist="${k}"`:''}><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
+const kpi=(l,v,s,k)=>`<div class="kpi${k?' sk':''}${k&&kHas(rList,k)?' sel':''}"${k?` data-klist="${k}"`:''}><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
 const hbar=(l,v,p,c)=>`<div class="hb"><div class="l"><span>${l}</span><b>${v}</b></div><div class="tr"><i style="width:${Math.max(0,Math.min(100,p))}%;background:var(${c})"></i></div></div>`;
 /* monthly trend charts (dashboard) */
 const mTrends=(()=>{const out=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(x.getFullYear()+'-'+pad(x.getMonth()+1))}return out})();
@@ -4149,21 +4155,21 @@ function renderDash(){
  ${kpi('Present today',present,(hc?Math.round(present/hc*100):0)+'% of headcount','present')}
  ${kpi('On leave',leave,'today, not checked in','leave')}
  ${kpi('Open tasks',openT.length,overdue+' overdue'+(filtered?' \u00b7 '+(fil[5].t.length?'led by the team leader':'of these employees'):''),'tasks')}
- ${P.payroll?`<div class="kpi sk${rList==='pay'?' sel':''}" data-klist="pay"><small>${rPay==='day'?'Payroll \u00b7 today (actual)':'Payroll total'}</small><b>${money(rPay==='day'?actDay:payTotal)}</b><em>${cur} \u00b7 ${rPay==='day'?'in or on paid leave today \u00b7 full strength: '+money(fullDay)+' '+cur:'net, '+monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
+ ${P.payroll?`<div class="kpi sk${kHas(rList,'pay')?' sel':''}" data-klist="pay"><small>${rPay==='day'?'Payroll \u00b7 today (actual)':'Payroll total'}</small><b>${money(rPay==='day'?actDay:payTotal)}</b><em>${cur} \u00b7 ${rPay==='day'?'in or on paid leave today \u00b7 full strength: '+money(fullDay)+' '+cur:'net, '+monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
  </div>`;
- if(rList){
+ if(rList){rList.split(',').forEach(rK=>{
   const nmRow=(e,x)=>`<div class="klrow" data-klemp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${x||''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`;
   let lh='';
-  if(rList==='hc')lh=list.length?list.map(e=>nmRow(e)).join(''):'<div class="empty">No employees in this filter.</div>';
-  else if(rList==='act')lh=actL.length?actL.map(e=>nmRow(e)).join(''):'<div class="empty">No active employees in this filter.</div>';
-  else if(rList==='present')lh=inL.length?inL.map(e=>nmRow(e,' \u00b7 in '+esc(rec(today,e.id).in))).join(''):'<div class="empty">Nobody has checked in today.</div>';
-  else if(rList==='leave')lh=lvL.length?lvL.map(e=>{const l=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);return nmRow(e,l?' \u00b7 '+esc(TYPES[l.type]||l.type):'')}).join(''):'<div class="empty">Nobody is on leave today.</div>';
-  else if(rList==='notin')lh=niL.length?niL.map(e=>nmRow(e)).join(''):'<div class="empty">Everyone is in today.</div>';
-  else if(rList==='tasks'){const em0=Object.fromEntries(data.map(e=>[e.id,e]));lh=openT.length?openT.map(t=>`<div class="klrow" data-kltask="${t.id}"><span><b>${esc(TC(t.title))}</b> <small class="bl">${tNames(tLeads(t),em0,2)}</small></span><small class="bl">${(TS[t.status]||[t.status])[0]}${t.due?' \u00b7 due '+esc(t.due):''}${t.due&&t.due<today?' \u00b7 <b style="color:#d64545">overdue</b>':''}</small></div>`).join(''):'<div class="empty">No open tasks.</div>'}
-  else if(rList==='pay')lh=pays.length?pays.map(x=>nmRow(x.e,' \u00b7 net '+money(x.net)+' '+cur+(rPay==='day'?' \u00b7 day '+money(dayMap[x.e.id]||0)+' '+cur:''))).join(''):'<div class="empty">No employees.</div>';
+  if(rK==='hc')lh=list.length?list.map(e=>nmRow(e)).join(''):'<div class="empty">No employees in this filter.</div>';
+  else if(rK==='act')lh=actL.length?actL.map(e=>nmRow(e)).join(''):'<div class="empty">No active employees in this filter.</div>';
+  else if(rK==='present')lh=inL.length?inL.map(e=>nmRow(e,' \u00b7 in '+esc(rec(today,e.id).in))).join(''):'<div class="empty">Nobody has checked in today.</div>';
+  else if(rK==='leave')lh=lvL.length?lvL.map(e=>{const l=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);return nmRow(e,l?' \u00b7 '+esc(TYPES[l.type]||l.type):'')}).join(''):'<div class="empty">Nobody is on leave today.</div>';
+  else if(rK==='notin')lh=niL.length?niL.map(e=>nmRow(e)).join(''):'<div class="empty">Everyone is in today.</div>';
+  else if(rK==='tasks'){const em0=Object.fromEntries(data.map(e=>[e.id,e]));lh=openT.length?openT.map(t=>`<div class="klrow" data-kltask="${t.id}"><span><b>${esc(TC(t.title))}</b> <small class="bl">${tNames(tLeads(t),em0,2)}</small></span><small class="bl">${(TS[t.status]||[t.status])[0]}${t.due?' \u00b7 due '+esc(t.due):''}${t.due&&t.due<today?' \u00b7 <b style="color:#d64545">overdue</b>':''}</small></div>`).join(''):'<div class="empty">No open tasks.</div>'}
+  else if(rK==='pay')lh=pays.length?pays.map(x=>nmRow(x.e,' \u00b7 net '+money(x.net)+' '+cur+(rPay==='day'?' \u00b7 day '+money(dayMap[x.e.id]||0)+' '+cur:''))).join(''):'<div class="empty">No employees.</div>';
   const kT={hc:'Headcount',act:'Active',present:'Present today',leave:'On leave today',notin:'Not in today',tasks:'Open tasks',pay:'Payroll by employee'},kN={hc:list.length,act:actL.length,present:inL.length,leave:lvL.length,notin:niL.length,tasks:openT.length,pay:pays.length};
-  h+=`<div class="arow"><b>${kT[rList]} (${kN[rList]})</b><small class="bl">Tap the number again to close. Tap a row to open it.</small>${lh}</div>`;
- }
+  h+=`<div class="arow"><b>${kT[rK]} (${kN[rK]})</b><small class="bl">Tap the number again to close. Tap a row to open it.</small>${lh}</div>`;
+ })}
  h+=orgCardHtml(list);
  const seg=[['On time',ontime,'--ok','present'],['On leave',leave,'--pri','leave'],['Not in',notin,'--off','notin']];
  h+=`<div class="arow"><b>Today's attendance</b>
@@ -4386,7 +4392,7 @@ $('#main').addEventListener('click',e=>{
  else if(b.dataset.imp){if(!P.owner)return;const f=$('#impf');if(f)f.click()}
 });
 $('#main').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pmode]');if(b&&b.closest('.pmode')){rPay=b.dataset.pmode==='day'?'day':'month';try{localStorage.setItem('staffmanager.paymode',rPay)}catch(x){}render()}});
-$('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klist]');if(!b||e.target.closest('[data-pmode]'))return;rList=rList===b.dataset.klist?'':b.dataset.klist;render()});
+$('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klist]');if(!b||e.target.closest('[data-pmode]'))return;rList=kTog(rList,b.dataset.klist,'');render()});
 $('#main').addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-filclr]');if(c&&fil[tab]){fil[tab]={d:[],t:[],j:[]};render()}});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klemp]');if(b)openProf(b.dataset.klemp)});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-kltask]');if(!b)return;tab=4;render();viewTask(b.dataset.kltask)});
@@ -5288,12 +5294,12 @@ function renderGate(){
  const R=gpRows(),isLeft=r=>r.e&&/^(Resigned|Terminated|Inactive)$/.test(r.e.status)&&!inNotice(r.e),cnt={all:0,valid:0,soon:0,expired:0,none:0,left:0},ql=gpQ.trim().toLowerCase();
  const gpIn=r=>gpEmp?String(r.g.emp_no)===gpEmp:(!ql||((r.e?r.e.en+' '+(r.e.ar||'')+' '+r.e.no+' '+(r.e.title||''):r.nm+' '+r.g.emp_no)+' '+(r.g.gp_no||'')+' '+r.a).toLowerCase().includes(ql));
  const gpD=r=>r.g.gp_expiry?Math.round((toDate(r.g.gp_expiry)-toDate(ymd(new Date())))/864e5):9999;cnt.w7=0;cnt.w30=0;R.filter(gpIn).forEach(r=>{cnt.all++;cnt[r.st]++;if(isLeft(r))cnt.left++;if(r.st==='soon'&&!isLeft(r)){const d=gpD(r);if(d>=0&&d<=7)cnt.w7++;else if(d>7&&d<=30)cnt.w30++}});
- const L=R.filter(r=>(gpF==='all'||(gpF==='left'?isLeft(r):gpF==='w7'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>=0&&gpD(r)<=7):gpF==='w30'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>7&&gpD(r)<=30):r.st===gpF))&&(gpEmp?String(r.g.emp_no)===gpEmp:(!ql||((r.e?r.e.en+' '+(r.e.ar||'')+' '+r.e.no+' '+(r.e.title||''):r.nm+' '+r.g.emp_no)+' '+(r.g.gp_no||'')+' '+r.a).toLowerCase().includes(ql))));
+ const L=R.filter(r=>kAny(gpF,k=>k==='left'?isLeft(r):k==='w7'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>=0&&gpD(r)<=7):k==='w30'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>7&&gpD(r)<=30):r.st===k)&&(gpEmp?String(r.g.emp_no)===gpEmp:(!ql||((r.e?r.e.en+' '+(r.e.ar||'')+' '+r.e.no+' '+(r.e.title||''):r.nm+' '+r.g.emp_no)+' '+(r.g.gp_no||'')+' '+r.a).toLowerCase().includes(ql))));
  L.sort((a,b)=>({expired:0,soon:1,none:2,valid:3}[a.st]-{expired:0,soon:1,none:2,valid:3}[b.st])||String(a.g.gp_expiry||'9').localeCompare(String(b.g.gp_expiry||'9')));window.__gpL=L;
- const kp=(lab,v,sub,go)=>`<button type="button" class="kpi sk" data-gpf="${go}" style="text-align:left"><small>${lab}</small><b>${v}</b><em>${sub}</em></button>`;
+ const kp=(lab,v,sub,go)=>`<button type="button" class="kpi sk${kHas(gpF,go)?' sel':''}" data-gpf="${go}" style="text-align:left"><small>${lab}</small><b>${v}</b><em>${sub}</em></button>`;
  let h=gpErr?`<div class="rban" style="cursor:default">Could not load: ${esc(gpErr)}</div>`:'';
  h+=`<div class="grid">${kp('Permits',cnt.all,'in this list','all')}${kp('Valid',cnt.valid,'gate pass','valid')}${kp('Expiring',cnt.soon,'within 30 days','soon')}${kp('Expired',cnt.expired,'renew now','expired')}${kp('No gate pass',cnt.none,'not issued','none')}${kp('Left / inactive',cnt.left,'permits to cancel','left')}</div>`;
- h+=`<div class="chips">${[['all','All'],['expired','Expired'],['soon','Expiring'],['w7','0 to 7 days'],['w30','8 to 30 days'],['none','No gate pass'],['valid','Valid'],['left','Left company']].map(x=>`<button type="button" data-gpf="${x[0]}" class="${gpF===x[0]?'on':''}">${x[1]} \u00b7 ${cnt[x[0]]}</button>`).join('')}</div>`;
+ h+=`<div class="chips">${[['all','All'],['expired','Expired'],['soon','Expiring'],['w7','0 to 7 days'],['w30','8 to 30 days'],['none','No gate pass'],['valid','Valid'],['left','Left company']].map(x=>`<button type="button" data-gpf="${x[0]}" class="${kHas(gpF,x[0])?'on':''}">${x[1]} \u00b7 ${cnt[x[0]]}</button>`).join('')}</div>`;
  h+=`<input type="search" class="search" id="gpq" data-gpq="1" placeholder="Name, Employee ID, gate pass no., authority" value="${esc(gpQ)}" autocomplete="off">`;
  if(P.gp)h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><button type="button" class="save" data-gpadd="1">+ Add permit</button><span style="flex:1"></span><button type="button" class="sec" data-gpimp="1">Import Excel</button><button type="button" class="sec" data-gpxls="1">Export Excel</button><button type="button" class="sec" data-gpact="1">Activity</button><button type="button" class="sec" data-gppdf="1">Export PDF</button></div>`;
  const BC={valid:'#1f8a64;color:#fff',soon:'#fde8b8;color:#8a5a00',expired:'#d64545;color:#fff',none:'#e3e5e8;color:#5b6570'};
@@ -5306,7 +5312,7 @@ function renderGate(){
  h+='<div class="foot">One card per employee and authority. KNPC cards come from the KNPC gate pass sheet (SPETCO). Linked by Employee ID. Permit-only rows (not in the staff list) have no employee record. Owner only: Edit, + Add permit and Delete save to the shared table and are written to the activity log.</div>';
  $('#main').innerHTML=h;
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gpf]');if(!b||tab!==9)return;gpF=b.dataset.gpf;render()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gpf]');if(!b||tab!==9)return;gpF=kTog(gpF,b.dataset.gpf,'all');render()});
 document.addEventListener('input',e=>{const i=e.target;if(!i||!i.dataset||!i.dataset.gpq||tab!==9)return;gpQ=i.value;gpEmp='';const pos=i.selectionStart;render();const n=document.getElementById('gpq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}});
 
 async function renderGpAct(){
@@ -6164,7 +6170,7 @@ const roomLbl=r=>{r=String(r==null?'':r).trim();return !r?'Room -':(/^room\b/i.t
 const ST_CLS=s=>({'Late from leave':'LateLv','Active':'Active','On leave':'Onleave','Resigned':'Resigned','Terminated':'Terminated','Inactive':'Inactive','Pending':'Pending','Free':'Inactive','LeftBed':'LeftBed'}[s]||'Inactive');
 const stBadge=(s,label)=>`<span class="badge ${ST_CLS(s)}">${esc(label||s)}</span>`;
 const hbIsSingle=b=>!b.emp_no&&String(b.remarks||'').trim().toUpperCase()==='SINGLE';
-const hfKp=(lab,v,sub,attr,go)=>`<button type="button" class="kpi sk" ${attr}="${go}" style="text-align:left"><small>${lab}</small><b>${v}</b><em>${sub}</em></button>`;
+const hfKp=(lab,v,sub,attr,go)=>`<button type="button" class="kpi sk${kHas(attr==='data-hbf'?hbF:fvF,go)?' sel':''}" ${attr}="${go}" style="text-align:left"><small>${lab}</small><b>${v}</b><em>${sub}</em></button>`;
 function hfModal(id,html){const old=document.getElementById(id);if(old)old.remove();const o=document.createElement('div');o.id=id;o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998;display:flex;align-items:flex-end;justify-content:center';o.innerHTML=`<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto">${html}</div>`;document.body.appendChild(o);o.addEventListener('click',e=>{if(e.target===o)o.remove()});return o}
 function hfPickFile(cb){if(typeof XLSX==='undefined'){alert('The Excel library did not load. Check the internet connection and try again.');return}
  const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';inp.style.display='none';document.body.appendChild(inp);
@@ -6182,7 +6188,11 @@ function hbRows(){return (HB||[]).filter(b=>!hfHid(b.emp_no)).map(b=>{const e=b.
 const hbRoomKey=b=>[b.building,b.flat,b.room].join('\u0001');
 function hbIndivSet(){const S=new Set();(HB||[]).forEach(b=>{if(hbIsSingle(b))S.add(hbRoomKey(b))});return S}
 const hbPM=p=>{p=projNorm(p);return String(p).trim().toUpperCase()==='FAB - OVERHEAD'?'FAB / SHOP':p};
-const hbProj=r=>hbPM(r.e?(r.e.dept||''):(r.b.sheet_project||''));
+const hbRaw=(b,e)=>e?(e.dept||''):(b.sheet_project||'');
+const hbOv=(b,e)=>(b&&b.proj_override&&b.proj_override_base===(b.emp_no||'')+'|'+hbRaw(b,e))?b.proj_override:null;
+const hbProj=r=>hbPM(hbOv(r.b,r.e)||hbRaw(r.b,r.e));
+const hbProjOpts=()=>{const S=new Set();(data||[]).forEach(e=>{if(e.dept)S.add(hbPM(e.dept))});(HB||[]).forEach(b=>{if(b.sheet_project)S.add(hbPM(b.sheet_project));if(b.proj_override)S.add(hbPM(b.proj_override))});S.delete('');return [...S].sort((a,b)=>a.localeCompare(b))};
+const hbBaseFor=(b,no)=>{const e=no?hfEmp(no):null;return (no||'')+'|'+hbRaw(Object.assign({},b,{emp_no:no}),e)};
 const hbXfer=r=>/transferred/i.test(String((r.b&&r.b.remarks)||''));
 
 const hbCurSt=e=>!!e&&(e.status==='Active'||e.status==='On leave');
@@ -6225,7 +6235,7 @@ function renderHousing(){
  const builds=[...new Set(R.map(r=>r.b.building).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
  const projs=[...new Set(R.map(hbProj).filter(Boolean))].sort();
  const ql=hbQ.trim().toLowerCase();
- const L=R.filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)&&(hbF==='all'||(hbF==='empty'?r.empty:(hbF==='leave'||hbF==='late')?!!(r.e&&r.e.status==='On leave'):hbF==='left'?r.left:hbF==='miss'?(r.miss||hbXfer(r)):hbF==='indiv'?r.indiv:hbF==='shared'?!r.indiv:hbF==='beds'?!r.single:hbF==='occ'?!!r.b.emp_no:true))&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
+ const L=R.filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)&&kAny(hbF,k=>k==='empty'?r.empty:(k==='leave'||k==='late')?!!(r.e&&r.e.status==='On leave'):k==='left'?r.left:k==='miss'?(r.miss||hbXfer(r)):k==='indiv'?r.indiv:k==='shared'?!r.indiv:k==='beds'?!r.single:k==='occ'?!!r.b.emp_no:true)&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
  let h=hbErr?`<div class="rban" style="cursor:default">Could not load: ${esc(hbErr)}</div>`:'';
  h+=`<div class="grid">${hfKp('Flats',new Set(R.filter(hbInB).map(r=>[r.b.building,r.b.floor,r.b.flat].join('\u0001'))).size,'total flats','data-hbf','all')}${hfKp('Beds',cnt.all,'in this list','data-hbf','all')}${hfKp('Empty beds',cnt.empty,'free','data-hbf','empty')}${hfKp('On leave',cnt.leave,'bed kept'+(cnt.late?' \u00b7 incl. '+cnt.late+' late':''),'data-hbf','leave')}${hfKp('Left, still has a bed',cnt.left,'check with HR','data-hbf','left')}${hfKp('Other Projects',cnt.miss,'not in staff list \u00b7 transferred','data-hbf','miss')}${hbExtraKpis(R)}</div>`;
  h+=`<input type="search" class="search" id="hbq" data-hbq="1" placeholder="Name, Employee ID, flat, project" value="${esc(hbQ)}" autocomplete="off">`;
@@ -6237,9 +6247,9 @@ function renderHousing(){
  h+=gk.length?gk.map(k=>{const ord=r=>r.empty?1:r.single?2:0,rs=groups.get(k).slice().sort((x,y)=>String(x.b.room==null?'':x.b.room).localeCompare(String(y.b.room==null?'':y.b.room),undefined,{numeric:true})||ord(x)-ord(y)||(x.b.seq||0)-(y.b.seq||0)),[bl,fl,ft]=k.split('\u0001');
   const rh=(ri,r)=>(ri===0||String(rs[ri-1].b.room)!==String(r.b.room))?`<div style="font-weight:700;font-size:13px;margin:10px 0 0;padding-top:6px;border-top:2px solid #0f6b5733;color:var(--mute,#667)">${esc(roomLbl(r.b.room))} <span style="font-weight:600;font-size:12px">\u00b7 ${r.indiv?'Single room':'Shared room'}</span></div>`:'';
   return `<div class="arow"><div style="font-weight:700;color:var(--g,#0f6b57);margin-bottom:6px">Building ${esc(bl||'-')} \u00b7 Floor ${esc(fl||'-')} \u00b7 Flat ${esc(ft||'-')}</div>`+rs.map((r,ri)=>{const b=r.b,e=r.e;
-   const who=r.single?`<div class="info"><b style="font-weight:600;font-style:italic">SINGLE</b><small>${esc(roomLbl(b.room))} \u00b7 second bed not used</small></div>`:r.empty?`<div class="info"><b style="font-weight:600;font-style:italic">Empty Bed</b><small>${esc(roomLbl(b.room))}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
-    :e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(roomLbl(b.room))} \u00b7 ${esc(TC(e.title||''))}${e.dept?' \u00b7 '+esc(TC(projNorm(e.dept))):''}${b.out_date||b.in_date?' \u00b7 '+esc([b.out_date&&'Out '+b.out_date,b.in_date&&'In '+b.in_date].filter(Boolean).join(' ')):''}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
-    :`<div class="info"><b>${esc(b.sheet_name||b.emp_no)} (${esc(b.emp_no)})</b><small>${esc(roomLbl(b.room))} \u00b7 not in the staff list${b.sheet_project?' \u00b7 '+esc(projNorm(b.sheet_project)):''}</small></div>`;
+   const who=r.single?`<div class="info"><b style="font-weight:600;font-style:italic">SINGLE</b><small>${esc(roomLbl(b.room))} \u00b7 second bed not used</small></div>`:r.empty?`<div class="info"><b style="font-weight:600;font-style:italic">Empty Bed</b><small>${esc(roomLbl(b.room))}${hbOv(b,null)?' \u00b7 '+esc(hbProj(r))+' \u00b7 re-assigned':''}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
+    :e?`${avHtml(e)}<div class="info"><b data-pe="${esc(e.id)}" style="cursor:pointer">${esc(NM(e))}</b><small>${esc(roomLbl(b.room))} \u00b7 ${esc(TC(e.title||''))}${hbProj(r)?' \u00b7 '+esc(TC(hbProj(r))):''}${hbOv(b,e)?' \u00b7 re-assigned':''}${b.out_date||b.in_date?' \u00b7 '+esc([b.out_date&&'Out '+b.out_date,b.in_date&&'In '+b.in_date].filter(Boolean).join(' ')):''}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
+    :`<div class="info"><b>${esc(b.sheet_name||b.emp_no)} (${esc(b.emp_no)})</b><small>${esc(roomLbl(b.room))} \u00b7 not in the staff list${hbProj(r)?' \u00b7 '+esc(hbProj(r)):''}${hbOv(b,e)?' \u00b7 re-assigned':''}</small></div>`;
    const tb=hfBadge(r.indiv?'Single':'Shared',r.indiv?'#2b4a7a;color:#fff':'#1d3b2f;color:#fff');const chips=tb+(r.single?stBadge('Free','Not a free bed'):r.empty?stBadge('Free','Free'):(r.miss?stBadge('Pending','Not in app'):(e&&isLate(e)?stBadge('Late from leave'):e&&e.status==='On leave'?stBadge('On leave'):r.left?stBadge('LeftBed','Left, still has a bed'):stBadge(e?e.status:'Inactive'))));
    return rh(ri,r)+`<div class="ahead hbr" style="border-top:1px solid #0001;padding:6px 0">${who}<div class="hbchips">${chips}${P.hsEdit?`<button type="button" class="sec" data-hbed="${b.id}">Edit</button>`:''}</div></div>`}).join('')+`</div>`}).join('')
   :'<div class="empty">No beds match.</div>';
@@ -6251,6 +6261,7 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
  <label>Building</label><input id="hbe_b" value="${esc(b.building)}" autocomplete="off"><label>Floor</label><input id="hbe_f" value="${esc(b.floor)}" autocomplete="off"><label>Flat</label><input id="hbe_t" value="${esc(b.flat)}" autocomplete="off"><label>Room</label><input id="hbe_r" value="${esc(b.room)}" autocomplete="off">
  <label>Employee ID</label><input id="hbe_n" value="${esc(b.emp_no||'')}" inputmode="numeric" autocomplete="off"><div id="hbe_nm" style="font-size:12px;color:var(--mute,#778);min-height:16px"></div>
  <label>Out date</label><input id="hbe_o" value="${esc(b.out_date)}" autocomplete="off"><label>In date</label><input id="hbe_i" value="${esc(b.in_date)}" autocomplete="off"><label>Remarks</label><input id="hbe_m" value="${esc(b.remarks)}" autocomplete="off">
+ ${isNew?'':`<label>Housing project</label><select id="hbe_p"><option value="">Follow the employee</option>${hbProjOpts().map(p=>`<option value="${esc(p)}"${(hbOv(b,b.emp_no?hfEmp(b.emp_no):null)&&hbPM(b.proj_override)===p)?' selected':''}>${esc(p)}</option>`).join('')}</select><div style="font-size:12px;color:var(--mute,#778);margin-top:4px">Changes the bed only. The employee record is not changed. If the employee's project changes later, the bed follows the employee again.</div><button type="button" class="sec" id="hbe_pf" style="margin-top:6px">Apply to whole flat</button>`}
  <div class="row lrow" style="margin-top:12px;gap:8px"><button type="button" class="sec" id="hbe_c">Cancel</button>${isNew?'':(b.emp_no?'<button type="button" class="sec" id="hbe_rm">Remove person</button>':'')+'<button type="button" class="del" id="hbe_d" style="font-size:11px;padding:6px 8px">Delete bed slot</button>'}<span style="flex:1"></span><button type="button" class="save" id="hbe_s">Save</button></div>`);
  const g=i=>o.querySelector('#'+i).value.trim(),nm=()=>{const e=hfEmp(g('hbe_n'));o.querySelector('#hbe_nm').textContent=g('hbe_n')?(e?NM(e)+' \u00b7 '+stTxt(e):'Not in the staff list'):''};nm();o.querySelector('#hbe_n').oninput=nm;
  let BT=null;const btBox=o.querySelector('#hbe_bt');
@@ -6272,6 +6283,7 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
  o.querySelector('#hbe_c').onclick=()=>o.remove();
  o.querySelector('#hbe_s').onclick=async()=>{const no=g('hbe_n'),e=no?hfEmp(no):null;if(no&&!e&&!confirm('Employee ID '+no+' is not in the staff list. Save anyway?'))return;
   const rec={building:g('hbe_b'),floor:g('hbe_f'),flat:g('hbe_t'),room:g('hbe_r'),emp_no:no?(e?e.no:hfNo(no)):null,out_date:g('hbe_o'),in_date:g('hbe_i'),remarks:g('hbe_m'),updated_at:new Date().toISOString()};
+  if(!isNew){const pv=o.querySelector('#hbe_p').value;const cur0=hbOv(b,b.emp_no?hfEmp(b.emp_no):null)?hbPM(b.proj_override):'';if(pv!==cur0||(pv&&(rec.emp_no||'')!==(b.emp_no||''))){if(pv){rec.proj_override=pv;rec.proj_override_base=hbBaseFor(b,rec.emp_no||'')}else{rec.proj_override=null;rec.proj_override_base=null}}}
   {const bt=BTV();if(bt==='SINGLE'){rec.emp_no=null;rec.remarks='SINGLE';rec.out_date='';rec.in_date='';Object.assign(rec,{sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:''})}
    else if(bt){if(hbIsSingle(b)&&String(rec.remarks||'').trim().toUpperCase()==='SINGLE')rec.remarks='';
     if(bt==='EMPTY'&&!rec.emp_no&&b.emp_no)Object.assign(rec,{sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:''})}}
@@ -6282,6 +6294,8 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
   try{const lb='B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room;if(isNew){const nid=r.data&&r.data[0]&&r.data[0].id;if(nid)ruPush({tbl:'housing_beds',id:nid,label:lb,msg:'Bed added',undo:{op:'delete'},redo:{op:'insert',row:rec}})}else{const old=ruStrip(b),nw=Object.assign({},rec);ruPush({tbl:'housing_beds',id:b.id,label:lb,msg:'Bed saved',undo:{op:'update',row:old},redo:{op:'update',row:nw}})}}catch(_e){}
   try{logAct(isNew?'add':'edit','housing',(e?NM(e):(no||'free bed'))+' \u00b7 B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room,isNew?'bed assigned':'bed changed')}catch(_e){}
   o.remove();await hbLoad(true);render();toast('Saved')};
+ const pf=o.querySelector('#hbe_pf');if(pf)pf.onclick=async()=>{const pv=o.querySelector('#hbe_p').value;const fl=(HB||[]).filter(x=>x.building===b.building&&x.floor===b.floor&&x.flat===b.flat);if(!confirm((pv?'Set the Housing project of all '+fl.length+' beds in this flat to '+pv+'?':'Make all '+fl.length+' beds in this flat follow their employees again?')+'\n\nEmployee records are not changed.'))return;pf.disabled=true;let bad=null;for(const x of fl){const rec=pv?{proj_override:pv,proj_override_base:hbBaseFor(x,x.emp_no||''),updated_at:new Date().toISOString()}:{proj_override:null,proj_override_base:null,updated_at:new Date().toISOString()};const r=await sb.from('housing_beds').update(rec).eq('id',x.id);if(r.error){bad=r.error.message;break}}
+  if(bad){pf.disabled=false;alert('Could not save: '+bad);return}try{logAct('edit','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat,pv?'housing project of the whole flat set to '+pv:'housing project of the whole flat back to the employees')}catch(_e){}o.remove();await hbLoad(true);render();toast(pv?'Flat updated':'Flat follows the employees')};
  const rmb=o.querySelector('#hbe_rm');if(rmb)rmb.onclick=async()=>{if(!confirm('Remove the person and keep the bed as an Empty Bed?'))return;const rec={emp_no:null,sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:'',updated_at:new Date().toISOString()};if(String(b.remarks||'').trim().toUpperCase()!=='SINGLE')rec.remarks='';const r=await sb.from('housing_beds').update(rec).eq('id',b.id);if(r.error){alert('Could not save: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Person removed',undo:{op:'update',row:ruStrip(b)},redo:{op:'update',row:rec}})}catch(_e){}try{logAct('edit','housing',NM(hfEmp(b.emp_no))+' \u00b7 B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'person removed, bed kept as Empty Bed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Person removed. The bed is now empty.')};
  const d=o.querySelector('#hbe_d');if(d)d.onclick=async()=>{if(!confirm('Delete this bed slot permanently?\n\nThe room will have one bed less. To only take the person out and keep the bed, use Remove person instead.'))return;if(!confirm('Are you sure? Delete the bed slot of '+roomLbl(b.room)+', Flat '+b.flat+'?'))return;const r=await sb.from('housing_beds').delete().eq('id',b.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Deleted',undo:{op:'insert',row:ruStrip(b)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'bed removed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Deleted')}}
 
@@ -6320,7 +6334,7 @@ function hbExpXlsOld(){const R=hbRows().slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.
  aoa.push(pad(['','','','','','Total (distinct flats)',allF.size,occ]));aoa.push(pad(['','','','','','Note: a flat shared by several projects is counted once under each project.']));
  aoa.push(HB_HEAD.slice());
  R.forEach(r=>{const b=r.b,e=r.e,st=(r.empty||r.single)?'':(e?(isLate(e)?'LATE FROM LEAVE':e.status==='Active'?'ACTIVE':e.status==='On leave'?'ON LEAVE':String(e.status||'').toUpperCase()):(b.sheet_status||''));
-  aoa.push([b.seq,b.building,b.floor,b.flat,b.room,r.single?'SINGLE':r.empty?'EMPTY':TC(e?(e.en||''):b.sheet_name),(r.empty||r.single)?'':hfNo(b.emp_no),TC(e?(e.title||''):b.sheet_designation),TC(e?(e.nat||b.sheet_nat):b.sheet_nat),TC(projNorm(e?(e.dept||b.sheet_project):b.sheet_project)),b.out_date,b.in_date,r.single?'':b.remarks,st,IS.has(hbRoomKey(b))?'Single':'Shared'])});
+  aoa.push([b.seq,b.building,b.floor,b.flat,b.room,r.single?'SINGLE':r.empty?'EMPTY':TC(e?(e.en||''):b.sheet_name),(r.empty||r.single)?'':hfNo(b.emp_no),TC(e?(e.title||''):b.sheet_designation),TC(e?(e.nat||b.sheet_nat):b.sheet_nat),TC(hbOv(b,e)||projNorm(e?(e.dept||b.sheet_project):b.sheet_project)),b.out_date,b.in_date,r.single?'':b.remarks,st,IS.has(hbRoomKey(b))?'Single':'Shared'])});
  hfSave('All Employees',aoa,[5.9,13,9.2,9,11.1,48,14.8,37,17.6,20.3,17.6,17.6,31.4,22.2,12].map(w=>({wch:w})));
  toast('Excel downloaded ('+R.length+' beds)');try{logAct('export','housing','Accommodation list',R.length+' beds')}catch(_e){}}
 function hbParseOld(wb){const sn=wb.SheetNames.find(n=>/all employees/i.test(n))||wb.SheetNames[wb.SheetNames.length-1],rows=hfSheetRows(wb.Sheets[sn]);
@@ -6357,7 +6371,7 @@ async function hbExpXls(){
    put(ws,rn,6,(r.empty||r.single)?'':hfNo(b.emp_no));
    put(ws,rn,7,(r.empty||r.single)?'':TC(e?(e.title||''):b.sheet_designation));
    put(ws,rn,8,(r.empty||r.single)?'':TC(e?(e.nat||b.sheet_nat):b.sheet_nat));
-   put(ws,rn,9,TC(projNorm(e?(e.dept||b.sheet_project||''):(b.sheet_project||''))));
+   put(ws,rn,9,TC(hbOv(b,e)||projNorm(e?(e.dept||b.sheet_project||''):(b.sheet_project||''))));
    if(!(r.empty||r.single)){const o=pd(b.out_date),n=pd(b.in_date);put(ws,rn,10,o||b.out_date||'',1);put(ws,rn,11,n||b.in_date||'',1);if(b.out_date||b.in_date)[10,11].forEach(c=>{const cl=ws.getCell(rn,c);if(!(cl.isMerged&&cl.master!==cl))cl.style=Object.assign({},cl.style,{fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FFFBE5D6'}}})})}
    if(hasRm&&!r.single)put(ws,rn,12,b.remarks||'');nb++});
   if(ws.name.indexOf('(61)')>=0){const H=[['Mangaf Building 61 (Mareena)','61'],['Mangaf Building 202','202']],tot=[0,0,0,0,0,0];
@@ -6416,7 +6430,7 @@ function renderFleet(){
  const fvIn=r=>(!fvC||r.v.company===fvC)&&(!ql||[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,r.v.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')):r.v.assigned_to,r.v.project,r.v.ivms_status].join(' ').toLowerCase().includes(ql));
  R.filter(fvIn).forEach(r=>{cnt.all++;if(r.rexp||r.cexp)cnt.exp++;if(r.rsoon||r.csoon)cnt.soon++;if(r.left)cnt.left++;if(r.pool)cnt.pool++});
  const comps=[...new Set(R.map(r=>r.v.company).filter(Boolean))].sort();
- const L=R.filter(r=>(!fvC||r.v.company===fvC)&&(fvF==='all'||(fvF==='exp'?(r.rexp||r.cexp):fvF==='soon'?(r.rsoon||r.csoon):fvF==='left'?r.left:fvF==='pool'?r.pool:true))&&(!ql||[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,r.v.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')):r.v.assigned_to,r.v.project,r.v.ivms_status].join(' ').toLowerCase().includes(ql)));
+ const L=R.filter(r=>(!fvC||r.v.company===fvC)&&kAny(fvF,k=>k==='exp'?(r.rexp||r.cexp):k==='soon'?(r.rsoon||r.csoon):k==='left'?r.left:k==='pool'?r.pool:true)&&(!ql||[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,r.v.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')):r.v.assigned_to,r.v.project,r.v.ivms_status].join(' ').toLowerCase().includes(ql)));
  let h=fvErr?`<div class="rban" style="cursor:default">Could not load: ${esc(fvErr)}</div>`:'';
  h+=`<div class="grid">${hfKp('Vehicles',cnt.all,'in this list','data-fvf','all')}${hfKp('Expired',cnt.exp,'registration or contract','data-fvf','exp')}${hfKp('Expiring',cnt.soon,'within 30 days','data-fvf','soon')}${hfKp('Left, still assigned',cnt.left,'check with HR','data-fvf','left')}${hfKp('Pool',cnt.pool,'no employee','data-fvf','pool')}</div>`;
  h+=`<input type="search" class="search" id="fvq" data-fvq="1" placeholder="Plate, name, Employee ID, company" value="${esc(fvQ)}" autocomplete="off">`;
@@ -6438,7 +6452,7 @@ function renderFleet(){
   <div class="ahead" style="margin-top:6px">${who(r,v)}${st(r)}</div>
   <div class="kv">${dc('Registration expiry',v.reg_expiry,r.rexp,r.rsoon)}${dc('Rental contract expiry',v.contract_expiry,r.cexp,r.csoon)}<span>Monthly rental</span><b>${esc(v.monthly_rental||'\u2014')}</b><span>Received</span><b>${esc(v.received_date||'\u2014')}</b><span>Sticker</span><b>${esc(v.sticker_no||'\u2014')}</b><span>Alfa tap</span><b>${esc(v.alfa_tap||'\u2014')}</b><span>Fuel card</span><b>${esc(v.fuel_card||'\u2014')}</b><span>Project</span><b>${esc(v.project||'\u2014')}</b></div>
   ${P.flEdit?`<div class="row lrow" style="margin-top:8px"><button type="button" data-fved="${v.id}">Edit</button></div>`:''}</div>`}).join(''):'<div class="empty">No vehicles match.</div>';
- if(F.length&&!ql&&!fvC&&fvF==='all'){h+=`<div style="font-weight:700;margin:14px 2px 6px">Extra fuel cards</div><div class="arow">`+F.map(r=>{const v=r.v;return `<div class="ahead hbr" style="border-top:1px solid #0001;padding:6px 0">${who(r,v)}<div class="hbchips"><span class="badge" style="background:#e3e5e8;color:#5b6570">${esc(v.fuel_card||'-')}</span>${P.flEdit?`<button type="button" class="sec" data-fved="${v.id}">Edit</button>`:''}</div></div><div class="mini" style="color:var(--mute,#778)">Card ${esc(v.alfa_tap||'-')} \u00b7 ${esc(projNorm(v.project))}</div>`}).join('')+`</div>`}
+ if(F.length&&!ql&&!fvC&&kAny(fvF,()=>false)){h+=`<div style="font-weight:700;margin:14px 2px 6px">Extra fuel cards</div><div class="arow">`+F.map(r=>{const v=r.v;return `<div class="ahead hbr" style="border-top:1px solid #0001;padding:6px 0">${who(r,v)}<div class="hbchips"><span class="badge" style="background:#e3e5e8;color:#5b6570">${esc(v.fuel_card||'-')}</span>${P.flEdit?`<button type="button" class="sec" data-fved="${v.id}">Edit</button>`:''}</div></div><div class="mini" style="color:var(--mute,#778)">Card ${esc(v.alfa_tap||'-')} \u00b7 ${esc(projNorm(v.project))}</div>`}).join('')+`</div>`}
  h+=`<div class="foot">Name, title and status come from the app. Linked by Employee ID.${P.flEdit?' Owner and Fleet officer can edit.':''} Project managers see vehicles of their own project; an employee sees only his own vehicle.</div>`;
  $('#main').innerHTML=h}
 function fvEdit(id){if(!P.flEdit)return;const isNew=id==null,v=isNew?{kind:'vehicle',kt_no:'',sticker_no:'',alfa_tap:'',fuel_card:'',vehicle_type:'',vehicle_year:'',reg_expiry:'',company:'',received_date:'',monthly_rental:'',contract_expiry:'',assigned_to:'',emp_no:'',project:'',ivms_status:''}:(FV||[]).find(x=>String(x.id)===String(id));if(!v)return;
@@ -6486,8 +6500,8 @@ async function fvImport(){if(!P.flEdit)return;await fvLoad(true);
    await fvLoad(true);render();toast('Fleet imported: '+p.veh.length+' vehicles')}catch(e){alert('Import stopped: '+(e.message||e)+'. Nothing else was changed.')}})}
 document.addEventListener('click',e=>{if(tab!==12&&tab!==13)return;const t=e.target;if(!t.closest||t.closest('[data-pe]'))return;
  const b=t.closest('[data-hbf],[data-hbadd],[data-hbed],[data-hbimp],[data-hbxls],[data-fvf],[data-fvadd],[data-fved],[data-fvimp],[data-fvxls]');if(!b)return;e.preventDefault();e.stopPropagation();const d=b.dataset;
- if(d.hbf==='handover'){hbHandoverModal()}else if(d.hbf!=null){hbF=d.hbf;render()}else if(d.hbadd)hbEdit(null);else if(d.hbed)hbEdit(d.hbed);else if(d.hbimp)hbImport();else if(d.hbxls)hbExpXls();
- else if(d.fvf!=null){fvF=d.fvf;render()}else if(d.fvadd)fvEdit(null);else if(d.fved)fvEdit(d.fved);else if(d.fvimp)fvImport();else if(d.fvxls)fvExpXls()},true);
+ if(d.hbf==='handover'){hbHandoverModal()}else if(d.hbf!=null){hbF=kTog(hbF,d.hbf,'all');render()}else if(d.hbadd)hbEdit(null);else if(d.hbed)hbEdit(d.hbed);else if(d.hbimp)hbImport();else if(d.hbxls)hbExpXls();
+ else if(d.fvf!=null){fvF=kTog(fvF,d.fvf,'all');render()}else if(d.fvadd)fvEdit(null);else if(d.fved)fvEdit(d.fved);else if(d.fvimp)fvImport();else if(d.fvxls)fvExpXls()},true);
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset){if(t.dataset.hmq&&tab===11){hmQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('hmq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}if(t.dataset.hbq&&tab===12){hbQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('hbq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}
  if(t.dataset.fvq&&tab===13){fvQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('fvq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.hmp!=null&&tab===11){hmP=t.value;render()}if(t.dataset.hmb!=null&&tab===11){hmB=t.value;render()}if(t.dataset.hbb!=null&&tab===12){hbB=t.value;render()}if(t.dataset.hbp!=null&&tab===12){hbP=t.value;render()}if(t.dataset.fvc!=null&&tab===13){fvC=t.value;render()}});
