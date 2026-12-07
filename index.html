@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-270 -->
+<!-- build: team-271 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2174,10 +2174,103 @@ function status(d,e,today){
  if(d>today)return['',''];
  return d===today?['Not in yet','wk']:['Absent','absent'];
 }
+/* ===== Geofence attendance (271) ===== */
+const GEO={L:[],A:[],G:{},t:0,day:'',busy:false,pos:null};
+GEO.load=async function(){
+ if(!(typeof sb!=='undefined'&&sb&&session))return;
+ if(Date.now()-GEO.t<20000&&GEO.day===aDate)return;GEO.t=Date.now();GEO.day=aDate;
+ try{
+  const a=await sb.from('work_locations').select('*').eq('active',true).order('created_at');if(!a.error)GEO.L=a.data||[];
+  const b=await sb.from('punch_log').select('*').eq('day',aDate).order('ts');
+  if(!b.error){GEO.G={};(b.data||[]).forEach(x=>{(GEO.G[x.emp_id]=GEO.G[x.emp_id]||[]).push(x)})}
+  const c=await sb.from('punch_anywhere').select('*').eq('revoked',false).gt('valid_until',new Date().toISOString());if(!c.error)GEO.A=c.data||[];
+  if(tab===1&&!document.querySelector('#locbox input:focus,#locbox select:focus'))render();
+ }catch(e){console.warn('geo',e)}
+};
+GEO.projs=()=>{const m={};data.forEach(e=>{const raw=String(e.dept||'').trim();if(!raw)return;const n=projNorm(raw);(m[n]=m[n]||new Set()).add(raw)});return m};
+GEO.locOf=n=>GEO.L.find(l=>(l.projects||[]).some(p=>projNorm(p)===n));
+GEO.html=function(){
+ let h='';const me=myId();
+ /* employee punch card */
+ if(me&&!attEx(data.find(x=>x.id===me)||{})){
+  const my=(GEO.G[me]||[]).filter(x=>x.source==='Punch'),r=rec(ymd(new Date()),me),mine=data.find(x=>x.id===me),n=mine?GEO.locOf(projNorm(mine.dept||'')):null;
+  const al=GEO.A.find(x=>x.emp_id===me);
+  h+=`<div class="arow" id="pcard"><b>My punch</b><small class="bl">${n?'Work location: '+esc(n.name)+' (within '+n.radius_m+' m).':'No work location is set for your project yet, so punching works as before.'}${al?' Punch from anywhere is allowed for you until '+esc(new Date(al.valid_until).toLocaleString('en-GB'))+'.':''}</small>
+  <div class="times" style="grid-template-columns:1fr 1fr;margin-top:8px"><div class="t"><span>Today in</span><div><b>${r.in&&r.in!=='NP'?esc(r.in):'-'}</b></div></div><div class="t"><span>Today out</span><div><b>${r.out&&r.out!=='NP'?esc(r.out):'-'}</b></div></div></div>
+  <div class="row lrow" style="margin-top:8px"><button data-gp="in" ${GEO.busy?'disabled':''}>Punch in</button><button data-gp="out" ${GEO.busy?'disabled':''}>Punch out</button></div>
+  <small class="bl">Your position is read only when you tap, and it is saved with the punch (place, time, inside or outside). Location permission is required.</small><div id="pmsg" class="note" style="display:none"></div></div>`;
+ }
+ /* owner: set location per project */
+ if(P.owner){
+  const pj=GEO.projs(),names=Object.keys(pj).sort();
+  h+=`<details class="arow" id="locbox"><summary><b>Set location</b> (project work locations${GEO.L.length?' \u00b7 '+GEO.L.length+' set':' \u00b7 none yet'})</summary>
+  <small class="bl">Pick a project. Everyone in that project must punch within the radius of its location. Stand at the site and tap "Use my current location", or type coordinates. A project with no location punches as before.</small>
+  <label>Project</label><select id="gl-p">${names.map(n=>`<option value="${esc(n)}">${esc(n)}${GEO.locOf(n)?' (set)':''}</option>`).join('')}</select>
+  <label>Location name</label><input id="gl-n" placeholder="e.g. Project site">
+  <div class="row lrow"><div style="flex:1"><label>Latitude</label><input id="gl-la" inputmode="decimal" placeholder="29.xxxxx"></div><div style="flex:1"><label>Longitude</label><input id="gl-lo" inputmode="decimal" placeholder="47.xxxxx"></div></div>
+  <label>Radius (meters)</label><input id="gl-r" type="number" value="150" min="50" max="1000">
+  <div class="row lrow" style="margin-top:8px"><button data-gl="here">Use my current location</button><button data-gl="map">Check on map</button><button data-gl="save">Save location</button></div><div id="gl-m" class="note" style="display:none"></div>
+  ${GEO.L.length?'<div style="margin-top:10px"><b>Current locations</b>'+GEO.L.map(l=>`<div class="arow" style="margin:6px 0"><b>${esc(l.name)}</b> \u00b7 ${l.radius_m} m<small class="bl">${esc((l.projects||[]).map(projNorm).filter((v,i,a)=>a.indexOf(v)===i).join(', '))} \u00b7 ${(+l.lat).toFixed(5)}, ${(+l.lon).toFixed(5)}</small><div class="row lrow"><button data-gl="edit" data-id="${esc(l.id)}">Edit</button><button data-gl="off" data-id="${esc(l.id)}">Remove</button></div></div>`).join('')+'</div>':''}</details>`;
+ }
+ return h;
+};
+GEO.msg=(id,t)=>{const m=document.getElementById(id);if(m){m.style.display='';m.textContent=t}};
+GEO.getPos=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('This device cannot give a location.'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(new Error(e.code===1?'Location permission is denied. Turn on location for this app.':'Could not read your location. Try again outside.')),{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
+GEO.decorate=function(){
+ document.querySelectorAll('#main .arow[data-id]').forEach(row=>{
+  const id=row.dataset.id,L=GEO.G[id];if(!L||!L.length)return;
+  const x=L.map(g=>{
+   if(g.source==='Manual')return `Manual ${g.kind==='out'?'out':'in'} \u00b7 ${esc(g.editor_name||'')} (${esc(g.editor_no||'')})`;
+   return `${g.kind==='out'?'Out':'In'} ${esc(String(g.ts).slice(11,16)?new Date(g.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kuwait'}):'')} \u00b7 ${g.inside===null?'No location set':g.inside?'Inside '+esc(g.place||''):'Outside'+(g.allowed_by_name?' \u00b7 allowed by '+esc(g.allowed_by_name)+' ('+esc(g.allowed_by_no||'')+')':'')}${g.dist_m!=null?' \u00b7 '+g.dist_m+' m':''}`}).join('<br>');
+  const hd=row.querySelector('.ahead');if(hd&&!row.querySelector('.gtag'))hd.insertAdjacentHTML('afterend',`<div class="gtag" style="font-size:12px;padding:2px 14px 6px;opacity:.85">${x}</div>`);
+ });
+ /* allow punch from anywhere: owner, project manager, team leader */
+ if(P.owner||P.sup){document.querySelectorAll('#main .arow[data-id]').forEach(row=>{
+  if(row.querySelector('.gallow'))return;const id=row.dataset.id,al=GEO.A.find(a=>a.emp_id===id);
+  row.insertAdjacentHTML('beforeend',`<div class="gallow" style="padding:4px 14px 8px;font-size:12px">${al?'Punch from anywhere allowed until '+esc(new Date(al.valid_until).toLocaleString('en-GB'))+' by '+esc(al.allowed_by_name||'')+' \u00b7 ':''}<select data-gaw="${esc(id)}"><option value="">Allow punch from anywhere...</option><option value="1">Today only</option><option value="3">3 days</option><option value="7">7 days</option></select></div>`)})}
+};
+GEO.manual=async function(id,f,v){try{if(!(P.punch&&sb&&session))return;await sb.rpc('log_manual',{p_emp:id,p_day:aDate,p_kind:f==='out'?'out':'in',p_note:v?String(v):'cleared'});GEO.t=0;GEO.load()}catch(e){console.warn(e)}};
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest&&ev.target.closest('[data-gp],[data-gl]');if(!b||tab!==1)return;
+ if(b.dataset.gp){
+  if(GEO.busy)return;GEO.busy=true;GEO.msg('pmsg','Reading your location...');
+  try{const c=await GEO.getPos();const r=await sb.rpc('punch',{p_kind:b.dataset.gp,p_lat:c.latitude,p_lon:c.longitude,p_acc:c.accuracy});
+   if(r.error)throw new Error(r.error.message);const d=r.data||{};
+   toast((d.kind==='in'?'Punched in ':'Punched out ')+d.time+(d.inside===true?' \u00b7 inside '+(d.place||''):d.inside===false?' \u00b7 outside (allowed)':''));await pullTable('attendance');GEO.t=0;GEO.busy=false;render();GEO.load()}
+  catch(e){GEO.busy=false;GEO.msg('pmsg',e.message||String(e));const m=document.getElementById('pmsg');if(m)m.style.background='#fde8e8'}
+  return}
+ if(!P.owner)return;const k=b.dataset.gl,g=i=>document.getElementById(i);
+ if(k==='here'){GEO.msg('gl-m','Reading your location...');try{const c=await GEO.getPos();g('gl-la').value=c.latitude.toFixed(6);g('gl-lo').value=c.longitude.toFixed(6);GEO.msg('gl-m','Got it (accuracy about '+Math.round(c.accuracy)+' m). Check the radius, then Save.')}catch(e){GEO.msg('gl-m',e.message)}}
+ else if(k==='map'){const la=g('gl-la').value,lo=g('gl-lo').value;if(!la||!lo){GEO.msg('gl-m','Enter coordinates first.');return}window.open('https://www.google.com/maps?q='+encodeURIComponent(la+','+lo),'_blank','noopener')}
+ else if(k==='edit'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l)return;g('gl-n').value=l.name;g('gl-la').value=l.lat;g('gl-lo').value=l.lon;g('gl-r').value=l.radius_m;const p=(l.projects||[])[0];if(p)g('gl-p').value=projNorm(p);g('gl-n').dataset.edit=l.id}
+ else if(k==='off'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l||!confirm('Remove location "'+l.name+'"? Its projects punch as before.'))return;const r=await sb.from('work_locations').update({active:false}).eq('id',l.id);if(r.error){alert('Could not save: '+r.error.message);return}logAct('edit','work location',l.name,'removed');GEO.t=0;GEO.load()}
+ else if(k==='save'){
+  const p=g('gl-p').value,n=g('gl-n').value.trim()||p,la=parseFloat(g('gl-la').value),lo=parseFloat(g('gl-lo').value),rd=Math.round(+g('gl-r').value||150);
+  if(!p||!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180){GEO.msg('gl-m','Pick a project and enter valid coordinates.');return}
+  if(rd<50||rd>1000){GEO.msg('gl-m','Radius must be 50 to 1000 meters.');return}
+  const raw=[...(GEO.projs()[p]||[p])];
+  const eid=g('gl-n').dataset.edit;
+  /* a project follows one location: take it out of any other location first */
+  for(const l of GEO.L){if(l.id===eid)continue;const rest=(l.projects||[]).filter(x=>projNorm(x)!==p);if(rest.length!==(l.projects||[]).length){const r0=await sb.from('work_locations').update({projects:rest,active:rest.length>0}).eq('id',l.id);if(r0.error){alert('Could not save: '+r0.error.message);return}}}
+  const row={name:n,lat:la,lon:lo,radius_m:rd,projects:raw,active:true};
+  const r=eid?await sb.from('work_locations').update(row).eq('id',eid):await sb.from('work_locations').insert(row);
+  if(r.error){alert('Could not save: '+r.error.message);return}
+  logAct('edit','work location',n,p+' \u00b7 '+rd+' m');toast('Location saved for '+p);GEO.t=0;await GEO.load()}
+});
+document.addEventListener('change',async ev=>{
+ const s=ev.target;if(!s.dataset||!s.dataset.gaw||!s.value)return;const id=s.dataset.gaw,days=+s.value;s.value='';
+ const e=data.find(x=>x.id===id),m=myEmp();if(!e||!confirm('Allow '+NM(e)+' ('+(e.no||'')+') to punch from anywhere for '+(days===1?'today':days+' days')+'?'))return;
+ const until=new Date(Date.now()+days*864e5);if(days===1){const t=new Date(Date.now()+3*3600e3);t.setUTCHours(20,59,59,0);until.setTime(t.getTime())}
+ const r=await sb.from('punch_anywhere').insert({emp_id:id,emp_no:e.no||'',emp_name:e.en||'',allowed_by_name:m?(m.en||NM(m)):(me&&me.email)||'Owner',allowed_by_no:m?(m.no||''):'',valid_until:until.toISOString()});
+ if(r.error){alert('Not allowed: '+r.error.message);return}
+ logAct('edit','punch anywhere',NM(e),'allowed for '+days+' day(s)');toast('Allowed');GEO.t=0;GEO.load()});
+
 function renderAtt(){
  const today=ymd(new Date());
+ GEO.load();
  let h=(P.punch?`<div class="row lrow" style="margin-bottom:8px"><button data-impdf="1">Import attendance from PDF</button><button data-impxl="1">Import timesheet (Excel)</button>${Object.keys(XLS).length?'<button data-xchk="1">Cross-check (PDF vs Excel)</button>':''}</div>`:'')+`<div class="seg"><button data-m="day" class="${aMode=='day'?'on':''}">Day</button><button data-m="month" class="${aMode=='month'?'on':''}">Month</button></div>`;
  const list=(aMode==='day'?data.filter(e=>!hideInact(e,aDate)&&!attEx(e)):data.filter(e=>(!isOut(e)||monthHas(e,aMonth))&&!attEx(e))).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e)&&!attEx(e));
+ h+=GEO.html();
  h+=filBar(1,list.length);
  if(P.owner)h+=`<div id="atxbox" style="padding:2px 14px"><small class="bl" data-atx="tgl" style="cursor:pointer">${ATX.length?esc(String(ATX.length))+' excluded from attendance ('+esc(ATX.join(', '))+')':'Nobody excluded from attendance'} · <u>manage</u></small><div id="atxpanel" style="display:none;padding:8px 0"><small class="bl">Hidden from the attendance screens, alerts, timesheet forms, payroll and imports. Nothing is deleted and the employee record is unchanged.</small><div class="row lrow" style="margin-top:6px">${ATX.length?'<button type="button" data-atx="off">Show again</button>':''}<input id="atxn" placeholder="Employee number" autocomplete="off" style="max-width:150px"><button type="button" data-atx="add">Exclude</button></div></div></div>`;
  if(P.punch)h+=`<details class="arow" id="tplbox"><summary><b>Attendance templates (Excel)</b></summary><small class="bl">Download the timesheet form (same layout as the company timesheet: hours worked as hh:mm, or V, SL, A, T, R), give it to the team to fill in, then upload it back. The monthly form covers the pay cycle; the daily form has one day column for the selected date. The form follows the department, team, job title and shift selected here and is matched by Emp# only. You see a summary and confirm before anything is saved. Blank cells change nothing; filled cells replace the saved record.</small><div class="row lrow" style="margin-top:8px"><button type="button" data-tpl="dl|daily">\u2193 Download: ${esc(tsLabD())}</button><button type="button" data-tpl="up|daily">\u2191 Upload: ${esc(tsLabD())}</button></div><div class="row lrow" style="margin-top:6px"><button type="button" data-tpl="dl|monthly">\u2193 Download: ${esc(tsLabM())}</button><button type="button" data-tpl="up|monthly">\u2191 Upload: ${esc(tsLabM())}</button></div></details>`;
@@ -2225,9 +2318,9 @@ function renderAtt(){
   h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Absent</th><th>OT</th></tr>${rows}</table>
   <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend. The "No punch" option explicitly marks that there is no check-in or check-out punch: a no-punch check-in counts as absent and gives no worked hours or overtime; a no-punch check-out counts as No check-out and is not nagged about in the missing check-out banner.</div>`:'<div class="empty">No active employees.</div>';
  }
- $('#main').innerHTML=h;
+ $('#main').innerHTML=h;GEO.decorate();
 }
-function applyRec(id,f,v){if(!P.punch)return;const err=setRec(aDate,id,f,v);if(err)alert(err);render()}
+function applyRec(id,f,v){if(!P.punch)return;const err=setRec(aDate,id,f,v);if(err)alert(err);else GEO.manual(id,f,v);render()}
 $('#main').addEventListener('click',e=>{
  if(tab!==1)return;
  const b=e.target.closest('button');if(!b)return;
@@ -2248,7 +2341,7 @@ $('#main').addEventListener('change',e=>{
  else if(t.id==='am'){if(t.value)aMonth=t.value;render()}
  else if(t.dataset.sr){if(!P.edit)return;const v=+t.value;if(t.dataset.sr==='h'&&v>0&&v<=16)SR.h=v;else if(t.dataset.sr==='b'&&v>=0&&v<=180)SR.b=v;logAct('edit','shift rule','work hours / break',SR.h+'h, '+SR.b+' min');saveSR();render()}
  else if(t.dataset.on)applyRec(t.closest('.arow').dataset.id,'on',t.checked);
- else if(t.dataset.fm){if(!P.punch)return;const id=t.closest('.arow').dataset.id,err=setRec(aDate,id,t.dataset.fm,t.value==='NP'?'NP':'');if(err)alert(err);render()}
+ else if(t.dataset.fm){if(!P.punch)return;const id=t.closest('.arow').dataset.id,err=setRec(aDate,id,t.dataset.fm,t.value==='NP'?'NP':'');if(err)alert(err);else GEO.manual(id,t.dataset.fm,t.value==='NP'?'NP':'');render()}
  else if(t.dataset.f)applyRec(t.closest('.arow').dataset.id,t.dataset.f,t.value);
 });
 /* ===== Leave ===== */
