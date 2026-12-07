@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-252 -->
+<!-- build: team-253 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -609,11 +609,13 @@ function hmBar(){
  const projs=[...new Set(staffList().map(e=>projNorm(e.dept||'')).filter(Boolean))].sort();
  const blds=(P.hs&&Array.isArray(HB))?[...new Set(HB.map(b=>String(b.building||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})):[];
  return `<div class="arow" id="hmbar"><input type="search" class="search" id="hmq" data-hmq="1" placeholder="Search name, Employee ID, title" value="${esc(hmQ)}" autocomplete="off" style="margin-bottom:8px"><div class="row lrow" style="gap:8px;margin:0"><select data-hmp="1" style="flex:1"><option value="">All projects</option>${projs.map(x=>`<option value="${esc(x)}" ${hmP===x?'selected':''}>${esc(x)}</option>`).join('')}</select>${blds.length?`<select data-hmb="1" style="flex:1"><option value="">All buildings</option>${blds.map(x=>`<option value="${esc(x)}" ${hmB===x?'selected':''}>Building ${esc(x)}</option>`).join('')}</select>`:''}${hmOn()?'<button type="button" class="sec" data-hmclr="1">Clear</button>':''}</div>${hmOn()?'<small class="bl" style="display:block;margin-top:6px">Filters apply to every tile and card below, except Notification texts.</small>':''}</div>`}
+let hK={};
+const hkTile=(g,k,n,lab,col)=>`<button type="button" class="htile${hK[g]===k?' sel':''}" data-hk="${g}:${k}"><b${col?` style="color:${col}"`:''}>${n}</b><small>${lab}</small></button>`;
 function renderHome(){
  const {today,S}=homeSets();
  $('#sub').textContent='Home \u00b7 '+cardDate(today);
  const T=[['present','Present','var(--ok)'],['short','Short / late','var(--warn)'],['leave','On leave',''],['notin','Not in','#c2473e'],['noout','No check-out',''],['staff','Staff','']];
- let h=hmBar()+`<div class="arow"><b>Today's attendance</b><small class="bl">Tap a tile to see those employees</small><div class="hgrid">${T.map(t=>`<button type="button" class="htile${hList===t[0]?' sel':''}" data-hl="${t[0]}"><b${t[2]?` style="color:${t[2]}"`:''}>${S[t[0]].length}</b><small>${t[1]}</small></button>`).join('')}</div>
+ let h='<div class="hmwrap">'+hmBar()+`<div class="arow"><b>Today's attendance</b><small class="bl">Tap a tile to see those employees</small><div class="hgrid">${T.map(t=>`<button type="button" class="htile${hList===t[0]?' sel':''}" data-hl="${t[0]}"><b${t[2]?` style="color:${t[2]}"`:''}>${S[t[0]].length}</b><small>${t[1]}</small></button>`).join('')}</div>
  <div class="hmore" data-hgo="att">Open Attendance \u203a</div></div>`;
  if(hList){
   const nm=(e,x)=>`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b>${x?` <small class="bl">${x.replace(/^ \u00b7 /,'')}</small>`:''}</span><small class="bl">${esc(e.title||'')}</small></div>`;
@@ -623,7 +625,8 @@ function renderHome(){
  }
  if(P.approve){
   const pl=leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)&&(!hmOn()||hmOk(data.find(z=>z.id===l.emp))));
-  h+=`<div class="arow"><b>Pending leave <span class="badge Inactive" style="float:right" data-hgo="pend">${pl.length} \u203a</span></b>${pl.length?pl.slice(0,3).map(l=>{const e=data.find(z=>z.id===l.emp);return e?`<div class="klrow" data-hemp="${e.id}" style="gap:10px;align-items:center">${avHtml(e)}<span style="flex:1;min-width:0"><b>${esc(NM(e))}</b> <small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${esc(l.from)} to ${esc(l.to)} \u00b7 ${leaveDays(l.from,l.to)} working days</small></span><button type="button" class="sec" data-hgo="pend">Review</button></div>`:''}).join(''):'<div class="empty">No pending requests.</div>'}${pl.length?'<div class="hmore" data-hgo="pend">Open Leave \u203a</div>':''}</div>`;
+  const pd=l=>Math.round((toDate(l.from)-toDate(today))/864e5),pS=pl.filter(l=>pd(l)<=7).length,pL=pl.filter(l=>leaveDays(l.from,l.to)>5).length,pf=pl.filter(l=>!hK.pend||hK.pend==='all'||(hK.pend==='soon'?pd(l)<=7:leaveDays(l.from,l.to)>5));
+  h+=`<div class="arow"><b>Pending leave</b><small class="bl">Tap a tile to filter the list. Tap again to clear.</small><div class="hgrid">${hkTile('pend','all',pl.length,'Pending','var(--warn)')}${hkTile('pend','soon',pS,'Starts within 7 days','')}${hkTile('pend','long',pL,'Over 5 working days','')}</div>${pf.length?pf.slice(0,hK.pend?8:3).map(l=>{const e=data.find(z=>z.id===l.emp);return e?`<div class="klrow" data-hemp="${e.id}" style="gap:10px;align-items:center">${avHtml(e)}<span style="flex:1;min-width:0"><b>${esc(NM(e))}</b> <small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${esc(l.from)} to ${esc(l.to)} \u00b7 ${leaveDays(l.from,l.to)} working days</small></span><button type="button" class="sec" data-hgo="pend">Review</button></div>`:''}).join(''):'<div class="empty">No pending requests in this list.</div>'}${pl.length?'<div class="hmore" data-hgo="pend">Open Leave \u203a</div>':''}</div>`;
  }
  if(P.gp){
   if(!GP){try{gpLoad()}catch(e){}}
@@ -631,7 +634,9 @@ function renderHome(){
    const R=gpRows().filter(r=>r.st==='expired'||r.st==='soon').filter(r=>!r.e||!/^(Resigned|Terminated|Inactive)$/.test(r.e.status)||inNotice(r.e)).filter(r=>!hmOn()||(r.e?hmOk(r.e):(!hmB&&!hmP&&(r.nm+' '+r.g.emp_no).toLowerCase().includes(hmQ.trim().toLowerCase()))));
    R.sort((a,b)=>String(a.g.gp_expiry||'9').localeCompare(String(b.g.gp_expiry||'9')));
    const dleft=r=>Math.round((toDate(r.g.gp_expiry)-toDate(today))/864e5);
-   h+=`<div class="arow"><b>Gate passes expiring (30 days) <span class="badge Onleave" style="float:right" data-hgo="gp">${R.length} \u203a</span></b>${R.length?R.slice(0,3).map(r=>{const d=r.g.gp_expiry?dleft(r):null;return `<div class="klrow" ${r.e?`data-hemp="${r.e.id}"`:''}><span><b>${esc(r.e?NM(r.e):r.nm)}</b> <small class="bl">${esc(r.a)}${r.g.gp_no?' \u00b7 '+esc(r.g.gp_no):''}</small></span><small class="bl">${d===null?'':d<0?'Expired '+(-d)+'d':d+' days'}</small></div>`}).join(''):'<div class="empty">Nothing expiring.</div>'}${R.length?'<div class="hmore" data-hgo="gp">Open Gate pass \u203a</div>':''}</div>`;
+   const gd=r=>r.g.gp_expiry?dleft(r):9999,cnt={expired:R.filter(r=>gd(r)<0).length,w7:R.filter(r=>gd(r)>=0&&gd(r)<=7).length,w30:R.filter(r=>gd(r)>7&&gd(r)<=30).length};
+   const fl=R.filter(r=>!hK.gp||(hK.gp==='expired'?gd(r)<0:hK.gp==='w7'?(gd(r)>=0&&gd(r)<=7):hK.gp==='w30'?(gd(r)>7&&gd(r)<=30):true)),lim=hK.gp?8:3;
+   h+=`<div class="arow"><b>Gate passes expiring (30 days)</b><small class="bl">Tap a tile to filter the list. Tap again to clear.</small><div class="hgrid" style="grid-template-columns:repeat(4,1fr)">${hkTile('gp','expired',cnt.expired,'Expired','#c2473e')}${hkTile('gp','w7',cnt.w7,'0 to 7 days','var(--warn)')}${hkTile('gp','w30',cnt.w30,'8 to 30 days','')}${hkTile('gp','all',R.length,'Total','')}</div>${fl.length?fl.slice(0,lim).map(r=>{const d=r.g.gp_expiry?dleft(r):null;return `<div class="klrow" ${r.e?`data-hemp="${r.e.id}"`:''}><span><b>${esc(r.e?NM(r.e):r.nm)}</b> <small class="bl">${esc(r.a)}${r.g.gp_no?' \u00b7 '+esc(r.g.gp_no):''}</small></span><small class="bl">${d===null?'':d<0?'Expired '+(-d)+'d':d+' days'}</small></span></div>`}).join('')+(fl.length>lim?`<small class="bl">+${fl.length-lim} more</small>`:''):'<div class="empty">Nothing in this list.</div>'}<div class="hmore" data-hgo="gp">Open Gate pass \u203a</div></div>`
   }
  }
  h+=nxCard();
@@ -641,15 +646,18 @@ function renderHome(){
    const beds=R.filter(r=>!r.single),occ=beds.filter(r=>r.b.emp_no).length,emp=beds.filter(r=>r.empty).length,left=beds.filter(r=>r.left).length;
    const rm=new Map();R.forEach(r=>rm.set(hbRoomKey(r.b),r.indiv));let ni=0,ns=0;rm.forEach(v=>{v?ni++:ns++});
    const H=hbHandover(R),ho=H.empty.length+H.moves.filter(m=>m.tgt).length;
-   h+=`<div class="arow"><b>Accommodation</b><small class="bl">Tap to open Accommodation</small><div class="hgrid" data-hgo="housing">`+[['Beds',beds.length],['Occupied',occ],['Empty beds',emp],['Single rooms',ni],['Shared rooms',ns],['Flats to hand over',ho]].map(t=>`<div class="htile"><div style="font-size:20px;font-weight:700">${t[1]}</div><small class="bl">${t[0]}</small></div>`).join('')+`</div>${left?`<div class="klrow" data-hgo="housing"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}<div class="hmore" data-hgo="housing">Open Accommodation \u203a</div></div>`}
+   h+=`<div class="arow"><b>Accommodation</b><small class="bl">Tap to open Accommodation</small><div class="hgrid">`+[['Beds',beds.length],['Occupied',occ],['Empty beds',emp],['Single rooms',ni],['Shared rooms',ns],['Flats to hand over',ho]].map(t=>`<button type="button" class="htile" data-hgo="housing"><b>${t[1]}</b><small>${t[0]}</small></button>`).join('')+`</div>${left?`<div class="klrow" data-hgo="housing"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}<div class="hmore" data-hgo="housing">Open Accommodation \u203a</div></div>`}
  }
  const od=overdueList().filter(x=>hmOk(x.e)).length,en=endingList().filter(x=>hmOk(x.e||(x.o&&x.o.e))).length,cp=(P.owner||CU_MINE)?cuPendAll().filter(z=>!hmOn()||hmOk(hfEmp(z.c.emp_no))).length:0;
  const ar=[];if(P.edit){ar.push(['Overdue from leave',od,'od','overdue']);ar.push(['Leave ending in 5 days',en,'wn','ending'])}
  if(P.owner||CU_MINE)ar.push(['Petty cash waiting for approval',cp,'wn','cash']);
- if(ar.length)h+=`<div class="arow"><b>Also needs attention</b>${ar.map(a=>`<div class="klrow" data-hgo="${a[3]}"><span><b>${a[0]}</b></span><span><span class="badge ${a[2]==='od'?'LateLv':'Onleave'}">${a[1]}</span> \u203a</span></div>`).join('')}</div>`;
- $('#main').innerHTML=h;
+ if(ar.length){const L1={overdue:overdueList().filter(x=>hmOk(x.e)),ending:endingList().filter(x=>hmOk(x.e||(x.o&&x.o.e)))};
+  const rows=hK.na&&L1[hK.na]?L1[hK.na].slice(0,8).map(x=>{const e=x.e||(x.o&&x.o.e);return e?`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b></span><small class="bl">${esc(e.title||'')}</small></div>`:''}).join(''):'';
+  h+=`<div class="arow"><b>Also needs attention</b><small class="bl">Tap a tile to see the names. Petty cash opens its screen.</small><div class="hgrid" style="grid-template-columns:repeat(${ar.length},1fr)">${ar.map(a=>a[3]==='cash'?`<button type="button" class="htile" data-hgo="cash"><b style="color:var(--warn)">${a[1]}</b><small>Petty cash waiting</small></button>`:hkTile('na',a[3],a[1],a[0],a[2]==='od'?'#c2473e':'var(--warn)')).join('')}</div>${rows}${hK.na?`<div class="hmore" data-hgo="${hK.na}">Open Leave \u203a</div>`:''}</div>`}
+ $('#main').innerHTML=h+'</div>';
 }
 $('#main').addEventListener('click',e=>{if(tab!==11)return;
+ const kt=e.target.closest&&e.target.closest('[data-hk]');if(kt){const[g,k]=kt.dataset.hk.split(':');hK[g]=hK[g]===k?'':k;render();return}
  if(e.target.closest&&e.target.closest('[data-hmclr]')){hmQ='';hmP='';hmB='';render();return}
  const t=e.target.closest&&e.target.closest('[data-hl]');if(t){hList=hList===t.dataset.hl?'':t.dataset.hl;render();return}
  const g=e.target.closest&&e.target.closest('[data-hgo]');
@@ -663,6 +671,7 @@ $('#main').addEventListener('click',e=>{if(tab!==11)return;
   render();return}
  const m=e.target.closest&&e.target.closest('[data-hemp]');if(m)openProf(m.dataset.hemp)});
 {const st=document.createElement('style');st.textContent='.hgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}.htile{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;font:inherit;color:var(--ink);cursor:pointer}.htile b{display:block;font-size:24px}.htile small{color:var(--mute);font-size:11px}.htile:after{content:"\\203a";position:absolute;right:7px;top:4px;color:var(--pri);font-weight:700}.htile.sel{outline:2px solid var(--pri)}.hmore{text-align:center;color:var(--pri);font-size:13px;font-weight:600;padding-top:10px;cursor:pointer}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='.hmwrap>.arow{margin:0 0 10px}@media(min-width:900px){.hmwrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.hmwrap>.arow{margin:0}.hmwrap>div:first-child{grid-column:1/-1}}';document.head.appendChild(st)}
 
 /* ===== Employee photos: private storage bucket "employee-photos" (one file per employee, resized before upload). The employees table holds "ph:<file>" and the app keeps the picture in memory. Older photos stored inside the table keep working. Employee 1424 never shows a photo. ===== */
 const PH_B='employee-photos';
