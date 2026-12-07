@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-277 -->
+<!-- build: team-278 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2216,7 +2216,9 @@ GEO.html=function(){
  return h;
 };
 GEO.msg=(id,t)=>{const m=document.getElementById(id);if(m){m.style.display='';m.textContent=t}};
-GEO.getPos=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('This device cannot give a location.'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(new Error(e.code===1?'Location permission is denied. Turn on location for this app.':'Could not read your location. Try again outside.')),{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
+GEO.getPos=(strict)=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('This device cannot give a location.'));let done=false,wid=null,best=null,tm=null;const fin=(f,v)=>{if(done)return;done=true;clearTimeout(tm);if(wid!=null)try{navigator.geolocation.clearWatch(wid)}catch(_){}f(v)};const pk=p=>({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,ts:p.timestamp});const er=e=>fin(no,new Error(e.code===1?'Location permission is denied. Turn on location for this app.':'Could not read your location. Try again outside.'));if(!strict){navigator.geolocation.getCurrentPosition(p=>fin(ok,pk(p)),er,{enableHighAccuracy:true,timeout:15000,maximumAge:0});return}
+ tm=setTimeout(()=>{if(best&&Date.now()-best.ts>30000)fin(no,new Error('Your location reading is old. Wait a moment outside for a fresh GPS reading and try again.'));else if(best)fin(no,new Error('Your GPS is not accurate enough ('+Math.round(best.accuracy)+' m, needs 50 m or better). Move to an open area and try again.'));else fin(no,new Error('Could not read your location. Try again outside.'))},20000);
+ wid=navigator.geolocation.watchPosition(p=>{const c=pk(p);if(!best||c.ts>=best.ts)best=c;if(Date.now()-c.ts<=30000&&c.accuracy<=50)fin(ok,c)},er,{enableHighAccuracy:true,timeout:20000,maximumAge:0})});
 GEO.decorate=function(){
  document.querySelectorAll('#main .arow[data-id]').forEach(row=>{
   const id=row.dataset.id,L=GEO.G[id];if(!L||!L.length)return;
@@ -2235,9 +2237,9 @@ document.addEventListener('click',async ev=>{
  const b=ev.target.closest&&ev.target.closest('[data-gp],[data-gl]');if(!b||tab!==1)return;
  if(b.dataset.gp){
   if(GEO.busy)return;GEO.busy=true;GEO.msg('pmsg','Reading your location...');
-  try{const c=await GEO.getPos();const r=await sb.rpc('punch',{p_kind:b.dataset.gp,p_lat:c.latitude,p_lon:c.longitude,p_acc:c.accuracy});
+  try{const c=await GEO.getPos(true);const r=await sb.rpc('punch',{p_kind:b.dataset.gp,p_lat:c.latitude,p_lon:c.longitude,p_acc:c.accuracy,p_fix_ms:c.ts});
    if(r.error)throw new Error(r.error.message);const d=r.data||{};
-   toast((d.kind==='in'?'Punched in ':'Punched out ')+d.time+(d.inside===true?' \u00b7 inside '+(d.place||''):d.inside===false?' \u00b7 outside (allowed)':''));await pullTable('attendance');GEO.t=0;GEO.busy=false;render();GEO.load()}
+   toast((d.duplicate?'Already recorded \u00b7 ':'')+(d.kind==='in'?'Punched in ':'Punched out ')+d.time+(d.inside===true?' \u00b7 inside '+(d.place||''):d.inside===false?' \u00b7 outside (allowed)':''));await pullTable('attendance');GEO.t=0;GEO.busy=false;render();GEO.load()}
   catch(e){GEO.busy=false;GEO.msg('pmsg',e.message||String(e));const m=document.getElementById('pmsg');if(m)m.style.background='#fde8e8'}
   return}
  if(!P.owner)return;const k=b.dataset.gl,g=i=>document.getElementById(i);
