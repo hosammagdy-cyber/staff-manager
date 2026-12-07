@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-262 -->
+<!-- build: team-265 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -805,12 +805,12 @@ function render(){
  if(tab==12){renderHousing();return}
  if(tab==13){renderFleet();return}
  const k=q.trim().toLowerCase();
- const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k)));
+ const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x&&(x!=='On leave'||!isLate(e))).length);cnt['Late from leave']=base.filter(e=>isLate(e)).length;
  const list=stFilter==='Late from leave'?base.filter(e=>isLate(e)):stFilter?base.filter(e=>e.status===stFilter&&(stFilter!=='On leave'||!isLate(e))):base;window.__elist=list;
  $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
- const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${stFilter==='Late from leave'?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button></div>`;
+ const chipsH=`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${stFilter===x?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${stFilter==='Late from leave'?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`;
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
  $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+chipsH+
  (list.length?list.map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
@@ -1438,7 +1438,7 @@ function openProf(id){
  const y=+today.slice(0,4);
  const kvr=(k,v)=>v?`<span>${k}</span><div>${esc(/^(Team|Nationality|Job title|Department|Project)$/.test(k)?TC(v):v)}</div>`:'';
  let h=`<button type="button" class="pback" id="pback">\u2039 Back</button><div class="phead"><div style="position:relative;flex:none">${avHtml(e,'av-lg')}${P.emp&&String(e.no)!=='1424'?`<button type="button" data-phcam="${e.id}" aria-label="Change photo" style="position:absolute;right:-4px;bottom:-4px;width:28px;height:28px;border-radius:50%;border:2px solid var(--card);background:var(--pri);color:#fff;display:grid;place-items:center;padding:0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>`:''}</div><div><h2 style="margin:0">${esc(NM(e))}</h2>${e.ar?`<div class="ar" style="color:var(--mute)">${esc(e.ar)}</div>`:''}<span class="badge ${stCls(e)}">${esc(stLabel(e))}</span></div></div>`;
- h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Also assigned',(EXTRA[e.id]||[]).map(a=>[a.dept,a.team].filter(Boolean).join(' / ')).join('; '))}${kvr('Phone',e.phone)}${kvr('Email',e.email)}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Termination / resignation date',e.termDate)+kvr('Notice period end',e.noticeEnd?e.noticeEnd+(inNotice(e)?' \u00b7 '+noticeLeft(e)+' day(s) left':''):'')+kvr('Early release',e.erState==='granted'?'Granted '+(e.erDate||''):e.erState==='requested'?'Requested':'')}${kvr('Notes',e.notes)}</div>`;
+ h+=`<div class="kv">${kvr('Employee ID',e.no)}${kvr('Job title',e.title)}${kvr('Department',e.dept)}${kvr('Team',e.team)}${kvr('Also assigned',(EXTRA[e.id]||[]).map(a=>[a.dept,a.team].filter(Boolean).join(' / ')).join('; '))}${kvr('Phone',e.phone)}${P.owner?kvr('Email',e.email):''}${kvr('Nationality',e.nat)}${kvr('Shift',shiftName(e))+kvr('Termination / resignation date',e.termDate)+kvr('Notice period end',e.noticeEnd?e.noticeEnd+(inNotice(e)?' \u00b7 '+noticeLeft(e)+' day(s) left':''):'')+kvr('Early release',e.erState==='granted'?'Granted '+(e.erDate||''):e.erState==='requested'?'Requested':'')}${kvr('Notes',e.notes)}</div>`;
  {const mt=(tasks||[]).map(t=>({t,r:tLeads(t).includes(e.id)?'Leader':tTeam(t).includes(e.id)?'Member':''})).filter(x=>x.r);if(mt.length)h+=`<div class="psec"><h3>Tasks</h3>${mt.map(x=>`<div class="mini">${esc(TC(x.t.title))} \u00b7 ${x.r} \u00b7 ${esc((TS[x.t.status]||TS.open)[0])}</div>`).join('')}</div>`}
  try{h+=fvProfBlock(e)}catch(_e){}
  try{const pj=[...new Set([e.dept,...(EXTRA[e.id]||[]).map(a=>a.dept)].filter(Boolean))];if(pj.length>=2){const cur=pj.includes(e.costDept)?e.costDept:e.dept;h+=`<div class="psec"><h3>Cost allocation</h3><div class="mini">Payroll for this employee is costed to one project.</div>${divMgrC()?`<select id="costsel">${pj.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<div><b>${esc(cur)}</b></div>`}</div>`}}catch(x){}
@@ -1464,7 +1464,7 @@ function openProf(id){
  $('#pbody').querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const od=overdueOf(e);if(b.dataset.ov==='back')markBack(e);else if(od)extendLeave(e,od.l)});
  $('#pbody').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>erAct(e,b.dataset.er));
  {const gg=$('#pbody').querySelector('[data-gpgo]');if(gg)gg.onclick=()=>{$('#esheet').classList.remove('show');gpAct=false;gpF='all';gpEmp=String(e.no);gpQ=String(e.no);tab=9;render()};}
- $('#pedit').style.display=P.emp?'':'none';$('#passign').style.display=canAsg()&&asgOk(data.find(x=>x.id===profId))?'':'none';
+ gShort(); $('#pedit').style.display=P.emp?'':'none';$('#passign').style.display=canAsg()&&asgOk(data.find(x=>x.id===profId))?'':'none';
  $('#esheet').classList.add('show');
  if(!(history.state&&history.state.prof))try{history.pushState({prof:1},'')}catch(x){}
 }
@@ -1674,7 +1674,7 @@ function loadPdfLibs(){
 const hfQ=s=>'"'+hfAscii(s).replace(/[\\"]/g,'')+'"';
 function hfPrintCss(title,orient){return '@page{size:'+PSZ[prtGet().size][2]+' '+prtOrient(orient)+';margin:16mm 10mm 14mm;@top-left{content:'+hfQ('HRMgr  |  '+hfSection())+';font:bold 9pt sans-serif;color:#0b1220}@top-right{content:'+hfQ(title)+';font:8pt sans-serif;color:#555}@bottom-left{content:'+hfQ('Printed by '+hfUser()+'  |  '+hfStamp())+';font:8pt sans-serif;color:#555}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#555}}'}
 const hfAscii=s=>String(s==null?'':s).replace(/[\u00b7\u2022]/g,'-').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim();
-function hfUser(){let u='';try{const m=myEmp();if(m)u=NM(m)}catch(e){}if(!u||!hfAscii(u))u=(me&&me.email)||(session&&session.user&&session.user.email)||'User';return hfAscii(u)||'User'}
+function hfUser(){let u='';try{const m=myEmp();if(m)u=NM(m)}catch(e){}if(!u||!hfAscii(u))u=P.owner?((me&&me.email)||(session&&session.user&&session.user.email)||'User'):'User';return hfAscii(u)||'User'}
 function hfSection(){try{return tabs[tab][0]}catch(e){return ''}}
 function hfStamp(){const n=new Date();return ymd(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes())}
 function hfPdf(doc,title,total,PW,PH,M){
@@ -1888,7 +1888,7 @@ function printTab(){
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):''};
  if(tab===0){
   const k=q.trim().toLowerCase();
-  const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,e.email,e.status].join(' ').toLowerCase().includes(k))&&(!stFilter||e.status===stFilter));
+  const list=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k))&&(!stFilter||e.status===stFilter));
   const sc=[stFilter?'Status: '+stFilter:'',resOnly?'Civil ID alerts only':'',k?'Search: "'+q.trim()+'"':''].filter(Boolean);
   const rows=list.map(e=>`<tr><td>${e.photo?`<img class="pav" src="${e.photo}">`:''}</td><td>${esc(e.no)}</td><td><b>${esc(TC(e.en))}</b></td><td class="ar">${esc(e.ar)}</td><td>${esc(TC(e.title))}</td><td>${esc(TC(e.dept))}</td><td>${esc(TC(e.team))}</td><td>${esc(e.phone)}</td><td class="brk">${esc(e.email)}</td><td>${esc(e.status)}</td></tr>`).join('');
   openPrint('Employees',(sc.length?list.length+' of '+data.length+' employees \u00b7 '+sc.join(' \u00b7 '):list.length+' employees')+' \u00b7 '+today,`<table><tr><th></th><th>Employee ID</th><th>Name (EN)</th><th>Name (AR)</th><th>Title</th><th>Department</th><th>Team</th><th>Phone</th><th>Email</th><th>Status</th></tr>${rows}</table>`);
@@ -3308,25 +3308,26 @@ const nvINV=()=>invNotifs().filter(n=>!nHid('inv:'+nh(n.x)));
 const nvCU=()=>cuNotifs().filter(n=>!nHid('cu:'+n.cid));
 const nNotedIds=()=>{const o={};Object.keys(NACT).forEach(k=>{if(k.indexOf('ov:')===0&&nHid(k))o[k.split(':')[2]]=NACT[k]});return o};
 const nNotedTxt=ids=>{const m=nNotedIds(),n=new Set(ids.filter(i=>m[i])).size;return n?' \u00b7 '+n+' noted':''};
-const nNoteBadge=id=>{const a=nNotedIds()[id];return a?' <span class="dvb g" title="'+esc(a.n)+'">Noted</span><div class="sm" style="margin-top:4px">Action: '+esc(a.n.length>90?a.n.slice(0,90)+'\u2026':a.n)+' ('+esc(a.b||'')+', '+esc(ymd(new Date(a.at)))+')</div>':''};
+const nWho=b=>{b=String(b||'');if(b.indexOf('@')<0)return b;try{const e=(data||[]).find(x=>String(x.email||'').toLowerCase()===b.toLowerCase());if(e)return NM(e)+(e.title?' \u00b7 '+TC(e.title):'')}catch(x){}return P.owner?b:''};
+const nNoteBadge=id=>{const a=nNotedIds()[id];return a?' <span class="dvb g" title="'+esc(a.n)+'">Noted</span><div class="sm" style="margin-top:4px">Action: '+esc(a.n.length>90?a.n.slice(0,90)+'\u2026':a.n)+' ('+esc(nWho(a.b))+', '+esc(ymd(new Date(a.at)))+')</div>':''};
 async function nPut(k,v){NACT[k]=v;if(typeof sb!=='undefined'&&sb&&session){const{error}=await sb.from('settings').upsert([{key:'nact.'+k,value:v}]);if(error){alert('Could not save the action: '+error.message);return false}}return true}
 function nDecorate(o){
  const can=nCan();
  o.querySelectorAll('.nitem[data-nk]').forEach(it=>{
   const k=it.dataset.nk,a=NACT[k];
-  if(a&&a.n&&!nHid(k))it.insertAdjacentHTML('beforeend','<small style="display:block;margin-top:4px;color:#6f7a73">Last action ('+esc(a.b||'')+', '+esc(ymd(new Date(a.at)))+'): '+esc(a.n)+'</small>');
+  if(a&&a.n&&!nHid(k))it.insertAdjacentHTML('beforeend','<small style="display:block;margin-top:4px;color:#6f7a73">Last action ('+esc(nWho(a.b))+', '+esc(ymd(new Date(a.at)))+'): '+esc(a.n)+'</small>');
   if(!can)return;
   const emp=it.dataset.ov&&(it.querySelector('[data-back]')||it.querySelector('[data-ext]'))?it.dataset.ov:'';
   it.insertAdjacentHTML('beforeend','<div class="nact" data-k="'+esc(k)+'" style="margin-top:8px"><textarea rows="2" placeholder="Action note" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #cfd8dc;border-radius:8px"></textarea><div class="row" style="margin-top:6px"><button type="button" class="save" data-nsave="1">Save action</button>'+(emp?'<button type="button" data-nst="'+esc(emp)+'">Change status\u2026</button>':'')+'</div></div>');
  });
  const hid=Object.keys(NACT).filter(k=>nHid(k));
- if(hid.length){const d=document.createElement('details');d.className='nacd';d.style.cssText='margin-top:10px';d.innerHTML='<summary style="font-weight:700;cursor:pointer">Actioned ('+hid.length+')</summary>'+hid.map(k=>{const a=NACT[k];return '<div class="nitem" style="cursor:default"><b>'+esc(a.l||'Alert')+'</b><small style="display:block">'+esc(a.n)+'</small><small style="display:block;color:#6f7a73">'+esc(a.b||'')+' \u00b7 '+esc(tFmt(a.at))+' \u00b7 back in the bell after 3 working days</small>'+(can?'<div class="row" style="margin-top:6px"><button type="button" data-nclr="'+esc(k)+'">Clear action</button></div>':'')+'</div>'}).join('');const br=o.querySelector('#bellprint');const row=br&&br.parentNode;if(row)row.parentNode.insertBefore(d,row);else o.firstChild.appendChild(d)}
+ if(hid.length){const d=document.createElement('details');d.className='nacd';d.style.cssText='margin-top:10px';d.innerHTML='<summary style="font-weight:700;cursor:pointer">Actioned ('+hid.length+')</summary>'+hid.map(k=>{const a=NACT[k];return '<div class="nitem" style="cursor:default"><b>'+esc(a.l||'Alert')+'</b><small style="display:block">'+esc(a.n)+'</small><small style="display:block;color:#6f7a73">'+esc(nWho(a.b))+' \u00b7 '+esc(tFmt(a.at))+' \u00b7 back in the bell after 3 working days</small>'+(can?'<div class="row" style="margin-top:6px"><button type="button" data-nclr="'+esc(k)+'">Clear action</button></div>':'')+'</div>'}).join('');const br=o.querySelector('#bellprint');const row=br&&br.parentNode;if(row)row.parentNode.insertBefore(d,row);else o.firstChild.appendChild(d)}
 }
 async function nClick(ev,o){
  const sv=ev.target.closest('[data-nsave]');
  if(sv){if(!nCan())return;const box=sv.closest('.nact'),k=box.dataset.k,note=(box.querySelector('textarea').value||'').trim();if(!note){toast('Write the action first');return}
   const it=box.closest('.nitem'),lab=(it.querySelector('b')?it.querySelector('b').textContent+': ':'')+(it.firstChild&&it.firstChild.nextSibling?String(it.childNodes[1]&&it.childNodes[1].textContent||'').trim():'');
-  const who=(typeof me!=='undefined'&&me&&(me.display_name||me.email))||(session&&session.user&&session.user.email)||'';
+  const who=(()=>{try{const e=myEmp();if(e)return NM(e)+(e.title?' \u00b7 '+TC(e.title):'')}catch(x){}return (me&&me.display_name)||(P.owner?((me&&me.email)||(session&&session.user&&session.user.email)||''):'')})();
   sv.disabled=true;const ok=await nPut(k,{n:note,b:who,at:new Date().toISOString(),l:lab.slice(0,160)});sv.disabled=false;if(!ok)return;
   logAct('edit','notification action',lab.slice(0,80),note.slice(0,120));toast('Action saved. The alert returns after 3 working days if still open.');o.remove();updBell();openBell();if(tab===2)render();return}
  const cl=ev.target.closest('[data-nclr]');
@@ -4436,7 +4437,7 @@ const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payr
  const lead=(()=>{try{const e=myEmp();return !!e&&Object.keys(ORG.team||{}).some(k=>ORG.team[k]===e.id)}catch(x){return false}})();
  P={owner:r==='owner',admin:a,edit:a||!!me.can_edit||!!me.can_hr,emp:r==='owner'||!!me.can_edit||!!me.can_hr,punch:r==='owner'||!!me.can_attendance,approve:a||!!me.can_approve_leave||r==='supervisor'||lead,payroll:r==='owner'||!!me.can_payroll,payslip:!!me.can_payslip,sup:r==='supervisor'||lead,self:r==='employee'&&!me.can_hr&&!me.can_attendance&&!me.can_payroll&&!me.can_planning&&!me.can_permits&&!lead,permit:!!me.can_permits&&r!=='owner'&&r!=='admin'};
  P.gp=P.owner||P.permit;P.hsEdit=P.owner||!!me.can_housing;P.hs=P.hsEdit||r==='admin';P.flEdit=P.owner||!!me.can_fleet;P.fl=P.flEdit||r==='admin';
- P.att=P.edit||P.sup;cuProbe()};
+ P.att=P.edit||P.sup;try{document.body.classList.toggle('gonly',gOnly())}catch(e){}try{emWatch()}catch(e){}cuProbe()};
 const enc={
  employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.phPath?('ph:'+e.phPath):(e.photo||''),civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',cost_dept:e.costDept||null,notice_end:e.noticeEnd||'',term_date:e.termDate||'',er_state:e.erState||'',er_date:e.erDate||'',shift:e.shift||'',notes:e.notes||''})),
  attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||'',out_next:!!x.on})}));return r},
@@ -4800,7 +4801,7 @@ function stgOpen(){
  const np=pwPending().length;
  const hb=()=>{try{return !!localStorage.getItem('hrmgr.bio')}catch(e){return false}};
  o.innerHTML='<style>.stgs{margin:12px;background:var(--card,#fff);border:1px solid var(--line,#e3dccb);border-radius:14px;padding:6px 12px}.stgs h3{margin:8px 0 2px;font-size:12px;color:var(--mute,#6b7280);text-transform:uppercase;letter-spacing:.5px}.stgr{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line,#eee);padding:12px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}.stgr:first-of-type{border-top:0}.stgr small{display:block;color:var(--mute,#6b7280);font-size:12px;font-weight:400}.stgr i{font-style:normal;color:var(--pri,#0f6b57);font-weight:700;white-space:nowrap;margin-left:10px}.stgh{display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--pri,#0f6b57);color:#fff}.stgh b{font:700 20px Georgia,serif}.stgh button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:7px 12px;font-size:14px}</style>'
- +'<div class="stgh"><b>Settings</b><button type="button" data-s="close">Close</button></div>'
+ +'<div class="stgh"><button type="button" data-s="close">‹ Back</button><b>Settings</b><span style="width:64px"></span></div>'
  +sec('Appearance',row('theme','Theme','Day, Night and other colour themes. Saved on this device.','Change'))
  +sec('Account',row('chpw','Change my password','','Change')+((P.owner||!(P.edit||P.emp))?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
  +(P.owner?sec('Data \u00b7 owner only',row('exp','Backup: Export data','All data in one Excel file','Export')+row('imp','Backup: Import data','Replaces current data. A full backup is downloaded first.','Import')+row('bph','Bulk photo upload','ZIP or images named by employee number','Open')):'')
@@ -4808,7 +4809,7 @@ function stgOpen(){
  +'<input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">';
  document.body.appendChild(o);
  (async()=>{try{if(await bioAvail()){const s=document.getElementById('stgbio');if(s)s.outerHTML=row('bio','Face ID / fingerprint unlock','This phone only','').replace('<i> \u203a</i>','<i>'+(hb()?'On':'Set up')+' \u203a</i>')}}catch(e){}})();
- const go=t=>{o.remove();tab=t;resOnly=false;render()};
+ const go=t=>{o.remove();tab=t;resOnly=false;render();stgBack()};
  o.addEventListener('change',e=>{if(e.target.id==='stgimp'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';o.remove();importData(f)}});
  o.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;
   if(k==='close'){o.remove();return}
@@ -4824,6 +4825,47 @@ function stgOpen(){
   if(k==='pay'){if(!P.payroll)return;go(3);return}
  });
 }
+const gOnly=()=>!!(P&&P.permit&&!P.admin&&!P.payroll&&!P.edit);
+{const st=document.createElement('style');st.textContent='body.gonly #pcard,body.gonly #pprint2,body.gonly #ppdf2,body.gonly #ppshare2,body.gonly #passign,body.gonly #pedit,body.gonly #sch,body.gonly #idall{display:none!important}';document.head.appendChild(st)}
+function gonlyApply(){if(!gOnly())return;['prn','shr'].forEach(i=>{const x=document.getElementById(i);if(x&&tab!==9)x.style.display='none'});
+ const pb=document.getElementById('pbody');if(pb&&!pb.dataset.go){pb.dataset.go='1'}}
+{const _r0=render;render=function(){const r=_r0.apply(this,arguments);try{gonlyApply()}catch(e){}return r}}
+/* Gate passes officer: short card only (photo, name, ID, title, project, Civil ID) */
+function gShort(){if(!gOnly())return;const pb=document.getElementById('pbody');if(!pb)return;
+ const keep=new Set(['Employee ID','Job title','Department','Team']);
+ [...pb.children].forEach(n=>{
+  if(n.classList.contains('pback')||n.classList.contains('phead'))return;
+  if(n.classList.contains('kv')&&!n.closest('.psec')){const ch=[...n.children];for(let i=0;i<ch.length-1;i+=2){if(!keep.has((ch[i].textContent||'').trim())){ch[i].remove();ch[i+1].remove()}}return}
+  if(n.classList.contains('psec')){const h=n.querySelector('h3');if(h&&/^Civil ID/.test(h.textContent.trim()))return}
+  n.remove()});
+}
+/* Emails are visible to the owner only. Display-only: stored data is never changed. */
+const EMRE=/\s*\(\s*[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\s*\)|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
+let EMOBS=null;
+function emSweep(root){
+ if(P.owner||!root)return;
+ const base=(root.nodeType===1||root.nodeType===11||root.nodeType===9)?root:(root.parentNode||document.body);
+ const w=document.createTreeWalker(base,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(p.nodeName))return NodeFilter.FILTER_REJECT;return n.nodeValue.indexOf('@')>=0?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+ const L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const v=n.nodeValue.replace(EMRE,m=>{if(/^\s*\(/.test(m))return '';const mm=m.toLowerCase();try{const e=(data||[]).find(x=>String(x.email||'').toLowerCase()===mm);if(e)return NM(e)}catch(x){}return ''});if(v!==n.nodeValue)n.nodeValue=v});
+ (base.querySelectorAll?base:document).querySelectorAll('form input[name=email]').forEach(i=>{i.style.display='none';const l=i.previousElementSibling;if(l&&l.tagName==='LABEL')l.style.display='none'});
+}
+function emWatch(){
+ if(P&&P.owner){if(EMOBS){EMOBS.disconnect();EMOBS=null}return}
+ if(EMOBS||!document.body)return;
+ let busy=false;
+ EMOBS=new MutationObserver(ms=>{if(busy)return;busy=true;try{ms.forEach(m=>{if(m.type==='characterData')emSweep(m.target.parentNode);else m.addedNodes.forEach(n=>{if(n.nodeType===1||n.nodeType===3)emSweep(n.nodeType===3?n.parentNode:n)})})}catch(e){}busy=false});
+ EMOBS.observe(document.body,{childList:true,subtree:true,characterData:true});
+ emSweep(document.body);
+}
+function stgBack(){
+ let b=document.getElementById('stgbk');if(b)b.remove();
+ b=document.createElement('button');b.id='stgbk';b.type='button';b.textContent='\u2039 Back to Settings';
+ b.style.cssText='position:fixed;left:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:55;background:var(--pri,#0f6b57);color:#fff;border:0;border-radius:22px;padding:11px 16px;font:600 14px inherit;box-shadow:0 3px 12px rgba(0,0,0,.3)';
+ b.onclick=()=>{b.remove();stgOpen()};
+ document.body.appendChild(b);
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#nav')){const b=document.getElementById('stgbk');if(b)b.remove()}},true);
 function stgPw(){
  const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px';
  w.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#14181d);border-radius:14px;padding:20px;max-width:380px;width:100%"><h3 style="margin:0 0 10px">Change my password</h3><label style="font-size:13px">New password (8+ characters)</label><input id="sp1" type="password" autocomplete="new-password" style="width:100%;margin:4px 0 10px;padding:10px;border-radius:10px;border:1px solid var(--line,#ccc);box-sizing:border-box"><label style="font-size:13px">Repeat new password</label><input id="sp2" type="password" autocomplete="new-password" style="width:100%;margin:4px 0 6px;padding:10px;border-radius:10px;border:1px solid var(--line,#ccc);box-sizing:border-box"><div id="spe" style="color:#c0392b;font-size:13px;min-height:18px"></div><div class="row lrow"><button type="button" id="spc">Cancel</button><button type="button" class="save" id="spg">Save</button></div></div>';
