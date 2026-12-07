@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-273 -->
+<!-- build: team-274 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1454,7 +1454,8 @@ function openProf(id){
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
  h+=pcalHtml(e,pcalYm||ym);
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
- h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${leftOf(e.id,'annual',y)} left</b>${CARRY[e.id]?' (balance on 30 Nov 2026 + daily accrual - leave approved after)':' of '+entitle(e.id,'annual')} \u00b7 Sick: <b>${leftOf(e.id,'sick',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
+ h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${leftOf(e.id,'annual',y)} left</b>${CARRY[e.id]?' (balance on 30 Nov 2026 + 2.5 days per working month - annual leave taken after)':' of '+entitle(e.id,'annual')} \u00b7 Sick: <b>${leftOf(e.id,'sick',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
+ if(CARRY[e.id]&&bookedDays(e.id)>0)h+=`<div class="sub">Booked future annual days: <b>${bookedDays(e.id)}</b> \u00b7 Balance after booked leave: <b>${Math.round((leftOf(e.id,'annual',y)-bookedDays(e.id))*1000)/1000}</b></div>`;
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}${x.status==='Approved'?' \u00b7 returns '+nextWork(x.to):''}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)} \u00b7 ${cycLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
@@ -2361,9 +2362,14 @@ const avHtml=(e,cls)=>`<div class="av${cls?' '+cls:''}">${e&&e.photo&&String(e.n
 /* opening leave balances (as of 30 Nov 2026) from the leave_carry table */
 let CARRY={},carryT=0;
 async function carryLoad(){if(!(typeof sb!=='undefined'&&sb&&session)||Date.now()-carryT<30000)return;carryT=Date.now();try{const r=await sb.from('leave_carry').select('emp_id,balance,as_of');if(r.error)return;const m={};(r.data||[]).forEach(x=>{m[x.emp_id]={b:+x.balance,asOf:x.as_of}});const ch=JSON.stringify(m)!==JSON.stringify(CARRY);CARRY=m;if(ch&&(tab===2||tab===0))render()}catch(e){}}
-function usedAfter(id,asOf){let n=0;leaves.filter(l=>l.emp===id&&l.status==='Approved'&&(l.type==='annual'||l.type==='emergency')).forEach(l=>{for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1)){const k=ymd(d);if(k>asOf&&d.getDay()!==5&&!HOLIDAYS[k])n++}});return n}
-function accrued(asOf){const a=toDate(asOf),t=toDate(ymd(new Date()));const n=Math.round((t-a)/864e5);return n>0?n*30/365:0}
-function leftOf(id,t,y){const c=(t==='annual'||t==='emergency')?CARRY[id]:null;if(c)return Math.round((c.b+accrued(c.asOf)-usedAfter(id,c.asOf))*1000)/1000;return entitle(id,t)-usedDays(id,t,'Approved',y)}
+/* 274: opening balance (30 Nov) + 2.5 days per working month (Fridays only are off), accrual stops on annual/emergency leave days;
+   only annual/emergency leave that STARTS after the opening date is deducted, days up to today; later days are shown as booked */
+const annLv=id=>leaves.filter(l=>l.emp===id&&l.status==='Approved'&&(l.type==='annual'||l.type==='emergency'));
+const monthRate=(y,m)=>{let n=0;for(let d=1,e=new Date(y,m+1,0).getDate();d<=e;d++)if(new Date(y,m,d).getDay()!==5)n++;return 2.5/n};
+function usedAfter(id,asOf,fut){const t=ymd(new Date());let n=0;annLv(id).filter(l=>l.from>asOf).forEach(l=>{for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1)){const k=ymd(d);if(d.getDay()===5)continue;if(fut?k>t:k<=t)n++}});return n}
+function accrued(asOf,id){const t=toDate(ymd(new Date())),L=annLv(id||'');let s=0;for(let d=toDate(asOf);;){d.setDate(d.getDate()+1);if(d>t)break;if(d.getDay()===5)continue;const k=ymd(d);if(L.some(l=>l.from<=k&&k<=l.to))continue;s+=monthRate(d.getFullYear(),d.getMonth())}return s}
+const bookedDays=id=>{const c=CARRY[id];return c?usedAfter(id,c.asOf,true):0};
+function leftOf(id,t,y){const c=(t==='annual'||t==='emergency')?CARRY[id]:null;if(c)return Math.round((c.b+accrued(c.asOf,id)-usedAfter(id,c.asOf))*1000)/1000;return entitle(id,t)-usedDays(id,t,'Approved',y)}
 function leaveDays(a,b,y){let n=0;for(let d=toDate(a),end=toDate(b);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&!HOLIDAYS[ymd(d)]&&(!y||d.getFullYear()===y))n++;return n}
 const entitle=(id,t)=>{if(t==='emergency')t='annual';const v=bal.emp[id]&&bal.emp[id][t];return v==null?bal.def[t]:v};
 const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&(l.type===t||(t==='annual'&&l.type==='emergency')||(t==='emergency'&&l.type==='annual'))&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
@@ -2422,7 +2428,7 @@ function openLeaveCard(l){
  const sameHead=tt?data.filter(x=>!attEx(x)&&norm(x.title)===tt&&(x.status==='Active'||x.status==='On leave')).length:0;
  const sameL=tt?others.filter(x=>titleOf(x.emp)===tt):[],sameOv=sameL.filter(x=>ov(x,l)),allOv=others.filter(x=>ov(x,l));
  let peak=1;for(let d=l.from,i=0;d<=l.to&&i<400;d=addD(d,1),i++){const c=new Set(sameOv.filter(x=>x.from<=d&&d<=x.to).map(x=>x.emp)).size+1;if(c>peak)peak=c}
- const n=leaveDays(l.from,l.to),y=+l.from.slice(0,4),left=entitle(l.emp,l.type)-usedDays(l.emp,l.type,'Approved',y);
+ const n=leaveDays(l.from,l.to),y=+l.from.slice(0,4),left=leftOf(l.emp,l.type,y);
  const ws=addD(l.from,-3),we=addD(l.to,3),D=Math.round((toDate(we)-toDate(ws))/864e5)+1,ix=d=>Math.round((toDate(d)-toDate(ws))/864e5);
  const seg=(a,b)=>{const f=a>ws?a:ws,t=b<we?b:we;return{l:ix(f)/D*100,w:Math.max((ix(t)-ix(f)+1)/D*100,1.2)}};
  const rows=[...sameOv.map(x=>({x,k:'sm'})),...allOv.filter(x=>!sameOv.includes(x)).map(x=>({x,k:''}))].sort((a,b)=>(a.k?0:1)-(b.k?0:1)||a.x.from.localeCompare(b.x.from)),shown=rows.slice(0,10);
@@ -2749,7 +2755,7 @@ $('#lf').onsubmit=ev=>{
  if(!leaveDays(o.from,o.to))return err('These dates have no working days (Fridays and public holidays are off).');
  if(leaves.some(l=>l.emp===o.emp&&l.status!=='Rejected'&&l.from<=o.to&&l.to>=o.from))return err('This employee already has leave in these dates.');
  if(self){
-  const y=+o.from.slice(0,4),need=leaveDays(o.from,o.to,y),left=entitle(o.emp,o.type)-usedDays(o.emp,o.type,'Approved',y);
+  const y=+o.from.slice(0,4),need=leaveDays(o.from,o.to,y),left=leftOf(o.emp,o.type,y);
   if(o.type!=='unpaid'&&need>left&&!confirm('You have '+left+' '+TYPES[o.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Submit anyway?'))return;
   const row={id:'l'+Date.now(),emp_id:o.emp,type:o.type,from_date:o.from,to_date:o.to,status:'Pending'};
   sb.from('leaves').insert(row).then(async({error})=>{
@@ -2863,7 +2869,7 @@ $('#main').addEventListener('click',e=>{
   if(D.act==='del'?!P.edit:!P.approve)return;
   const wasAp=l.status==='Approved';
   if(D.act==='approve'){
-   const y=+l.from.slice(0,4),need=leaveDays(l.from,l.to,y),left=entitle(l.emp,l.type)-usedDays(l.emp,l.type,'Approved',y);
+   const y=+l.from.slice(0,4),need=leaveDays(l.from,l.to,y),left=leftOf(l.emp,l.type,y);
    if(l.type!=='unpaid'&&need>left&&!confirm('Only '+left+' '+TYPES[l.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Approve anyway?'))return;
    l.status='Approved';
    {const em=data.find(x=>x.id===l.emp),t0=ymd(new Date());if(em&&l.from<=t0&&em.status!=='On leave'&&em.status!=='Terminated'&&em.status!=='Resigned'){const was=em.status;em.status='On leave';em.termDate='';em.noticeEnd='';em.erState='';em.erDate='';logAct('edit','employee',(em.en||'')+' ('+(em.no||'')+')','status '+was+' \u2192 On leave (leave approved)');save()}}
