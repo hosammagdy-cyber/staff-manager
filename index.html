@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-249 -->
+<!-- build: team-252 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -521,7 +521,7 @@ function renderPlanning(){
 }
 
 /* ===== Home (tab 11): today at a glance. Every tile opens the matching list of employees. ===== */
-tabs[12]=['Housing','<path d="M3.5 20V9.5L12 4l8.5 5.5V20M3.5 20h17M8 20v-5h8v5M9 11.5h6"/>'];tabs[13]=['Fleet','<path d="M4 16V11l2-4.5h12L20 11v5M4 16h16M4 16v2.5M20 16v2.5M7 13.5h.01M17 13.5h.01M4.5 11h15"/>'];tabs[11]=['Home','<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>'];
+tabs[12]=['Accommodation','<path d="M3.5 20V9.5L12 4l8.5 5.5V20M3.5 20h17M8 20v-5h8v5M9 11.5h6"/>'];tabs[13]=['Fleet','<path d="M4 16V11l2-4.5h12L20 11v5M4 16h16M4 16v2.5M20 16v2.5M7 13.5h.01M17 13.5h.01M4.5 11h15"/>'];tabs[11]=['Home','<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>'];
 let hList='';
 let hmQ='',hmP='',hmB='';
 const hmOn=()=>!!(hmQ.trim()||hmP||hmB);
@@ -636,12 +636,12 @@ function renderHome(){
  }
  h+=nxCard();
  if(P.hs){
-  if(!HB){try{hbLoad()}catch(e){}h+=`<div class="arow"><b>Housing</b><small class="bl">Loading...</small></div>`}
+  if(!HB){try{hbLoad()}catch(e){}h+=`<div class="arow"><b>Accommodation</b><small class="bl">Loading...</small></div>`}
   else{const IS=hbIndivSet(),R=hbRows().filter(r=>!hmOn()||((!hmB||r.b.building===hmB)&&(!hmP||hbProj(r)===hmP)&&(!hmQ.trim()||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.sheet_project].join(' ').toLowerCase().includes(hmQ.trim().toLowerCase()))));R.forEach(r=>{r.indiv=IS.has(hbRoomKey(r.b))});
    const beds=R.filter(r=>!r.single),occ=beds.filter(r=>r.b.emp_no).length,emp=beds.filter(r=>r.empty).length,left=beds.filter(r=>r.left).length;
    const rm=new Map();R.forEach(r=>rm.set(hbRoomKey(r.b),r.indiv));let ni=0,ns=0;rm.forEach(v=>{v?ni++:ns++});
    const H=hbHandover(R),ho=H.empty.length+H.moves.filter(m=>m.tgt).length;
-   h+=`<div class="arow"><b>Housing</b><small class="bl">Tap to open Housing</small><div class="hgrid" data-hgo="housing">`+[['Beds',beds.length],['Occupied',occ],['Empty beds',emp],['Single rooms',ni],['Shared rooms',ns],['Flats to hand over',ho]].map(t=>`<div class="htile"><div style="font-size:20px;font-weight:700">${t[1]}</div><small class="bl">${t[0]}</small></div>`).join('')+`</div>${left?`<div class="klrow" data-hgo="housing"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}<div class="hmore" data-hgo="housing">Open Housing \u203a</div></div>`}
+   h+=`<div class="arow"><b>Accommodation</b><small class="bl">Tap to open Accommodation</small><div class="hgrid" data-hgo="housing">`+[['Beds',beds.length],['Occupied',occ],['Empty beds',emp],['Single rooms',ni],['Shared rooms',ns],['Flats to hand over',ho]].map(t=>`<div class="htile"><div style="font-size:20px;font-weight:700">${t[1]}</div><small class="bl">${t[0]}</small></div>`).join('')+`</div>${left?`<div class="klrow" data-hgo="housing"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}<div class="hmore" data-hgo="housing">Open Accommodation \u203a</div></div>`}
  }
  const od=overdueList().filter(x=>hmOk(x.e)).length,en=endingList().filter(x=>hmOk(x.e||(x.o&&x.o.e))).length,cp=(P.owner||CU_MINE)?cuPendAll().filter(z=>!hmOn()||hmOk(hfEmp(z.c.emp_no))).length:0;
  const ar=[];if(P.edit){ar.push(['Overdue from leave',od,'od','overdue']);ar.push(['Leave ending in 5 days',en,'wn','ending'])}
@@ -1101,7 +1101,7 @@ function pdayHtml(e,d){
  const w=has&&full?workedMin(r):null,ot=has&&full?otMin(r,d):0;
  let h=`<div class="arow pday"><b>${esc(d)} \u00b7 ${esc(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][toDate(d).getDay()])}</b>`;
  h+=`<div class="kv"><span>Status</span><div>${esc(tt||(l?(TYPES[l.type]||'')+' leave':d>today?'Upcoming':'\u2014'))}</div><span>Check-in</span><div>${r.in==='NP'?'No punch':esc(r.in||'\u2014')}</div><span>Check-out</span><div>${r.out==='NP'?'No punch':esc(r.out||'\u2014')}${has&&full&&(r.out<=r.in||r.on)?' (next day)':''}</div><span>Worked</span><div>${w===null?'\u2014':hm(Math.max(0,w))}</div><span>Overtime</span><div>${ot?hm(ot):'\u2014'}</div></div>`;
- if(P.owner&&String(e.no)!=='1424'&&d<=today)h+=`<div class="row lrow" style="margin-top:8px;gap:8px"><button type="button" class="sec" data-mpunch="${esc(e.id)}|${esc(d)}">${has?'Edit punch':'Record punch'}</button>${window.__mpUndo&&window.__mpUndo.id===e.id&&window.__mpUndo.d===d?'<button type="button" class="sec" data-mpundo="1">Undo last punch change</button>':''}</div>`;
+ if(P.punch&&String(e.no)!=='1424'&&d<=today)h+=`<div class="row lrow" style="margin-top:8px;gap:8px"><button type="button" class="sec" data-mpunch="${esc(e.id)}|${esc(d)}">${has?'Edit punch':'Record punch'}</button>${window.__mpUndo&&window.__mpUndo.id===e.id&&window.__mpUndo.d===d?'<button type="button" class="sec" data-mpundo="1">Undo last punch change</button>':''}</div>`;
  if(P.payroll){
   const c=calc(e,ym);let earn=0,ded=0,note='';
   const wk=isOff(d),future=d>today||(d===today&&!has&&!l);
@@ -1297,7 +1297,7 @@ function mpApply(id,d,vin,vout,nextDay){
  if(err){keep();saveAtt();return err}
  return {prev,prevHad}}
 function mpOpen(id,d){
- if(!P.owner)return;const e=data.find(x=>x.id===id);if(!e||String(e.no)==='1424')return;
+ if(!P.punch)return;const e=data.find(x=>x.id===id);if(!e||String(e.no)==='1424')return;
  const r=rec(d,id),today=ymd(new Date());
  const o=hfModal('mpunch',`<h3 style="margin:0 0 2px">${r.in?'Edit punch':'Record punch'}</h3><div style="font-size:12px;color:var(--mute);margin-bottom:10px">${esc(NM(e))}. This writes the same attendance record the Attendance tab uses. The change is logged with your reason.</div>
  <label>Date</label><input type="date" id="mp_d" value="${esc(d)}" max="${esc(today)}">
@@ -1328,7 +1328,7 @@ function mpToast(e){
  const old=document.getElementById('mptoast');if(old)old.remove();document.body.appendChild(t);
  t.querySelector('#mptu').onclick=()=>{t.remove();mpUndo()};setTimeout(()=>t.remove(),10000)}
 function mpUndo(){
- const u=window.__mpUndo;if(!u||!P.owner||Date.now()>u.until)return;const e=data.find(x=>x.id===u.id);
+ const u=window.__mpUndo;if(!u||!P.punch||Date.now()>u.until)return;const e=data.find(x=>x.id===u.id);
  if(u.had){att[u.d]=att[u.d]||{};att[u.d][u.id]=u.prev}else if(att[u.d]){delete att[u.d][u.id];if(!Object.keys(att[u.d]).length)delete att[u.d]}
  saveAtt();logAct('edit','attendance',(e?NM(e):u.id)+' \u00b7 '+u.d,'manual punch undone (restored the earlier record)');
  window.__mpUndo=null;pcalSel=u.d;openProf(u.id);toast('Punch change undone')}
@@ -4659,7 +4659,7 @@ async function renderUsers(){
   <label class="chk"><input type="checkbox" data-ur="can_attendance" ${u.can_attendance?'checked':''} ${locked||adm?'disabled':''}> Attendance officer (import, export and edit punches)</label>
   <label class="chk"><input type="checkbox" data-ur="can_planning" ${u.can_planning?'checked':''} ${locked||adm?'disabled':''}> Planning officer (view only)</label>
   <label class="chk"><input type="checkbox" data-ur="can_permits" ${u.can_permits?'checked':''} ${locked||adm?'disabled':''}> Gate passes Officer (Gate pass: edit permits and vehicle passes; Employees: view only. Use with role Gate passes Officer)</label>
-  <label class="chk"><input type="checkbox" data-ur="can_housing" ${u.can_housing?'checked':''} ${locked||adm?'disabled':''}> Housing officer (Housing: view and edit all beds, import and export Excel)</label>
+  <label class="chk"><input type="checkbox" data-ur="can_housing" ${u.can_housing?'checked':''} ${locked||adm?'disabled':''}> Accommodation officer (Accommodation: view and edit all beds, import and export Excel)</label>
   <label class="chk"><input type="checkbox" data-ur="can_fleet" ${u.can_fleet?'checked':''} ${locked||adm?'disabled':''}> Fleet officer (Fleet: view and edit all vehicles, import and export Excel)</label>
   <label class="chk"><input type="checkbox" data-ur="can_edit" ${u.can_edit?'checked':''} ${locked||adm?'disabled':''}> Legacy full edit (employees, leave, tasks)</label>
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${locked||adm?'disabled':''}> Approve / reject leave</label>
@@ -5226,9 +5226,9 @@ function gpOpen(k){const[no,a]=gpKeyParse(k);if(a==='KNPC')gpEdit(no);else gpEdi
 
 function actCls(r){const p=r.entity==='gate_pass'||r.entity==='vehicle_pass'||r.entity==='custody';if(!p)return'';if(r.action==='delete'||r.action==='delete_failed')return' actred';if(r.action==='rename'||r.action==='rename_failed')return' actorg';return''}
 const actPc=t=>String(t==null?'':t).replace(/\bCustody\b/g,'Petty cash').replace(/\bcustody\b/g,'petty cash');
-const actLbl=r=>r.entity==='custody'?actPc(r.label||r.entity):(r.label||r.entity);
-const actEnt=r=>r.entity==='custody'?'petty cash':r.entity;
-const actDet=r=>r.entity==='custody'?actPc(r.details):r.details;
+const actLbl=r=>(r.entity==='custody'?actPc(r.label||r.entity):(r.label||r.entity)).replace(/\bHousing\b/g,'Accommodation').replace(/\bhousing\b/g,'accommodation');
+const actEnt=r=>r.entity==='custody'?'petty cash':r.entity==='housing'?'accommodation':r.entity;
+const actDet=r=>(r.entity==='custody'?actPc(r.details):r.details||'').replace(/\bHousing\b/g,'Accommodation').replace(/\bhousing\b/g,'accommodation');
 function actTag(r){return r.action==='delete'?'DELETED':r.action==='delete_failed'?'FAILED DELETE ATTEMPT':r.action==='rename'?'RENAMED':r.action==='rename_failed'?'FAILED RENAME ATTEMPT':r.action}
 function permSecure(o){
  return new Promise(res=>{
@@ -5922,7 +5922,7 @@ function hfPickFile(cb){if(typeof XLSX==='undefined'){alert('The Excel library d
  inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;try{const buf=await f.arrayBuffer();cb(XLSX.read(buf,{type:'array',cellDates:true}),f.name)}catch(e){alert('Could not read the Excel file: '+(e.message||e))}};inp.click()}
 const hfSheetRows=ws=>XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
 const hfCell=v=>v instanceof Date?hfDate(v):(v==null?'':v);
-function hfSave(name,aoa,cols,extra){const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true});ws['!cols']=cols;if(extra)extra(ws);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name);XLSX.writeFile(wb,name==='All Employees'?'Housing-'+ymd(new Date())+'.xlsx':'Fleet-'+ymd(new Date())+'.xlsx')}
+function hfSave(name,aoa,cols,extra){const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true});ws['!cols']=cols;if(extra)extra(ws);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name);XLSX.writeFile(wb,name==='All Employees'?'Accommodation-'+ymd(new Date())+'.xlsx':'Fleet-'+ymd(new Date())+'.xlsx')}
 
 /* ---------- Housing ---------- */
 let HB=null,hbErr='',hbLoading=false,hbQ='',hbB='',hbP='',hbF='all';
@@ -5967,9 +5967,9 @@ function hbHandoverModal(){
  h+='<div class="row lrow" style="margin-top:12px"><button type="button" class="sec" id="hbho_c">Close</button></div>';
  const o=hfModal('hbho',h);o.querySelector('#hbho_c').onclick=()=>o.remove()}
 function renderHousing(){
- $('#sub').textContent='Housing';
- if(!P.hs){$('#main').innerHTML='<div class="empty">Housing is limited to the owner, the Housing officer and project managers.</div>';return}
- if(!HB){hbLoad();$('#main').innerHTML='<div class="empty">Loading housing\u2026</div>';return}
+ $('#sub').textContent='Accommodation';
+ if(!P.hs){$('#main').innerHTML='<div class="empty">Accommodation is limited to the owner, the Accommodation officer and project managers.</div>';return}
+ if(!HB){hbLoad();$('#main').innerHTML='<div class="empty">Loading accommodation\u2026</div>';return}
  const R=hbRows(),IS=hbIndivSet(),cnt={all:0,empty:0,leave:0,left:0,miss:0};R.forEach(r=>{r.indiv=IS.has(hbRoomKey(r.b))});R.filter(hbInB).forEach(r=>{cnt.all++;if(r.empty)cnt.empty++;if(r.e&&isLate(r.e))cnt.late=(cnt.late||0)+1;else if(r.e&&r.e.status==='On leave')cnt.leave++;if(r.left)cnt.left++;if(r.miss)cnt.miss++});
  const builds=[...new Set(R.map(r=>r.b.building).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
  const projs=[...new Set(R.map(hbProj).filter(Boolean))].sort();
@@ -5992,7 +5992,7 @@ function renderHousing(){
    const tb=hfBadge(r.indiv?'Single':'Shared',r.indiv?'#2b4a7a;color:#fff':'#1d3b2f;color:#fff');const chips=tb+(r.single?stBadge('Free','Not a free bed'):r.empty?stBadge('Free','Free'):(r.miss?stBadge('Pending','Not in app'):(e&&isLate(e)?stBadge('Late from leave'):e&&e.status==='On leave'?stBadge('On leave'):r.left?stBadge('LeftBed','Left, still has a bed'):stBadge(e?e.status:'Inactive'))));
    return rh(ri,r)+`<div class="ahead hbr" style="border-top:1px solid #0001;padding:6px 0">${who}<div class="hbchips">${chips}${P.hsEdit?`<button type="button" class="sec" data-hbed="${b.id}">Edit</button>`:''}</div></div>`}).join('')+`</div>`}).join('')
   :'<div class="empty">No beds match.</div>';
- h+=`<div class="foot">Name, title, project and status come from the app (the staff list is the source of truth). Housing stores only building, floor, flat, room, dates and remarks. Linked by Employee ID.${P.hsEdit?' Owner and Housing officer can edit; project managers see their own project only.':''}</div>`;
+ h+=`<div class="foot">Name, title, project and status come from the app (the staff list is the source of truth). Accommodation stores only building, floor, flat, room, dates and remarks. Linked by Employee ID.${P.hsEdit?' Owner and Accommodation officer can edit; project managers see their own project only.':''}</div>`;
  $('#main').innerHTML=h}
 function hbEdit(id){if(!P.hsEdit)return;const isNew=id==null,b=isNew?{building:'',floor:'',flat:'',room:'',emp_no:'',out_date:'',in_date:'',remarks:''}:(HB||[]).find(x=>String(x.id)===String(id));if(!b)return;
  const o=hfModal('hbedit',`<h3 style="margin:0 0 2px">${isNew?'Assign bed':'Edit bed'}</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:10px">Building, floor, flat and room. Leave Employee ID empty for a free bed.</div>
@@ -6071,9 +6071,9 @@ function hbExpXls(){const R=hbRows().slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq
  R.forEach(r=>{const b=r.b,e=r.e,st=(r.empty||r.single)?'':(e?(isLate(e)?'LATE FROM LEAVE':e.status==='Active'?'ACTIVE':e.status==='On leave'?'ON LEAVE':String(e.status||'').toUpperCase()):(b.sheet_status||''));
   aoa.push([b.seq,b.building,b.floor,b.flat,b.room,r.single?'SINGLE':r.empty?'EMPTY':(e?(e.en||''):b.sheet_name),(r.empty||r.single)?'':hfNo(b.emp_no),e?(e.title||''):b.sheet_designation,e?(e.nat||b.sheet_nat):b.sheet_nat,projNorm(e?(e.dept||b.sheet_project):b.sheet_project),b.out_date,b.in_date,r.single?'':b.remarks,st,IS.has(hbRoomKey(b))?'Single':'Shared'])});
  hfSave('All Employees',aoa,[5.9,13,9.2,9,11.1,48,14.8,37,17.6,20.3,17.6,17.6,31.4,22.2,12].map(w=>({wch:w})));
- toast('Excel downloaded ('+R.length+' beds)');try{logAct('export','housing','Housing list',R.length+' beds')}catch(_e){}}
+ toast('Excel downloaded ('+R.length+' beds)');try{logAct('export','housing','Accommodation list',R.length+' beds')}catch(_e){}}
 function hbParse(wb){const sn=wb.SheetNames.find(n=>/all employees/i.test(n))||wb.SheetNames[wb.SheetNames.length-1],rows=hfSheetRows(wb.Sheets[sn]);
- const hi=rows.findIndex(r=>String(r[0]).trim()==='#'&&/emp id/i.test(String(r[6])));if(hi<0)throw new Error('Could not find the header row (#, Building #, ... Emp ID #). Use the Housing sheet layout.');
+ const hi=rows.findIndex(r=>String(r[0]).trim()==='#'&&/emp id/i.test(String(r[6])));if(hi<0)throw new Error('Could not find the header row (#, Building #, ... Emp ID #). Use the Accommodation sheet layout.');
  const out=[],seen=new Set(),bad=[];
  for(let i=hi+1;i<rows.length;i++){const r=rows[i];const seq=parseInt(r[0],10);if(!(seq>0))continue;if(!String(r[1]).trim())continue;
   if(seen.has(seq)){bad.push('Duplicate # '+seq);continue}seen.add(seq);
@@ -6086,13 +6086,13 @@ async function hbImport(){if(!P.hsEdit)return;await hbLoad(true);
   p.rows.forEach(r=>{const c=cur.get(r.seq);if(!c)return;const k=['building','floor','flat','room','emp_no','out_date','in_date','remarks','sheet_name','sheet_designation','sheet_nat','sheet_project','sheet_status'];(k.some(x=>String(c[x]||'')!==String(r[x]||''))?chg:same).push(r)});
   const seqs=new Set(p.rows.map(r=>r.seq)),gone=(HB||[]).filter(b=>b.seq!=null&&!seqs.has(b.seq));
   const occ=p.rows.filter(r=>r.emp_no),mt=occ.filter(r=>hfEmp(r.emp_no)),miss=occ.filter(r=>!hfEmp(r.emp_no)),left=mt.filter(r=>hfLeft(hfEmp(r.emp_no)));
-  const msg='Import housing from "'+fname+'" (sheet '+p.sn+')?\n\nBeds in file: '+p.rows.length+' ('+occ.length+' occupied, '+(p.rows.length-occ.length)+' empty)\nMatched to the staff list: '+mt.length+'\nNot in the staff list: '+miss.length+(miss.length?' ('+miss.map(r=>r.emp_no).join(', ')+')':'')+'\nLeft in the app but still has a bed: '+left.length+'\n\nNew beds: '+nw.length+'\nChanged: '+chg.length+'\nUnchanged: '+same.length+'\nBeds in the app that are not in the file (removed): '+gone.length+(p.bad.length?'\nSkipped: '+p.bad.join('; '):'')+'\n\nOnly the housing list changes. Employees, payroll and all other data stay untouched.';
+  const msg='Import accommodation from "'+fname+'" (sheet '+p.sn+')?\n\nBeds in file: '+p.rows.length+' ('+occ.length+' occupied, '+(p.rows.length-occ.length)+' empty)\nMatched to the staff list: '+mt.length+'\nNot in the staff list: '+miss.length+(miss.length?' ('+miss.map(r=>r.emp_no).join(', ')+')':'')+'\nLeft in the app but still has a bed: '+left.length+'\n\nNew beds: '+nw.length+'\nChanged: '+chg.length+'\nUnchanged: '+same.length+'\nBeds in the app that are not in the file (removed): '+gone.length+(p.bad.length?'\nSkipped: '+p.bad.join('; '):'')+'\n\nOnly the accommodation list changes. Employees, payroll and all other data stay untouched.';
   if(!confirm(msg))return;
   const up=p.rows.filter(r=>!cur.has(r.seq)||chg.includes(r)).map(r=>Object.assign({},r,{updated_at:new Date().toISOString()}));
   try{if(up.length){const r=await sb.from('housing_beds').upsert(up,{onConflict:'seq'});if(r.error)throw r.error}
    if(gone.length){const r=await sb.from('housing_beds').delete().in('id',gone.map(b=>b.id));if(r.error)throw r.error}
    try{logAct('import','housing',fname,'Excel import: '+nw.length+' new, '+chg.length+' changed, '+gone.length+' removed, '+p.rows.length+' beds')}catch(_e){}
-   await hbLoad(true);render();toast('Housing imported: '+p.rows.length+' beds')}catch(e){alert('Import stopped: '+(e.message||e)+'. Nothing else was changed.')}})}
+   await hbLoad(true);render();toast('Accommodation imported: '+p.rows.length+' beds')}catch(e){alert('Import stopped: '+(e.message||e)+'. Nothing else was changed.')}})}
 
 /* ---------- Fleet ---------- */
 let FV=null,fvErr='',fvLoading=false,fvQ='',fvC='',fvF='all';
