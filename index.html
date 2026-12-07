@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-265 -->
+<!-- build: team-266 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -666,7 +666,7 @@ function renderHome(){
    let hbList='';
    if(hbSel){if(hk0==='handover'){const mv=H.moves.filter(m=>m.tgt);hbList=`<div style="font-weight:700;margin:10px 0 4px">Flats to hand over (${ho})</div>`+(H.empty.map(x=>`<div class="klrow"><span><b>${esc(x.t)}</b></span><small class="bl">Empty now</small></div>`).join('')+mv.map(m=>`<div class="klrow"><span><b>${esc(m.t)}</b></span><small class="bl">Move ${esc(NM(m.p.e)||m.p.b.emp_no)}</small></div>`).join('')||'<div class="empty">Nothing in this list.</div>')}
     else{const L=HBS[hk0][1];hbList=`<div style="font-weight:700;margin:10px 0 4px">${HBS[hk0][0]} (${L.length})</div>`+(L.length?L.slice(0,15).map(hbL).join('')+(L.length>15?`<small class="bl">+${L.length-15} more. Open Accommodation to see all.</small>`:''):'<div class="empty">Nothing in this list.</div>')}}
-   h+=`<div class="arow"><b>Accommodation</b><small class="bl">Tap a tile to see the list. Tap again to clear.</small><div class="hgrid">`+[['beds','Beds',beds.length],['occ','Occupied',occ],['empty','Empty beds',emp],['indiv','Single rooms',ni],['shared','Shared rooms',ns],['handover','Flats to hand over',ho]].map(t=>hkTile('hb',t[0],t[2],t[1],'')).join('')+`</div>${left?`<div class="klrow${hk0==='left'?' sel':''}" data-hk="hb:left" style="cursor:pointer"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}${hbList}<div class="hmore" data-hgo="housing${hbSel?':'+hk0:''}">Open Accommodation${hbSel?' (filtered)':''} \u203a</div></div>`}
+   h+=`<div class="arow"><b>Accommodation</b><small class="bl">Tap a tile to see the list. Tap again to clear.</small><div class="hgrid">`+[['beds','Beds',beds.length],['occ','Occupied',occ],['empty','Empty beds',emp],['indiv','Single rooms',ni],['shared','Shared rooms',ns],['handover','Flats to hand over',ho]].map(t=>hkTile('hb',t[0],t[2],t[1]+(t[0]==='handover'&&H.leavers.length?' <span style="font-weight:400">(+'+H.leavers.length+' after leavers go)</span>':''),'')).join('')+`</div>${left?`<div class="klrow${hk0==='left'?' sel':''}" data-hk="hb:left" style="cursor:pointer"><span><b>Left, still has a bed</b></span><span class="badge Terminated">${left}</span></div>`:''}${hbList}<div class="hmore" data-hgo="housing${hbSel?':'+hk0:''}">Open Accommodation${hbSel?' (filtered)':''} \u203a</div></div>`}
  }
  const od=overdueList().filter(x=>hmOk(x.e)).length,en=endingList().filter(x=>hmOk(x.e||(x.o&&x.o.e))).length,cp=(P.owner||CU_MINE)?cuPendAll().filter(z=>!hmOn()||hmOk(hfEmp(z.c.emp_no))).length:0;
  const ar=[];if(P.edit){ar.push(['Overdue from leave',od,'od','overdue']);ar.push(['Leave ending in 5 days',en,'wn','ending'])}
@@ -4803,7 +4803,7 @@ function stgOpen(){
  o.innerHTML='<style>.stgs{margin:12px;background:var(--card,#fff);border:1px solid var(--line,#e3dccb);border-radius:14px;padding:6px 12px}.stgs h3{margin:8px 0 2px;font-size:12px;color:var(--mute,#6b7280);text-transform:uppercase;letter-spacing:.5px}.stgr{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line,#eee);padding:12px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}.stgr:first-of-type{border-top:0}.stgr small{display:block;color:var(--mute,#6b7280);font-size:12px;font-weight:400}.stgr i{font-style:normal;color:var(--pri,#0f6b57);font-weight:700;white-space:nowrap;margin-left:10px}.stgh{display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--pri,#0f6b57);color:#fff}.stgh b{font:700 20px Georgia,serif}.stgh button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:7px 12px;font-size:14px}</style>'
  +'<div class="stgh"><button type="button" data-s="close">‹ Back</button><b>Settings</b><span style="width:64px"></span></div>'
  +sec('Appearance',row('theme','Theme','Day, Night and other colour themes. Saved on this device.','Change'))
- +sec('Account',row('chpw','Change my password','','Change')+((P.owner||!(P.edit||P.emp))?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
+ +sec('Account',row('chpw','Change my password','','Change')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
  +(P.owner?sec('Data \u00b7 owner only',row('exp','Backup: Export data','All data in one Excel file','Export')+row('imp','Backup: Import data','Replaces current data. A full backup is downloaded first.','Import')+row('bph','Bulk photo upload','ZIP or images named by employee number','Open')):'')
  +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
  +'<input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">';
@@ -4815,7 +4815,7 @@ function stgOpen(){
   if(k==='close'){o.remove();return}
   if(k==='theme'){o.remove();$('#dmt').click();return}
   if(k==='chpw'){stgPw();return}
-  if(k==='reqpw'){if(!session){return}if(!confirm('Send a password reset request to the owner?'))return;const u=session.user||{},em=myEmp&&myEmp();const ok=await pwPut(u.id||u.email||'me',{n:em?NM(em):(u.email||''),e:u.email||'',no:em?String(em.no):'',at:new Date().toISOString()});if(ok)toast('Request sent to the owner');return}
+  if(k==='reqpw'){if(!session){return}if(!confirm('Send a password reset request to the owner?'))return;const u=session.user||{},em=myEmp&&myEmp();let ok=false;try{const rr=await sb.rpc('request_pw_reset');if(rr&&rr.error){alert('Could not send the request: '+rr.error.message)}else ok=true}catch(x){alert('Could not send the request.')}if(ok)toast('Request sent to the owner');return}
   if(k==='bio'){if(hb()){toast('Unlock is on for this phone');return}try{await bioEnable(session);toast('Biometric unlock is on for this phone');o.remove()}catch(x){toast('Could not turn it on')}return}
   if(k==='exp'){if(!P.owner)return;exportData();return}
   if(k==='imp'){if(!P.owner)return;const f=document.getElementById('stgimp');if(f)f.click();return}
@@ -6181,7 +6181,9 @@ async function hbLoad(force){if(hbLoading||(HB&&!force))return;hbLoading=true;hb
 function hbRows(){return (HB||[]).filter(b=>!hfHid(b.emp_no)).map(b=>{const e=b.emp_no?hfEmp(b.emp_no):null;return{b,e,left:hfLeft(e),single:hbIsSingle(b),empty:!b.emp_no&&!hbIsSingle(b),miss:!!b.emp_no&&!e}})}
 const hbRoomKey=b=>[b.building,b.flat,b.room].join('\u0001');
 function hbIndivSet(){const S=new Set();(HB||[]).forEach(b=>{if(hbIsSingle(b))S.add(hbRoomKey(b))});return S}
-const hbProj=r=>projNorm(r.e?(r.e.dept||''):(r.b.sheet_project||''));
+const hbPM=p=>{p=projNorm(p);return String(p).trim().toUpperCase()==='FAB - OVERHEAD'?'FAB / SHOP':p};
+const hbProj=r=>hbPM(r.e?(r.e.dept||''):(r.b.sheet_project||''));
+const hbXfer=r=>/transferred/i.test(String((r.b&&r.b.remarks)||''));
 
 const hbCurSt=e=>!!e&&(e.status==='Active'||e.status==='On leave');
 function hbHandover(R){
@@ -6219,13 +6221,13 @@ function renderHousing(){
  $('#sub').textContent='Accommodation';
  if(!P.hs){$('#main').innerHTML='<div class="empty">Accommodation is limited to the owner, the Accommodation officer and project managers.</div>';return}
  if(!HB){hbLoad();$('#main').innerHTML='<div class="empty">Loading accommodation\u2026</div>';return}
- const R=hbRows(),IS=hbIndivSet(),cnt={all:0,empty:0,leave:0,left:0,miss:0};R.forEach(r=>{r.indiv=IS.has(hbRoomKey(r.b))});R.filter(hbInB).forEach(r=>{cnt.all++;if(r.empty)cnt.empty++;if(r.e&&isLate(r.e))cnt.late=(cnt.late||0)+1;else if(r.e&&r.e.status==='On leave')cnt.leave++;if(r.left)cnt.left++;if(r.miss)cnt.miss++});
+ const R=hbRows(),IS=hbIndivSet(),cnt={all:0,empty:0,leave:0,left:0,miss:0};R.forEach(r=>{r.indiv=IS.has(hbRoomKey(r.b))});R.filter(hbInB).forEach(r=>{cnt.all++;if(r.empty)cnt.empty++;if(r.e&&r.e.status==='On leave'){cnt.leave++;if(isLate(r.e))cnt.late=(cnt.late||0)+1}if(r.left)cnt.left++;if(r.miss||hbXfer(r)){cnt.miss++}});
  const builds=[...new Set(R.map(r=>r.b.building).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
  const projs=[...new Set(R.map(hbProj).filter(Boolean))].sort();
  const ql=hbQ.trim().toLowerCase();
- const L=R.filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)&&(hbF==='all'||(hbF==='empty'?r.empty:hbF==='leave'?(r.e&&r.e.status==='On leave'&&!isLate(r.e)):hbF==='late'?(r.e&&isLate(r.e)):hbF==='left'?r.left:hbF==='miss'?r.miss:hbF==='indiv'?r.indiv:hbF==='shared'?!r.indiv:hbF==='beds'?!r.single:hbF==='occ'?!!r.b.emp_no:true))&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
+ const L=R.filter(r=>(!hbB||r.b.building===hbB)&&(!hbP||hbProj(r)===hbP)&&(hbF==='all'||(hbF==='empty'?r.empty:(hbF==='leave'||hbF==='late')?!!(r.e&&r.e.status==='On leave'):hbF==='left'?r.left:hbF==='miss'?(r.miss||hbXfer(r)):hbF==='indiv'?r.indiv:hbF==='shared'?!r.indiv:hbF==='beds'?!r.single:hbF==='occ'?!!r.b.emp_no:true))&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
  let h=hbErr?`<div class="rban" style="cursor:default">Could not load: ${esc(hbErr)}</div>`:'';
- h+=`<div class="grid">${hfKp('Flats',new Set(R.filter(hbInB).map(r=>[r.b.building,r.b.floor,r.b.flat].join('\u0001'))).size,'total flats','data-hbf','all')}${hfKp('Beds',cnt.all,'in this list','data-hbf','all')}${hfKp('Empty beds',cnt.empty,'free','data-hbf','empty')}${hfKp('On leave',cnt.leave,'bed kept','data-hbf','leave')}${hfKp('Late from leave',cnt.late||0,'bed kept','data-hbf','late')}${hfKp('Left, still has a bed',cnt.left,'check with HR','data-hbf','left')}${hfKp('Not in app',cnt.miss,'no employee record','data-hbf','miss')}${hbExtraKpis(R)}</div>`;
+ h+=`<div class="grid">${hfKp('Flats',new Set(R.filter(hbInB).map(r=>[r.b.building,r.b.floor,r.b.flat].join('\u0001'))).size,'total flats','data-hbf','all')}${hfKp('Beds',cnt.all,'in this list','data-hbf','all')}${hfKp('Empty beds',cnt.empty,'free','data-hbf','empty')}${hfKp('On leave',cnt.leave,'bed kept'+(cnt.late?' \u00b7 incl. '+cnt.late+' late':''),'data-hbf','leave')}${hfKp('Left, still has a bed',cnt.left,'check with HR','data-hbf','left')}${hfKp('Other Projects',cnt.miss,'not in staff list \u00b7 transferred','data-hbf','miss')}${hbExtraKpis(R)}</div>`;
  h+=`<input type="search" class="search" id="hbq" data-hbq="1" placeholder="Name, Employee ID, flat, project" value="${esc(hbQ)}" autocomplete="off">`;
  h+=`<div class="row lrow" style="margin:0 0 8px;gap:8px"><select data-hbb="1" style="flex:1"><option value="">All buildings</option>${builds.map(x=>`<option value="${esc(x)}" ${hbB===x?'selected':''}>Building ${esc(x)}</option>`).join('')}</select><select data-hbp="1" style="flex:1"><option value="">All projects</option>${projs.map(x=>`<option value="${esc(x)}" ${hbP===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`;
  if(P.hsEdit)h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><button type="button" class="save" data-hbadd="1">+ Assign bed</button><span style="flex:1"></span><button type="button" class="sec" data-hbimp="1">Import Excel</button><button type="button" class="sec" data-hbxls="1">Export Excel</button></div>`;
