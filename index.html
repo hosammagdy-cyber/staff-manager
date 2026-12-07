@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-259 -->
+<!-- build: team-262 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -204,7 +204,7 @@ header,main,nav,#tqwrap,.fab,#sheet,#lsheet,#tsheet,.pbar{display:none!important
 #auth .swap{display:block;margin:12px auto 0;background:none;border:0;color:var(--pri);font-size:14px;cursor:pointer}
 #ref{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:12px;padding:6px 11px;border-radius:8px;cursor:pointer;flex:none}#ref:disabled{opacity:.6}
 #out{margin-left:auto;background:rgba(255,255,255,.2);border:0;color:#fff;font-size:12px;padding:6px 11px;border-radius:8px;cursor:pointer;flex:none}
-#sch,#dmt{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:14px;padding:5px 9px;border-radius:8px;cursor:pointer;flex:none;line-height:1.2}
+#sch,#dmt,#stg{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:14px;padding:5px 9px;border-radius:8px;cursor:pointer;flex:none;line-height:1.2}
 @media(max-width:520px){header{flex-wrap:wrap}header h1{font-size:17px}.hbtns{flex-wrap:wrap;gap:6px;justify-content:flex-end}#ref .rft{display:none}#ref,#out,#undo,#prn,#shr{font-size:11px;padding:6px 8px}#sch,#dmt{font-size:13px;padding:5px 8px}}
 header{display:flex;align-items:flex-start;gap:8px}
 header .ht{flex:1;min-width:0}
@@ -307,7 +307,7 @@ table.gpx{border-collapse:collapse;width:100%;min-width:1080px;font-size:12px;co
 @media(min-width:1000px){header .ht #sub{display:inline-block}#dclk{display:inline-block;margin-left:12px;padding:1px 9px;border-radius:99px;background:rgba(255,255,255,.16);font:600 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.5px;vertical-align:top}}@media(max-width:999px){#dclk{display:none}}/* desktop layout (window 1000px or wider): sidebar nav, wider content; phone unchanged */@media(min-width:1000px){body{max-width:none;margin:0;display:block}header{position:sticky;top:0;z-index:20;padding:12px 28px}nav{position:fixed;top:64px;bottom:0;left:0;transform:none;width:220px;max-width:none;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:12px 10px;overflow-y:auto;gap:2px}nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;font-size:14.5px;border-radius:10px;text-align:left}nav button:hover{background:var(--soft)}nav button.on{background:var(--soft);color:var(--pri-d);font-weight:700}nav button svg{width:20px;height:20px}main,#main{margin-left:220px}#qwrap,#tqwrap{margin-left:220px;max-width:1240px;padding:12px 32px 0!important}#main{max-width:1240px;padding:14px 32px 40px;box-sizing:content-box}.fab{right:32px;bottom:28px}}@media(min-width:1000px){#main{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 14px;align-content:start}#main>*:not(.card){grid-column:1/-1}.toast{bottom:28px}#wdg{margin-left:220px}}</style>
 </head>
 <body>
-<header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳<span class="rft"> Refresh</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="dmt" type="button" title="Dark mode">🌙</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳<span class="rft"> Refresh</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <div id="wdg"></div>
 <button class="fab" id="fab" aria-label="Add">+</button>
@@ -920,9 +920,8 @@ function recordLeave(o){
  toast(NM(emp)+': leave saved'+(o.from>ymd(new Date())?' (status changes to On leave on '+o.from+')':''));
  render();
 }
-$('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset||!t.dataset.st)return;
- const emp=data.find(x=>x.id===t.dataset.st);if(!emp)return;
- const old=emp.status,nv=t.value;
+function stChange(emp,nv){
+ const old=emp.status;
  if(!P.edit||nv===old){render();return}
  if(nv==='On leave'){
   if(!P.approve){alert('Setting On leave records an approved leave, which needs leave-approval permission.');render();return}
@@ -933,7 +932,8 @@ $('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset
  if(!confirm('Change status of '+NM(emp)+' from '+old+' to '+nv+'?'+(cov.length?'\nThis also ends his approved leave as of yesterday.':'')+'')){render();return}
  if(cov.length){const yd=toDate(today);yd.setDate(yd.getDate()-1);const ys=ymd(yd);cov.forEach(l=>{if(l.from>ys)leaves=leaves.filter(x=>x!==l);else l.to=ys});logAct('edit','leave',NM(emp),'ended early (status changed to '+nv+')');saveLeaves()}
  emp.status=nv;if(nv==='Active'||nv==='On leave'){emp.termDate='';emp.noticeEnd='';emp.erState='';emp.erDate=''}logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+nv);save();render();toast(NM(emp)+': '+nv);
-});
+}
+$('#main').addEventListener('change',e=>{const t=e.target;if(tab!==0||!t.dataset||!t.dataset.st)return;const emp=data.find(x=>x.id===t.dataset.st);if(!emp)return;stChange(emp,t.value)});
 $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):openEmp(null);
 /* ===== Assign: add an employee to a task (Leader / Member) or move to a project, with an effective date ===== */
 const canAsg=()=>!!(P.edit||P.att||P.admin);
@@ -2531,7 +2531,7 @@ function lvOverview(){
  const days=inP.reduce((s,l)=>s+lvDaysIn(l,a,b),0);
  const kp=(lab,v,sub,go)=>`<button type="button" class="kpi${go?' sk':''}" ${go?`data-lgo="${go}"`:''} style="text-align:left"><small>${lab}</small><b>${v}</b><em>${sub}</em></button>`;
  let h=lvPeriodBar()+lvFilterBar();
- h+=`<div class="grid">${kp('On leave now',uniq(now),'people','now')}${kp('Starting later',uniq(later),'people','later')}${kp('Pending',pend.length,'to approve','pending')}${kp('Overdue returns',uniq(over),'people','overdue')}${kp(lov.m?'Leaves in '+LVMON[lov.m-1]:'Leaves in '+lYear,inP.length,uniq(inP)+' people','all')}${kp('Leave days',days,'working days, Sat\u2013Thu','all')}</div>`;
+ h+=`<div class="grid">${kp('On leave now',uniq(now),'people','now')}${kp('Starting later',uniq(later),'people','later')}${kp('Pending',pend.length,'to approve','pending')}${kp('Overdue returns',uniq(over),'people'+nNotedTxt(over.map(l=>l.emp)),'overdue')}${kp(lov.m?'Leaves in '+LVMON[lov.m-1]:'Leaves in '+lYear,inP.length,uniq(inP)+' people','all')}${kp('Leave days',days,'working days, Sat\u2013Thu','all')}</div>`;
  const byT=Object.keys(TYPES).map(k=>({k,d:inP.filter(l=>l.type===k).reduce((s,l)=>s+lvDaysIn(l,a,b),0),n:inP.filter(l=>l.type===k).length})),mx=Math.max(1,...byT.map(x=>x.d));
  h+=`<div class="arow"><b>By type \u00b7 leave days</b>${byT.map(x=>`<div style="margin-top:8px;font-size:13px"><div style="display:flex;justify-content:space-between"><span>${TYPES[x.k]}</span><b>${x.d} days \u00b7 ${x.n}</b></div><div style="height:8px;border-radius:5px;background:var(--soft);margin-top:3px"><div style="height:8px;border-radius:5px;width:${Math.round(x.d/mx*100)}%;background:${LVCOL[x.k]||'#0f6b57'}"></div></div></div>`).join('')}</div>`;
  const mo=[];for(let m=1;m<=12;m++){const f=lYear+'-'+pad(m)+'-01',e=lYear+'-'+pad(m)+'-'+pad(new Date(lYear,m,0).getDate());mo.push(ap.filter(l=>l.from<=e&&l.to>=f).reduce((s,l)=>s+lvDaysIn(l,f,e),0))}
@@ -2690,7 +2690,7 @@ function dueHtml(){
  const n=[...dvSel].filter(id=>bulkable.some(x=>x.e.id===id)).length;
  if(bulkable.length)h+=`<div class="dvbulk"><label style="font-size:13px"><input type="checkbox" class="dvchk" data-dv="all" ${n&&n===bulkable.length?'checked':''}> All</label><button type="button" data-dv="bulk" ${n?'':'disabled'}>Confirm ${n} as returned on time</button></div>`;
  h+=L.map(x=>{const id=x.e.id,o=x.o,st=dvSt[id]||{},isRed=o.wd>=EOS_WD,due=o.days===0;
-  const badge=due?'<span class="dvb g">Due today</span>':`<span class="dvb ${isRed?'r':'a'}">${o.wd} working day${o.wd==1?'':'s'} late</span>`;
+  const badge=(due?'<span class="dvb g">Due today</span>':`<span class="dvb ${isRed?'r':'a'}">${o.wd} working day${o.wd==1?'':'s'} late</span>`)+nNoteBadge(id);
   let panel='';
   if(st.m==='on'||st.m==='late'){const late=st.m==='late',dv=st.d||(late?ymd(new Date()):(ymd(new Date())<o.ret?ymd(new Date()):o.ret));
    panel=`<div class="dvp">${late?'<label>Return date (after '+o.ret+')':'<label>Return date (on or before '+o.ret+')'}<input type="date" data-dvd="${esc(id)}" value="${esc(dv)}"></label>${late?`<label>Reason for the delay (required)<textarea data-dvn="${esc(id)}" placeholder="Why was the return late?">${esc(st.n||'')}</textarea></label>`:''}<div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Cancel</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Save</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
@@ -3295,18 +3295,63 @@ document.addEventListener('click',async e=>{
   if(error){alert('Could not revoke: '+error.message);return}
   await invLoad();if(tab===8)renderUsers();return}
 });
+/* ===== Notification actions: a note on any alert. The alert leaves the bell for 3 working days (status is never changed by a note). Stored one row per alert in settings (key nact.<alert key>). ===== */
+let NACT={};
+const nh=t=>{let h=0;const x=String(t==null?'':t);for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return (h>>>0).toString(36)};
+const nCan=()=>!!(P.owner||P.edit);
+const nHid=k=>{const a=NACT[k];if(!a||!a.n)return false;try{return wdBetween(ymd(new Date(a.at)),ymd(new Date()))<3}catch(e){return false}};
+const nvOV=()=>overdueList().filter(x=>!nHid('ov:'+x.o.l.id+':'+x.e.id));
+const nvEN=()=>endingList().filter(x=>!nHid('en:'+x.l.id));
+const nvAEV=()=>AEV.filter(a=>!nHid('aev:'+a.id));
+const nvNT=()=>notifs().filter(n=>!nHid('nt:'+n.t+':'+nh((n.k||'')+(n.x||''))));
+const nvINV=()=>invNotifs().filter(n=>!nHid('inv:'+nh(n.x)));
+const nvCU=()=>cuNotifs().filter(n=>!nHid('cu:'+n.cid));
+const nNotedIds=()=>{const o={};Object.keys(NACT).forEach(k=>{if(k.indexOf('ov:')===0&&nHid(k))o[k.split(':')[2]]=NACT[k]});return o};
+const nNotedTxt=ids=>{const m=nNotedIds(),n=new Set(ids.filter(i=>m[i])).size;return n?' \u00b7 '+n+' noted':''};
+const nNoteBadge=id=>{const a=nNotedIds()[id];return a?' <span class="dvb g" title="'+esc(a.n)+'">Noted</span><div class="sm" style="margin-top:4px">Action: '+esc(a.n.length>90?a.n.slice(0,90)+'\u2026':a.n)+' ('+esc(a.b||'')+', '+esc(ymd(new Date(a.at)))+')</div>':''};
+async function nPut(k,v){NACT[k]=v;if(typeof sb!=='undefined'&&sb&&session){const{error}=await sb.from('settings').upsert([{key:'nact.'+k,value:v}]);if(error){alert('Could not save the action: '+error.message);return false}}return true}
+function nDecorate(o){
+ const can=nCan();
+ o.querySelectorAll('.nitem[data-nk]').forEach(it=>{
+  const k=it.dataset.nk,a=NACT[k];
+  if(a&&a.n&&!nHid(k))it.insertAdjacentHTML('beforeend','<small style="display:block;margin-top:4px;color:#6f7a73">Last action ('+esc(a.b||'')+', '+esc(ymd(new Date(a.at)))+'): '+esc(a.n)+'</small>');
+  if(!can)return;
+  const emp=it.dataset.ov&&(it.querySelector('[data-back]')||it.querySelector('[data-ext]'))?it.dataset.ov:'';
+  it.insertAdjacentHTML('beforeend','<div class="nact" data-k="'+esc(k)+'" style="margin-top:8px"><textarea rows="2" placeholder="Action note" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #cfd8dc;border-radius:8px"></textarea><div class="row" style="margin-top:6px"><button type="button" class="save" data-nsave="1">Save action</button>'+(emp?'<button type="button" data-nst="'+esc(emp)+'">Change status\u2026</button>':'')+'</div></div>');
+ });
+ const hid=Object.keys(NACT).filter(k=>nHid(k));
+ if(hid.length){const d=document.createElement('details');d.className='nacd';d.style.cssText='margin-top:10px';d.innerHTML='<summary style="font-weight:700;cursor:pointer">Actioned ('+hid.length+')</summary>'+hid.map(k=>{const a=NACT[k];return '<div class="nitem" style="cursor:default"><b>'+esc(a.l||'Alert')+'</b><small style="display:block">'+esc(a.n)+'</small><small style="display:block;color:#6f7a73">'+esc(a.b||'')+' \u00b7 '+esc(tFmt(a.at))+' \u00b7 back in the bell after 3 working days</small>'+(can?'<div class="row" style="margin-top:6px"><button type="button" data-nclr="'+esc(k)+'">Clear action</button></div>':'')+'</div>'}).join('');const br=o.querySelector('#bellprint');const row=br&&br.parentNode;if(row)row.parentNode.insertBefore(d,row);else o.firstChild.appendChild(d)}
+}
+async function nClick(ev,o){
+ const sv=ev.target.closest('[data-nsave]');
+ if(sv){if(!nCan())return;const box=sv.closest('.nact'),k=box.dataset.k,note=(box.querySelector('textarea').value||'').trim();if(!note){toast('Write the action first');return}
+  const it=box.closest('.nitem'),lab=(it.querySelector('b')?it.querySelector('b').textContent+': ':'')+(it.firstChild&&it.firstChild.nextSibling?String(it.childNodes[1]&&it.childNodes[1].textContent||'').trim():'');
+  const who=(typeof me!=='undefined'&&me&&(me.display_name||me.email))||(session&&session.user&&session.user.email)||'';
+  sv.disabled=true;const ok=await nPut(k,{n:note,b:who,at:new Date().toISOString(),l:lab.slice(0,160)});sv.disabled=false;if(!ok)return;
+  logAct('edit','notification action',lab.slice(0,80),note.slice(0,120));toast('Action saved. The alert returns after 3 working days if still open.');o.remove();updBell();openBell();if(tab===2)render();return}
+ const cl=ev.target.closest('[data-nclr]');
+ if(cl){if(!nCan())return;const k=cl.dataset.nclr;if(!confirm('Clear this action? The alert comes back now.'))return;const ok=await nPut(k,{n:'',b:'',at:new Date().toISOString(),l:''});if(!ok)return;o.remove();updBell();openBell();if(tab===2)render();return}
+ const st=ev.target.closest('[data-nst]');
+ if(st){const emp=data.find(z=>z.id===st.dataset.nst);if(!emp||!P.edit)return;
+  const w=document.createElement('div');w.className='sheet show';w.style.zIndex=100000;
+  w.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:16px"><h3 style="margin:0 0 6px">Change status</h3><small class="bl">'+esc(NM(emp))+' \u00b7 now '+esc(emp.status)+'. Same rules as the status menu.</small><select id="nstsel" style="width:100%;margin:10px 0;padding:10px;font:inherit">'+['Active','On leave','Terminated','Resigned','Inactive'].map(x=>'<option'+(x===emp.status?' selected':'')+'>'+x+'</option>').join('')+'</select><div class="row"><button type="button" id="nstx">Cancel</button><button type="button" class="save" id="nsty">Apply</button></div></div>';
+  document.body.appendChild(w);w.querySelector('#nstx').onclick=()=>w.remove();
+  w.querySelector('#nsty').onclick=()=>{const nv=w.querySelector('#nstsel').value;w.remove();o.remove();tab=0;stChange(emp,nv);setTimeout(updBell,500)};
+  return}
+}
 function updBell(){
  const b=$('#bell');if(!b)return;
- const ov=overdueList();
- if(!session||!me||(!myId()&&!ov.length&&!endingList().length&&!AEV.length&&!cuNotifs().length)){b.style.display='none';return}
- const n=notifs().length+ov.length+endingList().length+AEV.length+invNotifs().length+cuNotifs().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
+ const ov=nvOV();
+ if(!session||!me||(!myId()&&!ov.length&&!nvEN().length&&!nvAEV().length&&!nvCU().length)){b.style.display='none';return}
+ const n=nvNT().length+ov.length+nvEN().length+nvAEV().length+nvINV().length+nvCU().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
 }
 function openBell(){
- const OV=overdueList(),EN=endingList(),L=notifs(),old=document.getElementById('bellov');if(old)old.remove();
+ const OV=nvOV(),EN=nvEN(),L=nvNT(),old=document.getElementById('bellov');if(old)old.remove();
  const o=document.createElement('div');o.id='bellov';o.className='sheet show';
- o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+cuNotifs().map(n=>'<div class="nitem" data-cunt="'+n.cid+'"><b style="color:#4a5a8a">Petty cash</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+invNotifs().map(n=>'<div class="nitem"><b style="color:#7c3aed">Invite</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+AEV.map(a=>'<div class="nitem" data-aev="'+esc(a.id)+'"><b style="color:#b8860b">Assignment change</b> '+esc(a.emp_label||a.emp_id)+': '+esc([a.old_dept,a.old_team].filter(Boolean).join(' / ')||'none')+' \u2192 '+esc([a.new_dept,a.new_team].filter(Boolean).join(' / ')||'none')+', effective '+esc(a.effective||'')+(a.changed_by_email?' (by '+esc(a.changed_by_email)+')':'')+'. Payroll is costed to the new project from that date.'+(divMgrC()?'<div class="row lrow"><button type="button" class="save" data-aack="'+esc(a.id)+'">Acknowledge</button></div>':'')+'</div>').join('')+OV.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">'+(x.o.wd>=EOS_WD?'End-of-service reminder':'Overdue')+'</b> '+esc(NM(x.e))+' was due back '+x.o.ret+' ('+x.o.wd+' working days late) and is still On leave'+(x.o.wd>=EOS_WD?'. Start the end-of-service procedures, or enter a note or an approved extension date.':'')+'<div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(NM(x.e))+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellprint">Print</button><button type="button" id="bellpdf">PDF</button><button type="button" id="bellxl">Excel</button>'+(canShare()?'<button type="button" id="bellshare">Share text</button>':'')+'</div><div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
- document.body.appendChild(o);
+ o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+nvCU().map(n=>'<div class="nitem" data-nk="cu:'+n.cid+'" data-cunt="'+n.cid+'"><b style="color:#4a5a8a">Petty cash</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvINV().map(n=>'<div class="nitem" data-nk="inv:'+nh(n.x)+'"><b style="color:#7c3aed">Invite</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvAEV().map(a=>'<div class="nitem" data-nk="aev:'+esc(a.id)+'" data-aev="'+esc(a.id)+'"><b style="color:#b8860b">Assignment change</b> '+esc(a.emp_label||a.emp_id)+': '+esc([a.old_dept,a.old_team].filter(Boolean).join(' / ')||'none')+' \u2192 '+esc([a.new_dept,a.new_team].filter(Boolean).join(' / ')||'none')+', effective '+esc(a.effective||'')+(a.changed_by_email?' (by '+esc(a.changed_by_email)+')':'')+'. Payroll is costed to the new project from that date.'+(divMgrC()?'<div class="row lrow"><button type="button" class="save" data-aack="'+esc(a.id)+'">Acknowledge</button></div>':'')+'</div>').join('')+OV.map(x=>'<div class="nitem" data-nk="ov:'+esc(x.o.l.id)+':'+esc(x.e.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">'+(x.o.wd>=EOS_WD?'End-of-service reminder':'Overdue')+'</b> '+esc(NM(x.e))+' was due back '+x.o.ret+' ('+x.o.wd+' working days late) and is still On leave'+(x.o.wd>=EOS_WD?'. Start the end-of-service procedures, or enter a note or an approved extension date.':'')+'<div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-nk="en:'+esc(x.l.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(NM(x.e))+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nk="nt:'+esc(n.t)+':'+nh((n.k||'')+(n.x||''))+'" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellprint">Print</button><button type="button" id="bellpdf">PDF</button><button type="button" id="bellxl">Excel</button>'+(canShare()?'<button type="button" id="bellshare">Share text</button>':'')+'</div><div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
+ document.body.appendChild(o);nDecorate(o);
  o.addEventListener('click',ev=>{
+  if(ev.target.closest&&ev.target.closest('.nact,.nacd')){nClick(ev,o);return}
   const bi=ev.target.id;
   if(bi==='bellxl'){
    if(typeof XLSX==='undefined'){alert('The Excel library did not load. Check the internet connection and try again.');return}
@@ -4136,9 +4181,7 @@ function renderDash(){
  {const od=tasks.filter(t=>t.status!=='done'&&t.due&&t.due<today).sort((a,b)=>a.due.localeCompare(b.due)),em0=Object.fromEntries(data.map(e=>[e.id,e]));
  if(od.length)h+=`<div class="arow" style="border-left:5px solid #d64545"><b style="color:#d64545">Overdue tasks (${od.length})</b>${od.slice(0,12).map(t=>`<small class="bl">${esc(TC(t.title))} \u00b7 ${esc(tNames(tLeads(t),em0,2))} \u00b7 due ${esc(t.due)} (${Math.round((new Date(today+'T00:00:00')-new Date(t.due+'T00:00:00'))/864e5)} days late)</small>`).join('')}</div>`}
  if(P.payroll)h+=`<div class="arow"><b>Net pay by employee</b><small class="bl">${monthLabel(ym)} · ${cur}</small>${pays.length?pays.map(x=>hbar(esc(NM(x.e)),money(x.net),x.net/pm*100,'--pri')).join(''):'<div class="empty">No active employees.</div>'}</div>`;
- h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
- <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}${P.owner?'<button data-bph="1">Bulk photo upload</button>':''}</div>
- <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
+
  h+='<div class="foot">Headcount = Active and On leave employees. Active = employees with status Active (follows the filters). Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Tap any number to see the people behind it. Payroll: Monthly = net for the month after deductions to date. Daily = actual cost for today: basic / working days in the month (Fridays excluded) for each person in or on paid leave today; absent people are deducted at the same rate, and Full strength is the cost if everyone were present. Figures follow the department / team / job title filters.</div>';
  $('#main').innerHTML=h;
 }
@@ -4171,6 +4214,7 @@ function buildWorkbook(){
  return wb;
 }
 function exportData(){
+ if(!P.owner){toast('Only the Owner can export data');return}
  if(typeof XLSX==='undefined')return noLib();
  XLSX.writeFile(buildWorkbook(),'staff-manager-backup-'+ymd(new Date())+'.xlsx');
 }
@@ -4217,6 +4261,7 @@ function importData(file){
    const o=JSON.parse(rd.result);
    if(!o||o.app!=='staff-manager'||typeof o.data!=='object'||!o.data)throw 0;
    if(!confirm('Import will replace all current data with the backup file. Continue?'))return;
+   try{exportData()}catch(e){}
    ALLKEYS.forEach(k=>{if(k in o.data){try{if(o.data[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(o.data[k]))}catch(e){}}});
    if(!P.edit){location.reload();return}
    (async()=>{try{
@@ -4321,6 +4366,7 @@ function importData(file){
   
  const dups=(dupE+dupL+dupT)?' Duplicates merged: '+[dupE?dupE+' employee(s)':'',dupL?dupL+' leave(s)':'',dupT?dupT+' task(s)':''].filter(Boolean).join(', ')+'.':' No duplicates found.';
   if(!confirm('Import will replace all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+(nph?' '+nph+' employee photo(s) read from the file.':'')+dups+' Existing records are updated, not duplicated. Continue?'))return;
+  try{exportData();toast('Backup downloaded before import')}catch(x){}
   logAct('import','all',nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s)','Duplicates merged: '+(dupE+dupL+dupT)+' - data replaced from file');
   localStorage.setItem(KEY,JSON.stringify(nd));
   localStorage.setItem(AKEY,JSON.stringify(natt));
@@ -4515,6 +4561,8 @@ async function pullTable(table){
    else if(x.key==='payroll.cur')pay.rules.cur=String(x.value);
    else if(x.key==='payroll.unpaid')pay.rules.unpaid=(x.value===true||x.value==='true');
    else if(x.key==='chat.owner_access'){TCO=!(x.value===false||x.value==='false')}
+   else if(typeof x.key==='string'&&x.key.indexOf('pwreq.')===0&&x.value&&typeof x.value==='object'){PWREQ[x.key.slice(6)]=x.value}
+   else if(typeof x.key==='string'&&x.key.indexOf('nact.')===0&&x.value&&typeof x.value==='object'){NACT[x.key.slice(5)]=x.value}
    else if(x.key==='att.exclude'&&Array.isArray(x.value)){ATX=x.value.map(v=>String(v).trim().toLowerCase());try{localStorage.setItem('staffmanager.attex',JSON.stringify(ATX))}catch(e){}}
    else if(x.key==='payroll.absent')pay.rules.absent=(x.value===true||x.value==='true');
    else if(typeof x.key==='string'&&x.key.indexOf('att.xl.')===0&&x.value&&typeof x.value==='object'){XLS[x.key.slice(7)]=x.value;xlRebuild();try{localStorage.setItem(XLKEY,JSON.stringify(XLS))}catch(e){}}
@@ -4738,6 +4786,58 @@ async function loadPresence(){
  const on=pd.filter(x=>x.online).length;
  box.innerHTML='<div class="arow"><b>Users online: '+on+' now &middot; '+(pd.length-on)+' offline &middot; '+pd.length+' total</b>'+pd.map(x=>{const ue=x.emp_no?data0emp(x.emp_no):null;const nm=ue?NM(ue):(x.display_name||x.email||'?');return '<div class="pr"><span class="dot'+(x.online?' on':'')+'"></span><span style="flex:1;min-width:0"><b style="font-weight:600">'+esc(nm)+'</b><br><small style="opacity:.75">'+(x.online?'Online - '+esc(x.screen||'-'):(x.last_seen?'Last seen '+agoTxt(x.last_seen):'Never opened'))+'</small></span></div>'}).join('')+'<small class="bl">Shows only whether the app is open and which screen. Not what is typed.</small></div>'}
 setInterval(()=>{if(tab===8&&!document.hidden&&P.owner&&document.getElementById('presbox'))loadPresence()},30000);
+/* ===== Settings screen (top bar gear): each role sees only its own sections ===== */
+let PWREQ={};
+async function pwPut(k,v){PWREQ[k]=v;if(typeof sb!=='undefined'&&sb&&session){const{error}=await sb.from('settings').upsert([{key:'pwreq.'+k,value:v}]);if(error){delete PWREQ[k];alert('Could not send the request: '+error.message);return false}}return true}
+const pwPending=()=>Object.keys(PWREQ).filter(k=>PWREQ[k]&&PWREQ[k].at);
+function pwCard(){const l=pwPending();if(!P.owner||!l.length)return '';return '<div class="arow" style="border-left:5px solid #e0a800"><b>Password reset requests ('+l.length+')</b>'+l.map(k=>{const r=PWREQ[k];return '<small class="bl">'+esc(r.n||r.e||k)+(r.no?' ('+esc(r.no)+')':'')+' \u00b7 '+esc(String(r.at).slice(0,10))+'</small><div class="row lrow"><button type="button" data-pwd="'+esc(k)+'">Dismiss</button></div>'}).join('')+'<small class="bl">Reset the password from the user\'s card below, then tap Dismiss.</small></div>'}
+function stgOpen(){
+ const old=document.getElementById('stgov');if(old){old.remove();return}
+ const o=document.createElement('div');o.id='stgov';
+ o.style.cssText='position:fixed;inset:0;z-index:60;background:var(--bg,#f6f2ea);color:var(--ink,#14181d);overflow:auto;padding:0 0 40px';
+ const row=(id,t,s,a)=>'<button type="button" class="stgr" data-s="'+id+'"><span><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</span><i>'+(a||'Open')+' \u203a</i></button>';
+ const sec=(t,inner)=>inner?'<div class="stgs"><h3>'+t+'</h3>'+inner+'</div>':'';
+ const np=pwPending().length;
+ const hb=()=>{try{return !!localStorage.getItem('hrmgr.bio')}catch(e){return false}};
+ o.innerHTML='<style>.stgs{margin:12px;background:var(--card,#fff);border:1px solid var(--line,#e3dccb);border-radius:14px;padding:6px 12px}.stgs h3{margin:8px 0 2px;font-size:12px;color:var(--mute,#6b7280);text-transform:uppercase;letter-spacing:.5px}.stgr{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line,#eee);padding:12px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}.stgr:first-of-type{border-top:0}.stgr small{display:block;color:var(--mute,#6b7280);font-size:12px;font-weight:400}.stgr i{font-style:normal;color:var(--pri,#0f6b57);font-weight:700;white-space:nowrap;margin-left:10px}.stgh{display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--pri,#0f6b57);color:#fff}.stgh b{font:700 20px Georgia,serif}.stgh button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:7px 12px;font-size:14px}</style>'
+ +'<div class="stgh"><b>Settings</b><button type="button" data-s="close">Close</button></div>'
+ +sec('Appearance',row('theme','Theme','Day, Night and other colour themes. Saved on this device.','Change'))
+ +sec('Account',row('chpw','Change my password','','Change')+((P.owner||!(P.edit||P.emp))?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
+ +(P.owner?sec('Data \u00b7 owner only',row('exp','Backup: Export data','All data in one Excel file','Export')+row('imp','Backup: Import data','Replaces current data. A full backup is downloaded first.','Import')+row('bph','Bulk photo upload','ZIP or images named by employee number','Open')):'')
+ +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
+ +'<input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">';
+ document.body.appendChild(o);
+ (async()=>{try{if(await bioAvail()){const s=document.getElementById('stgbio');if(s)s.outerHTML=row('bio','Face ID / fingerprint unlock','This phone only','').replace('<i> \u203a</i>','<i>'+(hb()?'On':'Set up')+' \u203a</i>')}}catch(e){}})();
+ const go=t=>{o.remove();tab=t;resOnly=false;render()};
+ o.addEventListener('change',e=>{if(e.target.id==='stgimp'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';o.remove();importData(f)}});
+ o.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;
+  if(k==='close'){o.remove();return}
+  if(k==='theme'){o.remove();$('#dmt').click();return}
+  if(k==='chpw'){stgPw();return}
+  if(k==='reqpw'){if(!session){return}if(!confirm('Send a password reset request to the owner?'))return;const u=session.user||{},em=myEmp&&myEmp();const ok=await pwPut(u.id||u.email||'me',{n:em?NM(em):(u.email||''),e:u.email||'',no:em?String(em.no):'',at:new Date().toISOString()});if(ok)toast('Request sent to the owner');return}
+  if(k==='bio'){if(hb()){toast('Unlock is on for this phone');return}try{await bioEnable(session);toast('Biometric unlock is on for this phone');o.remove()}catch(x){toast('Could not turn it on')}return}
+  if(k==='exp'){if(!P.owner)return;exportData();return}
+  if(k==='imp'){if(!P.owner)return;const f=document.getElementById('stgimp');if(f)f.click();return}
+  if(k==='bph'){if(!P.owner)return;o.remove();bphOpen();return}
+  if(k==='usr'||k==='pwr'){if(!P.owner)return;go(8);return}
+  if(k==='lv'){if(!P.owner)return;go(2);return}
+  if(k==='pay'){if(!P.payroll)return;go(3);return}
+ });
+}
+function stgPw(){
+ const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px';
+ w.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#14181d);border-radius:14px;padding:20px;max-width:380px;width:100%"><h3 style="margin:0 0 10px">Change my password</h3><label style="font-size:13px">New password (8+ characters)</label><input id="sp1" type="password" autocomplete="new-password" style="width:100%;margin:4px 0 10px;padding:10px;border-radius:10px;border:1px solid var(--line,#ccc);box-sizing:border-box"><label style="font-size:13px">Repeat new password</label><input id="sp2" type="password" autocomplete="new-password" style="width:100%;margin:4px 0 6px;padding:10px;border-radius:10px;border:1px solid var(--line,#ccc);box-sizing:border-box"><div id="spe" style="color:#c0392b;font-size:13px;min-height:18px"></div><div class="row lrow"><button type="button" id="spc">Cancel</button><button type="button" class="save" id="spg">Save</button></div></div>';
+ document.body.appendChild(w);
+ w.querySelector('#spc').onclick=()=>w.remove();
+ w.querySelector('#spg').onclick=async()=>{const a=w.querySelector('#sp1').value,b=w.querySelector('#sp2').value,er=w.querySelector('#spe'),g=w.querySelector('#spg');
+  if(a.length<8){er.textContent='Use at least 8 characters.';return}if(a!==b){er.textContent='The two passwords do not match.';return}
+  g.disabled=true;try{const u=await sb.auth.updateUser({password:a});if(u.error){er.textContent=u.error.message;g.disabled=false;return}w.remove();toast('Password changed')}catch(x){er.textContent='Connection problem. Try again.';g.disabled=false}}
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#stg');if(b){e.preventDefault();stgOpen();return}const d=e.target.closest&&e.target.closest('[data-pwd]');if(d&&P.owner){(async()=>{const k=d.dataset.pwd,r=PWREQ[k]||{};const ok=await pwPut(k,{n:r.n,e:r.e,no:r.no,at:''});if(ok){render()}})()}},true);
+
+const backupCard=()=>`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
+ <div class="row lrow"><button class="save" data-exp="1">Export data</button><button data-imp="1">Import data</button></div>
+ <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
 async function renderUsers(){
  $('#sub').textContent='Team users - roles and permissions';
  $('#main').innerHTML='<div class="empty">Loading…</div>';
@@ -4779,7 +4879,7 @@ async function renderUsers(){
   ${self?'<small class="bl">This is you. You cannot change your own access.</small>':(adm&&!P.owner?'<small class="bl">Only the Owner can change an admin.</small>':'')}</div>`}).join('');
  $('#sub').textContent=npend?('Team users - '+npend+' waiting for approval'):'Team users - roles and permissions';
  setTimeout(loadPresence,0);
- $('#main').innerHTML=(P.owner?'<div id="presbox"></div>':'')+(h||'<div class="empty">No users yet.</div>')+(P.owner?dangerHtml():'')+(P.owner?invHtml():'')+'<div class="foot">New people tap "Create an account" on the sign-in screen, or open an invite link you send them. They see nothing until you tick Approved and set their role here.</div>';
+ $('#main').innerHTML=(P.owner?'<div id="presbox"></div>':'')+pwCard()+(h||'<div class="empty">No users yet.</div>')+(P.owner?dangerHtml():'')+(P.owner?invHtml():'')+'<div class="foot">New people tap "Create an account" on the sign-in screen, or open an invite link you send them. They see nothing until you tick Approved and set their role here.</div>';
 }
 $('#main').addEventListener('change',e=>{
  if(tab!==8)return;
