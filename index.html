@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-272 -->
+<!-- build: team-273 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1454,7 +1454,7 @@ function openProf(id){
  h+=`<div class="psec"><h3>Attendance \u00b7 ${monthLabel(ym)}</h3><div>${p} present \u00b7 ${a} absent</div><div class="mini">Today: ${status(today,e,today)[0]||'\u2014'}</div></div>`;
  h+=pcalHtml(e,pcalYm||ym);
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
- h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${leftOf(e.id,'annual',y)} left</b>${CARRY[e.id]?' (balance on 30 Nov 2026 minus leave approved after)':' of '+entitle(e.id,'annual')} \u00b7 Sick: <b>${leftOf(e.id,'sick',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
+ h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${leftOf(e.id,'annual',y)} left</b>${CARRY[e.id]?' (balance on 30 Nov 2026 + daily accrual - leave approved after)':' of '+entitle(e.id,'annual')} \u00b7 Sick: <b>${leftOf(e.id,'sick',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
  h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}${x.status==='Approved'?' \u00b7 returns '+nextWork(x.to):''}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)} \u00b7 ${cycLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
@@ -2362,7 +2362,8 @@ const avHtml=(e,cls)=>`<div class="av${cls?' '+cls:''}">${e&&e.photo&&String(e.n
 let CARRY={},carryT=0;
 async function carryLoad(){if(!(typeof sb!=='undefined'&&sb&&session)||Date.now()-carryT<30000)return;carryT=Date.now();try{const r=await sb.from('leave_carry').select('emp_id,balance,as_of');if(r.error)return;const m={};(r.data||[]).forEach(x=>{m[x.emp_id]={b:+x.balance,asOf:x.as_of}});const ch=JSON.stringify(m)!==JSON.stringify(CARRY);CARRY=m;if(ch&&(tab===2||tab===0))render()}catch(e){}}
 function usedAfter(id,asOf){let n=0;leaves.filter(l=>l.emp===id&&l.status==='Approved'&&(l.type==='annual'||l.type==='emergency')).forEach(l=>{for(let d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1)){const k=ymd(d);if(k>asOf&&d.getDay()!==5&&!HOLIDAYS[k])n++}});return n}
-function leftOf(id,t,y){const c=(t==='annual'||t==='emergency')?CARRY[id]:null;if(c)return Math.round((c.b-usedAfter(id,c.asOf))*1000)/1000;return entitle(id,t)-usedDays(id,t,'Approved',y)}
+function accrued(asOf){const a=toDate(asOf),t=toDate(ymd(new Date()));const n=Math.round((t-a)/864e5);return n>0?n*30/365:0}
+function leftOf(id,t,y){const c=(t==='annual'||t==='emergency')?CARRY[id]:null;if(c)return Math.round((c.b+accrued(c.asOf)-usedAfter(id,c.asOf))*1000)/1000;return entitle(id,t)-usedDays(id,t,'Approved',y)}
 function leaveDays(a,b,y){let n=0;for(let d=toDate(a),end=toDate(b);d<=end;d.setDate(d.getDate()+1))if(d.getDay()!==5&&!HOLIDAYS[ymd(d)]&&(!y||d.getFullYear()===y))n++;return n}
 const entitle=(id,t)=>{if(t==='emergency')t='annual';const v=bal.emp[id]&&bal.emp[id][t];return v==null?bal.def[t]:v};
 const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&(l.type===t||(t==='annual'&&l.type==='emergency')||(t==='emergency'&&l.type==='annual'))&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
@@ -2694,7 +2695,7 @@ function renderLeave(){
   if(lMode==='approved')h+=`<div class="chips">${[['now','Current & upcoming'],['past','Past'],['all','All']].map(x=>`<button data-lper="${x[0]}" class="${lPer===x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="chips">${[['','All types']].concat(Object.keys(TYPES).map(k=>[k,TYPES[k]])).map(x=>`<button data-lty="${x[0]}" class="${(x[0]===''?!lTyp.length:lTyp.includes(x[0]))?'on':''}">${x[1]}</button>`).join('')}</div><small class="bl">Tick one or more types.</small>`;
   if(lMode==='requests'&&!lFilt&&P.edit){const dl=dueList();if(dl.length){const rd=dl.filter(x=>x.o.wd>=EOS_WD).length;h+=`<button type="button" class="dvopen${rd?' dvred':''}" data-dvopen="1"><b>Due back from leave \u00b7 ${dl.length}</b><span>${dl.filter(x=>x.o.days>0).length} late${rd?' \u00b7 '+rd+' at '+EOS_WD+'+ working days':''}</span></button>`}}
   const me0=myEmp();
-  if(me0)h+=`<div class="arow"><b>My leave balance \u00b7 ${lYear}</b><div class="times">${['annual','sick'].map(t=>{const en=entitle(me0.id,t),u=usedDays(me0.id,t,'Approved',lYear),p=usedDays(me0.id,t,'Pending',lYear);const lf=leftOf(me0.id,t,lYear),cr=t==='annual'&&CARRY[me0.id];return `<div class="t"><span>${TYPES[t]}</span><b class="${lf<0?'neg':''}">${lf} left</b><small class="bl">${cr?'balance '+CARRY[me0.id].b+' on 30 Nov 2026, minus leave approved after':'used '+u+(p?' \u00b7 pending '+p:'')+' of '+en}</small></div>`}).join('')}</div>${P.edit?'':'<small class="bl">Tap + to request leave. An admin will approve or reject it.</small>'}</div>`;
+  if(me0)h+=`<div class="arow"><b>My leave balance \u00b7 ${lYear}</b><div class="times">${['annual','sick'].map(t=>{const en=entitle(me0.id,t),u=usedDays(me0.id,t,'Approved',lYear),p=usedDays(me0.id,t,'Pending',lYear);const lf=leftOf(me0.id,t,lYear),cr=t==='annual'&&CARRY[me0.id];return `<div class="t"><span>${TYPES[t]}</span><b class="${lf<0?'neg':''}">${lf} left</b><small class="bl">${cr?'balance '+CARRY[me0.id].b+' on 30 Nov 2026 + accrued 2.5 days a month (daily) - leave approved after':'used '+u+(p?' \u00b7 pending '+p:'')+' of '+en}</small></div>`}).join('')}</div>${P.edit?'':'<small class="bl">Tap + to request leave. An admin will approve or reject it.</small>'}</div>`;
   h+=(lMode==='requests'&&lFilt==='overdue')?dueHtml():list.length?list.map(l=>{
    const e=emps[l.emp]||{en:'Removed employee',no:''},n=leaveDays(l.from,l.to);
    return `<div class="arow lreq" data-id="${esc(l.id)}"><div class="ahead">${avHtml(e)}
@@ -2714,7 +2715,7 @@ function renderLeave(){
    <div class="info"><b>${esc(NM(e))}</b><small>${esc(e.no)}</small></div></div><div class="times">`+
    ['annual','sick'].map(t=>{
     const ent=entitle(e.id,t),u=usedDays(e.id,t,'Approved',lYear),p=usedDays(e.id,t,'Pending',lYear),left=leftOf(e.id,t,lYear),own=bal.emp[e.id]&&bal.emp[e.id][t];
-    return `<div class="t"><span>${TYPES[t]} · <b class="${left<0?'neg':''}">${left} left</b></span><input type="number" inputmode="decimal" min="0" step="0.5" data-ent="${t}" placeholder="${bal.def[t]}" value="${own==null?'':own}" ${P.edit||P.payroll?'':'disabled'}><small class="bl">${t==='annual'&&CARRY[e.id]?'balance '+CARRY[e.id].b+' on '+CARRY[e.id].asOf+', used after: '+usedAfter(e.id,CARRY[e.id].asOf)+(p?' · pending '+p:''):'used '+u+(p?' · pending '+p:'')+' of '+ent}</small></div>`}).join('')+`</div></div>`).join('')
+    return `<div class="t"><span>${TYPES[t]} · <b class="${left<0?'neg':''}">${left} left</b></span><input type="number" inputmode="decimal" min="0" step="0.5" data-ent="${t}" placeholder="${bal.def[t]}" value="${own==null?'':own}" ${P.edit||P.payroll?'':'disabled'}><small class="bl">${t==='annual'&&CARRY[e.id]?'balance '+CARRY[e.id].b+' on '+CARRY[e.id].asOf+' + accrued '+(Math.round(accrued(CARRY[e.id].asOf)*1000)/1000)+' - used after '+usedAfter(e.id,CARRY[e.id].asOf)+(p?' · pending '+p:''):'used '+u+(p?' · pending '+p:'')+' of '+ent}</small></div>`}).join('')+`</div></div>`).join('')
    :'<div class="empty">No active employees.</div>';
   h+='<div class="foot">Balance counts approved working days (Sat–Thu) in the selected year. Leave a field empty to use the default.</div>';
  }
