@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-276 -->
+<!-- build: team-277 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -399,7 +399,7 @@ table.gpx{border-collapse:collapse;width:100%;min-width:1080px;font-size:12px;co
 <div class="sheet" id="esheet">
 <form id="pf" autocomplete="off">
 <div id="pbody"></div>
-<div class="row"><button type="button" id="pclose2">Close</button><button type="button" id="pcard">ID card</button><button type="button" id="pprint2">Print</button><button type="button" id="ppdf2">PDF</button><button type="button" id="ppshare2" style="display:none">Share PDF</button><button type="button" id="passign">Assign</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
+<div class="row"><button type="button" id="pclose2">Close</button><button type="button" id="pcard">ID card</button><button type="button" id="pprint2">Print</button><button type="button" id="ppdf2">PDF</button><button type="button" id="passign">Assign</button><button type="button" class="save" id="pedit" style="display:none">Edit</button></div>
 </form>
 </div>
 
@@ -1961,7 +1961,6 @@ $('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;if
 $('#ppshare').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e||!canShare())return;if(!await prtAsk('Payslip','portrait','Share PDF'))return;const b=$('#ppshare'),t=b.textContent;b.disabled=true;b.textContent='Preparing\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait',true)}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
-$('#ppshare2').onclick=()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e||!canShare())return;askSal(w=>{closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait');setTimeout(()=>{const b=document.getElementById('pvshare');if(b)b.click()},50)})};
 $('#prn').onclick=printTab;
 
 /* undo: session-local history of this device\'s own changes */
