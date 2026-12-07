@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-269 -->
+<!-- build: team-270 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -3968,7 +3968,11 @@ const orgProjName=d=>{d=String(d||'');const i=d.indexOf(' / ');return i>=0?d.sli
 function saveOrg(){try{localStorage.setItem(ORGKEY,JSON.stringify(ORG))}catch(e){}
  if(typeof sb!=='undefined'&&sb&&session)sb.from('settings').upsert([{key:'org.structure',value:ORG}]).then(r=>{if(r&&r.error)toast('Could not save the org chart: '+r.error.message)});
  try{logAct('update','org chart','Roles','Org chart roles updated')}catch(e){}}
+let EVPC=null,EVPTRY=false;
+const orgEmp=id=>{const e=id?data.find(x=>x.id===id):null;if(e)return e;return (id&&id===ORG.evp&&!P.owner&&EVPC&&EVPC.id===id)?EVPC:null};
+function orgLoadEvp(){try{if(P.owner||EVPTRY||!ORG.evp||data.find(x=>x.id===ORG.evp)||typeof sb==='undefined'||!sb||!session)return;EVPTRY=true;sb.rpc('org_evp').then(r=>{if(r&&!r.error&&r.data&&r.data[0]){EVPC=r.data[0];try{render()}catch(x){}}}).catch(()=>{})}catch(x){}}
 function orgTree(list){
+ orgLoadEvp();
  const divs={};
  list.forEach(e0=>{const sp={},st={},sn={};asgList(e0).filter(a=>{const f=fil[5];return(!f.d.length||fHas(f.d,a.dept))&&(!f.t.length||fHas(f.t,a.team))}).forEach(e=>{const d=e.dept||'',dn=orgDivName(d);
   const D=divs[dn]=divs[dn]||{name:dn,mgr:ORG.div[dn]||'',projs:{}};
@@ -3977,7 +3981,7 @@ function orgTree(list){
  const arr=o=>Object.values(o).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  return {evp:ORG.evp||'',divs:arr(divs).map(D=>Object.assign({},D,{projs:arr(D.projs).map(Pj=>Object.assign({},Pj,{teams:arr(Pj.teams)}))}))};
 }
-const orgBox=(role,id,sub)=>{const e=id?data.find(x=>x.id===id):null;return `<div class="ocb"><small>${esc(role)}</small>${e?`<b data-klemp="${e.id}">${esc(NM(e))}</b>`:'<b class="ocv">Vacant</b>'}${sub?`<small>${esc(TC(sub))}</small>`:''}</div>`};
+const orgBox=(role,id,sub)=>{const e=orgEmp(id);return `<div class="ocb"><small>${esc(role)}</small>${e?`<b${e===EVPC?'':` data-klemp="${e.id}"`}>${esc(NM(e))}</b>`:'<b class="ocv">Vacant</b>'}${sub?`<small>${esc(TC(sub))}</small>`:''}</div>`};
 function orgScreenHtml(T){
  let h=orgBox('EVP',T.evp);
  if(!T.divs.length)return h+'<div class="empty">No employees in this filter.</div>';
@@ -3990,7 +3994,7 @@ function orgScreenHtml(T){
  return h;
 }
 function orgPrintHtml(T){
- const bx=(role,id,sub)=>{const e=id?data.find(x=>x.id===id):null;return `<div class="pob"><i>${esc(role)}</i><b>${e?esc(NM(e)):'Vacant'}</b>${sub?`<i>${esc(sub)}</i>`:''}</div>`};
+ const bx=(role,id,sub)=>{const e=orgEmp(id);return `<div class="pob"><i>${esc(role)}</i><b>${e?esc(NM(e)):'Vacant'}</b>${sub?`<i>${esc(sub)}</i>`:''}</div>`};
  const css='<style>.octw{display:inline-block;min-width:100%;text-align:center}.oct ul{display:flex;justify-content:center;padding-top:18px;position:relative;margin:0;list-style:none}.oct>ul{padding-top:0}.oct li{position:relative;padding:18px 8px 0;text-align:center;vertical-align:top}.oct>ul>li{padding-top:0}.oct li::before,.oct li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1.5px solid #444}.oct li::after{right:auto;left:50%;border-left:1.5px solid #444}.oct li:only-child::before,.oct li:only-child::after{display:none}.oct li:only-child{padding-top:18px}.oct>ul>li:only-child{padding-top:0}.oct li:first-child::before,.oct li:last-child::after{border:0 none}.oct li:last-child::before{border-right:1.5px solid #444;border-radius:0 6px 0 0}.oct li:first-child::after{border-radius:6px 0 0 0}.oct ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:1.5px solid #444;height:18px}.pob{display:inline-block;border:1.5px solid #222;border-radius:8px;padding:6px 12px;min-width:150px;background:#fff;color:#111;font-size:12px;line-height:1.35}.pob i{display:block;font-style:normal;color:#444;font-size:10.5px}.pob b{display:block;font-size:13px}.pog{display:grid;grid-template-columns:repeat(3,auto);gap:8px;justify-content:center;margin-top:18px;position:relative}.pog::before{content:"";position:absolute;top:-18px;left:50%;border-left:1.5px solid #444;height:18px}.pog .pob{min-width:140px;border-color:#666}</style>';
  let h='<div class="oct"><ul><li>'+bx('EVP',T.evp);
  if(T.divs.length){h+='<ul>';T.divs.forEach(D=>{h+='<li>'+bx('Department Manager \u00b7 '+D.name,D.mgr);
@@ -4004,7 +4008,7 @@ function orgPrintHtml(T){
 function orgSvg(T){
  const BW=160,BH=60,TW=150,TH=58,G=12,PG=26,COLS=3;
  const trim=(s,n)=>{s=String(s==null?'':s);return s.length>n?s.slice(0,n-1)+'\u2026':s};
- const nm=id=>{const e=id?data.find(x=>x.id===id):null;return e?NM(e):'Vacant'};
+ const nm=id=>{const e=orgEmp(id);return e?NM(e):'Vacant'};
  const pl=(n,w)=>n+' '+w+(n==1?'':'s');
  let out='',x0=0;
  const box=(cx,y,w,h,l1,l2,l3,vac)=>`<rect x="${cx-w/2}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="${cx}" y="${y+15}" text-anchor="middle" font-size="10" fill="#555" font-family="Arial,Helvetica,sans-serif">${esc(trim(l1,28))}</text><text x="${cx}" y="${y+32}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${vac?'#888':'#111'}" font-family="Arial,Helvetica,sans-serif"${vac?' font-style="italic"':''}>${esc(trim(l2,26))}</text>${l3?`<text x="${cx}" y="${y+48}" text-anchor="middle" font-size="10" fill="#555" font-family="Arial,Helvetica,sans-serif">${esc(trim(l3,30))}</text>`:''}`;
@@ -4040,7 +4044,7 @@ function orgSvg(T){
 }
 
 function orgTreeHtml(T){
- const nm=id=>{const e=id?data.find(x=>x.id===id):null;return e?NM(e):''};
+ const nm=id=>{const e=orgEmp(id);return e?NM(e):''};
  const bx=(role,id,sub)=>{const n=nm(id);return `<div class="ob"><i>${esc(role)}</i><b${n?'':' class="ov"'}>${n?esc(n):'Vacant'}</b>${sub?`<i>${esc(sub)}</i>`:''}</div>`};
  const pl=(n,w)=>n+' '+w+(n==1?'':'s');
  const divs=T.divs.map(D=>{
