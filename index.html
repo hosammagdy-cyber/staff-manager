@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-281 -->
+<!-- build: team-282 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1527,7 +1527,7 @@ async function secShareGo(e,grp,nm,k,isPay,cust){
    const buf=await wb.xlsx.writeBuffer(),bl=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),u=URL.createObjectURL(bl),a=document.createElement('a');
    a.href=u;a.download=(NM(e)+' - '+nm).replace(/[^\w .-]+/g,'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('Excel downloaded')}catch(err){console.warn(err);toast('Could not build the Excel file')}
   return}
- closeProf();openPrint(NM(e),sub,html,'portrait');
+ openPrint(NM(e),sub,html,'portrait');
  if(k==='pdf')setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)}
 function profLinks(e){
  const root=$('#pbody');if(!root)return;
@@ -1664,12 +1664,14 @@ td.r,th.r{text-align:right}
 `;
 const scopeCSS=css=>css.replace(/(^|\})\s*([^@{}]+)\{/g,(m,a,sel)=>a+sel.split(',').map(s=>{s=s.trim();return s==='*'?'#pv *':s==='body'?'#pv .pbody':'#pv '+s}).join(',')+'{');
 let pvOld='',pvScroll=0;
+let pvKeep=[];
 function closePV(){
  const p=document.getElementById('pv');if(p)p.remove();
  const g=document.getElementById('pgs');if(g)g.remove();
  const s=document.getElementById('pvs');if(s)s.remove();
  document.body.classList.remove('pvmode');document.title=pvOld||document.title;
  document.documentElement.style.overflow='';window.scrollTo(0,pvScroll);
+ try{pvKeep.forEach(([x,t])=>{x.scrollTop=t});pvKeep=[]}catch(_e){}
 }
 
 const PSZ={a4:[210,297,'A4'],a3:[297,420,'A3'],letter:[215.9,279.4,'Letter'],legal:[215.9,355.6,'Legal']};
@@ -1703,6 +1705,7 @@ function showPV(title,inner,css,kind,docTitle,orient){
  else{const g=document.createElement('style');g.id='pgs';g.textContent=hfPrintCss(title,orient)+'';document.head.appendChild(g)}
  const pv=document.createElement('div');pv.id='pv';pv.className='pv'+kind;
  pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvpage">${kind==='card'?'A4':prtLabel(orient)}</button><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button>${canShare()?'<button type="button" id="pvshare">Share PDF</button>':''}</div><div class="pbody">${inner}</div>`;
+ try{pvKeep=[];const es=document.getElementById('esheet');if(es&&es.classList.contains('show')){[es,...es.querySelectorAll('*')].forEach(x=>{if(x.scrollTop>0)pvKeep.push([x,x.scrollTop])})}}catch(_e){}
  document.body.appendChild(pv);document.body.classList.add('pvmode');
  document.documentElement.style.overflow='hidden';
  document.title=docTitle||title;
@@ -2007,8 +2010,8 @@ function printTab(){
  }
 }
 $('#pcard').onclick=()=>{const id=profId;closeProf();openCard(id)};
-$('#pprint2').onclick=()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait')})};
-$('#ppdf2').onclick=async()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{closeProf();openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)})};
+$('#pprint2').onclick=()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait')})};
+$('#ppdf2').onclick=async()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)})};
 $('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;if(!await prtAsk('Payslip','portrait','Save PDF'))return;const b=$('#ppdf'),t=b.textContent;b.disabled=true;b.textContent='Saving\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait')}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
