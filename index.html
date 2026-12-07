@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-279 -->
+<!-- build: team-280 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1467,6 +1467,7 @@ function openProf(id){
  if(canShare())h+=`<div style="margin-top:14px"><button type="button" class="save" data-sh="emp|${esc(e.id)}" style="width:100%">Share</button></div>`;
  $('#pbody').innerHTML=h;
  profLinks(e);
+ try{profSecShare(e)}catch(_e){console.warn(_e)}
 {const cs=$('#costsel');if(cs)cs.onchange=()=>{const old=e.costDept||e.dept;e.costDept=cs.value;save();logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','cost allocation: '+old+' -> '+cs.value);toast('Cost allocation saved')}}
  $('#pbody').querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const od=overdueOf(e);if(b.dataset.ov==='back')markBack(e);else if(od)extendLeave(e,od.l)});
  $('#pbody').querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>erAct(e,b.dataset.er));
@@ -1475,6 +1476,59 @@ function openProf(id){
  $('#esheet').classList.add('show');
  if(!(history.state&&history.state.prof))try{history.pushState({prof:1},'')}catch(x){}
 }
+
+/* ===== Share one section of the employee card (header + that section only) ===== */
+function profSecShare(e){
+ const root=$('#pbody');if(!root||!canShare())return;
+ const SKIP=/^\s*(Overdue return|Early release|Cost allocation)/i;
+ const secs=[...root.querySelectorAll(':scope > .psec')].filter(x=>{const h=x.querySelector('h3');return h&&!SKIP.test(h.textContent)});
+ secs.forEach((sec,i)=>{
+  if(/^\s*Attendance calendar/i.test(sec.querySelector('h3').textContent))return;
+  const grp=[sec];let n=sec.nextElementSibling;
+  while(n&&(!n.classList.contains('psec')||(/^\s*Attendance calendar/i.test((n.querySelector('h3')||{}).textContent||'')&&/^\s*Attendance/i.test(sec.querySelector('h3').textContent)))&&!n.querySelector('[data-sh]')&&!n.hasAttribute('data-sh')){grp.push(n);n=n.nextElementSibling}
+  const w=document.createElement('div');w.className='secshw';w.style.cssText='display:flex;justify-content:flex-end;margin:8px 0 2px';
+  const nm=sec.querySelector('h3').textContent.replace(/\s*\u00b7.*$/,'').trim();
+  w.innerHTML='<button type="button" data-secsh="'+i+'" style="padding:6px 16px;border-radius:10px;border:1px solid var(--pri,#0f6b57);background:transparent;color:var(--pri,#0f6b57);font-size:13px;font-weight:600;font-family:inherit">Share</button>';
+  grp[grp.length-1].after(w);
+  w.querySelector('button').onclick=()=>secShareAsk(e,grp,nm,/^\s*(Payroll|Net pay|Salary)/i.test(sec.querySelector('h3').textContent))
+ });
+}
+function secHeadHtml(e){
+ const root=$('#pbody'),ph=root.querySelector('.phead'),kv=root.querySelector(':scope > .kv');let h='';
+ if(ph){const c=ph.cloneNode(true);c.querySelectorAll('button').forEach(b=>b.remove());h+=c.outerHTML}
+ if(kv){const c=kv.cloneNode(true),ch=[...c.children];let cut=-1;ch.forEach((x,i)=>{if(x.tagName==='SPAN'&&/^Shift$/i.test(x.textContent.trim()))cut=i+1});if(cut>=0)ch.slice(cut+1).forEach(x=>x.remove());h+=c.outerHTML}
+ return h}
+function secBodyHtml(grp){return grp.map(n=>{const c=n.cloneNode(true);c.querySelectorAll('.secshw,button').forEach(b=>b.remove());return c.outerHTML}).join('')}
+function secAsk(title,sub,btns,cb){
+ const old=document.getElementById('secask');if(old)old.remove();
+ const o=document.createElement('div');o.id='secask';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:420px;border-radius:16px;padding:16px"><div style="font-weight:700;margin-bottom:4px">'+esc(title)+'</div><div style="font-size:12px;color:var(--mute,#778);margin-bottom:12px">'+esc(sub)+'</div>'+btns.map((b,i)=>'<button type="button" data-k="'+b[0]+'" '+(i===0?'class="save" ':'')+'style="width:100%;padding:13px;margin-bottom:8px;border-radius:10px;font-size:15px">'+esc(b[1])+'</button>').join('')+'<button type="button" data-k="x" style="width:100%;padding:11px;border-radius:10px;font-size:14px;background:transparent;border:1px solid var(--line,#ccc)">Cancel</button></div>';
+ o.onclick=ev=>{const b=ev.target.closest('[data-k]');if(!b&&ev.target!==o)return;const k=b?b.dataset.k:'x';o.remove();if(k!=='x')cb(k)};
+ document.body.appendChild(o)}
+function secShareAsk(e,grp,nm,isPay){
+ const go=(cust)=>secAsk('Share \u00b7 '+nm,'Name, ID, job and department are included with this section.',[['pdf','PDF'],['xlsx','Excel'],['print','Print']],k=>secShareGo(e,grp,nm,k,isPay&&!cust,cust));
+ const warn=()=>secAsk('Salary information','This share contains salaries. Share it only with people allowed to see them. Continue?',[['go','Yes, continue']],()=>go());
+ if(isPay&&/^\s*Payroll/i.test(nm))secAsk('Payroll share','Choose what goes into this share.',[['0','Without salary (days and hours only)'],['1','With salary']],k=>{if(k==='1')warn();else go(secPayDays(e))});
+ else if(isPay)warn();else go()}
+function secPayDays(e){
+ const ym=ymd(new Date()).slice(0,7),c=calc(e,ym);
+ return '<div class="psec"><h3>Payroll days \u00b7 '+esc(monthLabel(ym))+' \u00b7 '+esc(cycLabel(ym))+'</h3><div class="kv"><span>Working days</span><div>'+esc(String(c.wd))+'</div><span>Absent days</span><div>'+esc(String(c.abs))+'</div><span>Unpaid leave days</span><div>'+esc(String(c.unp))+'</div><span>Overtime hours (normal)</span><div>'+esc(String(c.otN))+'</div><span>Overtime hours (Friday)</span><div>'+esc(String(c.otF))+'</div><span>Overtime hours (holiday)</span><div>'+esc(String(c.otHol))+'</div></div><div class="mini">No money amounts are included.</div></div>'}
+async function secShareGo(e,grp,nm,k,isPay,cust){
+ const html=secHeadHtml(e)+(cust||secBodyHtml(grp)),sub='Employee profile \u00b7 '+nm+' \u00b7 '+ymd(new Date());
+ if(isPay){try{logAct('export','employee',NM(e)+' ('+(e.no||'')+')','shared section with salary: '+nm)}catch(_e){}}
+ if(k==='xlsx'){
+  try{const EJ=await tsLoadEJ(),wb=new EJ.Workbook(),ws=wb.addWorksheet(nm.slice(0,28)||'Section');
+   const add=(a,b)=>ws.addRow(b===undefined?[a]:[a,b]);
+   const d=document.createElement('div');d.innerHTML=html;
+   add(NM(e)+' ('+(e.no||'')+')');add(sub);add('');
+   const rows=n=>{if(n.classList&&n.classList.contains('kv')){const c=[...n.children];for(let i=0;i+1<c.length;i+=2)add(c[i].textContent.trim(),c[i+1].textContent.trim())}else if(n.classList&&n.classList.contains('phead')){}else{n.innerText?0:0;(n.textContent||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>add(x))}};
+   [...d.children].forEach(n=>{if(n.classList.contains('psec')){const h=n.querySelector('h3');add('');if(h){add(h.textContent.trim());h.remove()}[...n.children].forEach(rows)}else rows(n)});
+   ws.getColumn(1).width=34;ws.getColumn(2).width=40;ws.getRow(1).font={bold:true,size:14};
+   const buf=await wb.xlsx.writeBuffer(),bl=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),u=URL.createObjectURL(bl),a=document.createElement('a');
+   a.href=u;a.download=(NM(e)+' - '+nm).replace(/[^\w .-]+/g,'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('Excel downloaded')}catch(err){console.warn(err);toast('Could not build the Excel file')}
+  return}
+ closeProf();openPrint(NM(e),sub,html,'portrait');
+ if(k==='pdf')setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)}
 function profLinks(e){
  const root=$('#pbody');if(!root)return;
  const et=tasks.filter(t=>tHas(t,e.id));
