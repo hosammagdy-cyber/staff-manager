@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-248 -->
+<!-- build: team-249 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1101,6 +1101,7 @@ function pdayHtml(e,d){
  const w=has&&full?workedMin(r):null,ot=has&&full?otMin(r,d):0;
  let h=`<div class="arow pday"><b>${esc(d)} \u00b7 ${esc(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][toDate(d).getDay()])}</b>`;
  h+=`<div class="kv"><span>Status</span><div>${esc(tt||(l?(TYPES[l.type]||'')+' leave':d>today?'Upcoming':'\u2014'))}</div><span>Check-in</span><div>${r.in==='NP'?'No punch':esc(r.in||'\u2014')}</div><span>Check-out</span><div>${r.out==='NP'?'No punch':esc(r.out||'\u2014')}${has&&full&&(r.out<=r.in||r.on)?' (next day)':''}</div><span>Worked</span><div>${w===null?'\u2014':hm(Math.max(0,w))}</div><span>Overtime</span><div>${ot?hm(ot):'\u2014'}</div></div>`;
+ if(P.owner&&String(e.no)!=='1424'&&d<=today)h+=`<div class="row lrow" style="margin-top:8px;gap:8px"><button type="button" class="sec" data-mpunch="${esc(e.id)}|${esc(d)}">${has?'Edit punch':'Record punch'}</button>${window.__mpUndo&&window.__mpUndo.id===e.id&&window.__mpUndo.d===d?'<button type="button" class="sec" data-mpundo="1">Undo last punch change</button>':''}</div>`;
  if(P.payroll){
   const c=calc(e,ym);let earn=0,ded=0,note='';
   const wk=isOff(d),future=d>today||(d===today&&!has&&!l);
@@ -1284,6 +1285,55 @@ function shareTask(id){if(!canShare())return;const t=tasks.find(x=>x.id===id);if
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-sh]');if(!b)return;ev.preventDefault();ev.stopPropagation();const [k,id]=b.dataset.sh.split('|');if(k==='emp')shareEmp(id);else if(k==='leave')shareLeave(id);else if(k==='gp')shareGp(id);else if(k==='pay')sharePay(id)},true);
 $('#shr').onclick=shareScreen;
 function ntdCopy(){const L=window.__ntdL||[];const t='Dear Team,\n\nThe following employees are marked Terminated / Resigned but have no termination date in the system. Kindly confirm the termination date for each so the 90-day notice and automatic Inactive status can apply:\n\n'+L.map(e=>'\u2022 '+NM(e)+': '+stTxt(e)).join('\n')+'\n\nPlease reply with the dates.\n\nThank you.';const done=()=>toast('Message copied. Paste it to the team.');const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this message',t)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()}
+
+/* ===== Manual punch (build 249): owner only, same attendance record, reason required, audit line, undo ===== */
+function mpApply(id,d,vin,vout,nextDay){
+ const prev={...rec(d,id)},prevHad=!!(att[d]&&att[d][id]);
+ const keep=()=>{if(prevHad){att[d]=att[d]||{};att[d][id]=prev}else if(att[d]){delete att[d][id];if(!Object.keys(att[d]).length)delete att[d]}};
+ let err=null;
+ if(vin)err=setRec(d,id,'in',vin);
+ if(!err&&vout)err=setRec(d,id,'out',vout);
+ if(!err&&vout)err=setRec(d,id,'on',nextDay?true:'');
+ if(err){keep();saveAtt();return err}
+ return {prev,prevHad}}
+function mpOpen(id,d){
+ if(!P.owner)return;const e=data.find(x=>x.id===id);if(!e||String(e.no)==='1424')return;
+ const r=rec(d,id),today=ymd(new Date());
+ const o=hfModal('mpunch',`<h3 style="margin:0 0 2px">${r.in?'Edit punch':'Record punch'}</h3><div style="font-size:12px;color:var(--mute);margin-bottom:10px">${esc(NM(e))}. This writes the same attendance record the Attendance tab uses. The change is logged with your reason.</div>
+ <label>Date</label><input type="date" id="mp_d" value="${esc(d)}" max="${esc(today)}">
+ <label>Check-in</label><input type="time" id="mp_i" value="${r.in&&r.in!=='NP'?esc(r.in):''}">
+ <label>Check-out</label><input type="time" id="mp_o" value="${r.out&&r.out!=='NP'?esc(r.out):''}">
+ <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="mp_n" style="width:auto;flex:none;margin:0" ${r.on?'checked':''}> Check-out is on the next day</label>
+ <label>Reason (required)</label><input id="mp_r" placeholder="Why is this added or changed?" autocomplete="off">
+ <div id="mp_e" style="color:var(--red);font-size:12px;min-height:16px;margin-top:6px"></div>
+ <div class="row lrow" style="margin-top:8px;gap:8px"><button type="button" class="sec" id="mp_c">Cancel</button><span style="flex:1"></span><button type="button" class="save" id="mp_s">Save</button></div>`);
+ const er=m=>{o.querySelector('#mp_e').textContent=m};
+ o.querySelector('#mp_c').onclick=()=>o.remove();
+ o.querySelector('#mp_d').onchange=ev=>{const nd=ev.target.value,rr=rec(nd,id);o.querySelector('#mp_i').value=rr.in&&rr.in!=='NP'?rr.in:'';o.querySelector('#mp_o').value=rr.out&&rr.out!=='NP'?rr.out:'';o.querySelector('#mp_n').checked=!!rr.on};
+ o.querySelector('#mp_s').onclick=()=>{
+  const nd=o.querySelector('#mp_d').value,vi=o.querySelector('#mp_i').value,vo=o.querySelector('#mp_o').value,nx=o.querySelector('#mp_n').checked,why=o.querySelector('#mp_r').value.trim();
+  if(!nd||nd>today)return er('Choose today or a past date.');
+  if(!vi&&!vo)return er('Enter a check-in or a check-out time.');
+  if(vo&&!vi&&!(rec(nd,id).in&&rec(nd,id).in!=='NP'))return er('Enter a check-in time first.');
+  if(!why)return er('Write the reason.');
+  const was=rec(nd,id),res=mpApply(id,nd,vi,vo,nx);
+  if(typeof res==='string')return er(res);
+  logAct('edit','attendance',NM(e)+' \u00b7 '+nd,'manual punch'+(vi?' in '+vi:'')+(vo?' out '+vo+(nx?' (next day)':''):'')+(was.in?' (was '+was.in+(was.out?' / '+was.out:'')+')':'')+'. Reason: '+why);
+  window.__mpUndo={id,d:nd,prev:res.prev,had:res.prevHad,until:Date.now()+600000};
+  o.remove();pcalSel=nd;openProf(id);mpToast(e)};
+}
+function mpToast(e){
+ const t=document.createElement('div');t.id='mptoast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99999;background:var(--ink);color:var(--card);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;font-size:14px';
+ t.innerHTML='<span>Punch saved</span><button type="button" style="background:transparent;border:1px solid currentColor;color:inherit;border-radius:8px;padding:4px 10px;font:inherit;font-weight:700" id="mptu">Undo</button>';
+ const old=document.getElementById('mptoast');if(old)old.remove();document.body.appendChild(t);
+ t.querySelector('#mptu').onclick=()=>{t.remove();mpUndo()};setTimeout(()=>t.remove(),10000)}
+function mpUndo(){
+ const u=window.__mpUndo;if(!u||!P.owner||Date.now()>u.until)return;const e=data.find(x=>x.id===u.id);
+ if(u.had){att[u.d]=att[u.d]||{};att[u.d][u.id]=u.prev}else if(att[u.d]){delete att[u.d][u.id];if(!Object.keys(att[u.d]).length)delete att[u.d]}
+ saveAtt();logAct('edit','attendance',(e?NM(e):u.id)+' \u00b7 '+u.d,'manual punch undone (restored the earlier record)');
+ window.__mpUndo=null;pcalSel=u.d;openProf(u.id);toast('Punch change undone')}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mpunch],[data-mpundo]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+ if(b.dataset.mpundo){mpUndo();return}const[id,d]=b.dataset.mpunch.split('|');mpOpen(id,d)},true);
 function openProf(id){
  const e=data.find(x=>x.id===id);if(!e)return;if(profId!==id){pcalYm='';pcalSel=''}profId=id;
  const today=ymd(new Date()),ym=today.slice(0,7);
