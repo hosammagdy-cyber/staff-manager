@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-257 -->
+<!-- build: team-258 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -731,6 +731,61 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
  f.value='';f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;const e=data.find(x=>x.id===id);if(!e)return;
   try{const u=await phResize(file,320);e.photo=u;logAct('edit','employee',NM(e)+' ('+e.no+')','photo changed');save();try{openProf(id)}catch(x){render()}await phUpload(e,u)}catch(x){alert(x.message||'Could not use that photo.')}};
  f.click()},true);
+/* ===== Bulk photo upload (owner only): file name = employee number, leading zeros ignored ===== */
+const BPH_LOCK=['3083','1424'];
+const bphNo=n=>{const b=String(n||'').split('/').pop().replace(/\.[^.]*$/,'').trim();return /^\d+$/.test(b)?b.replace(/^0+/,''):''};
+const bphCrop=(blob)=>new Promise((res,rej)=>{const u=URL.createObjectURL(blob),img=new Image();img.onload=()=>{try{const W=img.naturalWidth,H=img.naturalHeight;let cw=W,ch=Math.round(W*5/4),sx=0,sy=0;if(ch>H){ch=H;cw=Math.round(H*4/5);sx=Math.round((W-cw)/2)}else{sy=0}const ow=Math.min(600,cw),oh=Math.round(ow*5/4),cv=document.createElement('canvas');cv.width=ow;cv.height=oh;cv.getContext('2d').drawImage(img,sx,sy,cw,ch,0,0,ow,oh);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',0.85))}catch(x){rej(x)}};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};img.src=u});
+async function bphOpen(){
+ if(!P.owner)return;
+ const f=document.createElement('input');f.type='file';f.multiple=true;f.accept='.zip,image/*';f.style.display='none';document.body.appendChild(f);
+ f.onchange=async()=>{const files=[...f.files];f.remove();if(!files.length)return;
+  toast('Reading photos...');
+  const items=[];
+  try{
+   for(const file of files){
+    if(/\.zip$/i.test(file.name)){
+     if(typeof JSZip==='undefined')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+     const z=await JSZip.loadAsync(await file.arrayBuffer());
+     for(const nm of Object.keys(z.files)){const zf=z.files[nm];if(zf.dir||/__MACOSX|\/\./.test(nm)||!/\.(jpe?g|png|webp)$/i.test(nm))continue;items.push({name:nm.split('/').pop(),blob:await zf.async('blob')})}
+    }else if(/^image\//.test(file.type)||/\.(jpe?g|png|webp)$/i.test(file.name))items.push({name:file.name,blob:file});
+   }
+  }catch(x){alert('Could not read that file.');return}
+  const seen={},rows=[];
+  for(const it of items){
+   const no=bphNo(it.name);const e=no?data.find(x=>String(x.no).replace(/^0+/,'')===no):null;
+   const r={name:it.name,no,e,blob:it.blob,st:'',rep:false};
+   if(!no||!e)r.st='nf';else if(BPH_LOCK.includes(no))r.st='lock';else if(seen[no])r.st='dup';else{seen[no]=1;r.st=(e.photo||e.phPath)?'rep':'add'}
+   if(r.st==='add'||r.st==='rep'){try{r.url=await bphCrop(it.blob)}catch(x){r.st='bad'}}
+   rows.push(r);
+  }
+  bphShow(rows);
+ };
+ f.click();
+}
+function bphShow(rows){
+ const o=document.createElement('div');o.id='bphm';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
+ const cnt=k=>rows.filter(r=>r.st===k).length;
+ const lab={add:['Will add','#2e7d32'],rep:['Replace','#ef6c00'],nf:['Not found','#c62828'],lock:['Locked, never replaced','#6a1b9a'],dup:['Duplicate, skipped','#c62828'],bad:['Unreadable','#c62828']};
+ const draw=()=>{
+  const nUp=rows.filter(r=>r.st==='add'||(r.st==='rep'&&r.rep)).length,nRep=cnt('rep'),nTick=rows.filter(r=>r.st==='rep'&&r.rep).length;
+  const chip=(t,c)=>`<span style="display:inline-block;margin:2px 4px 2px 0;padding:5px 11px;border-radius:14px;background:${c};color:#fff;font-weight:700;font-size:13px">${t}</span>`;
+  o.innerHTML=`<div style="background:#fff;width:100%;max-width:720px;max-height:92vh;display:flex;flex-direction:column;border-radius:16px 16px 0 0"><div style="padding:14px 16px;border-bottom:1px solid #e2e2e2"><b style="font-size:18px">Bulk photo upload</b><div style="font-size:13px;color:#555;margin-top:4px">File name = employee number (leading zeros are ignored). Nothing is saved until you press Upload.</div><div style="margin-top:8px">${chip('Will add: '+cnt('add'),'#2e7d32')}${chip('Replace existing: '+nRep+' ('+nTick+' ticked)','#ef6c00')}${chip('Not found: '+(cnt('nf')+cnt('bad')+cnt('dup')),'#c62828')}${chip('Locked: '+cnt('lock'),'#6a1b9a')}</div></div><div style="overflow:auto;flex:1">`+
+  rows.map((r,i)=>{const l=lab[r.st];return `<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #eee"><div style="width:42px;height:52px;border-radius:5px;background:#b0bec5;overflow:hidden;flex:none">${r.url?`<img src="${r.url}" style="width:100%;height:100%;object-fit:cover">`:''}</div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.e?esc(NM(r.e)):esc(r.name)}</div><div style="font-size:12px;color:#777">${esc(r.name)}${r.st==='rep'?' &middot; has a photo now':''}</div></div><div style="text-align:right;font-size:13px;font-weight:700;color:${l[1]}">${l[0]}${r.st==='rep'?`<label style="display:block;font-weight:500;color:#444;margin-top:3px"><input type="checkbox" data-bphr="${i}" ${r.rep?'checked':''}> replace</label>`:''}</div></div>`}).join('')+
+  `</div><div style="padding:12px 16px;border-top:1px solid #e2e2e2"><div style="font-size:12px;color:#666;margin-bottom:8px">Replace is off by default. Photos are cropped to 4:5 and resized to 600 px. Employees 3083 and 1424 are always locked.</div><div style="display:flex;gap:10px"><button type="button" id="bphgo" class="save" style="flex:1;padding:12px" ${nUp?'':'disabled'}>Upload ${nUp} photo${nUp==1?'':'s'}</button><button type="button" id="bphx" style="padding:12px 18px">Cancel</button></div></div></div>`;
+  o.querySelectorAll('[data-bphr]').forEach(c=>c.onchange=()=>{rows[+c.dataset.bphr].rep=c.checked;draw()});
+  o.querySelector('#bphx').onclick=()=>o.remove();
+  o.querySelector('#bphgo').onclick=async()=>{
+   const go=rows.filter(r=>r.st==='add'||(r.st==='rep'&&r.rep));if(!go.length)return;
+   const b=o.querySelector('#bphgo');b.disabled=true;let ok=0,bad=0;
+   for(let i=0;i<go.length;i++){const r=go[i],e=r.e;b.textContent='Uploading '+(i+1)+' of '+go.length+'...';
+    if(BPH_LOCK.includes(String(e.no)))continue;
+    try{e.photo=r.url;logAct('edit','employee',NM(e)+' ('+e.no+')','photo bulk upload');save();await phUpload(e,r.url);ok++}catch(x){bad++}}
+   o.remove();toast(ok+' photo'+(ok==1?'':'s')+' uploaded'+(bad?', '+bad+' failed':''));try{render()}catch(x){}
+  };
+ };
+ document.body.appendChild(o);draw();
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-bph]');if(!b)return;ev.preventDefault();bphOpen()},true);
 function render(){
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
  try{beatIf()}catch(_e){}
@@ -4069,7 +4124,7 @@ function renderDash(){
  if(od.length)h+=`<div class="arow" style="border-left:5px solid #d64545"><b style="color:#d64545">Overdue tasks (${od.length})</b>${od.slice(0,12).map(t=>`<small class="bl">${esc(TC(t.title))} \u00b7 ${esc(tNames(tLeads(t),em0,2))} \u00b7 due ${esc(t.due)} (${Math.round((new Date(today+'T00:00:00')-new Date(t.due+'T00:00:00'))/864e5)} days late)</small>`).join('')}</div>`}
  if(P.payroll)h+=`<div class="arow"><b>Net pay by employee</b><small class="bl">${monthLabel(ym)} · ${cur}</small>${pays.length?pays.map(x=>hbar(esc(NM(x.e)),money(x.net),x.net/pm*100,'--pri')).join(''):'<div class="empty">No active employees.</div>'}</div>`;
  h+=`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
- <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}</div>
+ <div class="row lrow"><button class="save" data-exp="1">Export data</button>${P.owner?'<button data-imp="1">Import data</button>':''}${P.owner?'<button data-bph="1">Bulk photo upload</button>':''}</div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
  h+='<div class="foot">Headcount = Active and On leave employees. Active = employees with status Active (follows the filters). Present = checked in today (late arrivals included). On leave = employee status or approved leave covering today. Tap any number to see the people behind it. Payroll: Monthly = net for the month after deductions to date. Daily = actual cost for today: basic / working days in the month (Fridays excluded) for each person in or on paid leave today; absent people are deducted at the same rate, and Full strength is the cost if everyone were present. Figures follow the department / team / job title filters.</div>';
  $('#main').innerHTML=h;
