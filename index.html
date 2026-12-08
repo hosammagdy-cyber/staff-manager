@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-297 -->
+<!-- build: team-288 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -3253,6 +3253,8 @@ const tLeads=t=>{const a=Array.isArray(t.leaders)?t.leaders.filter(Boolean):[];r
 const tTeam=t=>Array.isArray(t.team)?t.team.filter(x=>x&&!tLeads(t).includes(x)):[];
 const dashOpenT=list=>{const ids=new Set(list.map(e=>e.id)),teamSel=fil[5].t.length>0;let lead=null;if(teamSel){lead=new Set();fil[5].t.forEach(tn=>{const keys=Object.keys(ORG.team).filter(k=>k.split('|').slice(1).join('|')===tn&&(!fil[5].d.length||fil[5].d.includes(k.split('|')[0])));if(keys.length)keys.forEach(k=>lead.add(ORG.team[k]));else list.filter(e=>e.team===tn).forEach(e=>lead.add(e.id))})}return tasks.filter(t=>t.status!=='done').filter(t=>!fOn(5)||(teamSel?tLeads(t).some(x=>lead.has(x)):tLeads(t).concat(tTeam(t)).some(x=>ids.has(x))))};
 const myId=()=>{const e=myEmp();return e?e.id:null};
+/* Org structure editing: the owner, plus ONE holder chosen by the owner (ORG.editor). It does not follow the EVP position. Until the owner sets one, the holder is employee 1424. */
+const isEVP=()=>{const i=myId();if(!i)return false;const h=(ORG&&ORG.editor)||((data.find(e=>String(e.no)==='1424')||{}).id);return !!h&&i===h};
 const canEditTask=t=>!!(P.admin||(myId()&&tLeads(t).includes(myId())));
 const tLogQ=[];
 async function flushTaskLogs(){
@@ -3485,7 +3487,7 @@ function notifs(){
 }
 /* ===== Owner invite links: single-use, 24 h, with a notes field for the invited person. Tables invites + invite_notes; the invitee signs up and still waits for owner approval. Never the owner role. ===== */
 let INVS=[],INVN=[];
-const invRoleLbl=r=>r==='permit'?'Gate passes Officer':(r||'');
+const invRoleLbl=r=>({permit:'Gate passes Officer',hr:'HR officer (no salaries)',payroll:'Payroll officer',member:'Member (custom switches)',custom:'Member (custom switches)',supervisor:'Supervisor (own team only)',employee:'Employee (own data only)',admin:'Admin (scoped by org position)',owner:'Backup owner'})[r]||(r||'');
 async function invLoad(){if(!sb||!session||!P.owner){INVS=[];INVN=[];return}
  try{
   const{data:i}=await sb.from('invites').select('*').order('created_at',{ascending:false}).limit(50);INVS=i||[];
@@ -3497,7 +3499,7 @@ const invLink=t=>location.origin+location.pathname+'?invite='+t;
 const invNotifs=()=>{if(!P.owner)return[];const st=nState(),seen=st?st.seen:'';return INVN.filter(n=>n.created_at>seen).map(n=>{const i=INVS.find(x=>x.id===n.invite_id)||{};return{k:'invite',x:(n.kind==='decline'?'Declined invite':'Question on an invite')+' ('+(invRoleLbl(i.role)||'?')+(i.emp_no?', ID '+i.emp_no:'')+'): '+n.body,at:n.created_at}})};
 function invHtml(){
  if(!P.owner)return '';
- const opts=['employee','supervisor','member','admin','permit'].map(r=>'<option value="'+r+'">'+invRoleLbl(r)+'</option>').join('');
+ const opts=['employee','supervisor','member','hr','payroll','admin','permit'].map(r=>'<option value="'+r+'">'+invRoleLbl(r)+'</option>').join('');
  const rows=INVS.map(i=>{const st=invSt(i),nc=INVN.filter(n=>n.invite_id===i.id).length;
   return '<div class="arow"><div class="info" style="padding:10px 14px"><b>'+esc(invRoleLbl(i.role))+'</b>'+(i.emp_no?' · Employee ID '+esc(i.emp_no):'')+' <small>created '+esc(String(i.created_at).slice(0,16).replace('T',' '))+' · <b>'+st+'</b>'+(nc?' · '+nc+' note'+(nc>1?'s':''):'')+'</small>'
   +(st==='open'?'<small style="word-break:break-all">'+esc(invLink(i.token))+'</small>':'')
@@ -4327,7 +4329,7 @@ function pickEmp(title,cb){
  o.onclick=ev=>{const r=ev.target.closest('[data-pk]');if(r){o.remove();cb(r.dataset.pk)}else if(ev.target===o)o.remove()};
 }
 function orgEdit(list){
- if(!P.edit)return;
+ if(!(P.owner||isEVP()))return;
  const T=orgTree(list);
  const slots=[{label:'EVP',get:()=>ORG.evp,set:v=>{ORG.evp=v}}];
  T.divs.forEach(D=>{slots.push({label:'Department Manager \u00b7 '+D.name,get:()=>ORG.div[D.name]||'',set:v=>{if(v)ORG.div[D.name]=v;else delete ORG.div[D.name]}});
@@ -4345,7 +4347,7 @@ function orgEdit(list){
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-org]');if(!b||tab!==5)return;ev.stopPropagation();const list=staffList().filter(e=>fOk(5,e));if(b.dataset.org==='edit')orgEdit(list);else if(b.dataset.org==='print')printOrg(list)},true);
 function orgCardHtml(list){
  const T=orgTree(list);
- return `<div class="arow" id="orgc"><b>Org chart</b><small class="bl">Follows the filters above \u00b7 tap a name to open the profile</small><div style="display:flex;gap:8px;margin:8px 0">${P.edit?'<button type="button" data-org="edit">Edit roles</button>':''}<button type="button" data-org="print">Print / PDF</button></div>${orgScreenHtml(T)}</div>`;
+ return `<div class="arow" id="orgc"><b>Org chart</b><small class="bl">Follows the filters above \u00b7 tap a name to open the profile</small><div style="display:flex;gap:8px;margin:8px 0">${(P.owner||isEVP())?'<button type="button" data-org="edit">Edit roles</button>':'<small class="bl" style="align-self:center">Only the owner or the person the owner chose can change org roles.</small>'}<button type="button" data-org="print">Print / PDF</button></div>${orgScreenHtml(T)}</div>`;
 }
 
 function renderDash(){
