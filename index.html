@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-314 -->
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- build: team-313 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
 <meta name="mobile-web-app-capable" content="yes">
@@ -711,7 +711,7 @@ async function phLoad(){
  const L=data.filter(e=>e.phPath&&!e.photo&&String(e.no)!=='1424');if(!L.length)return;
  let n=0;
  await Promise.all(L.map(async e=>{try{const r=await sb.storage.from(PH_B).download(e.phPath);if(r&&r.data){e.photo=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(r.data)});PHC[e.phPath]=e.photo;n++}}catch(x){}}));
- if(n&&tab!==11){try{render()}catch(x){}}
+ if(n){try{render()}catch(x){}}
 }
 async function phUpload(e,url){
  try{const r=await sb.storage.from(PH_B).upload(e.id+'.jpg',phBlob(url),{upsert:true,contentType:'image/jpeg'});
@@ -3637,7 +3637,6 @@ async function nClick(ev,o){
 }
 function updBell(){
  const b=$('#bell');if(!b)return;
- if(!window.__first){b.style.display='none';return}
  const ov=nvOV();
  if(!session||!me||(!myId()&&!ov.length&&!nvEN().length&&!nvAEV().length&&!nvCU().length&&!nvPR().length)){b.style.display='none';return}
  const n=nvNT().length+ov.length+nvEN().length+nvAEV().length+nvINV().length+nvCU().length+nvPR().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
@@ -5408,17 +5407,17 @@ async function enterApp(s){
  if(me&&me.must_change_pw){await forcePwChange();await pullMe()}
  try{const tk=localStorage.getItem('staffmanager.invite');if(tk){localStorage.removeItem('staffmanager.invite');const rc=await sb.rpc('claim_invite',{tok:tk});if(rc.data&&rc.data.ok)await pullMe()}}catch(e){console.warn('claim invite',e)}
  if(!me||(!isAdm(me.role)&&!me.approved)){showPending();return}
- let count=0;
- try{const rr=await Promise.all([sb.from('employees').select('*',{count:'exact',head:true}),sb.rpc('apply_leave_status'),sb.rpc('apply_term_status')]);count=(rr[0]&&rr[0].count)||0}catch(e){}
+ const{count}=await sb.from('employees').select('*',{count:'exact',head:true});
  if(P.admin&&!count)await pushAll();
- await Promise.all([(P.gp&&!GP?gpLoad():0),(P.owner&&!CU?cuLoad():0),pullTable('employees'),pullTable('attendance'),pullTable('leaves'),pullTable('settings'),pullTable('leave_balances'),pullTable('payroll'),pullTable('tasks'),pullHist(),tcLoad(),pullAev(),invLoad()]);
+ try{await Promise.all([sb.rpc('apply_leave_status'),sb.rpc('apply_term_status')])}catch(e){}
+ await Promise.all([pullTable('employees'),pullTable('attendance'),pullTable('leaves'),pullTable('settings'),pullTable('leave_balances'),pullTable('payroll'),pullTable('tasks'),pullHist(),tcLoad(),pullAev(),invLoad()]);
  undoStack.length=0;lastSnap=snap();
- hideAuth();tab=P.edit&&!P.self?11:0;window.__first=1;render();phLoad();applyGo();wdgRender();notifyRes();notifyOverdue();
+ hideAuth();tab=P.edit&&!P.self?11:0;render();phLoad();applyGo();wdgRender();notifyRes();notifyOverdue();
  setTimeout(()=>askEmpNo(false),400);
  checkPending();
  subscribe();
  setInterval(async()=>{
-  if(!session||document.hidden||document.querySelector('.sheet.show'))return;
+  if(!session||document.querySelector('.sheet.show'))return;
   try{
    await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
    await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');await pullHist();await tcLoad();await pullAev();await invLoad();
