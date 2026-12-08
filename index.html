@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-307 -->
+<!-- build: team-306 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -6982,73 +6982,13 @@ if($('#f9go')){$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09
 }
 
 /* ===== KNPC Shutdown Overtime (owner only). Overtime hours and amounts per day and per payroll cycle. ===== */
-const KTO_CSS=`
-#kto{background:#0b0d12!important;color:#e9e6dd!important;padding:0!important;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
-#kto .kx-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(180deg,#05060a,#0b0d12);border-bottom:1px solid #c9a24a55}
-#kto .kx-tt{flex:1;min-width:0}#kto .kx-tt small{display:block;font-size:10px;letter-spacing:.16em;color:#c9a24a;font-weight:700;text-transform:uppercase}
-#kto .kx-tt b{font:600 21px/1.15 Georgia,"Times New Roman",serif;color:#f4efe2;letter-spacing:.01em}
-#kto button{font:inherit}
-#kto .kx-ic{width:38px;height:38px;border-radius:12px;border:1px solid #c9a24a66;background:#14171f;color:#c9a24a;font-size:22px;line-height:1;padding:0;cursor:pointer}
-#kto .kx-btn{border:1px solid #ffffff22;background:#171a23;color:#e9e6dd;border-radius:11px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;width:auto;min-width:0}
-#kto .kx-gold{border:0;background:linear-gradient(135deg,#e6c36a,#b8892f);color:#16120a;border-radius:11px;padding:9px 15px;font-size:13px;font-weight:800;cursor:pointer;width:auto;box-shadow:0 4px 14px #c9a24a33}
-#kto .kx-body{max-width:1180px;margin:0 auto;padding:14px}
-#kto .kx-cyc{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-#kto .kx-cyc>div{flex:1;text-align:center}#kto .kx-cyc b{display:block;font:600 17px Georgia,serif;color:#f4efe2}#kto .kx-cyc small{color:#9a968b;font-size:12px}
-#kto .kx-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-#kto .kx-k{background:linear-gradient(160deg,#171a23,#10131a);border:1px solid #ffffff14;border-radius:16px;padding:12px 13px;position:relative;overflow:hidden}
-#kto .kx-k:first-child{border-color:#c9a24a66}#kto .kx-k:first-child:after{content:"";position:absolute;right:-18px;top:-18px;width:60px;height:60px;border-radius:50%;background:#c9a24a22}
-#kto .kx-k small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#9a968b;font-weight:700}
-#kto .kx-k b{display:block;font:600 22px/1.2 Georgia,serif;color:#f4efe2;margin-top:4px}#kto .kx-k:first-child b{color:#e6c36a}
-#kto .kx-rail{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}
-#kto .kx-d{flex:none;width:46px;border-radius:13px;border:1px solid #ffffff1a;background:#14171f;color:#cfcabd;padding:6px 0 7px;text-align:center;cursor:pointer;position:relative}
-#kto .kx-d span{display:block;font-size:9px;letter-spacing:.1em;color:#8d897d;text-transform:uppercase}#kto .kx-d b{display:block;font-size:17px;margin:1px 0 4px}
-#kto .kx-d i{display:block;height:4px;margin:0 8px;border-radius:3px;background:#c9a24a;opacity:.12}
-#kto .kx-d.fri span{color:#e6c36a}#kto .kx-d.on{background:linear-gradient(160deg,#e6c36a,#b8892f);color:#16120a;border-color:#e6c36a}#kto .kx-d.on span{color:#3b2c0b}#kto .kx-d.on i{background:#16120a}
-#kto .kx-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
-#kto .kx-seg{display:inline-flex;background:#14171f;border:1px solid #ffffff1a;border-radius:12px;padding:3px}
-#kto .kx-seg button{border:0;background:transparent;color:#aaa595;padding:7px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;width:auto}
-#kto .kx-seg button.on{background:#c9a24a;color:#16120a}
-#kto .kx-sp{flex:1}
-#kto .kx-ph{font-size:13px;color:#b9b4a6;margin:0 0 8px}#kto .kx-ph b{color:#e6c36a}
-#kto .kx-card{background:#10131a;border:1px solid #ffffff14;border-radius:16px;overflow:hidden}
-#kto table.ktot{border-collapse:collapse!important;width:100%;font-size:13px!important;color:#e9e6dd}
-#kto table.ktot tr:first-child{background:#05060a!important;color:#e6c36a!important}
-#kto table.ktot th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:11px 8px!important;border:0!important;color:#e6c36a!important;background:#05060a!important}
-#kto table.ktot td{border:0!important;border-bottom:1px solid #ffffff10!important;padding:9px 8px!important}
-#kto table.ktot tr:not(:first-child):not(:last-child):hover td{background:#171a23}
-#kto table.ktot tr:last-child{background:#171a23!important;color:#e6c36a!important;font-weight:700}
-#kto table.ktot tr[style*="fff6b3"]{background:#2a2410!important}
-#kto table.ktot input.kin:not([type=checkbox]){background:#05060a!important;background-color:#05060a!important;color:#f4efe2!important;border:1px solid #c9a24a55!important;border-radius:8px!important;width:60px!important;padding:6px!important;font-size:13px;text-align:center;-webkit-appearance:none;appearance:none}#kto table.ktot input[type=checkbox]{accent-color:#c9a24a;width:20px;height:20px}
-#kto .kx-note{font-size:12px;color:#8d897d;margin:12px 2px 0}
-#kto .kx-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}
-#kto .kx-t{background:#171a23;border:1px solid #ffffff14;border-radius:12px;padding:9px 10px}#kto .kx-t small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#9a968b}#kto .kx-t b{font:600 20px Georgia,serif;color:#f4efe2}
-#kto .kx-t.g b{color:#e6c36a}#kto .kx-t.w b{color:#f0a24a}#kto .kx-t.r b{color:#ef6b63}
-#kto .kx-wiz{position:fixed;inset:0;z-index:100000;background:#000000b3;display:flex;align-items:flex-end;justify-content:center}
-#kto .kx-sheet{background:#0b0d12;border:1px solid #c9a24a66;border-radius:22px 22px 0 0;width:100%;max-width:860px;max-height:92vh;overflow:auto;padding:18px}
-#kto .kx-sheet h3{margin:0 0 4px;font:600 22px Georgia,serif;color:#f4efe2}
-#kto .kx-prog{height:8px;border-radius:6px;background:#171a23;overflow:hidden;margin:10px 0}#kto .kx-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e6c36a,#b8892f)}
-#kto .kx-warn{font-size:12px;color:#f0a24a;margin:4px 0;word-break:break-word}
-@media(max-width:700px){
- #kto .kx-kpi{grid-template-columns:repeat(2,1fr)}#kto .kx-tt b{font-size:18px}
- #kto .kx-act .kx-btn{display:none}
- #kto table.kcard,#kto table.kcard tbody{display:block}#kto table.kcard tr:first-child{display:none}
- #kto table.kcard tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:12px;border-bottom:1px solid #ffffff14}
- #kto table.kcard tr:last-child{display:flex;justify-content:space-between;flex-wrap:wrap}
- #kto table.kcard td{border:0!important;padding:3px 0!important;text-align:left!important;display:flex;justify-content:space-between;align-items:center;gap:6px}
- #kto table.kcard td:before{content:attr(data-l);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8d897d}
- #kto table.kcard td:nth-child(3){order:-2;grid-column:1/-1;font-size:17px;justify-content:flex-start;font-family:Georgia,serif}#kto table.kcard td:nth-child(3):before{content:""}
- #kto table.kcard td:nth-child(2){order:-1;grid-column:1/-1;justify-content:flex-start;gap:10px;color:#e6c36a;font-weight:700;padding-bottom:6px!important}
- #kto table.kcard td:nth-child(1),#kto table.kcard td:nth-child(4){display:none}#kto table.kcard td{white-space:nowrap}
- #kto table.kcard td[data-l="Amount (KWD)"]{grid-column:1/-1;color:#e6c36a;font-weight:700}
-}
-`;
 const KTO={mode:'day',cy:null,sel:[],RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,rows:{},D:{},sup:{},loaded:false,
  nn:x=>String(x||'').replace(/^0+/,''),
  key(no,name){return no?'E'+this.nn(no):'S:'+String(name||'').trim().toLowerCase()},
  days(){const[a,b]=cycRange(this.cy);const o=[];for(const d=toDate(a),e=toDate(b);d<=e;d.setDate(d.getDate()+1))o.push(ymd(d));return o},
  async load(){const[a,b]=cycRange(this.cy);const r=await sb.from('kto_days').select('*').gte('day',a).lte('day',b).order('day');if(r.error){alert('Could not load: '+r.error.message);return}
   const s=await sb.from('kto_suppliers').select('*');this.sup={};(s.data||[]).forEach(x=>{this.sup[String(x.name).trim().toLowerCase()]=+x.monthly});
-  this.rows={};this.D={};(r.data||[]).forEach(x=>{const d=String(x.day).slice(0,10);if(!this.rows[x.rowkey])this.rows[x.rowkey]={key:x.rowkey,no:x.emp_no||'',name:x.name||'',des:x.des||'',supplier:!x.emp_no};(this.D[d]=this.D[d]||{})[x.rowkey]={tin:x.tin||'',tout:x.tout||'',y:!!x.yellow,x:+x.extra||0,os:x.ot_sheet==null?undefined:+x.ot_sheet}});
+  this.rows={};this.D={};(r.data||[]).forEach(x=>{const d=String(x.day).slice(0,10);if(!this.rows[x.rowkey])this.rows[x.rowkey]={key:x.rowkey,no:x.emp_no||'',name:x.name||'',des:x.des||'',supplier:!x.emp_no};(this.D[d]=this.D[d]||{})[x.rowkey]={tin:x.tin||'',tout:x.tout||'',y:!!x.yellow,x:+x.extra||0}});
   this.loaded=true},
  list(){return Object.values(this.rows).sort((p,q)=>(p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name))},
  cellOf(d,k){return (this.D[d]&&this.D[d][k])||{tin:'',tout:'',y:false,x:0}},
@@ -7056,120 +6996,56 @@ const KTO={mode:'day',cy:null,sel:[],RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,
  hrs(c){const a=this.f(c.tin),b=this.f(c.tout);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=1440;if(c.y)d+=1440;return d/60},
  basic(r){if(r.supplier){const v=this.sup[r.name.trim().toLowerCase()];return v>0?v:this.SUP}const e=data.find(x=>this.nn(x.no)===this.nn(r.no));const b=e&&pay.emp[e.id]?+pay.emp[e.id].basic:0;return b>0?b:null},
  mult(d){return HOLIDAYS[d]?2:toDate(d).getDay()===5?this.FRI:this.RATE},
- cell(r,d){const c=this.cellOf(d,r.key),h=this.hrs(c),sv=c.os!=null,ot=sv?Math.max(0,c.os-(+c.x||0)):(h?Math.max(0,h-this.BASE):0),tot=sv?+c.os:ot+(+c.x||0),b=this.basic(r),amt=b==null?null:Math.round(tot*(b/this.DIV)*this.mult(d)*1000)/1000;return{c,h,ot,x:+c.x||0,tot,amt}},
+ cell(r,d){const c=this.cellOf(d,r.key),h=this.hrs(c),ot=h?Math.max(0,h-this.BASE):0,tot=ot+(+c.x||0),b=this.basic(r),amt=b==null?null:Math.round(tot*(b/this.DIV)*this.mult(d)*1000)/1000;return{c,h,ot,x:+c.x||0,tot,amt}},
  fh(x){const t=Math.round(x*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},
  n2(x){return String(Math.round(x*100)/100)},amt(x){return x==null?'-':x.toFixed(3)},
  agg(S){return this.list().map(r=>{let h=0,ot=0,x=0,tot=0,am=0,n=0,miss=false;S.forEach(d=>{const c=this.cell(r,d);if(c.h)n++;h+=c.h;ot+=c.ot;x+=c.x;tot+=c.tot;if(c.amt==null&&c.tot)miss=true;am+=c.amt||0});return{r,h,ot,x,tot,am:(miss&&!am)?null:am,n}})},
- async put(d,r,c){const row={day:d,rowkey:r.key,emp_no:r.no||null,name:r.name,des:r.des||null,tin:c.tin||null,tout:c.tout||null,yellow:!!c.y,extra:+c.x||0};if(c.os!==undefined)row.ot_sheet=c.os;const q=await sb.from('kto_days').upsert(row,{onConflict:'day,rowkey'});if(q.error){alert('Could not save: '+q.error.message);return false}(this.D[d]=this.D[d]||{})[r.key]=c;return true},
+ async put(d,r,c){const row={day:d,rowkey:r.key,emp_no:r.no||null,name:r.name,des:r.des||null,tin:c.tin||null,tout:c.tout||null,yellow:!!c.y,extra:+c.x||0};const q=await sb.from('kto_days').upsert(row,{onConflict:'day,rowkey'});if(q.error){alert('Could not save: '+q.error.message);return false}(this.D[d]=this.D[d]||{})[r.key]=c;return true},
  dayTbl(){const d=this.sel[0],L=this.list();let H=0,O=0,X=0,T=0,P=0;
   const body=L.map((r,i)=>{const z=this.cell(r,d),c=z.c;H+=z.h;O+=z.ot;X+=z.x;T+=z.tot;P+=z.amt||0;return `<tr style="${c.y?'background:#fff6b3':''}"><td>${i+1}</td><td>${esc(r.no||'-')}</td><td style="text-align:left"><b>${esc(r.name)}</b></td><td style="text-align:left">${esc(r.des)}</td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="tin" value="${esc(c.tin)}" size="5"></td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="tout" value="${esc(c.tout)}" size="5"></td><td><input type="checkbox" class="kchk" data-kk="${esc(r.key)}" ${c.y?'checked':''}></td><td>${this.fh(z.h)}</td><td>${this.n2(z.ot)}</td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="x" value="${c.x||0}" size="4"></td><td><b>${this.n2(z.tot)}</b></td><td>${this.amt(z.amt)}</td></tr>`}).join('');
   return {hd:['S.No','Emp ID','Name','Designation','Time In','Time Out','+1 day','Total hrs','OT (hrs - 8.5)','Extra OT','Total OT','Amount (KWD)'],body,foot:['','','','','','','Day total',this.fh(H),this.n2(O),this.n2(X),this.n2(T),P.toFixed(3)]}},
  selTbl(){const A=this.agg(this.sel.slice().sort());let H=0,O=0,X=0,T=0,P=0;const body=A.map((a,i)=>{H+=a.h;O+=a.ot;X+=a.x;T+=a.tot;P+=a.am||0;return `<tr><td>${i+1}</td><td>${esc(a.r.no||'-')}</td><td style="text-align:left"><b>${esc(a.r.name)}</b></td><td>${a.n}</td><td>${this.fh(a.h)}</td><td>${this.n2(a.ot)}</td><td>${this.n2(a.x)}</td><td><b>${this.n2(a.tot)}</b></td><td>${this.amt(a.am)}</td></tr>`}).join('');
   return {hd:['S.No','Emp ID','Name','Days worked','Total hrs','OT','Extra OT','Total OT','Amount (KWD)'],body,foot:['','','Total for '+this.sel.length+' selected days','',this.fh(H),this.n2(O),this.n2(X),this.n2(T),P.toFixed(3)]}},
  monTbl(){const S=this.days().filter(d=>Object.values(this.D[d]||{}).length||this.sel.includes(d));const col=S.map(()=>0);let GT=0,GP=0;
-  const body=this.list().map(r=>{let tot=0,am=0;const cells=S.map((d,k)=>{const z=this.cell(r,d);tot+=z.tot;am+=z.amt||0;col[k]+=z.tot;return `<td${z.tot?'':' style="opacity:.22"'}>${z.tot?this.n2(z.tot):'\u00b7'}</td>`}).join('');GT+=tot;GP+=am;return `<tr><td>${esc(r.no||'-')}</td><td style="text-align:left"><b>${esc(r.name)}</b></td>${cells}<td><b>${this.n2(tot)}</b></td><td>${am||!tot?am.toFixed(3):'-'}</td></tr>`}).join('');
+  const body=this.list().map(r=>{let tot=0,am=0;const cells=S.map((d,k)=>{const z=this.cell(r,d);tot+=z.tot;am+=z.amt||0;col[k]+=z.tot;return `<td>${this.n2(z.tot)}</td>`}).join('');GT+=tot;GP+=am;return `<tr><td>${esc(r.no||'-')}</td><td style="text-align:left"><b>${esc(r.name)}</b></td>${cells}<td><b>${this.n2(tot)}</b></td><td>${am||!tot?am.toFixed(3):'-'}</td></tr>`}).join('');
   return {hd:['Emp ID','Name',...S.map(d=>String(+d.slice(8))),'Total OT','Amount (KWD)'],body,foot:['','Day total (Total OT)',...col.map(v=>this.n2(v)),this.n2(GT),GP.toFixed(3)]}},
  view(){return this.mode==='month'?this.monTbl():this.sel.length===1?this.dayTbl():this.selTbl()},
- table(t,ed){return `<div style="overflow-x:auto"><table class="ktot${this.mode!=='month'?' kcard':''}" style="border-collapse:collapse;font-size:12px;width:100%;text-align:center"><tr style="background:#1f3a5f;color:#fff">${t.hd.map(h=>`<th>${h}</th>`).join('')}</tr>${t.body}<tr style="font-weight:700;background:#e8eef6">${t.foot.map(h=>`<td>${h}</td>`).join('')}</tr></table></div>`},
+ table(t,ed){return `<div style="overflow-x:auto"><table class="ktot" style="border-collapse:collapse;font-size:12px;min-width:700px;width:100%;text-align:center"><tr style="background:#1f3a5f;color:#fff">${t.hd.map(h=>`<th>${h}</th>`).join('')}</tr>${t.body}<tr style="font-weight:700;background:#e8eef6">${t.foot.map(h=>`<td>${h}</td>`).join('')}</tr></table></div>`},
  title(){const[a,b]=cycRange(this.cy);const f=s=>s.split('-').reverse().join('/');return 'KNPC Shutdown Overtime, '+monthLabel(this.cy)+' payroll cycle ('+f(a)+' to '+f(b)+')'},
- imp(o,draw){
-  const fi=o.querySelector('#ktof');if(typeof XLSX==='undefined'){alert('The Excel library did not load. Check the internet connection and try again.');return}
-  fi.value='';
-  fi.onchange=async()=>{const fl=fi.files[0];if(!fl)return;
-   const w=document.createElement('div');w.className='kx-wiz';o.appendChild(w);const close=()=>{w.remove()};
-   const sheet=h=>{w.innerHTML=`<div class="kx-sheet">${h}</div>`};
-   sheet('<h3>Reading the sheet\u2026</h3><div class="kx-prog"><i style="width:35%"></i></div>');
-   await new Promise(r=>setTimeout(r,60));
-   try{
-    const wb=XLSX.read(await fl.arrayBuffer(),{type:'array'});
-    const CUT='2026-11-28',R=[],SK=[],NOUT=[],UNK=new Map(),DUP=[],DAYS={};let nsh=0,rowsRead=0;const seen=new Map();
-    const tm=v=>{if(typeof v==='number'){const m=Math.round((v%1)*1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')}const s=String(v||'').trim();const m=s.match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]+':'+m[2]):''};
-    const num=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
-    for(const nm of wb.SheetNames){
-     const A=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:''});
-     let day='';for(const r of A.slice(0,10)){const t=r.join(' ');const m=t.match(/DATE:?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);if(m){day=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');break}}
-     if(!day){const m=nm.match(/(\d{2})\.(\d{2})\.(\d{4})/);if(m)day=m[3]+'-'+m[2]+'-'+m[1]}
-     const hi=A.findIndex(r=>r.some(c=>/^emp\.?\s*id$/i.test(String(c).trim())));
-     if(hi<0||!day){SK.push(nm+': no header or date');continue}
-     nsh++;
-     const H=A[hi].map(c=>String(c).replace(/\s+/g,' ').trim().toLowerCase()),ix=n=>H.findIndex(c=>c.startsWith(n));
-     const iN=ix('emp'),iNm=ix('name'),iD=ix('designation'),iI=ix('time in'),iO=ix('time out'),iH=ix('total h'),iF=ix('friday'),iT=ix('total overtime'),iX=ix('extra');
-     for(const r of A.slice(hi+1)){
-      if(!(typeof r[0]==='number'||/^\d+$/.test(String(r[0]).trim())))continue;
-      const name=String(r[iNm]||'').trim();if(!name)continue;rowsRead++;
-      const raw=r[iN],rs=String(raw).trim(),isNo=(typeof raw==='number'&&raw>0)||/^\d{3,5}$/.test(rs);
-      const no=isNo?String(parseInt(rs,10)):'';
-      let e=null;if(isNo){e=data.find(x=>this.nn(x.no)===no);if(!e){UNK.set(no,(UNK.get(no)||0)+1);continue}}
-      const tin=tm(r[iI]),tout=tm(r[iO]);
-      const sv=iF>=0?num(r[iF]):num(r[iT]),ex=iF>=0?0:(num(r[iX])||0);
-      const th=iH>=0?r[iH]:'';const y=typeof th==='number'&&th>=1;
-      const key=this.key(isNo?e.no:'',isNo?e.en:name);
-      const rec={day,key,no:isNo?e.no:'',name:isNo?e.en:name,des:String(r[iD]||'').trim()||(e&&e.title)||'',tin,tout,y,x:ex,os:(day<=CUT&&sv!=null)?Math.round(sv*100)/100:undefined,sheet:nm};
-      const k=day+'|'+key;if(seen.has(k)){DUP.push(rec.name+' ('+(rec.no||'supplier')+') '+day.split('-').reverse().join('/')+': '+seen.get(k)+' and '+nm+', first kept');continue}
-      seen.set(k,nm);if(!tout)NOUT.push(rec);R.push(rec)}
-    }
-    if(!R.length){sheet('<h3>Nothing to import</h3><p class="kx-warn">No timesheet rows were found. The sheets need the columns Emp ID, Name, Time In and Time Out and a "DATE:" line.</p><button type="button" class="kx-btn" id="kxx">Close</button>');w.querySelector('#kxx').onclick=close;return}
-    // existing rows + column check
-    const days=[...new Set(R.map(x=>x.day))].sort();let ex=new Set(),colOk=true,colErr='';
-    const pr=await sb.from('kto_days').select('ot_sheet').limit(1);if(pr.error){colOk=false;colErr=pr.error.message}
-    for(let from=0;;from+=1000){const q=await sb.from('kto_days').select('day,rowkey').gte('day',days[0]).lte('day',days[days.length-1]).range(from,from+999);if(q.error){colOk=false;colErr=q.error.message;break}(q.data||[]).forEach(x=>ex.add(String(x.day).slice(0,10)+'|'+x.rowkey));if(!q.data||q.data.length<1000)break}
-    R.forEach(x=>{x.upd=ex.has(x.day+'|'+x.key);const h=this.hrs(x),tot=x.os!=null?x.os:(h?Math.max(0,h-this.BASE):0)+x.x;x.tot=tot;const d=DAYS[x.day]=DAYS[x.day]||{n:0,tot:0,nw:0,up:0,sh:0};d.n++;d.tot+=tot;x.upd?d.up++:d.nw++;if(x.os!=null)d.sh++});
-    const nNew=R.filter(x=>!x.upd).length,nUp=R.length-nNew,nSh=R.filter(x=>x.os!=null).length,sup=R.filter(x=>!x.no).length,ppl=new Set(R.map(x=>x.key)).size;
-    const f=d=>d.split('-').reverse().join('/');
-    const unkN=[...UNK.values()].reduce((a,b)=>a+b,0);
-    const dayRows=days.map(d=>{const v=DAYS[d];return `<tr><td>${f(d)}${toDate(d).getDay()===5?' <span style="color:#e6c36a">Fri</span>':''}</td><td>${v.n}</td><td>${this.n2(v.tot)}</td><td>${v.nw} / ${v.up}</td><td>${v.sh===v.n?'Sheet':v.sh?'Mixed':'Formula'}</td></tr>`}).join('');
-    sheet(`<h3>Import preview</h3><div class="kx-ph">${esc(fl.name)} \u00b7 ${nsh} sheets \u00b7 ${days.length} days (${f(days[0])} to ${f(days[days.length-1])})</div>
-     <div class="kx-tiles"><div class="kx-t g"><small>Rows to import</small><b>${R.length}</b></div><div class="kx-t"><small>People</small><b>${ppl}</b></div><div class="kx-t"><small>Supplier rows</small><b>${sup}</b></div><div class="kx-t"><small>New rows</small><b>${nNew}</b></div><div class="kx-t"><small>Will update</small><b>${nUp}</b></div><div class="kx-t"><small>Sheet overtime (to 28/11)</small><b>${nSh}</b></div><div class="kx-t"><small>App formula (from 29/11)</small><b>${R.length-nSh}</b></div><div class="kx-t ${NOUT.length?'w':''}"><small>No time out</small><b>${NOUT.length}</b></div><div class="kx-t ${unkN?'r':''}"><small>Skipped, number not in app</small><b>${unkN}</b></div><div class="kx-t ${DUP.length?'w':''}"><small>Same person twice</small><b>${DUP.length}</b></div></div>
-     ${unkN?`<div class="kx-warn">Not in the app (skipped): ${[...UNK.keys()].slice(0,30).join(', ')}${UNK.size>30?' \u2026':''}</div>`:''}${DUP.slice(0,6).map(x=>`<div class="kx-warn">${esc(x)}</div>`).join('')}${NOUT.length?'<div class="kx-warn">Rows with no Time Out are imported with the time in only and zero overtime.</div>':''}${SK.length?'<div class="kx-warn">Skipped sheets: '+esc(SK.join('; '))+'</div>':''}
-     <div style="max-height:34vh;overflow:auto;margin-top:8px" class="kx-card"><table class="ktot" style="width:100%;text-align:center"><tr><th>Date</th><th>Rows</th><th>Total OT h</th><th>New / update</th><th>Basis</th></tr>${dayRows}</table></div>
-     ${colOk?'':`<div class="kx-warn" style="color:#ef6b63;font-weight:700;margin-top:8px">The overtime table needs a one-time update before importing (${esc(colErr)}). Nothing was changed.</div>`}
-     <div class="kx-note" style="margin-top:8px">Writes only to the KNPC overtime table. Attendance, punch, employees, leaves and payroll are never touched. Existing hours for the same person and day are replaced.</div>
-     <div class="kx-prog" id="kxp" style="display:none"><i></i></div><div id="kxm" class="kx-warn"></div>
-     <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="kx-btn" id="kxc" style="flex:1">Cancel</button><button type="button" class="kx-gold" id="kxg" style="flex:2" ${colOk?'':'disabled'}>Import ${R.length} rows</button></div>`);
-    w.querySelector('#kxc').onclick=close;
-    w.querySelector('#kxg').onclick=async()=>{const g=w.querySelector('#kxg');g.disabled=true;w.querySelector('#kxc').disabled=true;const pb=w.querySelector('#kxp');pb.style.display='';let done=0,fail='';
-     for(let i=0;i<R.length;i+=300){const part=R.slice(i,i+300).map(x=>({day:x.day,rowkey:x.key,emp_no:x.no||null,name:x.name,des:x.des||null,tin:x.tin||null,tout:x.tout||null,yellow:!!x.y,extra:x.x||0,ot_sheet:x.os==null?null:x.os}));
-      const q=await sb.from('kto_days').upsert(part,{onConflict:'day,rowkey'});if(q.error){fail=q.error.message;break}done+=part.length;pb.firstChild.style.width=Math.round(done/R.length*100)+'%'}
-     if(fail){w.querySelector('#kxm').textContent='Stopped after '+done+' rows: '+fail;w.querySelector('#kxc').disabled=false;return}
-     try{logAct('add','kto import',f(days[0])+' to '+f(days[days.length-1]),done+' rows from '+nsh+' sheets')}catch(_){}
-     await this.load();this.sel=[days[0]];this.cy=cycOf(days[0]);await this.load();toast('Imported '+done+' rows');close();draw()}
-   }catch(err){sheet('<h3>Could not read the file</h3><p class="kx-warn">'+esc(String(err&&err.message||err))+'</p><button type="button" class="kx-btn" id="kxx">Close</button>');w.querySelector('#kxx').onclick=close}
-  };
-  fi.click()},
-
  async open(){const old=document.getElementById('kto');if(old)old.remove();if(!P.owner)return;if(!this.cy){this.cy=cycOf(ymd(new Date()));}if(!this.sel.length)this.sel=[ymd(new Date())];await this.load();
   const o=document.createElement('div');o.id='kto';o.style.cssText='position:fixed;inset:0;background:var(--bg,#fff);color:var(--ink,#222);z-index:99990;overflow:auto;padding:12px';
   const draw=()=>{const D=this.days(),chips=D.map(d=>`<button type="button" data-kd="${d}" style="padding:4px 8px;margin:2px;border-radius:14px;border:1px solid #1f3a5f;${this.sel.includes(d)?'background:#1f3a5f;color:#fff':(this.D[d]?'background:#e8eef6;color:#000':'background:transparent')}">${+d.slice(8)}${toDate(d).getDay()===5?' Fri':''}</button>`).join('');
    const t=this.view(),[a,b]=cycRange(this.cy),f=s=>s.split('-').reverse().join('/');
-   const S0=D.filter(d=>this.D[d]&&Object.keys(this.D[d]).length),dt={};let mx=0;S0.forEach(d=>{let v=0;this.list().forEach(r=>{v+=this.cell(r,d).tot});dt[d]=v;if(v>mx)mx=v});
-   const AG=this.agg(S0),K={ot:AG.reduce((p,x)=>p+x.tot,0),am:AG.reduce((p,x)=>p+(x.am||0),0),ppl:AG.filter(x=>x.tot>0||x.h>0).length};
-   const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-   const rail=D.map(d=>{const w=toDate(d).getDay(),h=dt[d]?Math.max(.18,dt[d]/mx):.12;return `<button type="button" class="kx-d${this.sel.includes(d)?' on':''}${w===5?' fri':''}" data-kd="${d}"><span>${WD[w]}</span><b>${+d.slice(8)}</b><i style="opacity:${h.toFixed(2)}"></i></button>`}).join('');
-   o.innerHTML=`<style>${KTO_CSS}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
-  <div class="kx-body"><div class="kx-cyc"><button type="button" class="kx-ic" data-kc="-1">\u2039</button><div><b>${monthLabel(this.cy)}</b><small>Payroll cycle ${f(a)} to ${f(b)}</small></div><button type="button" class="kx-ic" data-kc="1">\u203a</button><input type="month" id="ktoc" value="${this.cy}" style="display:none"></div>
-  <div class="kx-kpi"><div class="kx-k"><small>Total overtime</small><b>${this.n2(K.ot)} h</b></div><div class="kx-k"><small>Amount (KWD)</small><b>${K.am.toFixed(3)}</b></div><div class="kx-k"><small>People</small><b>${K.ppl}</b></div><div class="kx-k"><small>Days recorded</small><b>${S0.length}</b></div></div>
-  <div class="kx-rail">${rail}<button type="button" class="kx-d" data-kall="1"><span>All</span><b>\u2211</b><i></i></button></div>
-  <div class="kx-bar"><div class="kx-seg"><button type="button" data-km="day" class="${this.mode==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.mode==='month'?'on':''}">Month</button></div><span class="kx-sp"></span><button type="button" id="ktoadd" class="kx-btn">+ Add person</button><button type="button" id="ktosup" class="kx-btn">Supplier salaries</button><button type="button" id="ktox" class="kx-btn">Export Excel</button></div>
-  <div class="kx-ph"><b>Project: FAB/KGOC</b> \u00b7 ${this.mode==='day'&&this.sel.length===1?'Date '+f(this.sel[0]):this.mode==='month'?'Whole cycle':this.sel.length+' days selected'} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>
-  <div class="kx-card">${this.table(t)}</div>
-  <div class="kx-note">+1 day = the shift ends the next day (yellow row). Sheet days up to 28/11/2026 keep the overtime written in the KNPC sheet; from 29/11/2026 the app formula applies. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only. This screen reads and writes only its own overtime tables, never attendance, punch or employee data.</div></div><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
-   o.querySelectorAll('table.kcard').forEach(tb=>{const h=[...tb.rows[0].cells].map(c=>c.textContent.trim());[...tb.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{c.dataset.l=h[i]||''}))});
-   {const rl=o.querySelector('.kx-rail'),on=rl&&rl.querySelector('.kx-d.on');if(on)rl.scrollLeft=Math.max(0,on.offsetLeft-rl.clientWidth/2+23)}
-   o.querySelectorAll('[data-kc]').forEach(x=>x.onclick=async()=>{const [y,m]=this.cy.split('-').map(Number),d=new Date(y,m-1+ +x.dataset.kc,1);this.cy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');this.sel=[cycRange(this.cy)[0]];await this.load();draw()});
+   o.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button type="button" id="ktoback" class="sec">\u2039 Back</button><b style="font-size:16px">KNPC Shutdown Overtime</b></div>
+  <div class="seg" style="margin-bottom:8px"><button type="button" data-km="day" class="${this.mode==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.mode==='month'?'on':''}">Month</button></div>
+  <div style="margin-bottom:6px"><label>Payroll cycle <input type="month" id="ktoc" value="${this.cy}" style="width:auto"></label> <small class="bl">${monthLabel(this.cy)} payroll: ${f(a)} to ${f(b)}. Tap several days to select them.</small><div>${chips}<button type="button" data-kall="1" style="padding:4px 9px;margin:2px;border-radius:14px;border:1px dashed #888;background:transparent">All days</button></div></div>
+  <div class="row lrow" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><button type="button" id="ktoadd">+ Add person</button><button type="button" id="ktosup">Supplier salaries</button><span style="flex:1"></span><button type="button" id="ktox">Export Excel</button><button type="button" id="ktoi">Import Excel</button><button type="button" id="ktoshare">Share</button><button type="button" id="ktoprint">Print</button></div>
+  <div style="font-weight:700;margin-bottom:4px">Project: FAB/KGOC \u00b7 ${this.mode==='day'&&this.sel.length===1?'Date: '+f(this.sel[0]):this.sel.length+' days selected'} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>${this.table(t)}
+  <small class="bl">+1 day = the shift ends the next day (yellow row). Hours come from the imported sheet or typed by hand, not from attendance. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only.</small>
+  <style>.ktot td,.ktot th{border:1px solid #0002;padding:4px 5px}.kin{width:52px;text-align:center;border:1px solid #0003;border-radius:5px;padding:2px;background:transparent;color:inherit}</style><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
    o.querySelector('#ktoback').onclick=()=>o.remove();o.querySelectorAll('[data-km]').forEach(x=>x.onclick=()=>{this.mode=x.dataset.km;draw()});
    o.querySelector('#ktoc').onchange=async e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){this.cy=e.target.value;this.sel=[cycRange(this.cy)[0]];await this.load();draw()}};
    o.querySelectorAll('[data-kd]').forEach(x=>x.onclick=()=>{const d=x.dataset.kd,k=this.sel.indexOf(d);if(k>=0){if(this.sel.length>1)this.sel.splice(k,1)}else this.sel.push(d);draw()});
    o.querySelector('[data-kall]').onclick=()=>{this.sel=this.days();draw()};
    o.querySelectorAll('.kchk').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key),{y:i.checked});await this.put(d,r,c);draw()});
-   o.querySelectorAll('.kin').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key));let v=i.value.trim();if(i.dataset.kf==='x'){v=parseFloat(v);if(isNaN(v)||v<0)v=0}else if(v&&this.f(v)==null){alert('Time must look like 6:00 or 18:30');draw();return}c[i.dataset.kf]=v;if(c.os!=null)c.os=null;await this.put(d,r,c);draw()});
+   o.querySelectorAll('.kin').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key));let v=i.value.trim();if(i.dataset.kf==='x'){v=parseFloat(v);if(isNaN(v)||v<0)v=0}else if(v&&this.f(v)==null){alert('Time must look like 6:00 or 18:30');draw();return}c[i.dataset.kf]=v;await this.put(d,r,c);draw()});
    o.querySelector('#ktoadd').onclick=async()=>{const n=prompt('Employee number (leave empty for a supplier person):');if(n===null)return;let no=n.trim(),name='',des='';if(no){const e=data.find(x=>this.nn(x.no)===this.nn(no));if(!e){alert('No employee with number '+no);return}name=e.en;des=e.title||'';no=e.no}else{name=(prompt('Supplier person name:')||'').trim();if(!name)return;des=(prompt('Designation (optional):')||'').trim()}
     const r={key:this.key(no,name),no,name,des,supplier:!no};this.rows[r.key]=r;await this.put(this.sel[0],r,this.cellOf(this.sel[0],r.key));draw()};
    o.querySelector('#ktosup').onclick=async()=>{const sup=this.list().filter(r=>r.supplier);if(!sup.length){alert('No supplier people yet. Add one first.');return}const nm=prompt('Supplier person name to change:\n'+sup.map(r=>r.name+' = '+this.basic(r)+' KWD').join('\n'),sup[0].name);if(!nm)return;const v=parseFloat(prompt('Monthly salary (KWD) for '+nm+':',this.SUP));if(!(v>0))return;const q=await sb.from('kto_suppliers').upsert({name:nm.trim().toLowerCase(),monthly:v},{onConflict:'name'});if(q.error){alert('Could not save: '+q.error.message);return}this.sup[nm.trim().toLowerCase()]=v;try{logAct('edit','kto supplier',nm,'monthly salary '+v)}catch(_){}draw()};
    const html=()=>`<div style="font:600 13px system-ui;margin-bottom:6px">${esc(this.title())}</div>`+this.table(this.view());
-   const css='.ktot td,.ktot th{border:1px solid #888;padding:3px 4px;font-size:11px;color:#000}.ktot th,.ktot tr:first-child td{background:#111;color:#e6c36a}.ktot tr:last-child td{background:#f1e7c8;font-weight:700}';
+   const css='.ktot td,.ktot th{border:1px solid #888;padding:3px 4px;font-size:11px}.ktot th{background:#1f3a5f;color:#fff}';
    o.querySelector('#ktoprint').onclick=()=>showPV(this.title(),html(),css);o.querySelector('#ktoshare').onclick=()=>showPV(this.title(),html(),css);
    o.querySelector('#ktox').onclick=()=>{if(typeof XLSX==='undefined'){alert('The Excel library did not load.');return}const t=this.view(),tmp=document.createElement('div');tmp.innerHTML='<table><tr>'+t.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+t.body.replace(/<input[^>]*value="([^"]*)"[^>]*>/g,'$1').replace(/<input type="checkbox"[^>]*checked[^>]*>/g,'1').replace(/<input type="checkbox"[^>]*>/g,'')+'</table>';const ws=XLSX.utils.table_to_sheet(tmp.firstChild),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'KNPC OT');XLSX.writeFile(wb,'knpc-shutdown-overtime-'+this.cy+(this.sel.length===1&&this.mode==='day'?'-'+this.sel[0]:'')+'.xlsx')};
-   o.querySelector('#ktoi').onclick=()=>KTO.imp(o,draw);
+   const fi=o.querySelector('#ktof');o.querySelector('#ktoi').onclick=()=>{if(this.sel.length!==1||this.mode!=='day'){alert('Select one day in Day view first. The import fills that day.');return}fi.click()};
+   fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(typeof XLSX==='undefined'){alert('The Excel library did not load.');return}const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    let hi=A.findIndex(r=>r.some(c=>/time in/i.test(String(c))));if(hi<0){alert('Could not find the "Time In" column. Use the same layout as the export.');return}
+    const H=A[hi].map(c=>String(c).trim().toLowerCase()),ix=n=>H.findIndex(c=>c.startsWith(n)),iN=ix('emp'),iNm=ix('name'),iD=ix('designation'),iI=ix('time in'),iO=ix('time out'),iY=ix('+1'),iX=ix('extra');
+    const tm=v=>{if(typeof v==='number'){const m=Math.round(v*1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')}return String(v||'').trim()};
+    const P=[];for(const r of A.slice(hi+1)){const nm=String(r[iNm]||'').trim();if(!nm||/total/i.test(nm))continue;const no=String(r[iN]||'').replace(/\D/g,'').replace(/^0+/,'');const e=no?data.find(x=>this.nn(x.no)===no):null;P.push({no:e?e.no:'',name:e?e.en:nm,des:String(r[iD]||'').trim()||(e&&e.title)||'',tin:tm(r[iI]),tout:tm(r[iO]),y:!!String(r[iY]||'').trim()&&String(r[iY]).trim()!=='0',x:parseFloat(r[iX])||0,unk:!!no&&!e})}
+    const bad=P.filter(p=>p.unk).length;if(!P.length){alert('No rows found.');return}
+    if(!confirm('Import '+P.length+' rows into '+this.sel[0].split('-').reverse().join('/')+(bad?'\n'+bad+' employee numbers are not in the app and will be skipped.':'')+'\nExisting hours for the same people on that day will be replaced.'))return;
+    let n=0;for(const p of P){if(p.unk)continue;const r={key:this.key(p.no,p.name),no:p.no,name:p.name,des:p.des,supplier:!p.no};this.rows[r.key]=r;if(await this.put(this.sel[0],r,{tin:p.tin,tout:p.tout,y:p.y,x:p.x}))n++}
+    try{logAct('add','kto import',this.sel[0],n+' rows')}catch(_){}toast('Imported '+n+' rows');fi.value='';draw()};
   };
   draw();document.body.appendChild(o)}};
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-kto]');if(b){ev.stopPropagation();KTO.open()}},true);
