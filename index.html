@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-300 -->
+<!-- build: team-301 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -5292,7 +5292,8 @@ $('#ref').onclick=async()=>{
  const grp=(t,inner)=>inner?`<div class="arow"><b>${t}</b>${inner}</div>`:'';
  const run=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML='';if(q.length<2)return;
   let h='';
-  const em=data.filter(e=>!attEx(e)&&(empMatch(e,q)||[e.phone,e.civil].join(' ').toLowerCase().includes(q))).slice(0,12);
+  const dig=/^\d+$/.test(q),nn=x=>String(x||'').replace(/^0+/,''),dd=x=>String(x||'').replace(/\D/g,'');
+  const em=(dig?data.filter(e=>!attEx(e)&&((nn(e.no)&&nn(e.no).startsWith(nn(q)))||(q.length>=8&&(dd(e.phone).includes(q)||dd(e.civil).includes(q))))).sort((a,b)=>(nn(a.no)===nn(q)?0:1)-(nn(b.no)===nn(q)?0:1)||nn(a.no).length-nn(b.no).length):data.filter(e=>!attEx(e)&&(empMatch(e,q)||[e.phone,e.civil].join(' ').toLowerCase().includes(q)))).slice(0,12);
   h+=grp('Employees',em.map(e=>`<div class="klrow" data-semp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${e.title?' \u00b7 '+esc(TC(e.title)):''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`).join(''));
   const emps=Object.fromEntries(data.map(e=>[e.id,e]));
   const lv=leaves.filter(l=>{const e=emps[l.emp];if(e&&attEx(e))return false;return (((e?e.en+' '+e.no:'')+' '+(TYPES[l.type]||l.type)+' '+l.from+' '+l.to+' '+l.status).toLowerCase()).includes(q)}).slice(0,6);
