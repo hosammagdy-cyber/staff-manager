@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-308 -->
+<!-- build: team-309 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -7052,7 +7052,14 @@ const KTO_CSS2=`
 #kto .kx-sheet .ktot td,#kto .kx-sheet .ktot th{padding:7px 6px!important;white-space:nowrap}
 @media(max-width:700px){#kto .kx-sheet table.ktot th:nth-child(2),#kto .kx-sheet table.ktot td:nth-child(2),#kto .kx-sheet table.ktot th:nth-child(3),#kto .kx-sheet table.ktot td:nth-child(3),#kto .kx-sheet table.ktot th:nth-child(4),#kto .kx-sheet table.ktot td:nth-child(4),#kto .kx-sheet table.ktot th:nth-child(9),#kto .kx-sheet table.ktot td:nth-child(9){display:none}#kto .kx-sheet .ktot td,#kto .kx-sheet .ktot th{padding:6px 4px!important;font-size:11px!important}}
 `;
-const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,rows:{},D:{},sup:{},loaded:false,
+const KTO_CSS3=`
+#kto .kx-sr{position:relative;margin:0 0 12px}
+#kto .kx-sr input{width:100%;box-sizing:border-box;background:#10131a;border:1px solid #c9a24a55;border-radius:14px;color:#f4efe2;font-size:15px;padding:13px 44px 13px 16px;-webkit-appearance:none;appearance:none}
+#kto .kx-sr input::placeholder{color:#8d897d}#kto .kx-sr input:focus{outline:none;border-color:#e6c36a}
+#kto .kx-sr input::-webkit-search-cancel-button{display:none}
+#kto .kx-sr button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#ffffff14;color:#e6c36a;font-size:20px;line-height:1;cursor:pointer;padding:0}
+`;
+const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,q:'',RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,rows:{},D:{},sup:{},loaded:false,
  nn:x=>String(x||'').replace(/^0+/,''),
  key(no,name){return no?'E'+this.nn(no):'S:'+String(name||'').trim().toLowerCase()},
  days(){const[a,b]=this.mr(this.cy);const o=[];for(const d=toDate(a),e=toDate(b);d<=e;d.setDate(d.getDate()+1))o.push(ymd(d));return o},
@@ -7060,7 +7067,8 @@ const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,RATE:1.25,FRI:1.5,BASE:8.5,D
   const s=await sb.from('kto_suppliers').select('*');this.sup={};(s.data||[]).forEach(x=>{this.sup[String(x.name).trim().toLowerCase()]=+x.monthly});
   this.rows={};this.D={};(r.data||[]).forEach(x=>{const d=String(x.day).slice(0,10);if(!this.rows[x.rowkey])this.rows[x.rowkey]={key:x.rowkey,no:x.emp_no||'',name:x.name||'',des:x.des||'',supplier:!x.emp_no};(this.D[d]=this.D[d]||{})[x.rowkey]={tin:x.tin||'',tout:x.tout||'',y:!!x.yellow,x:+x.extra||0,os:x.ot_sheet==null?undefined:+x.ot_sheet}});
   this.loaded=true},
- list(){const ds=new Set([...this.days(),...this.scope()]);return Object.values(this.rows).filter(r=>{for(const d of ds){if(this.D[d]&&this.D[d][r.key])return true}return false}).sort((p,q)=>(p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name))},
+ qm(r){const q=String(this.q||'').trim().toLowerCase();if(!q)return true;const e=(typeof data!=='undefined'&&r.no)?data.find(x=>this.nn(x.no)===this.nn(r.no)):null,hay=[String(r.no||''),r.name||'',r.des||'',e&&e.ar||'',e&&e.en||''].join(' ').toLowerCase();return q.split(/\s+/).every(t=>hay.includes(t))},
+ list(nof){const ds=new Set([...this.days(),...this.scope()]);return Object.values(this.rows).filter(r=>{if(!nof&&!this.qm(r))return false;for(const d of ds){if(this.D[d]&&this.D[d][r.key])return true}return false}).sort((p,q)=>(p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name))},
  cellOf(d,k){return (this.D[d]&&this.D[d][k])||{tin:'',tout:'',y:false,x:0}},
  f(x){const m=String(x||'').trim().match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]*60+ +m[2]):null},
  hrs(c){const a=this.f(c.tin),b=this.f(c.tout);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=1440;if(c.y)d+=1440;return d/60},
@@ -7204,7 +7212,7 @@ const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,RATE:1.25,FRI:1.5,BASE:8.5,D
   {const ws=wb.addWorksheet('Summary');const hd=['S.No','Emp ID','Name of Employee','Designation','Days worked','Total HRS','Actual Overtime','Extra Overtime','Total Overtime','Weighted OT hrs'].concat(sal?['Basic salary (KWD)','Amount (KWD)']:[]);
    ws.columns=hd.map((h,i)=>({width:[11.3,15.7,36.6,30.7,13,13.3,17.6,16.7,16.7,16][i]||18}));
    const lc=this.colL(hd.length);this.xtop(ws,this.TTL+' - Summary','Project: FAB/KGOC',this.fd(days[0])+' to '+this.fd(days[days.length-1]),lc,'F3:'+lc+'3');
-   this.xhead(ws,4,hd);const L=this.list().filter(r=>sumDays.some(d=>this.D[d]&&this.D[d][r.key]));let row=5,n=0,sT={h:0,o:0,x:0,t:0,w:0,p:0};
+   this.xhead(ws,4,hd);const L=this.list(1).filter(r=>sumDays.some(d=>this.D[d]&&this.D[d][r.key]));let row=5,n=0,sT={h:0,o:0,x:0,t:0,w:0,p:0};
    L.forEach(r=>{const m=this.emodel(r,sumDays,sal);n++;const R=ws.getRow(row++);const v=[n,r.no?+r.no:'',r.name,r.des||'',m.n,m.H/24,m.O,m.X,m.T,Math.round(m.W*100)/100].concat(sal?[m.b==null?'':m.b,(m.miss&&!m.P)?'':m.P]:[]);
     v.forEach((x,i)=>this.xcell(R.getCell(i+1),x,{left:i===2||i===3,fmt:i===5?'[h]:mm':(i>=6&&i<=9)?'0.00':(i===11?'0.000':undefined)}));
     sT.h+=m.H;sT.o+=m.O;sT.x+=m.X;sT.t+=m.T;sT.w+=m.W;sT.p+=m.P});
@@ -7217,7 +7225,7 @@ const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,RATE:1.25,FRI:1.5,BASE:8.5,D
    const hd=base.concat(ext);const wd=[11.3,15.7,36.6,30.7,11,11,13.3,17.6,16.7,16.7];ws.columns=hd.map((h,i)=>({width:i<base.length?(fri&&i>=7?17.6:wd[i]):(i-base.length===0?12:15)}));
    const lc=this.colL(hd.length);this.xtop(ws,this.TTL,'Project: FAB/KGOC','DATE:  '+this.fd(d)+(fri?' (Friday)':'')+(hol?' ('+hol+')':''),fri?'F':'H',fri?'F3:H3':'I3:J3');
    this.xhead(ws,4,hd);
-   const rows=this.list().filter(r=>this.D[d]&&this.D[d][r.key]);let row=5,n=0,tO=0,tX=0,tT=0,tW=0,tP=0;
+   const rows=this.list(1).filter(r=>this.D[d]&&this.D[d][r.key]);let row=5,n=0,tO=0,tX=0,tT=0,tW=0,tP=0;
    rows.forEach(r=>{const z=this.cell(r,d),c=z.c,m=this.mult(d),b=this.basic(r),R=ws.getRow(row++);n++;
     const tm=s=>{const x=this.f(s);return x==null?null:x/1440};
     const v=[n,r.no?+r.no:r.name?'':'',r.name,r.des||'',tm(c.tin),tm(c.tout),z.h?z.h/24:null];
@@ -7259,13 +7267,14 @@ const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,RATE:1.25,FRI:1.5,BASE:8.5,D
    const SCD=this.scope().filter(d=>this.has(d)),AG=this.agg(SCD),K={ot:AG.reduce((p,x)=>p+x.tot,0),am:AG.reduce((p,x)=>p+(x.am||0),0),ppl:AG.filter(x=>x.tot>0||x.h>0).length};
    const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
    const rail=D.map(d=>{const w=toDate(d).getDay(),h=dt[d]?Math.max(.18,dt[d]/mx):.12;return `<button type="button" class="kx-d${this.sel.includes(d)?' on':''}${w===5?' fri':''}" data-kd="${d}"><span>${WD[w]}</span><b>${+d.slice(8)}</b><i style="opacity:${h.toFixed(2)}"></i></button>`}).join('');
-   o.innerHTML=`<style>${KTO_CSS}${KTO_CSS2}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
+   o.innerHTML=`<style>${KTO_CSS}${KTO_CSS2}${KTO_CSS3}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
   <div class="kx-body"><div class="kx-cyc"><button type="button" class="kx-ic" data-kc="-1">\u2039</button><div><b>${monthLabel(this.cy)}</b><small>Calendar month ${f(a)} to ${f(b)}</small></div><button type="button" class="kx-ic" data-kc="1">\u203a</button><input type="month" id="ktoc" value="${this.cy}" style="display:none"></div>
   <div class="kx-kpi"><div class="kx-k"><small>Total overtime</small><b>${this.n2(K.ot)} h</b></div><div class="kx-k"><small>Amount (KWD)</small><b>${K.am.toFixed(3)}</b></div><div class="kx-k"><small>People</small><b>${K.ppl}</b></div><div class="kx-k"><small>Days recorded</small><b>${SCD.length}</b></div></div>
+  <div class="kx-sr"><input id="ktoq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by employee number or name" value="${esc(this.q)}">${this.q?'<button type="button" id="ktoqx" aria-label="Clear search">\u00d7</button>':''}</div>
   <div class="kx-rail">${rail}<button type="button" class="kx-d" data-kall="1"><span>All</span><b>\u2211</b><i></i></button></div>
   <div class="kx-mrow">${this.months().map(m=>`<button type="button" class="kx-mc${this.ms.includes(m)?' on':''}" data-kms="${m}">${this.mlab(m)}</button>`).join('')}</div>
   <div class="kx-bar"><div class="kx-seg"><button type="button" data-km="day" class="${this.eff()==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.eff()==='month'?'on':''}">Month</button></div>${(this.sel.length||this.ms.length)?`<button type="button" id="ktoclr" class="kx-clr">Clear (${this.sel.length+this.ms.length})</button>`:''}<span class="kx-sp"></span><button type="button" id="ktoadd" class="kx-btn">+ Add person</button><button type="button" id="ktosup" class="kx-btn">Supplier salaries</button><button type="button" id="ktox" class="kx-btn">Export Excel</button></div>
-  <div class="kx-ph"><b>Project: FAB/KGOC</b> \u00b7 ${this.scopeLabel()} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>
+  <div class="kx-ph"><b>Project: FAB/KGOC</b> \u00b7 ${this.scopeLabel()}${this.q.trim()?' \u00b7 search <bdi>'+esc(this.q.trim())+'</bdi>: '+this.list().length+' people':''} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>
   ${this.eff()==='day'&&this.sel.length===1?'':'<div class="kx-hint">Tap a person to see all the selected days, with print, PDF or Excel.</div>'}<div class="kx-card">${this.table(t)}</div>
   <div class="kx-note">+1 day = the shift ends the next day (yellow row). Sheet days up to 28/11/2026 keep the overtime written in the KNPC sheet; from 29/11/2026 the app formula applies. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only. This screen reads and writes only its own overtime tables, never attendance, punch or employee data.</div></div><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
    o.querySelectorAll('table.kcard').forEach(tb=>{const h=[...tb.rows[0].cells].map(c=>c.textContent.trim());[...tb.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{c.dataset.l=h[i]||''}))});
@@ -7287,6 +7296,9 @@ const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,RATE:1.25,FRI:1.5,BASE:8.5,D
    o.querySelectorAll('[data-kms]').forEach(x=>x.onclick=()=>{const m=x.dataset.kms,k=this.ms.indexOf(m);if(k>=0)this.ms.splice(k,1);else this.ms.push(m);this.mode='month';this.sel=[];draw()});
    {const clr=o.querySelector('#ktoclr');if(clr)clr.onclick=()=>{this.sel=[];this.ms=[];this.mode='month';draw()}}
    o.querySelectorAll('tr[data-ke]').forEach(tr=>tr.onclick=ev=>{if(ev.target.closest('input'))return;const sc=this.scope().filter(d=>this.has(d));if(sc.length>1)this.emp(tr.dataset.ke,o,sc)});
+   {const qi=o.querySelector('#ktoq'),qx=o.querySelector('#ktoqx');
+    qi.oninput=()=>{this.q=qi.value;const p=qi.selectionStart;draw();const n=o.querySelector('#ktoq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
+    if(qx)qx.onclick=()=>{this.q='';draw();o.querySelector('#ktoq').focus()}}
    o.querySelector('#ktoi').onclick=()=>KTO.imp(o,draw);
   };
   draw();document.body.appendChild(o)}};
