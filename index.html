@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-294 -->
+<!-- build: team-292 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1164,7 +1164,6 @@ async function sreqPanel(){
   if((ch.status==='Terminated'||ch.status==='Resigned')&&!ch.termDate&&!e.termDate){askTerm(e,ch.status,d=>apply(d));return}
   apply(ch.termDate||'')}}
 const __render0=render;render=function(){__render0.apply(this,arguments);if(tab===0&&P.admin)setTimeout(sreqPanel,0)};
-const __renderH=render;render=function(){__renderH.apply(this,arguments);if(tab===11)setTimeout(homeSecTools,30)};
 async function lockPanel(){
  const host=document.getElementById('clock');if(!host||!(P.owner||P.payroll)||!sb)return;
  const{data:r}=await sb.from('settings').select('value').eq('key','cycle.lock').maybeSingle();let L=(r&&r.value&&typeof r.value==='object')?r.value:{};
@@ -4606,30 +4605,6 @@ function bioLock(){
 }
 async function doSignOut(){for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
 const isAdm=r=>r==='admin'||r==='owner';
-/* ===== Home section Share/Print: every Home card gets a title bar with Share + Print, permission-gated; print/share contain only that section with the standard header/footer ===== */
-function homeSecTools(){try{
- const w=document.querySelector('.hmwrap');if(!w)return;
- [...w.querySelectorAll('.arow')].forEach((sec,i)=>{
-  if(sec.querySelector(':scope > .hst'))return;
-  if(sec.querySelector('[data-hmq]'))return;
-  const b=sec.querySelector('b'),ttl=(b?b.textContent:'Section').replace(/\s*\u00b7.*$/,'').trim()||('Section '+(i+1));
-  const bar=document.createElement('div');bar.className='hst';
-  bar.style.cssText='display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin:2px 0 6px';
-  const bst='padding:5px 14px;border-radius:9px;border:1px solid var(--pri,#0f6b57);font-size:12px;font-weight:600;font-family:inherit;background:transparent;color:var(--pri,#0f6b57)';
-  bar.innerHTML=(canShare()?'<button type="button" data-hsh="1" style="'+bst+'">Share</button>':'')+'<button type="button" data-hpr="1" style="'+bst+'">Print</button>';
-  sec.insertBefore(bar,sec.firstChild);
-  const clean=()=>{const c=sec.cloneNode(true);c.querySelectorAll('.hst').forEach(x=>x.remove());
-   /* tiles become static boxes with their numbers (not buttons) */
-   c.querySelectorAll('button.htile').forEach(t=>{const d=document.createElement('div');d.className='hstat';d.style.cssText='border:1px solid #bbb;border-radius:8px;padding:8px 4px;text-align:center;background:#f6f6f6';d.innerHTML=t.innerHTML;d.querySelectorAll('b').forEach(x=>{x.style.display='block';x.style.fontSize='22px'});d.querySelectorAll('small').forEach(x=>{x.style.display='block';x.style.fontSize='11px'});t.replaceWith(d)});
-   c.querySelectorAll('.bl').forEach(x=>{if(/\bTap\b/.test(x.textContent))x.remove()});c.querySelectorAll('button').forEach(x=>x.remove());return c};
-  const pfoot=()=>{let nm='';try{nm=NM(myEmp()||{})}catch(_){}if(!nm)try{nm=(me&&(me.display_name||me.email))||''}catch(_){}
-   const t=new Date().toLocaleString('en-GB',{timeZone:'Asia/Kuwait',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-   let jt='';try{const e=myEmp();jt=e&&e.title?TC(e.title):''}catch(_){}let rl='';try{rl=roleText()}catch(_){}
-   return '<div style="margin-top:14px;padding-top:6px;border-top:1px solid #bbb;font-size:11px;color:#555">Printed by '+esc(nm||'user')+(jt?' \u00b7 '+esc(jt):'')+(rl?' \u00b7 '+esc(rl):'')+' \u00b7 '+esc(t)+'</div>'};
-  const sh=bar.querySelector('[data-hsh]');if(sh)sh.onclick=()=>{const c=clean();shareTxt('Home \u00b7 '+ttl,c.innerText.trim())};
-  const pr=bar.querySelector('[data-hpr]');if(pr)pr.onclick=()=>{const c=clean();openPrint('HRMgr','Home \u00b7 '+ttl+' \u00b7 '+ymd(new Date()),c.outerHTML+pfoot(),'portrait')};
- });
-}catch(e){console.warn('hst',e)}}
 const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payroll:false,payslip:false,sup:false,self:false,att:false,permit:false,gp:false};return}
  const r=me.role,a=isAdm(r),m=r==='member';
  const lead=(()=>{try{const e=myEmp();return !!e&&Object.keys(ORG.team||{}).some(k=>ORG.team[k]===e.id)}catch(x){return false}})();
@@ -6391,7 +6366,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=294;if(location.protocol==='file:')return;
+(()=>{const BUILD=292;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
