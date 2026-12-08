@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-304 -->
+<!-- build: team-305 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2596,7 +2596,7 @@ async function lfLoad(){if(lfTried||!sb||!session)return;lfTried=true;
 const lfOf=id=>LF.filter(f=>f.leave_id===id);
 const lfSz=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function lfHtml(l){if(!LFC||!LFC.view)return'';const n=lfOf(l.id).length;
- return`<div class="row lrow" style="margin-top:6px"><button type="button" data-lf="1" data-lid="${esc(l.id)}">\u{1F4CE} Files${n?' ('+n+')':''}</button></div>`}
+ return`<div class="row lrow" style="margin-top:6px"><button type="button" data-lf="1" data-lid="${esc(l.id)}">\u{1F4CE} Signed leave form / files${n?' ('+n+')':''}</button></div>`}
 async function lfShrink(f){
  if(!/^image\//.test(f.type)||f.size<350000)return f;
  try{const u=URL.createObjectURL(f),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u}),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
@@ -2625,7 +2625,7 @@ function lfOpen(id){
   <div class="row lrow" style="margin-top:6px"><button type="button" data-lfa="x">Close</button></div></div>`};
  const refresh=async()=>{try{const q=await fetchAll('leave_files',['uploaded_at']);if(q&&q.data)LF=q.data}catch(x){}
   if(LFC.owner){try{const r=await sb.rpc('lf_usage');if(r&&r.data){const b=r.data.bytes||0,pc=Math.round(b/1073741824*100);usage='Storage used by leave files: '+lfSz(b)+' of 1 GB free plan ('+pc+'%)'+(pc>=80?'. Almost full.':'')}}catch(x){}}
-  draw();if(tab===2&&!document.querySelector('#lcvsheet'))render();};
+  draw();if((tab===2||tab===14)&&!document.querySelector('#lcvsheet'))render();};
  w.addEventListener('change',async ev=>{
   if(ev.target.id!=='lfin'||busy)return;const files=[...ev.target.files];if(!files.length)return;
   const have=lfOf(id).length;if(have+files.length>5){msg='At most 5 files per leave.';draw();return}
@@ -6841,21 +6841,24 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return
 const FRM={bg09:'',bg17:'',
  W:902,H:1276,
  dm:s=>{if(!s)return'';const p=String(s).slice(0,10).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s},
- page(bg,items){const o=items.filter(i=>i.t!==''&&i.t!=null).map(i=>`<div style="position:absolute;left:${(i.x/this.W*100).toFixed(3)}%;top:${((i.y)/this.H*100).toFixed(3)}%;transform:translateY(-50%);font:${i.b?'700 ':''}${i.fs||3.7}mm Arial,Helvetica,sans-serif;color:#0b1f6b;white-space:nowrap">${esc(String(i.t))}</div>`).join('');
-  return `<div style="width:198mm;height:280mm;margin:0 auto;position:relative;background:#fff url(${bg}) center/100% 100% no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact">${o}</div>`},
+ page(bg,items){const o=items.filter(i=>i.t!==''&&i.t!=null).map(i=>`<div style="position:absolute;left:${(i.x/this.W*100).toFixed(3)}%;top:${((i.y)/this.H*100).toFixed(3)}%;transform:translateY(-50%);font:${i.b?'700 ':''}${((i.fs||3.7)/198*100).toFixed(4)}cqw Arial,Helvetica,sans-serif;color:#0b1f6b;white-space:nowrap">${esc(String(i.t))}</div>`).join('');
+  return `<div style="width:198mm;height:280mm;margin:0 auto;position:relative;container-type:inline-size;background:#fff url(${bg}) center/100% 100% no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact">${o}</div>`},
  f09(l){const e=data.find(x=>x.id===l.emp)||{},yr=+l.from.slice(0,4);
   let req=0,hol=0;for(const d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1)){if(d.getDay()===5)continue;req++;if(HOLIDAYS[ymd(d)])hol++}
   const bal=(l.type==='annual'||l.type==='emergency')?Math.round((leftOf(e.id,l.type,yr)+(l.status==='Approved'?(req-hol):0))*100)/100:'';
   const a=ymd(new Date()),back=(()=>{const x=toDate(a);x.setFullYear(x.getFullYear()-1);return ymd(x)})();
   const past=leaves.filter(z=>z.emp===l.emp&&z.id!==l.id&&z.status==='Approved'&&z.to>=back&&z.to<a).reduce((s,z)=>s+leaveDays(z.from,z.to),0);
   const box={annual:[219,282],emergency:[349,282],unpaid:[219,301]}[l.type];
-  const it=[{x:212,y:202,t:this.dm(a)},{x:212,y:232,t:e.en},{x:628,y:232,t:e.no},{x:212,y:261,t:e.title},{x:628,y:261,t:e.dept||''},
+  const it=[{x:212,y:202,t:this.dm(a)},{x:212,y:232,t:this.nm(e.en,54),fs:this.fit(this.nm(e.en,54),54,3.7)},{x:628,y:232,t:e.no},{x:212,y:261,t:e.title,fs:this.fit(e.title,54,3.7)},{x:628,y:261,t:e.dept||'',fs:this.fit(e.dept||'',56,3.7)},
    {x:628,y:288,t:this.dm(l.from)},{x:628,y:314,t:this.dm(l.to)},{x:628,y:350,t:e.phone||''},
-   {x:212,y:478,t:this.dm(e.hire)},{x:212,y:516,t:past||''},{x:628,y:516,t:bal},{x:212,y:550,t:req},{x:628,y:550,t:hol||''},{x:792,y:550,t:req-hol}];
+   ];
   if(box)it.push({x:box[0]-6,y:box[1],t:'\u2713',fs:4.6,b:1});
   return this.page('__BG09__',it)},
  f17(p){const e=data.find(x=>x.id===p.emp)||{};const h=PRM.hrs(p),rem=PRM.remaining(p);
   return this.page('__BG17__',[{x:205,y:328,t:e.en},{x:640,y:328,t:e.no},{x:205,y:383,t:e.title},{x:640,y:383,t:e.dept||''},{x:205,y:445,t:p.reason},{x:205,y:502,t:this.dm(p.date)},{x:508,y:502,t:p.from},{x:735,y:502,t:p.to},{x:205,y:870,t:PRM.fh(h)},{x:655,y:870,t:PRM.fh(Math.max(0,rem))},{x:205,y:920,t:PRM.exc(p)>0?'Excess over 6 h this month: '+PRM.fh(PRM.exc(p)):''}])},
+ fit(t,maxMm,base){try{const c=this._cv||(this._cv=document.createElement('canvas').getContext('2d'));c.font='100px Arial,Helvetica,sans-serif';const w=c.measureText(String(t||'')).width/100;const mm=w*base;return mm>maxMm?Math.max(1.2,Math.floor(base*maxMm/mm*20)/20):base}catch(_){return base}},
+ nm(t,maxMm){t=String(t||'');if(this.fit(t,maxMm,3.7)>=2.8)return t;const w=t.split(/\s+/);if(w.length>2)return w[0]+' '+w[w.length-1];return t},
+ f09blank(e){const it=e?[{x:212,y:232,t:this.nm(e.en,54),fs:this.fit(this.nm(e.en,54),54,3.7)},{x:628,y:232,t:e.no},{x:212,y:261,t:e.title,fs:this.fit(e.title,54,3.7)},{x:628,y:261,t:e.dept||'',fs:this.fit(e.dept||'',56,3.7)},{x:628,y:350,t:e.phone||''}]:[];return this.page('__BG09__',it)},
  async ensure(){if(this.bg09&&this.bg17)return true;const r=await sb.from('form_assets').select('code,part,data').order('code').order('part');if(r.error||!r.data||!r.data.length){alert('Could not load the form background: '+((r.error&&r.error.message)||'not available for this account'));return false}const m={};r.data.forEach(x=>{m[x.code]=(m[x.code]||'')+x.data});this.bg09=m['F-09']||'';this.bg17=m['F-17']||'';if(!this.bg09||!this.bg17){alert('Form background missing');return false}return true},
  async show(title,html){if(!(await this.ensure()))return;html=html.split('__BG09__').join(this.bg09).split('__BG17__').join(this.bg17);showPV(title,html,'.pbody{padding:0!important;background:#fff}','card',title)}};
 const PRM={ALLOW:6,list:null,
@@ -6886,6 +6889,7 @@ let ofSeg='f09',ofQ='';
 function renderForms(){
  $('#sub').textContent=FORMS_LABEL;
  if(!P.owner){$('#main').innerHTML='<div class="empty">Official Forms is limited to the owner.</div>';return}
+ lfLoad();
  if(PRM.list===null){PRM.load().then(()=>{if(tab==14)render()});$('#main').innerHTML='<div class="empty">Loading\u2026</div>';return}
  const ql=ofQ.trim().toLowerCase(),ms=(e,x)=>!ql||((e?e.en+' '+(e.no||''):'')+' '+x).toLowerCase().includes(ql);
  const REG=[{k:'f09',code:'F-09',name:'Leave Request & Return Advice',dept:'HR',use:'Leave',live:1},{k:'f17',code:'F-17',name:'Time Permission',dept:'HR',use:'Leave',live:1},{k:'f20',code:'F-20',name:'Salary Certificate Request',dept:'HR',use:'Certificates'},{k:'f26',code:'F-26',name:'End of Employment Checklist',dept:'HR',use:'Employment end'},{k:'l02',code:'LFD/F-02',name:'Vehicle Receipt',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l06',code:'LFD/F-06',name:'Vehicle Return',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l07',code:'LFD/F-07',name:'Declaration of Acceptance',dept:'Logistics & Facilities',use:'Vehicles'}];
@@ -6895,14 +6899,16 @@ function renderForms(){
  let h=seg;
  if(ofSeg==='f09'){
   const L=leaves.filter(l=>['annual','emergency','unpaid'].includes(l.type)).filter(l=>{const e=data.find(x=>x.id===l.emp);return ms(e,TYPES[l.type]||l.type)}).sort((a,b)=>b.from.localeCompare(a.from));
+  h+=`<div class="arow" style="margin-top:8px"><b>Blank form or by employee number</b><small class="bl">Print the whole F-09 blank, or type an employee number to fill only the employee details (name, number, job title, project, phone). Dates, leave type and the HR part stay empty.</small><div class="row lrow" style="margin-top:6px;gap:8px"><input id="f9no" inputmode="numeric" placeholder="Employee number" style="flex:1;min-width:0"><button type="button" id="f9go" class="save" style="width:auto">Print</button></div><div id="f9msg" class="bl" style="color:#c2473e;margin-top:4px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="f9bl" class="sec">Print blank F-09</button></div></div>`;
   h+=`<small class="bl">Annual, Emergency and Unpaid leave requests. Print gives the exact original SPETCO F-09 with the values filled in. You can print the same form again at any time. Sick leave uses the Ministry certificate, so it is not listed.</small>`;
-  h+=L.length?L.map(l=>{const e=data.find(x=>x.id===l.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(l.status)}</div><small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${FRM.dm(l.from)} to ${FRM.dm(l.to)}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-f09="${l.id}">Print leave form (F-09)</button></div></div>`}).join(''):'<div class="empty">No leave requests found.</div>';
+  h+=L.length?L.map(l=>{const e=data.find(x=>x.id===l.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(l.status)}</div><small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${FRM.dm(l.from)} to ${FRM.dm(l.to)}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-f09="${l.id}">Print leave form (F-09)</button></div>${lfHtml(l)}</div>`}).join(''):'<div class="empty">No leave requests found.</div>';
  }else{
   const L=PRM.list.filter(p=>{const e=data.find(x=>x.id===p.emp);return ms(e,p.reason)});
   h+=`<small class="bl">Time permission requests (up to ${PRM.ALLOW} h per month, excess is only recorded). Print gives the exact original F-17. Create and approve requests in Time permissions.</small><div class="row lrow" style="margin:8px 0"><button type="button" data-perm="1" class="sec">Time permissions: new / approve</button></div>`;
   h+=L.length?L.map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(p.status)}</div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${PRM.fh(PRM.hrs(p))}${PRM.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${PRM.fh(PRM.exc(p))}</b>`:''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-ofp="${p.id}">Print permission form (F-17)</button></div></div>`}).join(''):'<div class="empty">No permission requests found.</div>';
  }
  $('#main').innerHTML=h;
+if($('#f9go')){$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09blank(null));$('#f9go').onclick=()=>{const n=($('#f9no').value||'').trim().replace(/^0+/,'');const e=n&&data.find(x=>String(x.no||'').replace(/^0+/,'')===n);if(!e){$('#f9msg').textContent=n?'No employee with number '+n+'.':'Type an employee number, or use Print blank.';return}$('#f9msg').textContent='';FRM.show('Leave form F-09 - '+e.en+' ('+e.no+')',FRM.f09blank(e))}}
  document.querySelectorAll('[data-ofs]').forEach(b=>b.onclick=()=>{ofSeg=b.dataset.ofs;render()});
  document.querySelectorAll('[data-ofp]').forEach(b=>b.onclick=()=>{const p=PRM.list.find(x=>String(x.id)===b.dataset.ofp);FRM.show('Permission form F-17',FRM.f17(p))});
  const i=$('#ofq');i.oninput=()=>{ofQ=i.value;const p=i.selectionStart;render();const n=$('#ofq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
