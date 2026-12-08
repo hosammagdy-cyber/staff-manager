@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-306 -->
+<!-- build: team-305 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2660,71 +2660,6 @@ function lfOpen(id){
    await refresh()}});
  draw();refresh();
 }
-function lfBulk(){
- if(!LFC||!LFC.owner||!LFC.up)return;
- const old=document.getElementById('lfbsheet');if(old)old.remove();
- const w=document.createElement('div');w.className='sheet show';w.id='lfbsheet';document.body.appendChild(w);
- const byNo=n=>data.find(x=>String(x.no).replace(/^0+/,'')===n);
- const cand=e=>e?leaves.filter(l=>l.emp===e.id&&l.type!=='sick').sort((a,b)=>a.from<b.from?1:-1):[];
- const lvTxt=l=>(TYPES[l.type]||l.type)+' '+l.from+(l.to!==l.from?' \u2192 '+l.to:'')+' \u00b7 '+l.status;
- let rows=[],files=[],MAN=null,step=0,busy=false,msg='',res=[];
- const nk=n=>String(n).toLowerCase().replace(/[^a-z0-9.]/g,'');
- const mk=f=>{const m=/^\s*0*(\d{3,5})/.exec(f.name),no=m?m[1]:'',e=no?byNo(no):null,c=cand(e);
-  let ret=/return/i.test(f.name),lid=c.length===1?c[0].id:'',ok=false,why='';
-  const mm=MAN&&(MAN.find(x=>nk(x.n)===nk(f.name)&&x.sz===f.size)||MAN.find(x=>nk(x.n)===nk(f.name)));
-  if(mm&&e){ret=!!mm.ret;why=mm.why||'';
-   if(mm.from){const ex=c.find(l=>l.from===mm.from&&l.to===mm.to),nr=c.find(l=>l.from===mm.from);
-    if(ex){lid=ex.id;ok=!!mm.dm}else if(nr){lid=nr.id;ok=false}else{lid='';ok=false}}
-   else{ok=false}}
-  return{f,no,e,c,ret,lid,ok,why,man:!!mm,
-   bad:!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)?'Only PDF, JPG or PNG':f.size>5242880?'Over 5 MB':!no?'No employee number at the start of the name':!e?'No employee with number '+no:!c.length?'This employee has no leave':''}};
- const state=r=>{if(r.bad)return['Skipped: '+r.bad,'#d64545'];if(r.man&&r.why==='Not a leave form, ignored')return['Skipped: not a leave form','#d64545'];if(!r.lid)return['Choose the leave'+(r.why?' ('+r.why+')':''),'#b26a00'];
-  if(r.ok&&rows.some(q=>q!==r&&q.ok&&q.lid===r.lid&&q.ret===r.ret&&rows.indexOf(q)<rows.indexOf(r)))return['Skipped: the same form is already in this list','#d64545'];
-  if(!r.ok)return['Not attached: '+(r.why||'tick the box if the Direct Manager box is signed'),'#b26a00'];
-  const l=leaves.find(x=>x.id===r.lid),have=lfOf(r.lid).length+rows.filter(q=>q!==r&&q.lid===r.lid&&q.ok&&!q.bad).length;
-  if(have>=5)return['Skipped: 5 files already on this leave','#d64545'];
-  if(lfOf(r.lid).some(x=>x.name===(r.ret?'Return form - ':'')+r.f.name))return['Skipped: already attached','#d64545'];
-  return['Ready to attach','#1a7f37']};
- const ready=()=>rows.filter(r=>state(r)[0]==='Ready to attach');
- const draw=()=>{
-  if(step===2){w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Bulk attach signed forms</h3><div class="stat">${busy?'Attaching\u2026':'Finished'}</div>${res.map(x=>`<div class="arow" style="margin:6px 0 0"><b style="word-break:break-all">${esc(x[0])}</b><small class="bl" style="color:${x[2]?'#d64545':'#1a7f37'}">${esc(x[1])}</small></div>`).join('')}<div class="row lrow" style="margin-top:10px"><button type="button" data-lfb="x" ${busy?'disabled':''}>Close</button></div></div>`;return}
-  if(step===1){const rd=ready();w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Confirm</h3><div class="stat">Attach ${rd.length} file${rd.length===1?'':'s'}? No leave status or balance changes.</div>${rd.map(r=>`<div class="arow" style="margin:6px 0 0"><b>${esc(NM(r.e))}</b><small class="bl">${r.ret?'Return form':'Leave request form'} \u00b7 ${esc(lvTxt(leaves.find(x=>x.id===r.lid)))}</small><small class="bl" style="word-break:break-all">${esc(r.f.name)}</small></div>`).join('')}<div class="row lrow" style="margin-top:10px"><button type="button" data-lfb="back">Back</button><button type="button" class="primary" data-lfb="go">Yes, attach ${rd.length}</button></div></div>`;return}
-  const rd=ready().length,nc=rows.filter(r=>state(r)[0].startsWith('Choose')).length,sk=rows.filter(r=>state(r)[0].startsWith('Skipped')).length,na=rows.length-rd-nc-sk;
-  w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">Bulk attach signed forms</h3><div class="stat">Owner only. Only forms with the Direct Manager box signed should be ticked. Attaching never changes a leave status.</div>
-  <label style="display:block;margin-top:10px;font-size:12px">Step 1 (optional). Load the checked list file (.json) from the office, so the leaves and signed boxes are filled in for you.</label><input type="file" id="lfbman" accept=".json,application/json" style="width:100%;margin-top:4px">${MAN?'<small class="bl" style="color:#1a7f37;font-weight:700">Checked list loaded: '+MAN.length+' forms</small>':''}
-  <label style="display:block;margin-top:10px;font-size:12px">Step 2. Choose the PDF, JPG or PNG files. The file name must start with the employee number.</label><input type="file" id="lfbin" accept="application/pdf,image/jpeg,image/png" multiple style="width:100%;margin-top:4px">
-  ${rows.length?`<div style="display:flex;gap:6px;margin-top:10px;font-size:12px;font-weight:700;text-align:center"><span style="flex:1;padding:6px;border-radius:8px;background:#e3f4e8;color:#1a7f37">${rd} ready</span><span style="flex:1;padding:6px;border-radius:8px;background:#fdf0d5;color:#b26a00">${nc} need a choice</span><span style="flex:1;padding:6px;border-radius:8px;background:#fdf0d5;color:#b26a00">${na} not ticked</span><span style="flex:1;padding:6px;border-radius:8px;background:#fbe3e3;color:#d64545">${sk} skipped</span></div>`:''}
-  ${rows.map((r,i)=>{const s=state(r);return`<div class="arow" style="margin:8px 0 0"><b style="word-break:break-all">${esc(r.f.name)}</b>
-  <small class="bl">${r.e?esc(NM(r.e)):'Employee not found'} \u00b7 <b>${r.ret?'Return form':'Leave request form'}</b></small>
-  ${r.bad?'':`<select data-lfbl="${i}" style="width:100%;margin-top:6px"><option value="">Choose the leave\u2026</option>${r.c.map(l=>`<option value="${esc(l.id)}" ${l.id===r.lid?'selected':''}>${esc(lvTxt(l))}</option>`).join('')}</select>
-  <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" data-lfbs="${i}" ${r.ok?'checked':''} style="width:20px;height:20px;flex:none"> Direct Manager box is signed</label>`}
-  <small style="display:block;margin-top:4px;color:${s[1]};font-weight:700">${esc(s[0])}</small></div>`}).join('')}
-  <div style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px">${esc(msg)}</div>
-  <div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="x">Close</button><button type="button" class="primary" data-lfb="next" ${rd?'':'disabled'}>Review ${rd} file${rd===1?'':'s'}</button></div></div>`};
- w.addEventListener('click',ev=>{if(ev.target===w&&!busy)w.remove()});
- w.addEventListener('change',ev=>{const t=ev.target;
-  if(t.id==='lfbin'){const fs=[...t.files];if(fs.length>200){msg='At most 200 files at a time.';draw();return}msg='';files=fs;rows=files.map(mk);draw();return}
-  if(t.id==='lfbman'){const f0=t.files[0];if(!f0)return;f0.text().then(tx=>{try{const a=JSON.parse(tx);if(!Array.isArray(a)||!a.every(x=>x&&typeof x.n==='string'))throw 0;MAN=a;msg='';rows=files.map(mk)}catch(x){msg='This is not a valid checked list file.'}draw()});return}
-  if(t.dataset.lfbl!==undefined){rows[+t.dataset.lfbl].lid=t.value;draw();return}
-  if(t.dataset.lfbs!==undefined){rows[+t.dataset.lfbs].ok=t.checked;draw()}});
- w.addEventListener('click',async ev=>{const b=ev.target.closest('[data-lfb]');if(!b)return;const k=b.dataset.lfb;
-  if(k==='x'){if(!busy)w.remove();return}
-  if(k==='next'){step=1;draw();return}
-  if(k==='back'){step=0;draw();return}
-  if(k==='go'){const rd=ready();if(!rd.length)return;step=2;busy=true;res=[];draw();
-   for(const r of rd){
-    const nm0=(r.ret?'Return form - ':'')+r.f.name,f=await lfShrink(r.f);
-    if(f.size>5242880){res.push([nm0,'Over 5 MB',1]);draw();continue}
-    const path=r.lid+'/'+Date.now()+'_'+(r.ret?'return_':'')+f.name.replace(/[^\w.\- ]+/g,'_').slice(0,80);
-    const u=await sb.storage.from('leave-docs').upload(path,f,{contentType:f.type,upsert:false});
-    if(u.error){res.push([nm0,'Upload failed: '+u.error.message,1]);draw();continue}
-    const ins=await sb.from('leave_files').insert({leave_id:r.lid,path,name:nm0.slice(0,120),size:f.size,mime:f.type,uploaded_by_email:(me&&me.email)||(session.user&&session.user.email)||''});
-    if(ins.error){await sb.storage.from('leave-docs').remove([path]);res.push([nm0,'Could not save: '+ins.error.message,1]);draw();continue}
-    res.push([nm0,'Attached to '+NM(r.e)+' \u00b7 '+lvTxt(leaves.find(x=>x.id===r.lid)),0]);draw()}
-   try{const q=await fetchAll('leave_files',['uploaded_at']);if(q&&q.data)LF=q.data}catch(x){}
-   busy=false;draw();if(tab===2&&!document.querySelector('#lcvsheet'))render()}});
- draw();
-}
 function lcvState(l){
  const t=ymd(new Date());
  if(l.status!=='Approved')return null;
@@ -2870,7 +2805,6 @@ function renderLeave(){
  if(!lfTried)lfLoad();
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
  let h=`<div class="seg"><button data-lm="overview" class="${lMode=='overview'?'on':''}">Overview</button><button data-lm="list" class="${(lMode=='list'||lMode=='requests'||lMode=='approved')?'on':''}">List</button><button data-lm="balance" class="${lMode=='balance'?'on':''}">Balances</button></div>`;
- if(LFC&&LFC.owner&&LFC.up&&P.owner)h+=`<div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="1">\u{1F4CE} Bulk attach signed forms</button></div>`;
  if(lMode==='overview'||lMode==='list'){h+=lMode==='overview'?lvOverview():lvList();$('#main').innerHTML=h;return}
  if(lMode==='requests'||lMode==='approved'){
   const list=lvFiltered();
@@ -3031,7 +2965,6 @@ $('#main').addEventListener('click',e=>{
  if(D.lm){lMode=D.lm;lFilt=''}
  else if(D.ly)lYear+= +D.ly;
  else if(D.lf){lfOpen(D.lid);return}
- else if(D.lfb){lfBulk();return}
  else if(D.lcv){
   const l=leaves.find(x=>x.id===D.lid);if(!l||!P.edit||b.disabled)return;
   lcvSheet(l,D.lcv);
