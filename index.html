@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-286 -->
+<!-- build: team-283 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1527,7 +1527,8 @@ async function secShareGo(e,grp,nm,k,isPay,cust){
    const buf=await wb.xlsx.writeBuffer(),bl=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),u=URL.createObjectURL(bl),a=document.createElement('a');
    a.href=u;a.download=(NM(e)+' - '+nm).replace(/[^\w .-]+/g,'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('Excel downloaded')}catch(err){console.warn(err);toast('Could not build the Excel file')}
   return}
- openPrint(NM(e),sub,html,'portrait')}
+ openPrint(NM(e),sub,html,'portrait');
+ if(k==='pdf')setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)}
 function profLinks(e){
  const root=$('#pbody');if(!root)return;
  const et=tasks.filter(t=>tHas(t,e.id));
@@ -1585,6 +1586,7 @@ document.addEventListener('click',e=>{
  const ln=x=>NM(x.e)+': '+x.lbl+' '+(x.days<0?'expired '+(-x.days)+' day'+(x.days<-1?'s':'')+' ago ('+x.d+')':x.days+' day'+(x.days==1?'':'s')+' left ('+x.d+')');
  if(b.dataset.ra==='share'){if(!canShare())return;shareTxt('Civil ID alerts \u00b7 '+td,'Dear Team,\n\nThe following Civil ID / residency expiries need action:\n\n'+a.map(x=>'- '+ln(x)).join('\n')+'\n\nKindly start the renewals and confirm once done.\n\nThank you.');return}
  openPrint('Civil ID alerts',a.length+' alert'+(a.length==1?'':'s')+' \u00b7 '+td,'<table><tr><th>Employee</th><th>Employee ID</th><th>Document</th><th>Expiry</th><th>Status</th></tr>'+a.map(x=>'<tr><td><b>'+esc(TC(x.e.en))+'</b></td><td>'+esc(x.e.no)+'</td><td>'+esc(x.lbl)+'</td><td>'+esc(x.d)+'</td><td>'+(x.days<0?'Expired '+(-x.days)+' days ago':x.days+' days left')+'</td></tr>').join('')+'</table>','portrait');
+ if(b.dataset.ra==='pdf')setTimeout(()=>{const p=document.getElementById('pvpdf');if(p)p.click()},50);
 });
 document.addEventListener('click',e=>{
  const t=e.target;if(!t.closest)return;
@@ -2009,7 +2011,7 @@ function printTab(){
 }
 $('#pcard').onclick=()=>{const id=profId;closeProf();openCard(id)};
 $('#pprint2').onclick=()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait')})};
-$('#ppdf2').onclick=async()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait')})};
+$('#ppdf2').onclick=async()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)})};
 $('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;if(!await prtAsk('Payslip','portrait','Save PDF'))return;const b=$('#ppdf'),t=b.textContent;b.disabled=true;b.textContent='Saving\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait')}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
@@ -2297,13 +2299,12 @@ document.addEventListener('click',async ev=>{
    toast((d.duplicate?'Already recorded \u00b7 ':'')+(d.kind==='in'?'Punched in ':'Punched out ')+d.time+(d.inside===true?' \u00b7 inside '+(d.place||''):d.inside===false?' \u00b7 outside (allowed)':''));await pullTable('attendance');GEO.t=0;GEO.busy=false;render();GEO.load()}
   catch(e){GEO.busy=false;GEO.msg('pmsg',e.message||String(e));const m=document.getElementById('pmsg');if(m)m.style.background='#fde8e8'}
   return}
- if(!P.owner)return;GEO.isDesk=GEO.isDesk||(()=>{try{return !(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))&&window.matchMedia&&matchMedia('(pointer:fine)').matches}catch(e){return false}})();const k=b.dataset.gl,g=i=>document.getElementById(i);
- if(k==='here'){if(GEO.isDesk&&GEO.isDesk()){GEO.msg('gl-m','Locations can only be set from a phone at the site, not from a computer.');return}GEO.msg('gl-m','Reading your location...');try{const c=await GEO.getPos();const acc=Math.round(c.accuracy||9999);if(acc>50){GEO.msg('gl-m','GPS accuracy is low ('+acc+' m). Step outside, wait a moment and try again.');return}GEO.lastAcc=acc;g('gl-la').value=c.latitude.toFixed(6);g('gl-lo').value=c.longitude.toFixed(6);GEO.msg('gl-m','Got it (accuracy about '+acc+' m). Check the radius, then Save.')}catch(e){GEO.msg('gl-m',e.message)}}
+ if(!P.owner)return;const k=b.dataset.gl,g=i=>document.getElementById(i);
+ if(k==='here'){GEO.msg('gl-m','Reading your location...');try{const c=await GEO.getPos();g('gl-la').value=c.latitude.toFixed(6);g('gl-lo').value=c.longitude.toFixed(6);GEO.msg('gl-m','Got it (accuracy about '+Math.round(c.accuracy)+' m). Check the radius, then Save.')}catch(e){GEO.msg('gl-m',e.message)}}
  else if(k==='map'){const la=g('gl-la').value,lo=g('gl-lo').value;if(!la||!lo){GEO.msg('gl-m','Enter coordinates first.');return}window.open('https://www.google.com/maps?q='+encodeURIComponent(la+','+lo),'_blank','noopener')}
  else if(k==='edit'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l)return;g('gl-n').value=l.name;g('gl-la').value=l.lat;g('gl-lo').value=l.lon;g('gl-r').value=l.radius_m;const p=(l.projects||[])[0];if(p)g('gl-p').value=projNorm(p);g('gl-n').dataset.edit=l.id}
  else if(k==='off'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l||!confirm('Remove location "'+l.name+'"? Its projects punch as before.'))return;const r=await sb.from('work_locations').update({active:false}).eq('id',l.id);if(r.error){alert('Could not save: '+r.error.message);return}logAct('edit','work location',l.name,'removed');GEO.t=0;GEO.load()}
  else if(k==='save'){
-  if(GEO.isDesk&&GEO.isDesk()){GEO.msg('gl-m','Locations can only be set from a phone at the site, not from a computer.');return}
   const p=g('gl-p').value,n=g('gl-n').value.trim()||p,la=parseFloat(g('gl-la').value),lo=parseFloat(g('gl-lo').value),rd=Math.round(+g('gl-r').value||150);
   if(!p||!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180){GEO.msg('gl-m','Pick a project and enter valid coordinates.');return}
   if(rd<50||rd>1000){GEO.msg('gl-m','Radius must be 50 to 1000 meters.');return}
@@ -2314,7 +2315,7 @@ document.addEventListener('click',async ev=>{
   const row={name:n,lat:la,lon:lo,radius_m:rd,projects:raw,active:true};
   const r=eid?await sb.from('work_locations').update(row).eq('id',eid):await sb.from('work_locations').insert(row);
   if(r.error){alert('Could not save: '+r.error.message);return}
-  logAct('edit','work location',n,p+' \u00b7 '+rd+' m'+(GEO.lastAcc?' \u00b7 GPS accuracy about '+GEO.lastAcc+' m':''));toast('Location saved for '+p+(GEO.lastAcc?' (accuracy about '+GEO.lastAcc+' m)':''));GEO.lastAcc=0;GEO.t=0;await GEO.load()}
+  logAct('edit','work location',n,p+' \u00b7 '+rd+' m');toast('Location saved for '+p);GEO.t=0;await GEO.load()}
 });
 document.addEventListener('change',async ev=>{
  const s=ev.target;if(!s.dataset||!s.dataset.gaw||!s.value)return;const id=s.dataset.gaw,days=+s.value;s.value='';
@@ -3544,7 +3545,8 @@ function openBell(){
    const td=ymd(new Date());
    if(bi==='bellshare'){shareTxt('Notifications \u00b7 '+td,'Dear Team,\n\nPlease find the current notifications below:\n\n'+its.map(x=>'- '+(x[0]?x[0]+': ':'')+x[1]).join('\n')+'\n\nThank you.');return}
    o.remove();openPrint('Notifications',its.length+' item'+(its.length==1?'':'s')+' \u00b7 '+td,'<table><tr><th>Type</th><th>Details</th></tr>'+its.map(x=>'<tr><td><b>'+esc(x[0])+'</b></td><td>'+esc(x[1])+'</td></tr>').join('')+'</table>','portrait');
-      return}
+   if(bi==='bellpdf')setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50);
+   return}
   if(ev.target===o||ev.target.id==='bellclose'){o.remove();return}
   if(ev.target.id==='bellread'){nSave({seen:new Date().toISOString(),known:tasks.filter(t=>tHas(t,myId())).map(t=>t.id)});o.remove();updBell();return}
   const ak=ev.target.closest('[data-aack]');if(ak){ak.disabled=true;sb.from('assignment_events').update({status:'ack',ack_by:(session.user.email||''),ack_at:new Date().toISOString()}).eq('id',ak.dataset.aack).then(async r=>{if(r.error)toast('Could not acknowledge: '+r.error.message);else{toast('Acknowledged');await pullAev();o.remove();openBell()}});return}
@@ -6365,7 +6367,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=286;if(location.protocol==='file:')return;
+(()=>{const BUILD=283;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
@@ -6595,7 +6597,7 @@ function accHandover(R,bld){const rs=R.filter(r=>String(r.b.building).trim()===b
  return [eb,er,free,mx,mx*2,mx-free]}
 async function hbExpXls(){
  try{await hbLoad(true);const EJ=await tsLoadEJ(),wb=new EJ.Workbook();await wb.xlsx.load(accB64(ACC_TPL));
- const R=hbRows().filter(r=>(!hbB||r.b.building===hbB)&&hbPhas(hbP,hbProj(r))).slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq||9e9));let nb=0;
+ const R=hbRows().slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq||9e9));let nb=0;
  const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null};
  const put=(ws,rn,c,v,df)=>{const cl=ws.getCell(rn,c);if(cl.isMerged&&cl.master!==cl)return;cl.value=(v===''||v==null)?null:v;if(df&&v instanceof Date&&(!cl.numFmt||cl.numFmt==='General'))cl.style=Object.assign({},cl.style,{numFmt:'dd-mmm-yy'})};
  wb.worksheets.forEach(ws=>{const bld=accBld(ws.name);if(!bld)return;const bs0=R.filter(r=>String(r.b.building).trim()===bld),fr=new Map(),rr=new Map(),sq=r=>r.b.seq==null?9e9:r.b.seq;bs0.forEach(r=>{if(r.single)return;const fk=r.b.floor+'|'+r.b.flat,rk=hbRoomKey(r.b);fr.set(fk,Math.min(fr.has(fk)?fr.get(fk):9e9,sq(r)));rr.set(rk,Math.min(rr.has(rk)?rr.get(rk):9e9,sq(r)))});const rk0=(m,k)=>m.has(k)?m.get(k):9e9,bs=bs0.slice().sort((a,c)=>(rk0(fr,a.b.floor+'|'+a.b.flat)-rk0(fr,c.b.floor+'|'+c.b.flat))||(rk0(rr,hbRoomKey(a.b))-rk0(rr,hbRoomKey(c.b)))||((a.single?1:0)-(c.single?1:0))||(sq(a)-sq(c))),meta=ACC_META[ws.name]||[];
