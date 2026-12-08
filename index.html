@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-303 -->
+<!-- build: team-302 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -629,7 +629,7 @@ function renderHome(){
  $('#sub').textContent='Home \u00b7 '+cardDate(today);
  const T=[['present','Present','var(--ok)'],['short','Short / late','var(--warn)'],['leave','On leave',''],['notin','Not in','#c2473e'],['noout','No check-out',''],['staff','Staff','']];
  let h='<div class="hmwrap">'+hmBar()+`<div class="arow"><b>Today's attendance</b><small class="bl">Tap a tile to see those employees</small><div class="hgrid">${T.map(t=>`<button type="button" class="htile${hList===t[0]?' sel':''}" data-hl="${t[0]}"><b${t[2]?` style="color:${t[2]}"`:''}>${S[t[0]].length}</b><small>${t[1]}</small></button>`).join('')}</div>
- <div class="hmore" data-hgo="att">Open Attendance \u203a</div></div>`+(P.owner?`<div class=\"arow\"><b>KNPC Shutdown Overtime</b><small class=\"bl\">Daily and payroll-cycle overtime hours and amounts for the shutdown sheet. Visible to the owner only.</small><div class=\"hmore\" data-kto=\"1\">Open \u203a</div></div>`:'');
+ <div class="hmore" data-hgo="att">Open Attendance \u203a</div></div>`;
  if(hList){
   const nm=(e,x)=>`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b>${x?` <small class="bl">${x.replace(/^ \u00b7 /,'')}</small>`:''}</span><small class="bl">${esc(TC(e.title||''))}</small></div>`;
   const L=S[hList],ttl=T.find(t=>t[0]===hList)[1];
@@ -6907,75 +6907,6 @@ function renderForms(){
  document.querySelectorAll('[data-ofp]').forEach(b=>b.onclick=()=>{const p=PRM.list.find(x=>String(x.id)===b.dataset.ofp);FRM.show('Permission form F-17',FRM.f17(p))});
  const i=$('#ofq');i.oninput=()=>{ofQ=i.value;const p=i.selectionStart;render();const n=$('#ofq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
 }
-
-/* ===== KNPC Shutdown Overtime (owner only). Overtime hours and amounts per day and per payroll cycle. ===== */
-const KTO={mode:'day',cy:null,sel:[],RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,rows:{},D:{},sup:{},loaded:false,
- nn:x=>String(x||'').replace(/^0+/,''),
- key(no,name){return no?'E'+this.nn(no):'S:'+String(name||'').trim().toLowerCase()},
- days(){const[a,b]=cycRange(this.cy);const o=[];for(const d=toDate(a),e=toDate(b);d<=e;d.setDate(d.getDate()+1))o.push(ymd(d));return o},
- async load(){const[a,b]=cycRange(this.cy);const r=await sb.from('kto_days').select('*').gte('day',a).lte('day',b).order('day');if(r.error){alert('Could not load: '+r.error.message);return}
-  const s=await sb.from('kto_suppliers').select('*');this.sup={};(s.data||[]).forEach(x=>{this.sup[String(x.name).trim().toLowerCase()]=+x.monthly});
-  this.rows={};this.D={};(r.data||[]).forEach(x=>{const d=String(x.day).slice(0,10);if(!this.rows[x.rowkey])this.rows[x.rowkey]={key:x.rowkey,no:x.emp_no||'',name:x.name||'',des:x.des||'',supplier:!x.emp_no};(this.D[d]=this.D[d]||{})[x.rowkey]={tin:x.tin||'',tout:x.tout||'',y:!!x.yellow,x:+x.extra||0}});
-  this.loaded=true},
- list(){return Object.values(this.rows).sort((p,q)=>(p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name))},
- cellOf(d,k){return (this.D[d]&&this.D[d][k])||{tin:'',tout:'',y:false,x:0}},
- f(x){const m=String(x||'').trim().match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]*60+ +m[2]):null},
- hrs(c){const a=this.f(c.tin),b=this.f(c.tout);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=1440;if(c.y)d+=1440;return d/60},
- basic(r){if(r.supplier){const v=this.sup[r.name.trim().toLowerCase()];return v>0?v:this.SUP}const e=data.find(x=>this.nn(x.no)===this.nn(r.no));const b=e&&pay.emp[e.id]?+pay.emp[e.id].basic:0;return b>0?b:null},
- mult(d){return toDate(d).getDay()===5?this.FRI:this.RATE},
- cell(r,d){const c=this.cellOf(d,r.key),h=this.hrs(c),ot=h?Math.max(0,h-this.BASE):0,tot=ot+(+c.x||0),b=this.basic(r),amt=b==null?null:Math.round(tot*(b/this.DIV)*this.mult(d)*1000)/1000;return{c,h,ot,x:+c.x||0,tot,amt}},
- fh(x){const t=Math.round(x*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},
- n2(x){return String(Math.round(x*100)/100)},amt(x){return x==null?'-':x.toFixed(3)},
- agg(S){return this.list().map(r=>{let h=0,ot=0,x=0,tot=0,am=0,n=0,miss=false;S.forEach(d=>{const c=this.cell(r,d);if(c.h)n++;h+=c.h;ot+=c.ot;x+=c.x;tot+=c.tot;if(c.amt==null&&c.tot)miss=true;am+=c.amt||0});return{r,h,ot,x,tot,am:(miss&&!am)?null:am,n}})},
- async put(d,r,c){const row={day:d,rowkey:r.key,emp_no:r.no||null,name:r.name,des:r.des||null,tin:c.tin||null,tout:c.tout||null,yellow:!!c.y,extra:+c.x||0};const q=await sb.from('kto_days').upsert(row,{onConflict:'day,rowkey'});if(q.error){alert('Could not save: '+q.error.message);return false}(this.D[d]=this.D[d]||{})[r.key]=c;return true},
- dayTbl(){const d=this.sel[0],L=this.list();let H=0,O=0,X=0,T=0,P=0;
-  const body=L.map((r,i)=>{const z=this.cell(r,d),c=z.c;H+=z.h;O+=z.ot;X+=z.x;T+=z.tot;P+=z.amt||0;return `<tr style="${c.y?'background:#fff6b3':''}"><td>${i+1}</td><td>${esc(r.no||'-')}</td><td style="text-align:left"><b>${esc(r.name)}</b></td><td style="text-align:left">${esc(r.des)}</td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="tin" value="${esc(c.tin)}" size="5"></td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="tout" value="${esc(c.tout)}" size="5"></td><td><input type="checkbox" class="kchk" data-kk="${esc(r.key)}" ${c.y?'checked':''}></td><td>${this.fh(z.h)}</td><td>${this.n2(z.ot)}</td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="x" value="${c.x||0}" size="4"></td><td><b>${this.n2(z.tot)}</b></td><td>${this.amt(z.amt)}</td></tr>`}).join('');
-  return {hd:['S.No','Emp ID','Name','Designation','Time In','Time Out','+1 day','Total hrs','OT (hrs - 8.5)','Extra OT','Total OT','Amount (KWD)'],body,foot:['','','','','','','Day total',this.fh(H),this.n2(O),this.n2(X),this.n2(T),P.toFixed(3)]}},
- selTbl(){const A=this.agg(this.sel.slice().sort());let H=0,O=0,X=0,T=0,P=0;const body=A.map((a,i)=>{H+=a.h;O+=a.ot;X+=a.x;T+=a.tot;P+=a.am||0;return `<tr><td>${i+1}</td><td>${esc(a.r.no||'-')}</td><td style="text-align:left"><b>${esc(a.r.name)}</b></td><td>${a.n}</td><td>${this.fh(a.h)}</td><td>${this.n2(a.ot)}</td><td>${this.n2(a.x)}</td><td><b>${this.n2(a.tot)}</b></td><td>${this.amt(a.am)}</td></tr>`}).join('');
-  return {hd:['S.No','Emp ID','Name','Days worked','Total hrs','OT','Extra OT','Total OT','Amount (KWD)'],body,foot:['','','Total for '+this.sel.length+' selected days','',this.fh(H),this.n2(O),this.n2(X),this.n2(T),P.toFixed(3)]}},
- monTbl(){const S=this.days().filter(d=>Object.values(this.D[d]||{}).length||this.sel.includes(d));const col=S.map(()=>0);let GT=0,GP=0;
-  const body=this.list().map(r=>{let tot=0,am=0;const cells=S.map((d,k)=>{const z=this.cell(r,d);tot+=z.tot;am+=z.amt||0;col[k]+=z.tot;return `<td>${this.n2(z.tot)}</td>`}).join('');GT+=tot;GP+=am;return `<tr><td>${esc(r.no||'-')}</td><td style="text-align:left"><b>${esc(r.name)}</b></td>${cells}<td><b>${this.n2(tot)}</b></td><td>${am||!tot?am.toFixed(3):'-'}</td></tr>`}).join('');
-  return {hd:['Emp ID','Name',...S.map(d=>String(+d.slice(8))),'Total OT','Amount (KWD)'],body,foot:['','Day total (Total OT)',...col.map(v=>this.n2(v)),this.n2(GT),GP.toFixed(3)]}},
- view(){return this.mode==='month'?this.monTbl():this.sel.length===1?this.dayTbl():this.selTbl()},
- table(t,ed){return `<div style="overflow-x:auto"><table class="ktot" style="border-collapse:collapse;font-size:12px;min-width:700px;width:100%;text-align:center"><tr style="background:#1f3a5f;color:#fff">${t.hd.map(h=>`<th>${h}</th>`).join('')}</tr>${t.body}<tr style="font-weight:700;background:#e8eef6">${t.foot.map(h=>`<td>${h}</td>`).join('')}</tr></table></div>`},
- title(){const[a,b]=cycRange(this.cy);const f=s=>s.split('-').reverse().join('/');return 'KNPC Shutdown Overtime, '+monthLabel(this.cy)+' payroll cycle ('+f(a)+' to '+f(b)+')'},
- async open(){const old=document.getElementById('kto');if(old)old.remove();if(!P.owner)return;if(!this.cy){this.cy=cycOf(ymd(new Date()));}if(!this.sel.length)this.sel=[ymd(new Date())];await this.load();
-  const o=document.createElement('div');o.id='kto';o.style.cssText='position:fixed;inset:0;background:var(--bg,#fff);color:var(--ink,#222);z-index:99990;overflow:auto;padding:12px';
-  const draw=()=>{const D=this.days(),chips=D.map(d=>`<button type="button" data-kd="${d}" style="padding:4px 8px;margin:2px;border-radius:14px;border:1px solid #1f3a5f;${this.sel.includes(d)?'background:#1f3a5f;color:#fff':(this.D[d]?'background:#e8eef6;color:#000':'background:transparent')}">${+d.slice(8)}${toDate(d).getDay()===5?' Fri':''}</button>`).join('');
-   const t=this.view(),[a,b]=cycRange(this.cy),f=s=>s.split('-').reverse().join('/');
-   o.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button type="button" id="ktoback" class="sec">\u2039 Back</button><b style="font-size:16px">KNPC Shutdown Overtime</b></div>
-  <div class="seg" style="margin-bottom:8px"><button type="button" data-km="day" class="${this.mode==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.mode==='month'?'on':''}">Month</button></div>
-  <div style="margin-bottom:6px"><label>Payroll cycle <input type="month" id="ktoc" value="${this.cy}" style="width:auto"></label> <small class="bl">${monthLabel(this.cy)} payroll: ${f(a)} to ${f(b)}. Tap several days to select them.</small><div>${chips}<button type="button" data-kall="1" style="padding:4px 9px;margin:2px;border-radius:14px;border:1px dashed #888;background:transparent">All days</button></div></div>
-  <div class="row lrow" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><button type="button" id="ktoadd">+ Add person</button><button type="button" id="ktosup">Supplier salaries</button><span style="flex:1"></span><button type="button" id="ktox">Export Excel</button><button type="button" id="ktoi">Import Excel</button><button type="button" id="ktoshare">Share</button><button type="button" id="ktoprint">Print</button></div>
-  <div style="font-weight:700;margin-bottom:4px">Project: FAB/KGOC \u00b7 ${this.mode==='day'&&this.sel.length===1?'Date: '+f(this.sel[0]):this.sel.length+' days selected'} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5)</div>${this.table(t)}
-  <small class="bl">+1 day = the shift ends the next day (yellow row). Hours come from the imported sheet or typed by hand, not from attendance. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only.</small>
-  <style>.ktot td,.ktot th{border:1px solid #0002;padding:4px 5px}.kin{width:52px;text-align:center;border:1px solid #0003;border-radius:5px;padding:2px;background:transparent;color:inherit}</style><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
-   o.querySelector('#ktoback').onclick=()=>o.remove();o.querySelectorAll('[data-km]').forEach(x=>x.onclick=()=>{this.mode=x.dataset.km;draw()});
-   o.querySelector('#ktoc').onchange=async e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){this.cy=e.target.value;this.sel=[cycRange(this.cy)[0]];await this.load();draw()}};
-   o.querySelectorAll('[data-kd]').forEach(x=>x.onclick=()=>{const d=x.dataset.kd,k=this.sel.indexOf(d);if(k>=0){if(this.sel.length>1)this.sel.splice(k,1)}else this.sel.push(d);draw()});
-   o.querySelector('[data-kall]').onclick=()=>{this.sel=this.days();draw()};
-   o.querySelectorAll('.kchk').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key),{y:i.checked});await this.put(d,r,c);draw()});
-   o.querySelectorAll('.kin').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key));let v=i.value.trim();if(i.dataset.kf==='x'){v=parseFloat(v);if(isNaN(v)||v<0)v=0}else if(v&&this.f(v)==null){alert('Time must look like 6:00 or 18:30');draw();return}c[i.dataset.kf]=v;await this.put(d,r,c);draw()});
-   o.querySelector('#ktoadd').onclick=async()=>{const n=prompt('Employee number (leave empty for a supplier person):');if(n===null)return;let no=n.trim(),name='',des='';if(no){const e=data.find(x=>this.nn(x.no)===this.nn(no));if(!e){alert('No employee with number '+no);return}name=e.en;des=e.title||'';no=e.no}else{name=(prompt('Supplier person name:')||'').trim();if(!name)return;des=(prompt('Designation (optional):')||'').trim()}
-    const r={key:this.key(no,name),no,name,des,supplier:!no};this.rows[r.key]=r;await this.put(this.sel[0],r,this.cellOf(this.sel[0],r.key));draw()};
-   o.querySelector('#ktosup').onclick=async()=>{const sup=this.list().filter(r=>r.supplier);if(!sup.length){alert('No supplier people yet. Add one first.');return}const nm=prompt('Supplier person name to change:\n'+sup.map(r=>r.name+' = '+this.basic(r)+' KWD').join('\n'),sup[0].name);if(!nm)return;const v=parseFloat(prompt('Monthly salary (KWD) for '+nm+':',this.SUP));if(!(v>0))return;const q=await sb.from('kto_suppliers').upsert({name:nm.trim().toLowerCase(),monthly:v},{onConflict:'name'});if(q.error){alert('Could not save: '+q.error.message);return}this.sup[nm.trim().toLowerCase()]=v;try{logAct('edit','kto supplier',nm,'monthly salary '+v)}catch(_){}draw()};
-   const html=()=>`<div style="font:600 13px system-ui;margin-bottom:6px">${esc(this.title())}</div>`+this.table(this.view());
-   const css='.ktot td,.ktot th{border:1px solid #888;padding:3px 4px;font-size:11px}.ktot th{background:#1f3a5f;color:#fff}';
-   o.querySelector('#ktoprint').onclick=()=>showPV(this.title(),html(),css);o.querySelector('#ktoshare').onclick=()=>showPV(this.title(),html(),css);
-   o.querySelector('#ktox').onclick=()=>{if(typeof XLSX==='undefined'){alert('The Excel library did not load.');return}const t=this.view(),tmp=document.createElement('div');tmp.innerHTML='<table><tr>'+t.hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+t.body.replace(/<input[^>]*value="([^"]*)"[^>]*>/g,'$1').replace(/<input type="checkbox"[^>]*checked[^>]*>/g,'1').replace(/<input type="checkbox"[^>]*>/g,'')+'</table>';const ws=XLSX.utils.table_to_sheet(tmp.firstChild),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'KNPC OT');XLSX.writeFile(wb,'knpc-shutdown-overtime-'+this.cy+(this.sel.length===1&&this.mode==='day'?'-'+this.sel[0]:'')+'.xlsx')};
-   const fi=o.querySelector('#ktof');o.querySelector('#ktoi').onclick=()=>{if(this.sel.length!==1||this.mode!=='day'){alert('Select one day in Day view first. The import fills that day.');return}fi.click()};
-   fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(typeof XLSX==='undefined'){alert('The Excel library did not load.');return}const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-    let hi=A.findIndex(r=>r.some(c=>/time in/i.test(String(c))));if(hi<0){alert('Could not find the "Time In" column. Use the same layout as the export.');return}
-    const H=A[hi].map(c=>String(c).trim().toLowerCase()),ix=n=>H.findIndex(c=>c.startsWith(n)),iN=ix('emp'),iNm=ix('name'),iD=ix('designation'),iI=ix('time in'),iO=ix('time out'),iY=ix('+1'),iX=ix('extra');
-    const tm=v=>{if(typeof v==='number'){const m=Math.round(v*1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')}return String(v||'').trim()};
-    const P=[];for(const r of A.slice(hi+1)){const nm=String(r[iNm]||'').trim();if(!nm||/total/i.test(nm))continue;const no=String(r[iN]||'').replace(/\D/g,'').replace(/^0+/,'');const e=no?data.find(x=>this.nn(x.no)===no):null;P.push({no:e?e.no:'',name:e?e.en:nm,des:String(r[iD]||'').trim()||(e&&e.title)||'',tin:tm(r[iI]),tout:tm(r[iO]),y:!!String(r[iY]||'').trim()&&String(r[iY]).trim()!=='0',x:parseFloat(r[iX])||0,unk:!!no&&!e})}
-    const bad=P.filter(p=>p.unk).length;if(!P.length){alert('No rows found.');return}
-    if(!confirm('Import '+P.length+' rows into '+this.sel[0].split('-').reverse().join('/')+(bad?'\n'+bad+' employee numbers are not in the app and will be skipped.':'')+'\nExisting hours for the same people on that day will be replaced.'))return;
-    let n=0;for(const p of P){if(p.unk)continue;const r={key:this.key(p.no,p.name),no:p.no,name:p.name,des:p.des,supplier:!p.no};this.rows[r.key]=r;if(await this.put(this.sel[0],r,{tin:p.tin,tout:p.tout,y:p.y,x:p.x}))n++}
-    try{logAct('add','kto import',this.sel[0],n+' rows')}catch(_){}toast('Imported '+n+' rows');fi.value='';draw()};
-  };
-  draw();document.body.appendChild(o)}};
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-kto]');if(b){ev.stopPropagation();KTO.open()}},true);
 
 document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('[data-perm]');if(a){ev.stopPropagation();PRM.open();return}
  const b=ev.target.closest&&ev.target.closest('[data-f09]');if(b){ev.stopPropagation();const l=leaves.find(x=>x.id===b.dataset.f09);if(l)FRM.show('Leave form F-09',FRM.f09(l))}},true);
