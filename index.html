@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-295 -->
+<!-- build: team-294 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2240,10 +2240,6 @@ GEO.load=async function(){
   const a=await sb.from('work_locations').select('*').eq('active',true).order('created_at');if(!a.error)GEO.L=a.data||[];
   const b=await sb.from('punch_log').select('*').eq('day',aDate).order('ts');
   if(!b.error){GEO.G={};(b.data||[]).forEach(x=>{(GEO.G[x.emp_id]=GEO.G[x.emp_id]||[]).push(x)})}
-  try{const q=await sb.from('punch_requests').select('*').order('created_at',{ascending:false}).limit(200);if(!q.error){const rows=q.data||[],me2=myId(),lim=Date.now()-3*86400000;
-   PREQ.A=rows.filter(x=>x.status==='pending').map(x=>({id:x.id,emp:x.emp_id,kind:x.kind,reqTime:x.req_time,reqAt:x.created_at,lat:x.lat==null?'':(+x.lat).toFixed(6),lon:x.lon==null?'':(+x.lon).toFixed(6),acc:x.acc_m||0,dist:x.dist_m||0,place:x.place||'',status:'pending'}));
-   PREQ.notices=rows.filter(x=>x.status!=='pending'&&x.emp_id===me2&&x.decided_at&&new Date(x.decided_at).getTime()>lim).map(x=>({id:x.id,emp:x.emp_id,status:x.status,kind:x.kind,reqTime:x.req_time,by:x.decided_by_name||'the approver',at:x.decided_at}))}}catch(_e){}
-  try{const o=await sb.rpc('punch_officers');if(!o.error)PREQ.pos=(o.data||[]).map(x=>({id:x.emp_no,name:x.name,g:!!x.can_punch_req}))}catch(_e){}
   const c=await sb.from('punch_anywhere').select('*').eq('revoked',false).gt('valid_until',new Date().toISOString());if(!c.error)GEO.A=c.data||[];
   if(tab===1&&!document.querySelector('#locbox input:focus,#locbox select:focus'))render();
  }catch(e){console.warn('geo',e)}
@@ -2256,34 +2252,11 @@ GEO.html=function(){
  if(me&&!attEx(data.find(x=>x.id===me)||{})){
   const my=(GEO.G[me]||[]).filter(x=>x.source==='Punch'),r=rec(ymd(new Date()),me),mine=data.find(x=>x.id===me),n=mine?GEO.locOf(projNorm(mine.dept||'')):null;
   const al=GEO.A.find(x=>x.emp_id===me);
-  const myNot=PREQ.notices.filter(x=>x.emp===me);
-  if(myNot.length){
-   window.__prqT=window.__prqT||{};
-   h+='<div class="arow" id="prqnot"><b>Punch request updates</b>'+myNot.map(x=>'<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:'+(x.status==='approved'?'#e7f6ec':'#fde8e8')+';font-size:13px"><b style="color:'+(x.status==='approved'?'#177245':'#b3261e')+'">'+(x.status==='approved'?'Approved':'Rejected')+'</b> · '+(x.kind==='in'?'In':'Out')+' at '+esc(x.reqTime)+' · by '+esc(x.by)+(x.status==='approved'?' · the punch counts at the request time':' · no punch was recorded')+'</div>').join('')+'</div>';
-   myNot.forEach(x=>{const kk=x.id+':'+x.status;if(!window.__prqT[kk]){window.__prqT[kk]=1;setTimeout(()=>{try{toast('Punch request '+(x.kind==='in'?'in':'out')+' at '+x.reqTime+' '+x.status+' by '+x.by)}catch(_){}},700)}});
-  }
-  if(PREQ.cov&&PREQ.cov.emp===me&&Date.now()-PREQ.cov.at<PREQ.WIN){h+='<div class="arow" style="background:#e7f6ec"><b style="color:#177245">Recorded outside the work location at '+esc(PREQ.cov.rt)+'</b><small class="bl">Covered by your approved request at '+esc(PREQ.cov.lt)+' (within 3 hours) - no new request needed. The cover is fixed: 3 hours after the approved request, a new request is required.</small></div>'}
   h+=`<div class="arow" id="pcard"><b>My punch</b><small class="bl">${n?'Work location: '+esc(n.name)+' (within '+n.radius_m+' m).':'No work location is set for your project yet, so punching works as before.'}${al?' Punch from anywhere is allowed for you until '+esc(new Date(al.valid_until).toLocaleString('en-GB'))+'.':''}</small>
   <div class="times" style="grid-template-columns:1fr 1fr;margin-top:8px"><div class="t"><span>Today in</span><div><b>${r.in&&r.in!=='NP'?esc(r.in):'-'}</b></div></div><div class="t"><span>Today out</span><div><b>${r.out&&r.out!=='NP'?esc(r.out):'-'}</b></div></div></div>
   <div class="row lrow" style="margin-top:8px"><button data-gp="in" ${GEO.busy?'disabled':''}>Punch in</button><button data-gp="out" ${GEO.busy?'disabled':''}>Punch out</button></div>
   <small class="bl">Your position is read only when you tap, and it is saved with the punch (place, time, inside or outside). Location permission is required.</small><div id="pmsg" class="note" style="display:none"></div></div>`;
  }
- const pmOf=e=>{try{return (ORG.proj&&e&&ORG.proj[e.dept])||''}catch(_){return ''}};
-  const canAppr=r=>P.owner||r.emp!==myId(); /* the database only returns requests this user may decide */
- const vis=PREQ.list().filter(canAppr);
- const iAmPM=PREQ.list().some(r=>myId()===pmOf(data.find(x=>x.id===r.emp)));
- if(vis.length){
-  /* approver rule: owner + the project manager of the employee's project; a punch officer approves only when the PM/owner granted it (mock store PO_GRANTS; real build = a switch on the officer's user record, set by owner/PM) */
-  const pos=PREQ.pos||[];
-  const grantRow=(P.owner||iAmPM)&&pos.length?'<div style="margin:6px 0 2px"><small class="bl">Punch officers - approve only with your grant:</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+pos.map(po=>{const g=!!po.g;return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#ddd);border-radius:20px;padding:2px 6px 2px 10px;font-size:12px">'+esc(po.name)+'<button type="button" data-pogrant="'+po.id+'" style="border:1px solid var(--line,#ccc);background:'+(g?'#e7f6ec':'#f4f4f4')+';color:'+(g?'#177245':'#667')+';border-radius:20px;padding:1px 8px;font-size:11px;cursor:pointer">'+(g?'granted':'grant')+'</button></span>'}).join('')+'</div></div>':'';
-  h+='<div class="arow"><b>Punch requests ('+vis.length+')</b><small class="bl">Outside-radius punches waiting for approval. The punch counts from the request time. Who can approve: the owner and the project manager.</small>'+grantRow+vis.map(r=>{
-   const e=data.find(x=>x.id===r.emp)||{};
-   const pm=pmOf(e),pme=pm&&data.find(x=>x.id===pm);
-   return '<div style="padding:8px 0;border-top:1px solid var(--line,#eee)"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(NM(e)||r.emp)+'</b><b>'+(r.kind==='in'?'In':'Out')+' '+esc(r.reqTime)+'</b></div>'
-   +'<small class="bl">Approvers: Owner'+(pme?' · PM '+esc(NM(pme)):' · no PM set for this project')+'</small>'
-   +'<small class="bl">'+esc(r.place||'Work location')+' \u00b7 '+r.dist+' m outside \u00b7 GPS accuracy about '+r.acc+' m \u00b7 <a href="https://www.google.com/maps?q='+r.lat+','+r.lon+'" target="_blank" rel="noopener">Map</a></small>'
-   +'<div class="row lrow" style="margin-top:6px"><button type="button" class="save" data-pra="'+r.id+'">Approve</button><button type="button" class="del" data-prr="'+r.id+'">Reject</button></div></div>'}).join('')+'</div>'}
-
  /* owner: set location per project */
  if(P.owner){
   const pj=GEO.projs(),names=Object.keys(pj).sort();
@@ -2316,41 +2289,14 @@ GEO.decorate=function(){
   row.insertAdjacentHTML('beforeend',`<div class="gallow" style="padding:4px 14px 8px;font-size:12px">${al?'Punch from anywhere allowed until '+esc(new Date(al.valid_until).toLocaleString('en-GB'))+' by '+esc(al.allowed_by_name||'')+' \u00b7 ':''}<select data-gaw="${esc(id)}"><option value="">Allow punch from anywhere...</option><option value="1">Today only</option><option value="3">3 days</option><option value="7">7 days</option></select></div>`)})}
 };
 GEO.manual=async function(id,f,v){try{if(!(P.punch&&sb&&session))return;await sb.rpc('log_manual',{p_emp:id,p_day:aDate,p_kind:f==='out'?'out':'in',p_note:v?String(v):'cleared'});GEO.t=0;GEO.load()}catch(e){console.warn(e)}};
-const PREQ={A:[],notices:[],pos:[],WIN:3*3600*1000,
- can(emp){return emp&&!this.A.some(r=>r.emp===emp&&r.status==='pending')},
- list(){return this.A.filter(r=>r.status==='pending')},
- async ask(kind){
-  const eid=myId(),mine=data.find(x=>x.id===eid)||{},n=mine?GEO.locOf(projNorm(mine.dept||'')):null;let c=null;
-  try{c=await GEO.getPos()}catch(e){GEO.msg('pmsg',e.message||String(e));return}
-  const hav=(a,b,la,lo)=>{const R=6371000,t=x=>x*Math.PI/180,d=t(la-a),o=t(lo-b),h=Math.sin(d/2)**2+Math.cos(t(a))*Math.cos(t(la))*Math.sin(o/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
-  const dist=n?hav(n.lat,n.lon,c.latitude,c.longitude):0;
-  const now=new Date(),rt=now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kuwait'});
-  hfModal('preqm','<h3 style="margin:0 0 2px">Request punch '+(kind==='in'?'in':'out')+' from here</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:10px">The punch counts from the request time, not the approval time.</div>'
-   +'<div class="kv"><span>Request time</span><div>'+rt+'</div><span>Place</span><div>'+esc(n?n.name:'No work location set')+'</div><span>Distance</span><div>'+(n?dist+' m outside the '+n.radius_m+' m radius':'-')+'</div><span>GPS accuracy</span><div>about '+Math.round(c.accuracy||0)+' m</div></div>'
-   +'<div class="row lrow" style="margin-top:10px"><button type="button" class="save" id="preqgo">Send request</button><button type="button" id="preqx">Cancel</button></div>');
-  const w=document.getElementById('preqm');w.querySelector('#preqx').onclick=()=>w.remove();
-  w.querySelector('#preqgo').onclick=async()=>{const bt=w.querySelector('#preqgo');bt.disabled=true;let c2;try{c2=await GEO.getPos(true)}catch(e){bt.disabled=false;alert(e.message||String(e));return}
-   const q=await sb.rpc('punch_request',{p_kind:kind,p_lat:c2.latitude,p_lon:c2.longitude,p_acc:c2.accuracy,p_fix_ms:c2.ts});
-   if(q.error){bt.disabled=false;alert(q.error.message);return}
-   w.remove();try{logAct('edit','punch request',(kind==='in'?'in':'out')+' at '+rt,dist+' m outside')}catch(_e){};toast('Request sent. Waiting for approval.');GEO.t=0;GEO.load()};
- },
- async decide(id,ok){const r=this.A.find(x=>String(x.id)===String(id));if(!r)return;const e=data.find(x=>x.id===r.emp);
-  const q=await sb.rpc('punch_request_decide',{p_id:id,p_ok:ok});if(q.error){alert(q.error.message);GEO.t=0;GEO.load();return}
-  try{logAct('edit','punch request '+(ok?'approved':'rejected'),NM(e||{})+' '+(r.kind==='in'?'in':'out'),ok?'counts at '+r.reqTime:'')}catch(_e){}
-  toast(ok?'Approved. Punch '+r.kind+' recorded at '+r.reqTime+' (request time).':'Request rejected.');
-  await pullTable('attendance');GEO.t=0;GEO.load()}};
 document.addEventListener('click',async ev=>{
- const b=ev.target.closest&&ev.target.closest('[data-gp],[data-gl],[data-preq],[data-pra],[data-prr],[data-pogrant]');if(!b||tab!==1)return;
- if(b.dataset.pogrant){const po=(PREQ.pos||[]).find(x=>x.id===b.dataset.pogrant);if(!po)return;const on=!po.g;const q=await sb.rpc('set_punch_grant',{p_emp_no:po.id,p_on:on});if(q.error){alert(q.error.message);return}po.g=on;try{logAct('edit','punch officer grant',po.name,on?'granted':'removed')}catch(_e){};render();return}
- if(b.dataset.preq){PREQ.ask(b.dataset.preq);return}
- if(b.dataset.pra){PREQ.decide(b.dataset.pra,true);return}
- if(b.dataset.prr){PREQ.decide(b.dataset.prr,false);return}
+ const b=ev.target.closest&&ev.target.closest('[data-gp],[data-gl]');if(!b||tab!==1)return;
  if(b.dataset.gp){
   if(GEO.busy)return;GEO.busy=true;GEO.msg('pmsg','Reading your location...');
   try{const c=await GEO.getPos(true);const r=await sb.rpc('punch',{p_kind:b.dataset.gp,p_lat:c.latitude,p_lon:c.longitude,p_acc:c.accuracy,p_fix_ms:c.ts});
-   if(r.error)throw new Error(r.error.message);const d=r.data||{};if(d.covered){PREQ.cov={emp:myId(),kind:d.kind,rt:d.time,lt:d.cover_time,at:Date.now()}}
+   if(r.error)throw new Error(r.error.message);const d=r.data||{};
    toast((d.duplicate?'Already recorded \u00b7 ':'')+(d.kind==='in'?'Punched in ':'Punched out ')+d.time+(d.inside===true?' \u00b7 inside '+(d.place||''):d.inside===false?' \u00b7 outside (allowed)':''));await pullTable('attendance');GEO.t=0;GEO.busy=false;render();GEO.load()}
-  catch(e){GEO.busy=false;GEO.msg('pmsg',e.message||String(e));const m=document.getElementById('pmsg');if(m){m.style.background='#fde8e8';if(/outside the work location/i.test(e.message||'')&&PREQ.can(myId()))m.insertAdjacentHTML('beforeend','<div style="margin-top:8px"><button type="button" data-preq="'+b.dataset.gp+'">Request punch from here</button><small class="bl" style="display:block;margin-top:4px">Sends your location and the time now to the owner and your project manager. The punch counts from the time you request.</small></div>')}}
+  catch(e){GEO.busy=false;GEO.msg('pmsg',e.message||String(e));const m=document.getElementById('pmsg');if(m)m.style.background='#fde8e8'}
   return}
  if(!P.owner)return;GEO.isDesk=GEO.isDesk||(()=>{try{return !(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))&&window.matchMedia&&matchMedia('(pointer:fine)').matches}catch(e){return false}})();const k=b.dataset.gl,g=i=>document.getElementById(i);
  if(k==='here'){if(GEO.isDesk&&GEO.isDesk()){GEO.msg('gl-m','Locations can only be set from a phone at the site, not from a computer.');return}GEO.msg('gl-m','Reading your location...');try{const c=await GEO.getPos();const acc=Math.round(c.accuracy||9999);if(acc>50){GEO.msg('gl-m','GPS accuracy is low ('+acc+' m). Step outside, wait a moment and try again.');return}GEO.lastAcc=acc;g('gl-la').value=c.latitude.toFixed(6);g('gl-lo').value=c.longitude.toFixed(6);GEO.msg('gl-m','Got it (accuracy about '+acc+' m). Check the radius, then Save.')}catch(e){GEO.msg('gl-m',e.message)}}
@@ -3531,7 +3477,6 @@ const nvAEV=()=>AEV.filter(a=>!nHid('aev:'+a.id));
 const nvNT=()=>notifs().filter(n=>!nHid('nt:'+n.t+':'+nh((n.k||'')+(n.x||''))));
 const nvINV=()=>invNotifs().filter(n=>!nHid('inv:'+nh(n.x)));
 const nvCU=()=>cuNotifs().filter(n=>!nHid('cu:'+n.cid));
-const nvPR=()=>{try{return (PREQ.notices||[]).filter(n=>n.emp===myId()&&!nHid('pr:'+n.id))}catch(_){return[]}};
 const nNotedIds=()=>{const o={};Object.keys(NACT).forEach(k=>{if(k.indexOf('ov:')===0&&nHid(k))o[k.split(':')[2]]=NACT[k]});return o};
 const nNotedTxt=ids=>{const m=nNotedIds(),n=new Set(ids.filter(i=>m[i])).size;return n?' \u00b7 '+n+' noted':''};
 const nWho=b=>{b=String(b||'');if(b.indexOf('@')<0)return b;try{const e=(data||[]).find(x=>String(x.email||'').toLowerCase()===b.toLowerCase());if(e)return NM(e)+(e.title?' \u00b7 '+TC(e.title):'')}catch(x){}return P.owner?b:''};
@@ -3569,13 +3514,13 @@ async function nClick(ev,o){
 function updBell(){
  const b=$('#bell');if(!b)return;
  const ov=nvOV();
- if(!session||!me||(!myId()&&!ov.length&&!nvEN().length&&!nvAEV().length&&!nvCU().length&&!nvPR().length)){b.style.display='none';return}
- const n=nvNT().length+ov.length+nvEN().length+nvAEV().length+nvINV().length+nvCU().length+nvPR().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
+ if(!session||!me||(!myId()&&!ov.length&&!nvEN().length&&!nvAEV().length&&!nvCU().length)){b.style.display='none';return}
+ const n=nvNT().length+ov.length+nvEN().length+nvAEV().length+nvINV().length+nvCU().length;b.style.display='';$('#bellN').textContent=n?String(n):'';
 }
 function openBell(){
  const OV=nvOV(),EN=nvEN(),L=nvNT(),old=document.getElementById('bellov');if(old)old.remove();
  const o=document.createElement('div');o.id='bellov';o.className='sheet show';
- o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+nvPR().map(n=>'<div class="nitem" data-nk="pr:'+n.id+'"><b style="color:'+(n.status==='approved'?'#177245':'#b3261e')+'">Punch request '+n.status+'</b> '+(n.kind==='in'?'In':'Out')+' at '+esc(n.reqTime)+' · decided by '+esc(n.by)+(n.status==='approved'?' · counts at the request time':'')+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvCU().map(n=>'<div class="nitem" data-nk="cu:'+n.cid+'" data-cunt="'+n.cid+'"><b style="color:#4a5a8a">Petty cash</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvINV().map(n=>'<div class="nitem" data-nk="inv:'+nh(n.x)+'"><b style="color:#7c3aed">Invite</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvAEV().map(a=>'<div class="nitem" data-nk="aev:'+esc(a.id)+'" data-aev="'+esc(a.id)+'"><b style="color:#b8860b">Assignment change</b> '+esc(a.emp_label||a.emp_id)+': '+esc([a.old_dept,a.old_team].filter(Boolean).join(' / ')||'none')+' \u2192 '+esc([a.new_dept,a.new_team].filter(Boolean).join(' / ')||'none')+', effective '+esc(a.effective||'')+(a.changed_by_email?' (by '+esc(a.changed_by_email)+')':'')+'. Payroll is costed to the new project from that date.'+(divMgrC()?'<div class="row lrow"><button type="button" class="save" data-aack="'+esc(a.id)+'">Acknowledge</button></div>':'')+'</div>').join('')+OV.map(x=>'<div class="nitem" data-nk="ov:'+esc(x.o.l.id)+':'+esc(x.e.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">'+(x.o.wd>=EOS_WD?'End-of-service reminder':'Overdue')+'</b> '+esc(NM(x.e))+' was due back '+x.o.ret+' ('+x.o.wd+' working days late) and is still On leave'+(x.o.wd>=EOS_WD?'. Start the end-of-service procedures, or enter a note or an approved extension date.':'')+'<div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-nk="en:'+esc(x.l.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(NM(x.e))+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nk="nt:'+esc(n.t)+':'+nh((n.k||'')+(n.x||''))+'" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellprint">Print</button><button type="button" id="bellpdf">PDF</button><button type="button" id="bellxl">Excel</button>'+(canShare()?'<button type="button" id="bellshare">Share text</button>':'')+'</div><div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
+ o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+nvCU().map(n=>'<div class="nitem" data-nk="cu:'+n.cid+'" data-cunt="'+n.cid+'"><b style="color:#4a5a8a">Petty cash</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvINV().map(n=>'<div class="nitem" data-nk="inv:'+nh(n.x)+'"><b style="color:#7c3aed">Invite</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvAEV().map(a=>'<div class="nitem" data-nk="aev:'+esc(a.id)+'" data-aev="'+esc(a.id)+'"><b style="color:#b8860b">Assignment change</b> '+esc(a.emp_label||a.emp_id)+': '+esc([a.old_dept,a.old_team].filter(Boolean).join(' / ')||'none')+' \u2192 '+esc([a.new_dept,a.new_team].filter(Boolean).join(' / ')||'none')+', effective '+esc(a.effective||'')+(a.changed_by_email?' (by '+esc(a.changed_by_email)+')':'')+'. Payroll is costed to the new project from that date.'+(divMgrC()?'<div class="row lrow"><button type="button" class="save" data-aack="'+esc(a.id)+'">Acknowledge</button></div>':'')+'</div>').join('')+OV.map(x=>'<div class="nitem" data-nk="ov:'+esc(x.o.l.id)+':'+esc(x.e.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">'+(x.o.wd>=EOS_WD?'End-of-service reminder':'Overdue')+'</b> '+esc(NM(x.e))+' was due back '+x.o.ret+' ('+x.o.wd+' working days late) and is still On leave'+(x.o.wd>=EOS_WD?'. Start the end-of-service procedures, or enter a note or an approved extension date.':'')+'<div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-nk="en:'+esc(x.l.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(NM(x.e))+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nk="nt:'+esc(n.t)+':'+nh((n.k||'')+(n.x||''))+'" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellprint">Print</button><button type="button" id="bellpdf">PDF</button><button type="button" id="bellxl">Excel</button>'+(canShare()?'<button type="button" id="bellshare">Share text</button>':'')+'</div><div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
  document.body.appendChild(o);nDecorate(o);
  o.addEventListener('click',ev=>{
   if(ev.target.closest&&ev.target.closest('.nact,.nacd')){nClick(ev,o);return}
@@ -6446,7 +6391,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=295;if(location.protocol==='file:')return;
+(()=>{const BUILD=294;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
