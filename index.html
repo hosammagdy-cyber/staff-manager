@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-285 -->
+<!-- build: team-286 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1527,8 +1527,7 @@ async function secShareGo(e,grp,nm,k,isPay,cust){
    const buf=await wb.xlsx.writeBuffer(),bl=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),u=URL.createObjectURL(bl),a=document.createElement('a');
    a.href=u;a.download=(NM(e)+' - '+nm).replace(/[^\w .-]+/g,'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('Excel downloaded')}catch(err){console.warn(err);toast('Could not build the Excel file')}
   return}
- openPrint(NM(e),sub,html,'portrait');
- if(k==='pdf')setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)}
+ openPrint(NM(e),sub,html,'portrait')}
 function profLinks(e){
  const root=$('#pbody');if(!root)return;
  const et=tasks.filter(t=>tHas(t,e.id));
@@ -1586,7 +1585,6 @@ document.addEventListener('click',e=>{
  const ln=x=>NM(x.e)+': '+x.lbl+' '+(x.days<0?'expired '+(-x.days)+' day'+(x.days<-1?'s':'')+' ago ('+x.d+')':x.days+' day'+(x.days==1?'':'s')+' left ('+x.d+')');
  if(b.dataset.ra==='share'){if(!canShare())return;shareTxt('Civil ID alerts \u00b7 '+td,'Dear Team,\n\nThe following Civil ID / residency expiries need action:\n\n'+a.map(x=>'- '+ln(x)).join('\n')+'\n\nKindly start the renewals and confirm once done.\n\nThank you.');return}
  openPrint('Civil ID alerts',a.length+' alert'+(a.length==1?'':'s')+' \u00b7 '+td,'<table><tr><th>Employee</th><th>Employee ID</th><th>Document</th><th>Expiry</th><th>Status</th></tr>'+a.map(x=>'<tr><td><b>'+esc(TC(x.e.en))+'</b></td><td>'+esc(x.e.no)+'</td><td>'+esc(x.lbl)+'</td><td>'+esc(x.d)+'</td><td>'+(x.days<0?'Expired '+(-x.days)+' days ago':x.days+' days left')+'</td></tr>').join('')+'</table>','portrait');
- if(b.dataset.ra==='pdf')setTimeout(()=>{const p=document.getElementById('pvpdf');if(p)p.click()},50);
 });
 document.addEventListener('click',e=>{
  const t=e.target;if(!t.closest)return;
@@ -2011,7 +2009,7 @@ function printTab(){
 }
 $('#pcard').onclick=()=>{const id=profId;closeProf();openCard(id)};
 $('#pprint2').onclick=()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait')})};
-$('#ppdf2').onclick=async()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait');setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50)})};
+$('#ppdf2').onclick=async()=>{const html0=pbHtml(),e=data.find(x=>x.id===profId);if(!e)return;askSal(w=>{openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?html0:stripSalHtml(html0),'portrait')})};
 $('#ppdf').onclick=async()=>{const e=data.find(x=>x.id===slipId);if(!e)return;if(!await prtAsk('Payslip','portrait','Save PDF'))return;const b=$('#ppdf'),t=b.textContent;b.disabled=true;b.textContent='Saving\u2026';
  try{await savePdf($('#slip'),'Payslip - '+NM(e)+' - '+pMonth,'portrait')}catch(err){alert('Could not create the PDF. Check your internet connection and try again.')}
  b.disabled=false;b.textContent=t};
@@ -3546,8 +3544,7 @@ function openBell(){
    const td=ymd(new Date());
    if(bi==='bellshare'){shareTxt('Notifications \u00b7 '+td,'Dear Team,\n\nPlease find the current notifications below:\n\n'+its.map(x=>'- '+(x[0]?x[0]+': ':'')+x[1]).join('\n')+'\n\nThank you.');return}
    o.remove();openPrint('Notifications',its.length+' item'+(its.length==1?'':'s')+' \u00b7 '+td,'<table><tr><th>Type</th><th>Details</th></tr>'+its.map(x=>'<tr><td><b>'+esc(x[0])+'</b></td><td>'+esc(x[1])+'</td></tr>').join('')+'</table>','portrait');
-   if(bi==='bellpdf')setTimeout(()=>{const b=document.getElementById('pvpdf');if(b)b.click()},50);
-   return}
+      return}
   if(ev.target===o||ev.target.id==='bellclose'){o.remove();return}
   if(ev.target.id==='bellread'){nSave({seen:new Date().toISOString(),known:tasks.filter(t=>tHas(t,myId())).map(t=>t.id)});o.remove();updBell();return}
   const ak=ev.target.closest('[data-aack]');if(ak){ak.disabled=true;sb.from('assignment_events').update({status:'ack',ack_by:(session.user.email||''),ack_at:new Date().toISOString()}).eq('id',ak.dataset.aack).then(async r=>{if(r.error)toast('Could not acknowledge: '+r.error.message);else{toast('Acknowledged');await pullAev();o.remove();openBell()}});return}
@@ -6368,7 +6365,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=285;if(location.protocol==='file:')return;
+(()=>{const BUILD=286;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
