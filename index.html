@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-309 -->
+<!-- build: team-310 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -7267,16 +7267,21 @@ const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,q:'',RATE:1.25,FRI:1.5,BASE:
    const SCD=this.scope().filter(d=>this.has(d)),AG=this.agg(SCD),K={ot:AG.reduce((p,x)=>p+x.tot,0),am:AG.reduce((p,x)=>p+(x.am||0),0),ppl:AG.filter(x=>x.tot>0||x.h>0).length};
    const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
    const rail=D.map(d=>{const w=toDate(d).getDay(),h=dt[d]?Math.max(.18,dt[d]/mx):.12;return `<button type="button" class="kx-d${this.sel.includes(d)?' on':''}${w===5?' fri':''}" data-kd="${d}"><span>${WD[w]}</span><b>${+d.slice(8)}</b><i style="opacity:${h.toFixed(2)}"></i></button>`}).join('');
-   o.innerHTML=`<style>${KTO_CSS}${KTO_CSS2}${KTO_CSS3}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
+   const H=`<style>${KTO_CSS}${KTO_CSS2}${KTO_CSS3}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
   <div class="kx-body"><div class="kx-cyc"><button type="button" class="kx-ic" data-kc="-1">\u2039</button><div><b>${monthLabel(this.cy)}</b><small>Calendar month ${f(a)} to ${f(b)}</small></div><button type="button" class="kx-ic" data-kc="1">\u203a</button><input type="month" id="ktoc" value="${this.cy}" style="display:none"></div>
   <div class="kx-kpi"><div class="kx-k"><small>Total overtime</small><b>${this.n2(K.ot)} h</b></div><div class="kx-k"><small>Amount (KWD)</small><b>${K.am.toFixed(3)}</b></div><div class="kx-k"><small>People</small><b>${K.ppl}</b></div><div class="kx-k"><small>Days recorded</small><b>${SCD.length}</b></div></div>
-  <div class="kx-sr"><input id="ktoq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by employee number or name" value="${esc(this.q)}">${this.q?'<button type="button" id="ktoqx" aria-label="Clear search">\u00d7</button>':''}</div>
+  <div class="kx-sr"><input id="ktoq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by employee number or name" value="${esc(this.q)}">${this.q?'<button type="button" id="ktoqx" aria-label="Clear search">\u00d7</button>':''}</div>
   <div class="kx-rail">${rail}<button type="button" class="kx-d" data-kall="1"><span>All</span><b>\u2211</b><i></i></button></div>
   <div class="kx-mrow">${this.months().map(m=>`<button type="button" class="kx-mc${this.ms.includes(m)?' on':''}" data-kms="${m}">${this.mlab(m)}</button>`).join('')}</div>
   <div class="kx-bar"><div class="kx-seg"><button type="button" data-km="day" class="${this.eff()==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.eff()==='month'?'on':''}">Month</button></div>${(this.sel.length||this.ms.length)?`<button type="button" id="ktoclr" class="kx-clr">Clear (${this.sel.length+this.ms.length})</button>`:''}<span class="kx-sp"></span><button type="button" id="ktoadd" class="kx-btn">+ Add person</button><button type="button" id="ktosup" class="kx-btn">Supplier salaries</button><button type="button" id="ktox" class="kx-btn">Export Excel</button></div>
   <div class="kx-ph"><b>Project: FAB/KGOC</b> \u00b7 ${this.scopeLabel()}${this.q.trim()?' \u00b7 search <bdi>'+esc(this.q.trim())+'</bdi>: '+this.list().length+' people':''} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>
   ${this.eff()==='day'&&this.sel.length===1?'':'<div class="kx-hint">Tap a person to see all the selected days, with print, PDF or Excel.</div>'}<div class="kx-card">${this.table(t)}</div>
   <div class="kx-note">+1 day = the shift ends the next day (yellow row). Sheet days up to 28/11/2026 keep the overtime written in the KNPC sheet; from 29/11/2026 the app formula applies. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only. This screen reads and writes only its own overtime tables, never attendance, punch or employee data.</div></div><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
+   {const oS=o.querySelector('#ktoq'),t=document.createElement('div');t.innerHTML=H;const nS=t.querySelector('#ktoq');
+    if(!oS||!nS)o.innerHTML=H;
+    else{let a=oS,b=nS;while(a!==o){const pa=a.parentNode,pb=b.parentNode,bf=[],af=[];let seen=false;for(let c=pb.firstChild;c;c=c.nextSibling){if(c===b){seen=true;continue}(seen?af:bf).push(c)}
+      [...pa.childNodes].forEach(c=>{if(c!==a)pa.removeChild(c)});bf.forEach(c=>pa.insertBefore(c,a));af.forEach(c=>pa.appendChild(c));a=pa;b=pb}
+     if(oS.value!==this.q)oS.value=this.q}}
    o.querySelectorAll('table.kcard').forEach(tb=>{const h=[...tb.rows[0].cells].map(c=>c.textContent.trim());[...tb.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{c.dataset.l=h[i]||''}))});
    {const rl=o.querySelector('.kx-rail'),on=rl&&rl.querySelector('.kx-d.on');if(on)rl.scrollLeft=Math.max(0,on.offsetLeft-rl.clientWidth/2+23)}
    o.querySelectorAll('[data-kc]').forEach(x=>x.onclick=async()=>{const [y,m]=this.cy.split('-').map(Number),d=new Date(y,m-1+ +x.dataset.kc,1);this.cy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');draw()});
@@ -7297,8 +7302,8 @@ const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,q:'',RATE:1.25,FRI:1.5,BASE:
    {const clr=o.querySelector('#ktoclr');if(clr)clr.onclick=()=>{this.sel=[];this.ms=[];this.mode='month';draw()}}
    o.querySelectorAll('tr[data-ke]').forEach(tr=>tr.onclick=ev=>{if(ev.target.closest('input'))return;const sc=this.scope().filter(d=>this.has(d));if(sc.length>1)this.emp(tr.dataset.ke,o,sc)});
    {const qi=o.querySelector('#ktoq'),qx=o.querySelector('#ktoqx');
-    qi.oninput=()=>{this.q=qi.value;const p=qi.selectionStart;draw();const n=o.querySelector('#ktoq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
-    if(qx)qx.onclick=()=>{this.q='';draw();o.querySelector('#ktoq').focus()}}
+    if(!qi.__b){qi.__b=1;qi.oninput=()=>{this.q=qi.value;draw()};qi.onkeydown=e=>{if(e.key==='Enter')qi.blur()}}
+    if(qx)qx.onclick=()=>{this.q='';qi.value='';draw();qi.focus()}}
    o.querySelector('#ktoi').onclick=()=>KTO.imp(o,draw);
   };
   draw();document.body.appendChild(o)}};
