@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-292 -->
+<!-- build: team-286 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -5228,7 +5228,7 @@ $('#ref').onclick=async()=>{
   else if(D.slv){tab=2;lMode='requests';render()}
   else if(D.satt){tab=1;aMode='day';aDate=D.satt;render()}
   else if(D.spay){tab=3;render()}};
- $('#sch').onclick=()=>{ov.style.display='';res.innerHTML='';inp.value='';setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(e){inp.focus()}},50)};
+ $('#sch').onclick=()=>{ov.style.display='';res.innerHTML='';inp.value='';setTimeout(()=>inp.focus(),50)};
  $('#schx').onclick=()=>{ov.style.display='none'}}
 $('#out').onclick=doSignOut;
 $('#undo').onclick=undo;
@@ -5372,8 +5372,7 @@ async function checkVer(){
   const cur=(document.documentElement.outerHTML.match(/build: team-\d+/)||[''])[0];if(!cur)return;
   const txt=await (await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text(),lv=(txt.match(/build: team-\d+/)||[''])[0];
   if(!lv||lv===cur)return;
-  const so=document.getElementById('schov');
-  const busy=document.querySelector('.sheet.show,#lvpop,#tmpop,#expop,#bellov')||(so&&so.style.display!=='none');
+  const busy=document.querySelector('.sheet.show,#lvpop,#tmpop,#expop,#bellov');
   if(!busy){location.reload();return}
   let b=document.getElementById('upban');
   if(!b){b=document.createElement('div');b.id='upban';b.className='rban';b.style.cssText='cursor:pointer;position:sticky;top:0;z-index:50';b.textContent='A new version is ready. Tap to update.';b.onclick=()=>location.reload();const m=$('#main');m.parentNode.insertBefore(b,m)}
@@ -6366,7 +6365,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=292;if(location.protocol==='file:')return;
+(()=>{const BUILD=286;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
