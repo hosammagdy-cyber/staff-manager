@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-302 -->
+<!-- build: team-301 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -465,8 +465,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
 const isPlan=()=>{try{if(me&&me.can_planning)return true;const e=myEmp();return !!e&&asgList(e).some(a=>nk(a.team)==='planning')}catch(x){return false}};
 let CU_MINE=false;
-const allow=i=>i==14?!!P.owner:i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
-const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,6,7,8],NAVPIN=[11,0,2,5];
+const allow=i=>i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
+const NAVORD=[11,0,1,2,3,4,5,9,10,12,13,6,7,8],NAVPIN=[11,0,2,5];
 function navBadge(i,pl,cpn){const b=n=>` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>`;return (i==2&&pl?b(pl):'')+(i==10&&cpn?b(cpn):'')}
 function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuErr)cuLoad();const cpn=cuPendAll().length;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length:0;
  const al=NAVORD.filter(i=>allow(i));let pin=al,rest=[];
@@ -809,7 +809,6 @@ function render(){try{carryLoad()}catch(_c){}
  if(tab==10){renderCustody();return}
  if(tab==12){renderHousing();return}
  if(tab==13){renderFleet();return}
- if(tab==14){renderForms();return}
  const k=q.trim().toLowerCase();
  const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
@@ -2747,7 +2746,7 @@ function lvFilterBar(){
  const sel=(k,lab,set)=>`<select data-lflt="${k}" aria-label="${lab}"><option value="">${lab}: all</option>${[...set].sort((x,y)=>x.localeCompare(y)).map(v=>`<option${lov[k]===v?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
  return `<div class="arow" style="padding:10px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${sel('proj','Project',pr)}${sel('team','Team',tm)}${sel('title','Title',ti)}<input type="search" data-lflt="q" placeholder="Name or number" value="${esc(lov.q)}"></div></div>`}
 function lvPeriodBar(){
- return ((P.owner?`<button type="button" data-perm="1" class="sec" style="width:100%;margin:0 0 10px;padding:11px;border-radius:11px;font-weight:700">Time permissions</button>`:'')+P.edit||P.approve?`<button type="button" data-lxl="1" class="save" style="width:100%;margin:0 0 10px;padding:11px;border-radius:11px;font-weight:700">Export leave report (Excel)</button>`:'')+(P.owner?`<button type="button" data-limp="1" class="sec" style="width:100%;margin:0 0 10px;padding:11px;border-radius:11px;font-weight:700">Import leave (Excel)</button>`:'')+`<div class="dnav"><button data-ly="-1" aria-label="Previous year">\u2039</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">\u203a</button></div><div class="chips"><button data-lmo="0" class="${lov.m===0?'on':''}">Whole year</button>${LVMON.map((n,i)=>`<button data-lmo="${i+1}" class="${lov.m===i+1?'on':''}">${n}</button>`).join('')}</div>`}
+ return (P.edit||P.approve?`<button type="button" data-lxl="1" class="save" style="width:100%;margin:0 0 10px;padding:11px;border-radius:11px;font-weight:700">Export leave report (Excel)</button>`:'')+(P.owner?`<button type="button" data-limp="1" class="sec" style="width:100%;margin:0 0 10px;padding:11px;border-radius:11px;font-weight:700">Import leave (Excel)</button>`:'')+`<div class="dnav"><button data-ly="-1" aria-label="Previous year">\u2039</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">\u203a</button></div><div class="chips"><button data-lmo="0" class="${lov.m===0?'on':''}">Whole year</button>${LVMON.map((n,i)=>`<button data-lmo="${i+1}" class="${lov.m===i+1?'on':''}">${n}</button>`).join('')}</div>`}
 const LVCOL={annual:'#0f6b57',emergency:'#c2473e',sick:'#b9791c',unpaid:'#6f7a73'};
 function lvOverview(){
  const t=ymd(new Date()),sc=lvScope(),[a,b]=lvPer(),ap=sc.filter(l=>l.status==='Approved'),inP=ap.filter(l=>l.from<=b&&l.to>=a);
@@ -2770,7 +2769,7 @@ function lvCard(l,em,k){
  return `<div class="arow lreq" data-id="${esc(l.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(NM(e))}</b><small>${TYPES[l.type]} \u00b7 ${l.from}${l.to!==l.from?' \u2192 '+l.to:''} \u00b7 ${n} day${n==1?'':'s'}${l.status==='Approved'?' \u00b7 returns '+nextWork(l.to):''}</small></div>
    <span class="badge lvk lvk-${k}">${LVKL[k]}</span></div>
-   <div class="row lrow">${P.owner&&l.type!=='sick'?'<button type="button" data-f09="'+l.id+'">Print leave form (F-09)</button>':''}${P.approve&&l.status!=='Approved'?'<button class="save" data-act="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-act="reject">'+(l.status==='Approved'?'Cancel leave':'Reject')+'</button>':''}${P.edit&&l.status==='Approved'?'<button data-act="edit">Edit</button>':''}${P.edit?'<button data-act="del">Delete</button>':(l.status==='Pending'&&myEmp()&&myEmp().id===l.emp?'<button data-act="cancel">Cancel request</button>':'')}</div>${lcvHtml(l)}${lfHtml(l)}</div>`}
+   <div class="row lrow">${P.approve&&l.status!=='Approved'?'<button class="save" data-act="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-act="reject">'+(l.status==='Approved'?'Cancel leave':'Reject')+'</button>':''}${P.edit&&l.status==='Approved'?'<button data-act="edit">Edit</button>':''}${P.edit?'<button data-act="del">Delete</button>':(l.status==='Pending'&&myEmp()&&myEmp().id===l.emp?'<button data-act="cancel">Cancel request</button>':'')}</div>${lcvHtml(l)}${lfHtml(l)}</div>`}
 function lvList(){
  const {all,K}=lvListSet(),em=Object.fromEntries(data.map(e=>[e.id,e])),t=ymd(new Date());
  const cnt={all:all.length,pending:0,approved:0,rejected:0,ended:0,now:0,later:0,overdue:0};all.forEach(l=>{const k=K(l);if(k==='pending')cnt.pending++;else if(k==='rejected')cnt.rejected++;else if(k==='ended')cnt.ended++;else{cnt.approved++;if(k==='now')cnt.now++;else if(k==='later')cnt.later++;else if(k==='overdue')cnt.overdue++}});
@@ -2819,7 +2818,7 @@ function renderLeave(){
    return `<div class="arow lreq" data-id="${esc(l.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(NM(e))}</b><small>${TYPES[l.type]} · ${l.from}${l.to!==l.from?' → '+l.to:''} · ${n} day${n==1?'':'s'}${l.status==='Approved'?' · returns '+nextWork(l.to):''}</small></div>
    <span class="badge ${l.status}">${l.status}</span></div>
-   <div class="row lrow">${P.owner&&l.type!=='sick'?'<button type="button" data-f09="'+l.id+'">Print leave form (F-09)</button>':''}${P.approve&&l.status!=='Approved'?'<button class="save" data-act="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-act="reject">'+(l.status==='Approved'?'Cancel leave':'Reject')+'</button>':''}${P.edit&&l.status==='Approved'?'<button data-act="edit">Edit</button>':''}${P.edit?'<button data-act="del">Delete</button>':(l.status==='Pending'&&myEmp()&&myEmp().id===l.emp?'<button data-act="cancel">Cancel request</button>':'')}</div>${lcvHtml(l)}${lfHtml(l)}</div>`}).join('')
+   <div class="row lrow">${P.approve&&l.status!=='Approved'?'<button class="save" data-act="approve">Approve</button>':''}${P.approve&&l.status!=='Rejected'?'<button class="del" data-act="reject">'+(l.status==='Approved'?'Cancel leave':'Reject')+'</button>':''}${P.edit&&l.status==='Approved'?'<button data-act="edit">Edit</button>':''}${P.edit?'<button data-act="del">Delete</button>':(l.status==='Pending'&&myEmp()&&myEmp().id===l.emp?'<button data-act="cancel">Cancel request</button>':'')}</div>${lcvHtml(l)}${lfHtml(l)}</div>`}).join('')
    :'<div class="empty">'+(lMode==='approved'||lFilt?'Nothing matches this filter.':(lMode==='requests'?'No pending requests. Approved leaves are in the Approved tab.':'No leave requests yet.')+(P.edit||myEmp()?' Tap + to add one.':''))+'</div>';
  }else{
   $('#sub').textContent='Leave balances · '+lYear;
@@ -6837,79 +6836,6 @@ document.addEventListener('click',e=>{if(tab!==12&&tab!==13)return;const t=e.tar
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset){if(t.dataset.hmq&&tab===11){hmQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('hmq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}if(t.dataset.hbq&&tab===12){hbQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('hbq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}
  if(t.dataset.fvq&&tab===13){fvQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('fvq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.hmp!=null&&tab===11){hmP=t.value;render()}if(t.dataset.hmb!=null&&tab===11){hmB=t.value;render()}if(t.dataset.hbb!=null&&tab===12){hbB=t.value;render()}if(t.dataset.hbp!=null&&tab===12){hbP=t.value;render()}if(t.dataset.fvc!=null&&tab===13){fvC=t.value;render()}});
-/* ===== MOCK: exact SPETCO forms F-09 (leave) and F-17 (time permission), values only (fake data) ===== */
-const FRM={bg09:'',bg17:'',
- W:902,H:1276,
- dm:s=>{if(!s)return'';const p=String(s).slice(0,10).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s},
- page(bg,items){const o=items.filter(i=>i.t!==''&&i.t!=null).map(i=>`<div style="position:absolute;left:${(i.x/this.W*100).toFixed(3)}%;top:${((i.y)/this.H*100).toFixed(3)}%;transform:translateY(-50%);font:${i.b?'700 ':''}${i.fs||3.7}mm Arial,Helvetica,sans-serif;color:#0b1f6b;white-space:nowrap">${esc(String(i.t))}</div>`).join('');
-  return `<div style="width:198mm;height:280mm;margin:0 auto;position:relative;background:#fff url(${bg}) center/100% 100% no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact">${o}</div>`},
- f09(l){const e=data.find(x=>x.id===l.emp)||{},yr=+l.from.slice(0,4);
-  let req=0,hol=0;for(const d=toDate(l.from),end=toDate(l.to);d<=end;d.setDate(d.getDate()+1)){if(d.getDay()===5)continue;req++;if(HOLIDAYS[ymd(d)])hol++}
-  const bal=(l.type==='annual'||l.type==='emergency')?Math.round((leftOf(e.id,l.type,yr)+(l.status==='Approved'?(req-hol):0))*100)/100:'';
-  const a=ymd(new Date()),back=(()=>{const x=toDate(a);x.setFullYear(x.getFullYear()-1);return ymd(x)})();
-  const past=leaves.filter(z=>z.emp===l.emp&&z.id!==l.id&&z.status==='Approved'&&z.to>=back&&z.to<a).reduce((s,z)=>s+leaveDays(z.from,z.to),0);
-  const box={annual:[219,282],emergency:[349,282],unpaid:[219,301]}[l.type];
-  const it=[{x:212,y:202,t:this.dm(a)},{x:212,y:232,t:e.en},{x:628,y:232,t:e.no},{x:212,y:261,t:e.title},{x:628,y:261,t:e.dept||''},
-   {x:628,y:288,t:this.dm(l.from)},{x:628,y:314,t:this.dm(l.to)},{x:628,y:350,t:e.phone||''},
-   {x:212,y:478,t:this.dm(e.hire)},{x:212,y:516,t:past||''},{x:628,y:516,t:bal},{x:212,y:550,t:req},{x:628,y:550,t:hol||''},{x:792,y:550,t:req-hol}];
-  if(box)it.push({x:box[0]-6,y:box[1],t:'\u2713',fs:4.6,b:1});
-  return this.page('__BG09__',it)},
- f17(p){const e=data.find(x=>x.id===p.emp)||{};const h=PRM.hrs(p),rem=PRM.remaining(p);
-  return this.page('__BG17__',[{x:205,y:328,t:e.en},{x:640,y:328,t:e.no},{x:205,y:383,t:e.title},{x:640,y:383,t:e.dept||''},{x:205,y:445,t:p.reason},{x:205,y:502,t:this.dm(p.date)},{x:508,y:502,t:p.from},{x:735,y:502,t:p.to},{x:205,y:870,t:PRM.fh(h)},{x:655,y:870,t:PRM.fh(Math.max(0,rem))},{x:205,y:920,t:PRM.exc(p)>0?'Excess over 6 h this month: '+PRM.fh(PRM.exc(p)):''}])},
- async ensure(){if(this.bg09&&this.bg17)return true;const r=await sb.from('form_assets').select('code,part,data').order('code').order('part');if(r.error||!r.data||!r.data.length){alert('Could not load the form background: '+((r.error&&r.error.message)||'not available for this account'));return false}const m={};r.data.forEach(x=>{m[x.code]=(m[x.code]||'')+x.data});this.bg09=m['F-09']||'';this.bg17=m['F-17']||'';if(!this.bg09||!this.bg17){alert('Form background missing');return false}return true},
- async show(title,html){if(!(await this.ensure()))return;html=html.split('__BG09__').join(this.bg09).split('__BG17__').join(this.bg17);showPV(title,html,'.pbody{padding:0!important;background:#fff}','card',title)}};
-const PRM={ALLOW:6,list:null,
- init(){if(!this.list)this.list=[]},
- async load(){const r=await sb.from('time_permissions').select('*').order('created_at',{ascending:false});if(r.error){alert('Could not load permissions: '+r.error.message);if(!this.list)this.list=[];return}this.list=(r.data||[]).map(x=>({id:x.id,emp:x.emp_id,date:String(x.perm_date).slice(0,10),reason:x.reason||'-',from:String(x.from_time).slice(0,5),to:String(x.to_time).slice(0,5),status:x.status}))},
- pmOf(p){return ''},canCreate(){return !!P.owner},canAppr(p){return !!P.owner},canSee(p){return !!P.owner},
- f:x=>{const[h,m]=x.split(':').map(Number);return h+m/60},
-hrs(p){return Math.max(0,this.f(p.to)-this.f(p.from))},
- fh(h){const t=Math.round(h*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' h'},
- remaining(p){const m=p.date.slice(0,7);const used=this.list.filter(x=>x.emp===p.emp&&x.date.slice(0,7)===m&&x.status==='Approved'&&(x.id===p.id||x.date<p.date||x.date===p.date)).reduce((s,x)=>s+this.hrs(x),0);return this.ALLOW-used},
- exc(p){return Math.max(0,-this.remaining(p))},
- open(){this.load().then(()=>this._open())},
- _open(){this.init();const old=document.getElementById('prm');if(old)old.remove();const o=document.createElement('div');o.id='prm';o.style.cssText='position:fixed;inset:0;background:var(--bg,#fff);color:var(--ink,#222);z-index:99990;overflow:auto;padding:12px';
-  const mk=(c)=>`padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700;color:#fff;background:${c}`;const col={Approved:'#0f6b57',Pending:'#6b4aa0',Rejected:'#c2473e'};
-  const draw=(form)=>{o.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button type="button" id="pback" class="sec">\u2039 Back</button><b style="font-size:16px">Time permissions</b><span style="flex:1"></span>${PRM.canCreate()?'<button type="button" id="pnew" class="save" style="width:auto;padding:8px 14px">+ New permission</button>':''}</div>
-  <small class="bl">A few hours off during a working day. Up to ${this.ALLOW} hours per month, in one go or split over several days. Nothing is deducted. If the month total goes over ${this.ALLOW} hours, the excess is only recorded. Owner only for now.</small>
-  ${form?`<div class="arow"><b>New permission request</b><div style="display:grid;gap:8px;margin-top:8px"><select id="pe">${data.map(e=>`<option value="${e.id}">${esc(e.en)} (${esc(e.no)})</option>`).join('')}</select><input type="date" id="pd" value="${ymd(new Date())}"><div style="display:flex;gap:8px"><input type="time" id="pf" value="08:00" style="flex:1"><input type="time" id="pt" value="10:00" style="flex:1"></div><input id="pr" placeholder="Reason"><div style="display:flex;gap:8px"><button type="button" id="psave" class="save">Save request</button><button type="button" id="pcan" class="sec">Cancel</button></div></div></div>`:''}
-  ${this.list.filter(p=>this.canSee(p)).map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b><span style="${mk(col[p.status])}">${p.status}</span></div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${this.fh(this.hrs(p))} \u00b7 ${esc(p.reason)}</small><small class="bl">Month balance after this: ${this.fh(Math.max(0,this.remaining(p)))} left of ${this.ALLOW} h${this.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${this.fh(this.exc(p))} (recorded only, not deducted)</b>`:''}</small><div class="row lrow" style="margin-top:6px">${p.status==='Pending'&&PRM.canAppr(p)?`<button type="button" class="save" data-pa="${p.id}|Approved">Approve</button><button type="button" data-pa="${p.id}|Rejected">Reject</button>`:''}${p.status==='Approved'?`<button type="button" data-pp="${p.id}">Print permission form (F-17)</button>`:''}</div></div>`}).join('')}`;
-   o.querySelector('#pback').onclick=()=>o.remove();if(o.querySelector('#pnew'))o.querySelector('#pnew').onclick=()=>draw(true);
-   const c=o.querySelector('#pcan');if(c)c.onclick=()=>draw(false);
-   const s=o.querySelector('#psave');if(s)s.onclick=async()=>{const row={emp_id:o.querySelector('#pe').value,perm_date:o.querySelector('#pd').value,from_time:o.querySelector('#pf').value,to_time:o.querySelector('#pt').value,reason:o.querySelector('#pr').value||'-',status:'Pending'};if(!row.emp_id||!row.perm_date||!row.from_time||!row.to_time||this.f(row.to_time)<=this.f(row.from_time)){alert('Please enter the employee, the date and a start time before the end time.');return}s.disabled=true;const r=await sb.from('time_permissions').insert(row).select().single();if(r.error){alert('Could not save: '+r.error.message);s.disabled=false;return}this.list.unshift({id:r.data.id,emp:row.emp_id,date:row.perm_date,reason:row.reason,from:row.from_time,to:row.to_time,status:'Pending'});try{const e=data.find(x=>x.id===row.emp_id);logAct('add','permission',e?NM(e):row.emp_id,'time permission '+row.perm_date+' '+row.from_time+'-'+row.to_time)}catch(_){}draw(false)};
-   o.querySelectorAll('[data-pa]').forEach(b=>b.onclick=async()=>{const[i,s]=b.dataset.pa.split('|');b.disabled=true;const r=await sb.from('time_permissions').update({status:s}).eq('id',i);if(r.error){alert('Could not save: '+r.error.message);b.disabled=false;return}const p=this.list.find(x=>String(x.id)===i);p.status=s;try{const e=data.find(x=>x.id===p.emp);logAct('edit','permission',e?NM(e):p.emp,s+' time permission '+p.date)}catch(_){}draw(false)});
-   o.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const p=this.list.find(x=>String(x.id)===b.dataset.pp);FRM.show('Permission form F-17',FRM.f17(p))})};
-  draw(false);document.body.appendChild(o)}};
-const FORMS_LABEL='Official Forms';
-tabs[14]=[FORMS_LABEL,'<path d="M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12h6M9 15.5h6"/>'];
-let ofSeg='f09',ofQ='';
-function renderForms(){
- $('#sub').textContent=FORMS_LABEL;
- if(!P.owner){$('#main').innerHTML='<div class="empty">Official Forms is limited to the owner.</div>';return}
- if(PRM.list===null){PRM.load().then(()=>{if(tab==14)render()});$('#main').innerHTML='<div class="empty">Loading\u2026</div>';return}
- const ql=ofQ.trim().toLowerCase(),ms=(e,x)=>!ql||((e?e.en+' '+(e.no||''):'')+' '+x).toLowerCase().includes(ql);
- const REG=[{k:'f09',code:'F-09',name:'Leave Request & Return Advice',dept:'HR',use:'Leave',live:1},{k:'f17',code:'F-17',name:'Time Permission',dept:'HR',use:'Leave',live:1},{k:'f20',code:'F-20',name:'Salary Certificate Request',dept:'HR',use:'Certificates'},{k:'f26',code:'F-26',name:'End of Employment Checklist',dept:'HR',use:'Employment end'},{k:'l02',code:'LFD/F-02',name:'Vehicle Receipt',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l06',code:'LFD/F-06',name:'Vehicle Return',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l07',code:'LFD/F-07',name:'Declaration of Acceptance',dept:'Logistics & Facilities',use:'Vehicles'}];
- const groups={};REG.forEach(f=>{((groups[f.dept]=groups[f.dept]||{})[f.use]=groups[f.dept][f.use]||[]).push(f)});
- const seg=Object.keys(groups).map(d=>`<div style="font-weight:800;margin:6px 0 4px">Department: ${d}</div>`+Object.keys(groups[d]).map(u=>`<div style="font-size:12px;color:#777;margin:4px 0 2px">${u}</div><div class="row" style="gap:8px;margin:0 0 6px;flex-wrap:wrap">${groups[d][u].map(f=>f.live?`<button type="button" data-ofs="${f.k}" class="${ofSeg===f.k?'save':'sec'}" style="width:auto;padding:8px 12px">${f.code} ${f.name}</button>`:`<button type="button" class="sec" disabled style="width:auto;padding:8px 12px;opacity:.55">${f.code} ${f.name} (soon)</button>`).join('')}</div>`).join('')).join('')+`<input id="ofq" placeholder="Search name or employee number" value="${esc(ofQ)}" style="margin:6px 0 10px">`;
- const col={Approved:'#0f6b57',Pending:'#6b4aa0',Rejected:'#c2473e'},chip=s=>`<span style="padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700;color:#fff;background:${col[s]||'#666'}">${s}</span>`;
- let h=seg;
- if(ofSeg==='f09'){
-  const L=leaves.filter(l=>['annual','emergency','unpaid'].includes(l.type)).filter(l=>{const e=data.find(x=>x.id===l.emp);return ms(e,TYPES[l.type]||l.type)}).sort((a,b)=>b.from.localeCompare(a.from));
-  h+=`<small class="bl">Annual, Emergency and Unpaid leave requests. Print gives the exact original SPETCO F-09 with the values filled in. You can print the same form again at any time. Sick leave uses the Ministry certificate, so it is not listed.</small>`;
-  h+=L.length?L.map(l=>{const e=data.find(x=>x.id===l.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(l.status)}</div><small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${FRM.dm(l.from)} to ${FRM.dm(l.to)}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-f09="${l.id}">Print leave form (F-09)</button></div></div>`}).join(''):'<div class="empty">No leave requests found.</div>';
- }else{
-  const L=PRM.list.filter(p=>{const e=data.find(x=>x.id===p.emp);return ms(e,p.reason)});
-  h+=`<small class="bl">Time permission requests (up to ${PRM.ALLOW} h per month, excess is only recorded). Print gives the exact original F-17. Create and approve requests in Time permissions.</small><div class="row lrow" style="margin:8px 0"><button type="button" data-perm="1" class="sec">Time permissions: new / approve</button></div>`;
-  h+=L.length?L.map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(p.status)}</div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${PRM.fh(PRM.hrs(p))}${PRM.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${PRM.fh(PRM.exc(p))}</b>`:''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-ofp="${p.id}">Print permission form (F-17)</button></div></div>`}).join(''):'<div class="empty">No permission requests found.</div>';
- }
- $('#main').innerHTML=h;
- document.querySelectorAll('[data-ofs]').forEach(b=>b.onclick=()=>{ofSeg=b.dataset.ofs;render()});
- document.querySelectorAll('[data-ofp]').forEach(b=>b.onclick=()=>{const p=PRM.list.find(x=>String(x.id)===b.dataset.ofp);FRM.show('Permission form F-17',FRM.f17(p))});
- const i=$('#ofq');i.oninput=()=>{ofQ=i.value;const p=i.selectionStart;render();const n=$('#ofq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
-}
-
-document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('[data-perm]');if(a){ev.stopPropagation();PRM.open();return}
- const b=ev.target.closest&&ev.target.closest('[data-f09]');if(b){ev.stopPropagation();const l=leaves.find(x=>x.id===b.dataset.f09);if(l)FRM.show('Leave form F-09',FRM.f09(l))}},true);
 </script>
 </body>
 </html>
