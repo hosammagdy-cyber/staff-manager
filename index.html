@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-284 -->
+<!-- build: team-285 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -6368,7 +6368,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=284;if(location.protocol==='file:')return;
+(()=>{const BUILD=285;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
@@ -6598,7 +6598,7 @@ function accHandover(R,bld){const rs=R.filter(r=>String(r.b.building).trim()===b
  return [eb,er,free,mx,mx*2,mx-free]}
 async function hbExpXls(){
  try{await hbLoad(true);const EJ=await tsLoadEJ(),wb=new EJ.Workbook();await wb.xlsx.load(accB64(ACC_TPL));
- const R=hbRows().slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq||9e9));let nb=0;
+ const R=hbRows().filter(r=>(!hbB||r.b.building===hbB)&&hbPhas(hbP,hbProj(r))).slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq||9e9));let nb=0;
  const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null};
  const put=(ws,rn,c,v,df)=>{const cl=ws.getCell(rn,c);if(cl.isMerged&&cl.master!==cl)return;cl.value=(v===''||v==null)?null:v;if(df&&v instanceof Date&&(!cl.numFmt||cl.numFmt==='General'))cl.style=Object.assign({},cl.style,{numFmt:'dd-mmm-yy'})};
  wb.worksheets.forEach(ws=>{const bld=accBld(ws.name);if(!bld)return;const bs0=R.filter(r=>String(r.b.building).trim()===bld),fr=new Map(),rr=new Map(),sq=r=>r.b.seq==null?9e9:r.b.seq;bs0.forEach(r=>{if(r.single)return;const fk=r.b.floor+'|'+r.b.flat,rk=hbRoomKey(r.b);fr.set(fk,Math.min(fr.has(fk)?fr.get(fk):9e9,sq(r)));rr.set(rk,Math.min(rr.has(rk)?rr.get(rk):9e9,sq(r)))});const rk0=(m,k)=>m.has(k)?m.get(k):9e9,bs=bs0.slice().sort((a,c)=>(rk0(fr,a.b.floor+'|'+a.b.flat)-rk0(fr,c.b.floor+'|'+c.b.flat))||(rk0(rr,hbRoomKey(a.b))-rk0(rr,hbRoomKey(c.b)))||((a.single?1:0)-(c.single?1:0))||(sq(a)-sq(c))),meta=ACC_META[ws.name]||[];
