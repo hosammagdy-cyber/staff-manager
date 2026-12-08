@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-303 -->
+<!-- build: team-304 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -6922,7 +6922,7 @@ const KTO={mode:'day',cy:null,sel:[],RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,
  f(x){const m=String(x||'').trim().match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]*60+ +m[2]):null},
  hrs(c){const a=this.f(c.tin),b=this.f(c.tout);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=1440;if(c.y)d+=1440;return d/60},
  basic(r){if(r.supplier){const v=this.sup[r.name.trim().toLowerCase()];return v>0?v:this.SUP}const e=data.find(x=>this.nn(x.no)===this.nn(r.no));const b=e&&pay.emp[e.id]?+pay.emp[e.id].basic:0;return b>0?b:null},
- mult(d){return toDate(d).getDay()===5?this.FRI:this.RATE},
+ mult(d){return HOLIDAYS[d]?2:toDate(d).getDay()===5?this.FRI:this.RATE},
  cell(r,d){const c=this.cellOf(d,r.key),h=this.hrs(c),ot=h?Math.max(0,h-this.BASE):0,tot=ot+(+c.x||0),b=this.basic(r),amt=b==null?null:Math.round(tot*(b/this.DIV)*this.mult(d)*1000)/1000;return{c,h,ot,x:+c.x||0,tot,amt}},
  fh(x){const t=Math.round(x*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},
  n2(x){return String(Math.round(x*100)/100)},amt(x){return x==null?'-':x.toFixed(3)},
@@ -6947,7 +6947,7 @@ const KTO={mode:'day',cy:null,sel:[],RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,
   <div class="seg" style="margin-bottom:8px"><button type="button" data-km="day" class="${this.mode==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.mode==='month'?'on':''}">Month</button></div>
   <div style="margin-bottom:6px"><label>Payroll cycle <input type="month" id="ktoc" value="${this.cy}" style="width:auto"></label> <small class="bl">${monthLabel(this.cy)} payroll: ${f(a)} to ${f(b)}. Tap several days to select them.</small><div>${chips}<button type="button" data-kall="1" style="padding:4px 9px;margin:2px;border-radius:14px;border:1px dashed #888;background:transparent">All days</button></div></div>
   <div class="row lrow" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><button type="button" id="ktoadd">+ Add person</button><button type="button" id="ktosup">Supplier salaries</button><span style="flex:1"></span><button type="button" id="ktox">Export Excel</button><button type="button" id="ktoi">Import Excel</button><button type="button" id="ktoshare">Share</button><button type="button" id="ktoprint">Print</button></div>
-  <div style="font-weight:700;margin-bottom:4px">Project: FAB/KGOC \u00b7 ${this.mode==='day'&&this.sel.length===1?'Date: '+f(this.sel[0]):this.sel.length+' days selected'} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5)</div>${this.table(t)}
+  <div style="font-weight:700;margin-bottom:4px">Project: FAB/KGOC \u00b7 ${this.mode==='day'&&this.sel.length===1?'Date: '+f(this.sel[0]):this.sel.length+' days selected'} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>${this.table(t)}
   <small class="bl">+1 day = the shift ends the next day (yellow row). Hours come from the imported sheet or typed by hand, not from attendance. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only.</small>
   <style>.ktot td,.ktot th{border:1px solid #0002;padding:4px 5px}.kin{width:52px;text-align:center;border:1px solid #0003;border-radius:5px;padding:2px;background:transparent;color:inherit}</style><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
    o.querySelector('#ktoback').onclick=()=>o.remove();o.querySelectorAll('[data-km]').forEach(x=>x.onclick=()=>{this.mode=x.dataset.km;draw()});
