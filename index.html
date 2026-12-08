@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-311 -->
+<!-- build: team-310 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -7059,12 +7059,7 @@ const KTO_CSS3=`
 #kto .kx-sr input::-webkit-search-cancel-button{display:none}
 #kto .kx-sr button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#ffffff14;color:#e6c36a;font-size:20px;line-height:1;cursor:pointer;padding:0}
 `;
-const KTO_CSS4=`
-#kto .kx-sortm{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-#kto .kx-sortm button{border:1px solid #ffffff1f;background:#14171f;color:#e8e2d0;padding:9px 14px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;width:auto}
-#kto .kx-sortm button.on{background:#c9a24a;color:#16120a;border-color:#c9a24a}
-`;
-const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:[],sal:true,q:'',RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,rows:{},D:{},sup:{},loaded:false,
+const KTO={mode:'day',cy:null,sel:[],ms:[],sal:true,q:'',RATE:1.25,FRI:1.5,BASE:8.5,DIV:208,SUP:550,rows:{},D:{},sup:{},loaded:false,
  nn:x=>String(x||'').replace(/^0+/,''),
  key(no,name){return no?'E'+this.nn(no):'S:'+String(name||'').trim().toLowerCase()},
  days(){const[a,b]=this.mr(this.cy);const o=[];for(const d=toDate(a),e=toDate(b);d<=e;d.setDate(d.getDate()+1))o.push(ymd(d));return o},
@@ -7073,14 +7068,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
   this.rows={};this.D={};(r.data||[]).forEach(x=>{const d=String(x.day).slice(0,10);if(!this.rows[x.rowkey])this.rows[x.rowkey]={key:x.rowkey,no:x.emp_no||'',name:x.name||'',des:x.des||'',supplier:!x.emp_no};(this.D[d]=this.D[d]||{})[x.rowkey]={tin:x.tin||'',tout:x.tout||'',y:!!x.yellow,x:+x.extra||0,os:x.ot_sheet==null?undefined:+x.ot_sheet}});
   this.loaded=true},
  qm(r){const q=String(this.q||'').trim().toLowerCase();if(!q)return true;const e=(typeof data!=='undefined'&&r.no)?data.find(x=>this.nn(x.no)===this.nn(r.no)):null,hay=[String(r.no||''),r.name||'',r.des||'',e&&e.ar||'',e&&e.en||''].join(' ').toLowerCase();return q.split(/\s+/).every(t=>hay.includes(t))},
- nz(r,d){const c=this.cellOf(d,r.key);if(c.os!=null)return +c.os>0;const h=this.hrs(c);return (h&&h>this.BASE)||(+c.x||0)>0},
- cmpNo(p,q){return (p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name)},
- list(nof){const ds=new Set([...this.days(),...this.scope()]);const arr=Object.values(this.rows).filter(r=>{if(!nof&&!this.qm(r))return false;for(const d of ds){if(this.D[d]&&this.D[d][r.key]&&(this.nz(r,d)||this.keep.has(r.key)))return true}return false});
-  const m=this.sort||'no';
-  if(m==='no')return arr.sort((p,q)=>this.cmpNo(p,q));
-  if(m==='name')return arr.sort((p,q)=>p.name.localeCompare(q.name)||this.cmpNo(p,q));
-  const S=this.scope().filter(d=>this.has(d)),v={};arr.forEach(r=>{v[r.key]=S.reduce((t,d)=>t+this.cell(r,d).tot,0)});
-  return arr.sort((p,q)=>(m==='hi'?v[q.key]-v[p.key]:v[p.key]-v[q.key])||this.cmpNo(p,q))},
+ list(nof){const ds=new Set([...this.days(),...this.scope()]);return Object.values(this.rows).filter(r=>{if(!nof&&!this.qm(r))return false;for(const d of ds){if(this.D[d]&&this.D[d][r.key])return true}return false}).sort((p,q)=>(p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name))},
  cellOf(d,k){return (this.D[d]&&this.D[d][k])||{tin:'',tout:'',y:false,x:0}},
  f(x){const m=String(x||'').trim().match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]*60+ +m[2]):null},
  hrs(c){const a=this.f(c.tin),b=this.f(c.tout);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=1440;if(c.y)d+=1440;return d/60},
@@ -7112,7 +7100,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    await new Promise(r=>setTimeout(r,60));
    try{
     const wb=XLSX.read(await fl.arrayBuffer(),{type:'array'});
-    const CUT='2026-11-28',R=[],ZR=[],SK=[],NOUT=[],UNK=new Map(),DUP=[],DAYS={};let nsh=0,rowsRead=0;const seen=new Map();
+    const CUT='2026-11-28',R=[],SK=[],NOUT=[],UNK=new Map(),DUP=[],DAYS={};let nsh=0,rowsRead=0;const seen=new Map();
     const tm=v=>{if(typeof v==='number'){const m=Math.round((v%1)*1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')}const s=String(v||'').trim();const m=s.match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]+':'+m[2]):''};
     const num=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
     for(const nm of wb.SheetNames){
@@ -7139,8 +7127,6 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
       seen.set(k,nm);if(!tout)NOUT.push(rec);R.push(rec)}
     }
     if(!R.length){sheet('<h3>Nothing to import</h3><p class="kx-warn">No timesheet rows were found. The sheets need the columns Emp ID, Name, Time In and Time Out and a "DATE:" line.</p><button type="button" class="kx-btn" id="kxx">Close</button>');w.querySelector('#kxx').onclick=close;return}
-    for(let i=R.length-1;i>=0;i--){const x=R[i],h=this.hrs(x),t=x.os!=null?x.os:(h?Math.max(0,h-this.BASE):0)+x.x;if(!(t>0)){ZR.push(x);R.splice(i,1)}}
-    if(!R.length){sheet('<h3>Nothing to import</h3><p class="kx-warn">All '+ZR.length+' rows have zero overtime, so they are skipped.</p><button type="button" class="kx-btn" id="kxx">Close</button>');w.querySelector('#kxx').onclick=close;return}
     // existing rows + column check
     const days=[...new Set(R.map(x=>x.day))].sort();let ex=new Set(),colOk=true,colErr='';
     const pr=await sb.from('kto_days').select('ot_sheet').limit(1);if(pr.error){colOk=false;colErr=pr.error.message}
@@ -7151,8 +7137,8 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
     const unkN=[...UNK.values()].reduce((a,b)=>a+b,0);
     const dayRows=days.map(d=>{const v=DAYS[d];return `<tr><td>${f(d)}${toDate(d).getDay()===5?' <span style="color:#e6c36a">Fri</span>':''}</td><td>${v.n}</td><td>${this.n2(v.tot)}</td><td>${v.nw} / ${v.up}</td><td>${v.sh===v.n?'Sheet':v.sh?'Mixed':'Formula'}</td></tr>`}).join('');
     sheet(`<h3>Import preview</h3><div class="kx-ph">${esc(fl.name)} \u00b7 ${nsh} sheets \u00b7 ${days.length} days (${f(days[0])} to ${f(days[days.length-1])})</div>
-     <div class="kx-tiles"><div class="kx-t g"><small>Rows to import</small><b>${R.length}</b></div><div class="kx-t"><small>People</small><b>${ppl}</b></div><div class="kx-t"><small>Supplier rows</small><b>${sup}</b></div><div class="kx-t"><small>New rows</small><b>${nNew}</b></div><div class="kx-t"><small>Will update</small><b>${nUp}</b></div><div class="kx-t"><small>Sheet overtime (to 28/11)</small><b>${nSh}</b></div><div class="kx-t"><small>App formula (from 29/11)</small><b>${R.length-nSh}</b></div><div class="kx-t ${NOUT.length?'w':''}"><small>No time out</small><b>${NOUT.length}</b></div><div class="kx-t ${unkN?'r':''}"><small>Skipped, number not in app</small><b>${unkN}</b></div><div class="kx-t ${ZR.length?'w':''}"><small>Skipped, zero OT</small><b>${ZR.length}</b></div><div class="kx-t ${DUP.length?'w':''}"><small>Same person twice</small><b>${DUP.length}</b></div></div>
-     ${unkN?`<div class="kx-warn">Not in the app (skipped): ${[...UNK.keys()].slice(0,30).join(', ')}${UNK.size>30?' \u2026':''}</div>`:''}${DUP.slice(0,6).map(x=>`<div class="kx-warn">${esc(x)}</div>`).join('')}${NOUT.length?'<div class="kx-warn">Rows with no Time Out have zero overtime, so they are skipped.</div>':''}${SK.length?'<div class="kx-warn">Skipped sheets: '+esc(SK.join('; '))+'</div>':''}
+     <div class="kx-tiles"><div class="kx-t g"><small>Rows to import</small><b>${R.length}</b></div><div class="kx-t"><small>People</small><b>${ppl}</b></div><div class="kx-t"><small>Supplier rows</small><b>${sup}</b></div><div class="kx-t"><small>New rows</small><b>${nNew}</b></div><div class="kx-t"><small>Will update</small><b>${nUp}</b></div><div class="kx-t"><small>Sheet overtime (to 28/11)</small><b>${nSh}</b></div><div class="kx-t"><small>App formula (from 29/11)</small><b>${R.length-nSh}</b></div><div class="kx-t ${NOUT.length?'w':''}"><small>No time out</small><b>${NOUT.length}</b></div><div class="kx-t ${unkN?'r':''}"><small>Skipped, number not in app</small><b>${unkN}</b></div><div class="kx-t ${DUP.length?'w':''}"><small>Same person twice</small><b>${DUP.length}</b></div></div>
+     ${unkN?`<div class="kx-warn">Not in the app (skipped): ${[...UNK.keys()].slice(0,30).join(', ')}${UNK.size>30?' \u2026':''}</div>`:''}${DUP.slice(0,6).map(x=>`<div class="kx-warn">${esc(x)}</div>`).join('')}${NOUT.length?'<div class="kx-warn">Rows with no Time Out are imported with the time in only and zero overtime.</div>':''}${SK.length?'<div class="kx-warn">Skipped sheets: '+esc(SK.join('; '))+'</div>':''}
      <div style="max-height:34vh;overflow:auto;margin-top:8px" class="kx-card"><table class="ktot" style="width:100%;text-align:center"><tr><th>Date</th><th>Rows</th><th>Total OT h</th><th>New / update</th><th>Basis</th></tr>${dayRows}</table></div>
      ${colOk?'':`<div class="kx-warn" style="color:#ef6b63;font-weight:700;margin-top:8px">The overtime table needs a one-time update before importing (${esc(colErr)}). Nothing was changed.</div>`}
      <div class="kx-note" style="margin-top:8px">Writes only to the KNPC overtime table. Attendance, punch, employees, leaves and payroll are never touched. Existing hours for the same person and day are replaced.</div>
@@ -7281,13 +7267,13 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    const SCD=this.scope().filter(d=>this.has(d)),AG=this.agg(SCD),K={ot:AG.reduce((p,x)=>p+x.tot,0),am:AG.reduce((p,x)=>p+(x.am||0),0),ppl:AG.filter(x=>x.tot>0||x.h>0).length};
    const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
    const rail=D.map(d=>{const w=toDate(d).getDay(),h=dt[d]?Math.max(.18,dt[d]/mx):.12;return `<button type="button" class="kx-d${this.sel.includes(d)?' on':''}${w===5?' fri':''}" data-kd="${d}"><span>${WD[w]}</span><b>${+d.slice(8)}</b><i style="opacity:${h.toFixed(2)}"></i></button>`}).join('');
-   const H=`<style>${KTO_CSS}${KTO_CSS2}${KTO_CSS3}${KTO_CSS4}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
+   const H=`<style>${KTO_CSS}${KTO_CSS2}${KTO_CSS3}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
   <div class="kx-body"><div class="kx-cyc"><button type="button" class="kx-ic" data-kc="-1">\u2039</button><div><b>${monthLabel(this.cy)}</b><small>Calendar month ${f(a)} to ${f(b)}</small></div><button type="button" class="kx-ic" data-kc="1">\u203a</button><input type="month" id="ktoc" value="${this.cy}" style="display:none"></div>
   <div class="kx-kpi"><div class="kx-k"><small>Total overtime</small><b>${this.n2(K.ot)} h</b></div><div class="kx-k"><small>Amount (KWD)</small><b>${K.am.toFixed(3)}</b></div><div class="kx-k"><small>People</small><b>${K.ppl}</b></div><div class="kx-k"><small>Days recorded</small><b>${SCD.length}</b></div></div>
   <div class="kx-sr"><input id="ktoq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by employee number or name" value="${esc(this.q)}">${this.q?'<button type="button" id="ktoqx" aria-label="Clear search">\u00d7</button>':''}</div>
   <div class="kx-rail">${rail}<button type="button" class="kx-d" data-kall="1"><span>All</span><b>\u2211</b><i></i></button></div>
   <div class="kx-mrow">${this.months().map(m=>`<button type="button" class="kx-mc${this.ms.includes(m)?' on':''}" data-kms="${m}">${this.mlab(m)}</button>`).join('')}</div>
-  <div class="kx-bar"><div class="kx-seg"><button type="button" data-km="day" class="${this.eff()==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.eff()==='month'?'on':''}">Month</button></div>${(this.sel.length||this.ms.length)?`<button type="button" id="ktoclr" class="kx-clr">Clear (${this.sel.length+this.ms.length})</button>`:''}<button type="button" id="ktosort" class="kx-btn">Sort: ${({no:'Employee no.',name:'Name',hi:'Highest first',lo:'Lowest first'})[this.sort]} \u25be</button><span class="kx-sp"></span><button type="button" id="ktoadd" class="kx-btn">+ Add person</button><button type="button" id="ktosup" class="kx-btn">Supplier salaries</button><button type="button" id="ktox" class="kx-btn">Export Excel</button></div>${this.sortOpen?`<div class="kx-sortm">${[['name','Name'],['no','Employee number'],['hi','Highest to lowest'],['lo','Lowest to highest']].map(x=>`<button type="button" data-ks="${x[0]}" class="${this.sort===x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="kx-note" style="margin:-6px 0 10px">Highest and lowest use the total overtime hours of the days you are viewing.</div>`:''}
+  <div class="kx-bar"><div class="kx-seg"><button type="button" data-km="day" class="${this.eff()==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.eff()==='month'?'on':''}">Month</button></div>${(this.sel.length||this.ms.length)?`<button type="button" id="ktoclr" class="kx-clr">Clear (${this.sel.length+this.ms.length})</button>`:''}<span class="kx-sp"></span><button type="button" id="ktoadd" class="kx-btn">+ Add person</button><button type="button" id="ktosup" class="kx-btn">Supplier salaries</button><button type="button" id="ktox" class="kx-btn">Export Excel</button></div>
   <div class="kx-ph"><b>Project: FAB/KGOC</b> \u00b7 ${this.scopeLabel()}${this.q.trim()?' \u00b7 search <bdi>'+esc(this.q.trim())+'</bdi>: '+this.list().length+' people':''} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>
   ${this.eff()==='day'&&this.sel.length===1?'':'<div class="kx-hint">Tap a person to see all the selected days, with print, PDF or Excel.</div>'}<div class="kx-card">${this.table(t)}</div>
   <div class="kx-note">+1 day = the shift ends the next day (yellow row). Sheet days up to 28/11/2026 keep the overtime written in the KNPC sheet; from 29/11/2026 the app formula applies. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only. This screen reads and writes only its own overtime tables, never attendance, punch or employee data.</div></div><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
@@ -7299,7 +7285,6 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    o.querySelectorAll('table.kcard').forEach(tb=>{const h=[...tb.rows[0].cells].map(c=>c.textContent.trim());[...tb.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{c.dataset.l=h[i]||''}))});
    {const rl=o.querySelector('.kx-rail'),on=rl&&rl.querySelector('.kx-d.on');if(on)rl.scrollLeft=Math.max(0,on.offsetLeft-rl.clientWidth/2+23)}
    o.querySelectorAll('[data-kc]').forEach(x=>x.onclick=async()=>{const [y,m]=this.cy.split('-').map(Number),d=new Date(y,m-1+ +x.dataset.kc,1);this.cy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');draw()});
-   o.querySelector('#ktosort').onclick=()=>{this.sortOpen=!this.sortOpen;draw()};o.querySelectorAll('[data-ks]').forEach(x=>x.onclick=()=>{this.sort=x.dataset.ks;this.sortOpen=false;draw()});
    o.querySelector('#ktoback').onclick=()=>o.remove();o.querySelectorAll('[data-km]').forEach(x=>x.onclick=()=>{this.mode=x.dataset.km;draw()});
    o.querySelector('#ktoc').onchange=async e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){this.cy=e.target.value;draw()}};
    o.querySelectorAll('[data-kd]').forEach(x=>x.onclick=()=>{const d=x.dataset.kd,k=this.sel.indexOf(d);if(k>=0)this.sel.splice(k,1);else this.sel.push(d);this.mode='day';this.ms=[];draw()});
@@ -7307,7 +7292,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    o.querySelectorAll('.kchk').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key),{y:i.checked});await this.put(d,r,c);draw()});
    o.querySelectorAll('.kin').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key));let v=i.value.trim();if(i.dataset.kf==='x'){v=parseFloat(v);if(isNaN(v)||v<0)v=0}else if(v&&this.f(v)==null){alert('Time must look like 6:00 or 18:30');draw();return}c[i.dataset.kf]=v;if(c.os!=null)c.os=null;await this.put(d,r,c);draw()});
    o.querySelector('#ktoadd').onclick=async()=>{if(this.sel.length!==1){alert('Select one day first, then add the person.');return}const n=prompt('Employee number (leave empty for a supplier person):');if(n===null)return;let no=n.trim(),name='',des='';if(no){const e=data.find(x=>this.nn(x.no)===this.nn(no));if(!e){alert('No employee with number '+no);return}name=e.en;des=e.title||'';no=e.no}else{name=(prompt('Supplier person name:')||'').trim();if(!name)return;des=(prompt('Designation (optional):')||'').trim()}
-    const r={key:this.key(no,name),no,name,des,supplier:!no};this.rows[r.key]=r;this.keep.add(r.key);await this.put(this.sel[0],r,this.cellOf(this.sel[0],r.key));draw()};
+    const r={key:this.key(no,name),no,name,des,supplier:!no};this.rows[r.key]=r;await this.put(this.sel[0],r,this.cellOf(this.sel[0],r.key));draw()};
    o.querySelector('#ktosup').onclick=async()=>{const sup=this.list().filter(r=>r.supplier);if(!sup.length){alert('No supplier people yet. Add one first.');return}const nm=prompt('Supplier person name to change:\n'+sup.map(r=>r.name+' = '+this.basic(r)+' KWD').join('\n'),sup[0].name);if(!nm)return;const v=parseFloat(prompt('Monthly salary (KWD) for '+nm+':',this.SUP));if(!(v>0))return;const q=await sb.from('kto_suppliers').upsert({name:nm.trim().toLowerCase(),monthly:v},{onConflict:'name'});if(q.error){alert('Could not save: '+q.error.message);return}this.sup[nm.trim().toLowerCase()]=v;try{logAct('edit','kto supplier',nm,'monthly salary '+v)}catch(_){}draw()};
    const html=()=>`<div style="font:600 13px system-ui;margin-bottom:6px">${esc(this.title())}</div>`+this.table(this.view());
    const css='.ktot td,.ktot th{border:1px solid #888;padding:3px 4px;font-size:11px;color:#000}.ktot th,.ktot tr:first-child td{background:#111;color:#e6c36a}.ktot tr:last-child td{background:#f1e7c8;font-weight:700}';
