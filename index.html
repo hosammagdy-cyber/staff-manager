@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-295 -->
+<!-- build: team-296 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -619,8 +619,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
  try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(_e){prompt('Copy this text:',txt)}},true);
 function hmBar(){
  const projs=[...new Set(staffList().map(e=>projNorm(e.dept||'')).filter(Boolean))].sort();
- const blds=(P.hs&&Array.isArray(HB))?[...new Set(HB.map(b=>String(b.building||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})):[];
- return `<div class="arow" id="hmbar"><input type="search" class="search" id="hmq" data-hmq="1" placeholder="Search name, Employee ID, title" value="${esc(hmQ)}" autocomplete="off" style="margin-bottom:8px"><div class="row lrow" style="gap:8px;margin:0"><button type="button" class="sec" data-pmb="hm" style="flex:1;text-align:left">${esc(hbPLbl(hmP))} \u25be</button>${blds.length?`<select data-hmb="1" style="flex:1"><option value="">All buildings</option>${blds.map(x=>`<option value="${esc(x)}" ${hmB===x?'selected':''}>Building ${esc(x)}</option>`).join('')}</select>`:''}${hmOn()?'<button type="button" class="sec" data-hmclr="1">Clear</button>':''}</div>${hmOn()?'<small class="bl" style="display:block;margin-top:6px">Filters apply to every tile and card below, except Notification texts.</small>':''}</div>`}
+ return `<div class="arow" id="hmbar"><input type="search" class="search" id="hmq" data-hmq="1" placeholder="Search name, Employee ID, title" value="${esc(hmQ)}" autocomplete="off" style="margin-bottom:8px"><div class="row lrow" style="gap:8px;margin:0"><button type="button" class="sec" data-pmb="hm" style="flex:1;text-align:left">${esc(hbPLbl(hmP))} \u25be</button>${hmOn()?'<button type="button" class="sec" data-hmclr="1">Clear</button>':''}</div>${hmOn()?'<small class="bl" style="display:block;margin-top:6px">Filters apply to every tile and card below, except Notification texts.</small>':''}</div>`}
 let hK={};
 const hkTile=(g,k,n,lab,col)=>`<button type="button" class="htile${hK[g]===k?' sel':''}" data-hk="${g}:${k}"><b${col?` style="color:${col}"`:''}>${n}</b><small>${lab}</small></button>`;
 let ATT='';
@@ -6446,7 +6445,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=295;if(location.protocol==='file:')return;
+(()=>{const BUILD=296;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
