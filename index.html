@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-317 -->
+<!-- build: team-315 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1938,29 +1938,14 @@ const tqKeep=r=>{const w=tqW();if(!w.length)return true;const t=String(r).replac
 const tqNote=()=>tqW().length?' \u00b7 Search: "'+(TQ[tab]||'').trim()+'"':'';
 const rowCnt=h=>(String(h).match(/<tr>/g)||[]).length;
 const shiftTxt=()=>aShift.length?' \u00b7 '+aShift.map(x=>shiftName({shift:x})).join(' + ')+' shift':'';
-function otCalc(e,sd){const c=calc(e,pMonth);if(!sd)return c;let n=0,f=0,h=0;for(const d of sd){const x=otMin(rec(d,e.id),d);if(isWeekend(d))f+=x;else if(HOLIDAYS[d])h+=x;else n+=x}
- const r=v=>Math.round(v/60*100)/100,hr=c.basic/208,N=r(n),F=r(f),H=r(h);return Object.assign({},c,{otN:N,otF:F,otHol:H,otAmt:r2(r2(N*hr*1.25)+r2(F*hr*1.5)+r2(H*hr*2))})}
-function otPick(){
- if(!P.payroll)return;const days=cycDays(pMonth),sel=new Set(days);
- const o=document.createElement('div');o.className='sheet show';o.id='otpick';
- const draw=()=>{o.innerHTML='<div class="lc" style="max-width:460px"><h3 style="margin:0 0 6px">Print overtime</h3><small class="bl">'+esc(monthLabel(pMonth))+' \u00b7 '+esc(cycLabel(pMonth))+'. Tap the days to print. Totals follow the selected days.</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">'+days.map(d=>{const on=sel.has(d),dt=toDate(d),wk=dt.toLocaleString('en-US',{weekday:'short'});return '<button type="button" data-otd="'+d+'" style="width:54px;padding:6px 0;border-radius:10px;border:1px solid var(--line);background:'+(on?'var(--pri)':'var(--card)')+';color:'+(on?'var(--onpri)':'var(--ink)')+';font-size:12px;line-height:1.25">'+wk+'<br><b style="font-size:15px">'+dt.getDate()+'</b></button>'}).join('')+'</div><div class="row"><button type="button" data-ota="all">All days</button><button type="button" data-ota="none">None</button><button type="button" data-ota="fri">Fridays and holidays</button></div><small class="bl">'+sel.size+' of '+days.length+' days selected</small><div class="row" style="margin-top:10px"><button type="button" data-ota="cancel">Cancel</button><button type="button" class="save" data-ota="go"'+(sel.size?'':' disabled')+'>Print</button></div></div>'};
- o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o)o.remove();return}
-  if(b.dataset.otd){const d=b.dataset.otd;sel.has(d)?sel.delete(d):sel.add(d);draw();return}
-  const a=b.dataset.ota;if(!a)return;
-  if(a==='cancel'){o.remove();return}
-  if(a==='all'){days.forEach(d=>sel.add(d));draw();return}
-  if(a==='none'){sel.clear();draw();return}
-  if(a==='fri'){sel.clear();days.filter(d=>isWeekend(d)||HOLIDAYS[d]).forEach(d=>sel.add(d));draw();return}
-  if(a==='go'&&sel.size){const sd=sel.size===days.length?null:days.filter(d=>sel.has(d));o.remove();printOt(sd)}});
- draw();document.body.appendChild(o)}
-function printOt(sd){
+function printOt(){
  if(!P.payroll)return;
  const cur=esc(pay.rules.cur);let tn=0,tf=0,th=0,ta=0;
- const rows=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep(e.no+' '+e.en+' '+(e.ar||''))).map(e=>({e,c:otCalc(e,sd)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
+ const rows=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep(e.no+' '+e.en+' '+(e.ar||''))).map(e=>({e,c:calc(e,pMonth)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
   const h=n=>n?(+n.toFixed(2)):'\u2014';
   return `<tr><td>${esc(e.no)}</td><td><b>${esc(TC(e.en))}</b></td><td class="r">${h(c.otN)}</td><td class="r">${h(c.otF)}</td><td class="r">${h(c.otHol)}</td><td class="r">${h(c.otN+c.otF+c.otHol)}</td><td class="r"><b>${money(c.otAmt)}</b></td></tr>`}).join('');
  const f=n=>+n.toFixed(2);
- openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208'+(sd?' \u00b7 Selected days only ('+sd.length+'): '+sd.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')+' \u00b7 hours from attendance':''),((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
+ openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208',((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
 function printTab(){
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):''};
@@ -2839,9 +2824,9 @@ function lvOverview(){
  h+=`<div class="grid">${kp('On leave now',uniq(now),'people','now')}${kp('Starting later',uniq(later),'people','later')}${kp('Pending',pend.length,'to approve','pending')}${kp('Overdue returns',uniq(over),'people'+nNotedTxt(over.map(l=>l.emp)),'overdue')}${kp(lov.m?'Leaves in '+LVMON[lov.m-1]:'Leaves in '+lYear,inP.length,uniq(inP)+' people','all')}${kp('Leave days',days,'working days, Sat\u2013Thu','all')}</div>`;
  const byT=Object.keys(TYPES).map(k=>({k,d:inP.filter(l=>l.type===k).reduce((s,l)=>s+lvDaysIn(l,a,b),0),n:inP.filter(l=>l.type===k).length})),mx=Math.max(1,...byT.map(x=>x.d));
  h+=`<div class="arow"><b>By type \u00b7 leave days</b>${byT.map(x=>`<div style="margin-top:8px;font-size:13px"><div style="display:flex;justify-content:space-between"><span>${TYPES[x.k]}</span><b>${x.d} days \u00b7 ${x.n}</b></div><div style="height:8px;border-radius:5px;background:var(--soft);margin-top:3px"><div style="height:8px;border-radius:5px;width:${Math.round(x.d/mx*100)}%;background:${LVCOL[x.k]||'#0f6b57'}"></div></div></div>`).join('')}</div>`;
- const mo=[],moT=[];for(let m=1;m<=12;m++){const f=lYear+'-'+pad(m)+'-01',e=lYear+'-'+pad(m)+'-'+pad(new Date(lYear,m,0).getDate());const mt={};Object.keys(TYPES).forEach(k=>{mt[k]=ap.filter(l=>l.type===k&&l.from<=e&&l.to>=f).reduce((s,l)=>s+lvDaysIn(l,f,e),0)});mo.push(ap.filter(l=>l.from<=e&&l.to>=f).reduce((s,l)=>s+lvDaysIn(l,f,e),0));moT.push(mt)}
+ const mo=[];for(let m=1;m<=12;m++){const f=lYear+'-'+pad(m)+'-01',e=lYear+'-'+pad(m)+'-'+pad(new Date(lYear,m,0).getDate());mo.push(ap.filter(l=>l.from<=e&&l.to>=f).reduce((s,l)=>s+lvDaysIn(l,f,e),0))}
  const mm=Math.max(1,...mo);
- h+=`<div class="arow"><b>${lYear} \u00b7 leave days per month</b><div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px">${mo.map((v,i)=>`<button type="button" data-lmo="${i+1}" style="flex:1;min-width:0;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:pointer"><small style="font-size:10px;color:var(--mute)">${v||''}</small><div style="width:100%;height:${Math.max(2,Math.round(v/mm*90))}px;border-radius:4px 4px 0 0;overflow:hidden;display:flex;flex-direction:column-reverse;background:${v?'transparent':'var(--soft)'};opacity:${lov.m&&lov.m!==i+1?.45:1};outline:${lov.m===i+1?'2px solid var(--ink)':'none'}">${Object.keys(TYPES).filter(k=>moT[i][k]>0).map(k=>`<div title="${TYPES[k]}: ${moT[i][k]}" style="width:100%;flex:${moT[i][k]} 0 0;background:${LVCOL[k]||'var(--pri)'}"></div>`).join('')}</div></button>`).join('')}</div><div style="display:flex;gap:4px;margin-top:3px">${LVMON.map(n=>`<small style="flex:1;text-align:center;font-size:10px;color:var(--mute)">${n[0]}</small>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--mute)">${Object.keys(TYPES).map(k=>`<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:10px;height:10px;border-radius:3px;background:${LVCOL[k]||'var(--pri)'};display:inline-block"></i>${TYPES[k]}</span>`).join('')}</div></div>`;
+ h+=`<div class="arow"><b>${lYear} \u00b7 leave days per month</b><div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px">${mo.map((v,i)=>`<button type="button" data-lmo="${i+1}" style="flex:1;min-width:0;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:pointer"><small style="font-size:10px;color:var(--mute)">${v||''}</small><div style="width:100%;height:${Math.max(2,Math.round(v/mm*90))}px;border-radius:4px 4px 0 0;background:${lov.m===i+1?'var(--pri-d)':'var(--pri)'};opacity:${lov.m&&lov.m!==i+1?.45:1}"></div></button>`).join('')}</div><div style="display:flex;gap:4px;margin-top:3px">${LVMON.map(n=>`<small style="flex:1;text-align:center;font-size:10px;color:var(--mute)">${n[0]}</small>`).join('')}</div></div>`;
  h+='<div class="foot">Counts approved leave in working days (Sat\u2013Thu). Each person is counted once in the people numbers. Tap a month to filter, tap a tile to open the list.</div>';
  $('#sub').textContent='Leave \u00b7 '+uniq(now)+' on leave now';
  return h}
@@ -3277,7 +3262,7 @@ $('#main').addEventListener('click',e=>{
  if(D.pstep){const[y,m]=pMonth.split('-').map(Number),d=new Date(y,m-1+ +D.pstep,1);pMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);if(otId)renderOt()}
  else if(D.slip){openSlip(b.closest('.arow').dataset.id);return}
  else if(D.otwin){openOt(b.closest('.arow').dataset.id);return}
- else if(D.otprint){otPick();return}
+ else if(D.otprint){printOt();return}
  else if(D.ladd){if(!P.payroll)return;const id=b.closest('.arow').dataset.id;lstGet(id,D.ladd,true).push({n:'',a:0});logAct('edit','payroll',ename(id),D.ladd+' item added');savePay();histSnap(id,D.ladd+' item added')}
  else if(D.lrm){if(!P.payroll)return;const id=b.closest('.arow').dataset.id,k=b.closest('.lst').dataset.k,i=+b.closest('.li').dataset.i;lstGet(id,k,true).splice(i,1);logAct('edit','payroll',ename(id),k+' item removed');savePay();histSnap(id,k+' item removed')}
  else return;
