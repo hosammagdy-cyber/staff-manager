@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-313 -->
+<!-- build: team-312 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -7080,7 +7080,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
   const m=this.sort||'no';
   if(m==='no')return arr.sort((p,q)=>this.cmpNo(p,q));
   if(m==='name')return arr.sort((p,q)=>p.name.localeCompare(q.name)||this.cmpNo(p,q));
-  const S=this.scope().filter(d=>this.has(d)),v={};arr.forEach(r=>{v[r.key]=S.reduce((t,d)=>t+(this.cell(r,d).amt||0),0)});
+  const S=this.scope().filter(d=>this.has(d)),v={};arr.forEach(r=>{v[r.key]=S.reduce((t,d)=>t+this.cell(r,d).tot,0)});
   return arr.sort((p,q)=>(m==='hi'?v[q.key]-v[p.key]:v[p.key]-v[q.key])||this.cmpNo(p,q))},
  cellOf(d,k){return (this.D[d]&&this.D[d][k])||{tin:'',tout:'',y:false,x:0}},
  f(x){const m=String(x||'').trim().match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]*60+ +m[2]):null},
@@ -7333,7 +7333,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
   <div class="kx-sr"><input id="ktoq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by employee number or name" value="${esc(this.q)}">${this.q?'<button type="button" id="ktoqx" aria-label="Clear search">\u00d7</button>':''}</div>
   <div class="kx-rail">${rail}<button type="button" class="kx-d" data-kall="1"><span>All</span><b>\u2211</b><i></i></button></div>
   <div class="kx-mrow">${this.months().map(m=>`<button type="button" class="kx-mc${this.ms.includes(m)?' on':''}" data-kms="${m}">${this.mlab(m)}</button>`).join('')}</div>
-  <div class="kx-bar"><div class="kx-seg"><button type="button" data-km="day" class="${this.eff()==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.eff()==='month'?'on':''}">Month</button></div>${(this.sel.length||this.ms.length)?`<button type="button" id="ktoclr" class="kx-clr">Clear (${this.sel.length+this.ms.length})</button>`:''}<button type="button" id="ktosort" class="kx-btn">Sort: ${({no:'Employee no.',name:'Name',hi:'Highest first',lo:'Lowest first'})[this.sort]} \u25be</button><span class="kx-sp"></span><button type="button" id="ktoadd" class="kx-btn">+ Add person</button><button type="button" id="ktosup" class="kx-btn">Supplier salaries</button><button type="button" id="ktox" class="kx-btn">Export Excel</button><button type="button" id="ktovch" class="kx-btn">Cash voucher</button></div>${this.sortOpen?`<div class="kx-sortm">${[['name','Name'],['no','Employee number'],['hi','Highest to lowest'],['lo','Lowest to highest']].map(x=>`<button type="button" data-ks="${x[0]}" class="${this.sort===x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="kx-note" style="margin:-6px 0 10px">Highest and lowest use the total amount (KWD) of the days you are viewing.</div>`:''}
+  <div class="kx-bar"><div class="kx-seg"><button type="button" data-km="day" class="${this.eff()==='day'?'on':''}">Day</button><button type="button" data-km="month" class="${this.eff()==='month'?'on':''}">Month</button></div>${(this.sel.length||this.ms.length)?`<button type="button" id="ktoclr" class="kx-clr">Clear (${this.sel.length+this.ms.length})</button>`:''}<button type="button" id="ktosort" class="kx-btn">Sort: ${({no:'Employee no.',name:'Name',hi:'Highest first',lo:'Lowest first'})[this.sort]} \u25be</button><span class="kx-sp"></span><button type="button" id="ktoadd" class="kx-btn">+ Add person</button><button type="button" id="ktosup" class="kx-btn">Supplier salaries</button><button type="button" id="ktox" class="kx-btn">Export Excel</button><button type="button" id="ktovch" class="kx-btn">Cash voucher</button></div>${this.sortOpen?`<div class="kx-sortm">${[['name','Name'],['no','Employee number'],['hi','Highest to lowest'],['lo','Lowest to highest']].map(x=>`<button type="button" data-ks="${x[0]}" class="${this.sort===x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="kx-note" style="margin:-6px 0 10px">Highest and lowest use the total overtime hours of the days you are viewing.</div>`:''}
   <div class="kx-ph"><b>Project: FAB/KGOC</b> \u00b7 ${this.scopeLabel()}${this.q.trim()?' \u00b7 search <bdi>'+esc(this.q.trim())+'</bdi>: '+this.list().length+' people':''} \u00b7 rate = basic/208 x 1.25 (Friday x 1.5, public holiday x 2)</div>
   ${this.eff()==='day'&&this.sel.length===1?'':'<div class="kx-hint">Tap a person to see all the selected days, with print, PDF or Excel.</div>'}<div class="kx-card">${this.table(t)}</div>
   <div class="kx-note">+1 day = the shift ends the next day (yellow row). Sheet days up to 28/11/2026 keep the overtime written in the KNPC sheet; from 29/11/2026 the app formula applies. Supplier staff use the supplier monthly salary (default 550 KWD). Owner only. This screen reads and writes only its own overtime tables, never attendance, punch or employee data.</div></div><input type="file" id="ktof" accept=".xlsx,.xls" style="display:none">`;
