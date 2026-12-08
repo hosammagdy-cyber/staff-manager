@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-283 -->
+<!-- build: team-284 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -2299,12 +2299,13 @@ document.addEventListener('click',async ev=>{
    toast((d.duplicate?'Already recorded \u00b7 ':'')+(d.kind==='in'?'Punched in ':'Punched out ')+d.time+(d.inside===true?' \u00b7 inside '+(d.place||''):d.inside===false?' \u00b7 outside (allowed)':''));await pullTable('attendance');GEO.t=0;GEO.busy=false;render();GEO.load()}
   catch(e){GEO.busy=false;GEO.msg('pmsg',e.message||String(e));const m=document.getElementById('pmsg');if(m)m.style.background='#fde8e8'}
   return}
- if(!P.owner)return;const k=b.dataset.gl,g=i=>document.getElementById(i);
- if(k==='here'){GEO.msg('gl-m','Reading your location...');try{const c=await GEO.getPos();g('gl-la').value=c.latitude.toFixed(6);g('gl-lo').value=c.longitude.toFixed(6);GEO.msg('gl-m','Got it (accuracy about '+Math.round(c.accuracy)+' m). Check the radius, then Save.')}catch(e){GEO.msg('gl-m',e.message)}}
+ if(!P.owner)return;GEO.isDesk=GEO.isDesk||(()=>{try{return !(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))&&window.matchMedia&&matchMedia('(pointer:fine)').matches}catch(e){return false}})();const k=b.dataset.gl,g=i=>document.getElementById(i);
+ if(k==='here'){if(GEO.isDesk&&GEO.isDesk()){GEO.msg('gl-m','Locations can only be set from a phone at the site, not from a computer.');return}GEO.msg('gl-m','Reading your location...');try{const c=await GEO.getPos();const acc=Math.round(c.accuracy||9999);if(acc>50){GEO.msg('gl-m','GPS accuracy is low ('+acc+' m). Step outside, wait a moment and try again.');return}GEO.lastAcc=acc;g('gl-la').value=c.latitude.toFixed(6);g('gl-lo').value=c.longitude.toFixed(6);GEO.msg('gl-m','Got it (accuracy about '+acc+' m). Check the radius, then Save.')}catch(e){GEO.msg('gl-m',e.message)}}
  else if(k==='map'){const la=g('gl-la').value,lo=g('gl-lo').value;if(!la||!lo){GEO.msg('gl-m','Enter coordinates first.');return}window.open('https://www.google.com/maps?q='+encodeURIComponent(la+','+lo),'_blank','noopener')}
  else if(k==='edit'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l)return;g('gl-n').value=l.name;g('gl-la').value=l.lat;g('gl-lo').value=l.lon;g('gl-r').value=l.radius_m;const p=(l.projects||[])[0];if(p)g('gl-p').value=projNorm(p);g('gl-n').dataset.edit=l.id}
  else if(k==='off'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l||!confirm('Remove location "'+l.name+'"? Its projects punch as before.'))return;const r=await sb.from('work_locations').update({active:false}).eq('id',l.id);if(r.error){alert('Could not save: '+r.error.message);return}logAct('edit','work location',l.name,'removed');GEO.t=0;GEO.load()}
  else if(k==='save'){
+  if(GEO.isDesk&&GEO.isDesk()){GEO.msg('gl-m','Locations can only be set from a phone at the site, not from a computer.');return}
   const p=g('gl-p').value,n=g('gl-n').value.trim()||p,la=parseFloat(g('gl-la').value),lo=parseFloat(g('gl-lo').value),rd=Math.round(+g('gl-r').value||150);
   if(!p||!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180){GEO.msg('gl-m','Pick a project and enter valid coordinates.');return}
   if(rd<50||rd>1000){GEO.msg('gl-m','Radius must be 50 to 1000 meters.');return}
@@ -2315,7 +2316,7 @@ document.addEventListener('click',async ev=>{
   const row={name:n,lat:la,lon:lo,radius_m:rd,projects:raw,active:true};
   const r=eid?await sb.from('work_locations').update(row).eq('id',eid):await sb.from('work_locations').insert(row);
   if(r.error){alert('Could not save: '+r.error.message);return}
-  logAct('edit','work location',n,p+' \u00b7 '+rd+' m');toast('Location saved for '+p);GEO.t=0;await GEO.load()}
+  logAct('edit','work location',n,p+' \u00b7 '+rd+' m'+(GEO.lastAcc?' \u00b7 GPS accuracy about '+GEO.lastAcc+' m':''));toast('Location saved for '+p+(GEO.lastAcc?' (accuracy about '+GEO.lastAcc+' m)':''));GEO.lastAcc=0;GEO.t=0;await GEO.load()}
 });
 document.addEventListener('change',async ev=>{
  const s=ev.target;if(!s.dataset||!s.dataset.gaw||!s.value)return;const id=s.dataset.gaw,days=+s.value;s.value='';
@@ -6367,7 +6368,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=283;if(location.protocol==='file:')return;
+(()=>{const BUILD=284;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
