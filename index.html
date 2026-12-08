@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-282 -->
+<!-- build: team-283 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -5854,7 +5854,7 @@ function renderLedger(){
  $('#sub').textContent='Petty cash';
  if(!CL){clLoad();$('#main').innerHTML=cuTabsHtml()+'<div class="empty">Loading ledger\u2026</div>';return}
  if(clErr){$('#main').innerHTML=cuTabsHtml()+'<div class="empty">Could not load the ledger ('+esc(clErr)+').</div>';return}
- if(cuTab==='dash'){renderDash();return}
+ if(cuTab==='dash'){renderClDash();return}
  const L=clFilter(),tot=L.reduce((t,x)=>t+x.amount,0);
  const yrs=[...new Set(CL.map(x=>x.m.slice(0,4)))].sort().reverse(),accs=[...new Set(CL.map(x=>x.account_name).filter(Boolean))].sort(),prjs=[...new Set(CL.map(x=>x.project).filter(Boolean))].sort();
  $('#main').innerHTML=cuTabsHtml()+`<div class="row lrow" style="margin:0 0 8px"><input id="clq" type="search" placeholder="Search code, account, description, invoice, name" value="${esc(clQ)}" style="flex:1;min-width:0"></div>
@@ -5863,9 +5863,9 @@ function renderLedger(){
  L.slice(0,clLim).map(x=>`<div class="arow"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.account_name||x.account_no||'Expense')}</b><b style="color:${x.amount<0?'#b3261e':'inherit'}">${k3(x.amount)}</b></div><small class="bl">${esc(x.d)} \u00b7 Code ${esc(x.code||'\u2014')} \u00b7 Invoice ${esc(x.inv_no||'\u2014')}${x.inv_date?' ('+esc(String(x.inv_date).slice(0,10))+')':''}${x.account_no?' \u00b7 Acc '+esc(x.account_no):''}</small>${x.description?`<small class="bl">${esc(x.description)}</small>`:''}<small class="bl">${esc(clShort(x.project)||'\u2014')} \u00b7 ${esc(x.type||'')}${clStaff(x)?' \u00b7 '+clStaff(x):''}</small>${x.flags?'<div style="margin-top:4px">'+x.flags.split(',').map(f=>`<span style="background:#fff3d6;border:1px solid #d98e04;color:#7a4e00;border-radius:10px;padding:1px 7px;font-size:11px;margin-right:4px">${esc(CL_FLAGS[f]||f)}</span>`).join('')+'</div>':''}</div>`).join('')+
  (L.length>clLim?`<div class="row lrow"><button type="button" data-cu="clmore">Show more (${L.length-clLim} left)</button></div>`:'')}
 function dsBars(rows,fmt,max){const m=max||Math.max(1,...rows.map(r=>Math.abs(r[1])));return rows.map(r=>`<div style="margin:5px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r[0])}</span><b>${fmt(r[1])}</b></div><div style="height:8px;background:var(--line,#eee);border-radius:4px"><i style="display:block;height:8px;width:${Math.max(1,Math.abs(r[1])/m*100)}%;background:${r[1]<0?'#b3261e':'#0f6b57'};border-radius:4px"></i></div></div>`).join('')}
-function renderDash(){
- const L=CL.filter(x=>(!dsYr||x.m.slice(0,4)===dsYr)&&(!dsPrj||x.project===dsPrj));
- const yrs=[...new Set(CL.map(x=>x.m.slice(0,4)))].sort().reverse(),prjs=[...new Set(CL.map(x=>x.project).filter(Boolean))].sort();
+function renderClDash(){
+ const L=(CL||[]).filter(x=>(!dsYr||x.m.slice(0,4)===dsYr)&&(!dsPrj||x.project===dsPrj));
+ const yrs=[...new Set((CL||[]).map(x=>x.m.slice(0,4)))].sort().reverse(),prjs=[...new Set((CL||[]).map(x=>x.project).filter(Boolean))].sort();
  const sum=a=>a.reduce((t,x)=>t+x.amount,0),grp=(a,f)=>{const o={};a.forEach(x=>{const k=f(x)||'(none)';o[k]=(o[k]||0)+x.amount});return o};
  const byM=grp(L,x=>x.m),ms=Object.keys(byM).sort(),byA=Object.entries(grp(L,x=>x.account_name)).sort((a,b)=>b[1]-a[1]),byP=Object.entries(grp(L,x=>clShort(x.project))).sort((a,b)=>b[1]-a[1]);
  const tot=sum(L),topM=ms.slice().sort((a,b)=>byM[b]-byM[a])[0];
@@ -6367,7 +6367,7 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=219;if(location.protocol==='file:')return;
+(()=>{const BUILD=283;if(location.protocol==='file:')return;
  const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet'))return;
   if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
   const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
