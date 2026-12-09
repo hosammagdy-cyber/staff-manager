@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-323 -->
+<!-- build: team-322 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -5105,7 +5105,7 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-323) */
+/* Wire Marks: role emblems (team-322) */
 const WM_D={
 owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
 admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
@@ -5650,9 +5650,8 @@ boot();
  let pushed=0,ign=false;
  const top=()=>{const a=document.querySelectorAll('.sheet.show');return a[a.length-1]};
  const cnt=()=>document.querySelectorAll('.sheet.show').length;
- async function closeTop(){const o=top();if(!o)return false;
-  if(document.getElementById('dlgq'))return 'kept';
-  if(o.dataset.dirty&&!(await UIC('Close without saving your changes?')))return 'kept';
+ function closeTop(){const o=top();if(!o)return false;
+  if(o.dataset.dirty&&!confirm('Close without saving your changes?'))return 'kept';
   const btn=[...o.querySelectorAll('button')].find(b=>!b.disabled&&(/^(\u2039\s*)?(back|cancel|close|done|\u00d7|x)$/i.test(b.textContent.trim().replace(/^\u2715\s*/,''))||b.dataset.close!==undefined||b.getAttribute('aria-label')==='Close'));
   if(btn)btn.click();else o.classList.remove('show');
   return true}
@@ -5664,7 +5663,7 @@ boot();
  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
  window.addEventListener('popstate',()=>{
   if(ign){ign=false;return}
-  if(pushed>0){pushed--;closeTop().then(r=>{if(r==='kept'){try{history.pushState({o:1},'')}catch(e){}pushed++}});return}
+  if(pushed>0){pushed--;const r=closeTop();if(r==='kept'){try{history.pushState({o:1},'')}catch(e){}pushed++}return}
   if(typeof tab!=='undefined'&&tab!==0){tab=0;try{history.pushState({s:1},'')}catch(e){}render()}
  });
  document.addEventListener('keydown',e=>{
