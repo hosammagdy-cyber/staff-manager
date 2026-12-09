@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-331 -->
+<!-- build: team-330 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1158,14 +1158,12 @@ function apProf(e){
    rows.slice(0,-1).reverse().forEach(r=>{const d=Math.round((+last.score-+r.score)*100)/100;h+=`<div style="display:flex;justify-content:space-between;padding:5px 0"><span>Change ${r.year} to ${last.year}</span><b style="color:${d>=0?'#1f8a5f':'#c0392b'}">${d>=0?'+':''}${apFmt(d)} points</b></div>`})}
   if(rows[0].evaluator||last.evaluator||last.remark)h+=`<div class="mini" style="margin-top:6px">${last.evaluator?'Evaluator: '+esc(last.evaluator):''}${last.remark?' \u00b7 '+esc(last.remark):''}</div>`}
  if(P.owner)h+=`<div class="row lrow" style="margin-top:10px;flex-direction:column;gap:8px"><button type="button" class="save" data-apadd="${esc(e.id)}" style="width:100%">ADD NEW</button>${last?`<button type="button" class="save" data-apedit="${esc(e.id)}" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">EDIT LATEST</button>`:''}</div>`;
- if(last&&P.owner)h+=`<button type="button" class="save" data-apexp="1" style="width:100%;margin-top:8px;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">EXPORT FORM (Excel or PDF)</button>`;
  if(last&&P.owner)h+=`<button type="button" class="save" data-aprate="1" style="width:100%;margin-top:8px;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">RATE ITEMS</button>`;
  if(hist.length)h+='<h4 style="margin:14px 0 4px">History of changes</h4>'+hist.map(x=>`<div style="padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 10%,transparent);display:flex;justify-content:space-between;gap:8px"><span class="mini">${esc(String(x.changed_at).slice(0,10))} \u00b7 ${x.year}</span><span style="text-align:right"><b>${x.old_score==null?'Added at '+apFmt(+x.new_score):'Score '+apFmt(+x.old_score)+' to '+apFmt(+x.new_score)}</b><br><span class="mini">Reason: ${esc(x.reason)}</span></span></div>`).join('');
  box.innerHTML=h;
  const a=box.querySelector('[data-apadd]');if(a)a.onclick=()=>apForm(e,null);
  const b=box.querySelector('[data-apedit]');if(b)b.onclick=()=>apForm(e,last);
  const rb=box.querySelector('[data-aprate]');if(rb)rb.onclick=()=>apItems(e,last);
- const xb=box.querySelector('[data-apexp]');if(xb)xb.onclick=()=>apExport(e,last);
  try{apTile(e)}catch(_x){}
 }
 function apOv(inner){
@@ -1270,61 +1268,6 @@ async function apItems(e,cur){
   };
  };
  draw();
-}
-
-/* Appraisal export: fills the stored blank company form (exact copy). Excel: the form's own cells are edited inside the file, so layout, formulas and logo stay as they are. PDF: values are placed over the blank PDF. */
-const APG={"A": {"items": [[0, 346.6], [0, 356.0], [0, 365.4], [0, 374.9], [0, 384.3], [0, 393.8], [0, 403.2], [0, 412.6], [0, 422.1], [0, 431.5], [0, 440.9], [0, 450.4], [0, 459.8], [0, 469.2], [0, 478.7], [0, 488.1], [0, 497.6], [0, 507.9], [0, 531.0], [0, 540.8], [0, 550.2], [0, 559.6], [0, 569.0], [0, 578.5], [0, 588.0], [0, 597.4], [0, 606.8], [0, 616.2], [0, 625.7], [0, 635.1], [0, 644.6], [0, 654.0], [0, 663.5], [0, 672.9], [0, 682.3], [0, 691.8], [0, 701.2], [0, 710.4], [1, 52.0], [1, 60.5], [1, 69.0], [1, 77.8], [1, 86.8], [1, 95.8], [1, 104.8], [1, 113.8], [1, 122.8], [1, 131.8]], "sc": [[0, 489.5, 341.7, 533.1, 513.5], [0, 489.5, 526.0, 533.1, 714.9], [1, 489.5, 47.6, 533.1, 136.2]], "ly": [141.5, 159, 177, 195, 211.5], "lx": 134, "rx": 363, "ov": [452, 272, 292]}, "B": {"items": [[0, 367.2], [0, 376.1], [0, 384.9], [0, 393.7], [0, 402.5], [0, 411.3], [0, 420.1], [0, 428.9], [0, 437.7], [0, 446.5], [0, 455.3], [0, 464.1], [0, 473.0], [0, 481.8], [0, 490.6], [0, 499.4], [0, 508.2], [0, 517.8], [0, 539.5], [0, 548.5], [0, 557.3], [0, 566.1], [0, 574.9], [0, 583.7], [0, 592.5], [0, 601.3], [0, 610.2], [0, 619.0], [0, 627.8], [0, 636.6], [0, 645.4], [0, 654.2], [0, 663.0], [0, 671.8], [0, 680.6], [0, 689.5], [0, 698.3], [0, 707.3], [1, 92.0], [1, 99.8], [1, 107.8], [1, 116.0], [1, 124.4], [1, 132.8]], "sc": [[0, 462.2, 362.8, 502.9, 523.0], [0, 462.2, 534.8, 502.9, 711.8], [1, 462.2, 88, 502.9, 137]], "ly": [176, 192.5, 209.5, 226.5, 241.5], "lx": 135, "rx": 346, "ov": [427, 297, 317]}};
-const APSECROW={T:24,P:44,S:66};
-function apItemRows(tp){const c={T:0,P:0,S:0},out={};APIT[tp].forEach((it,i)=>{out[i+1]=APSECROW[it[0]]+c[it[0]]++});return out}
-function apXml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-async function apFillXlsx(JSZ,buf,tp,F){
- const z=await JSZ.loadAsync(buf);const fn='xl/worksheets/sheet1.xml';let x=await z.file(fn).async('string');
- const put=(ref,kind,val)=>{const re=new RegExp('<c r="'+ref+'"( s="\\d+")?( t="n")?></c>');if(!re.test(x))throw new Error('cell '+ref+' not found in template');
-  x=x.replace(re,(m,s)=>kind==='n'?'<c r="'+ref+'"'+(s||'')+' t="n"><v>'+val+'</v></c>':'<c r="'+ref+'"'+(s||'')+' t="inlineStr"><is><t>'+apXml(val)+'</t></is></c>')};
- if(F.name)put('B8','s',F.name);if(F.no)put('B9','s',F.no);if(F.title)put('B10','s',F.title);if(F.dept)put('B11','s',F.dept);
- if(F.serial)put('B12','n',F.serial);if(F.lastDate)put('Q9','s',F.lastDate);if(F.lastRating)put('Q10','s',F.lastRating);if(F.evalName)put('Q11','s',F.evalName);
- const rows=apItemRows(tp);for(const k of Object.keys(F.R))put('AA'+rows[k],'n',F.R[k]);
- z.file(fn,x);return await z.generateAsync({type:'uint8array',compression:'DEFLATE'});
-}
-async function apFillPdf(PL,buf,tp,F,calc){
- const doc=await PL.PDFDocument.load(buf),font=await doc.embedFont(PL.StandardFonts.Helvetica),bold=await doc.embedFont(PL.StandardFonts.HelveticaBold),pg=doc.getPages(),g=APG[tp];
- const san=s=>String(s==null?'':s).replace(/[^\x20-\x7e]/g,'').trim();
- const txt=(p,s,x,yTop,sz,f,c)=>{s=san(s);if(!s)return;const H=pg[p].getHeight();pg[p].drawText(s,{x,y:H-yTop-sz*0.35,size:sz,font:f||font,color:c||PL.rgb(0.05,0.1,0.35)})};
- const ctr=(p,s,x,yTop,sz,f)=>{s=san(s);if(!s)return;const w=(f||font).widthOfTextAtSize(s,sz);txt(p,s,x-w/2,yTop,sz,f)};
- const L=[F.name,F.no,F.title,F.dept,F.date];L.forEach((v,i)=>txt(0,v,g.lx,g.ly[i],8.5));
- txt(0,F.lastDate,g.rx,g.ly[1],8.5);txt(0,F.lastRating,g.rx,g.ly[2],8.5);txt(0,F.evalName,g.rx,g.ly[3],8.5);
- const cx=g.items.length?(tp==='A'?476.5:450.6):0;
- Object.keys(F.R).forEach(k=>{const it=g.items[k-1];ctr(it[0],String(F.R[k]),cx,it[1],8,bold)});
- {const r=g.sc[2],H=pg[r[0]].getHeight();pg[r[0]].drawRectangle({x:r[1]+1,y:H-r[4]+1,width:r[3]-r[1]-2,height:r[4]-r[2]-2,color:PL.rgb(0.863,0.902,0.945)})}
- ['T','P','S'].forEach((s,i)=>{const r=g.sc[i],v=calc.sec[s];if(i===2&&calc.cnt.S[2]===0)return;ctr(r[0],apFmt(v)+'%',(r[1]+r[3])/2,(r[2]+r[4])/2,8,bold)});
- ctr(0,apFmt(calc.overall)+'%',g.ov[0],g.ov[1],11,bold);ctr(0,F.grade,g.ov[0],g.ov[2],9,bold);
- return await doc.save();
-}
-
-async function apExport(e,row){
- let R={},tp=row.form_type||'';
- try{const q=await sb.from('appraisal_items').select('item_no,rating').eq('appraisal_id',row.id);if(q.error)throw q.error;(q.data||[]).forEach(x=>{R[x.item_no]=x.rating})}catch(x){alert('Could not load the ratings: '+(x.message||x));return}
- if(!tp||!Object.keys(R).length){alert('This appraisal has no item ratings yet. Use RATE ITEMS first, then export.');return}
- const o=apOv(`<h3 style="margin:0 0 8px">Export ${row.year} appraisal</h3><div class="mini" style="margin-bottom:12px">${esc(NM(e))} \u00b7 ${esc(e.no)} \u00b7 ${tp==='A'?'Managerial':'Non-Managerial'} Appraisal. An exact copy of the company form with the values filled in. Owner only, nothing is shared.</div><button type="button" class="save" id="xx" style="width:100%;margin-bottom:8px">Excel (.xlsx)</button><button type="button" class="save" id="xp" style="width:100%;margin-bottom:8px">PDF</button><div id="aperr" style="color:#d64545;min-height:18px;margin-bottom:6px"></div><button type="button" class="save" id="xc" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
- o.querySelector('#xc').onclick=()=>o.remove();
- const go=async kind=>{
-  const er=o.querySelector('#aperr');er.textContent='Preparing\u2026';o.querySelectorAll('button').forEach(b=>b.disabled=true);
-  try{
-   const nm=tp==='A'?'Managerial Appraisal':'Non-Managerial Appraisal',ext=kind==='x'?'xlsx':'pdf';
-   const d=await sb.storage.from('appraisal-templates').download(nm+'.'+ext);if(d.error||!d.data)throw new Error('template: '+((d.error&&d.error.message)||'not found'));
-   const buf=await d.data.arrayBuffer();
-   const prev=(AP.rows||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)&&r.year<row.year).sort((a,b)=>b.year-a.year)[0];
-   const c=apCalc(tp,R),now=new Date(Date.now()+3*3600000),pad=n=>String(n).padStart(2,'0');
-   const F={name:e.en||'',no:String(e.no),title:e.title||'',dept:e.dept||'',date:pad(now.getUTCDate())+'/'+pad(now.getUTCMonth()+1)+'/'+now.getUTCFullYear(),serial:Math.floor(now.getTime()/86400000)+25569,
-    lastDate:prev?String(prev.year):'',lastRating:prev?apFmt(+prev.score)+'% '+apGrade(+prev.score):'',evalName:row.evaluator||'',R,grade:apGrade(c.overall)};
-   let out,mime;
-   if(kind==='x'){if(typeof JSZip==='undefined')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');out=await apFillXlsx(JSZip,buf,tp,F);mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
-   else{if(!window.PDFLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');out=await apFillPdf(window.PDFLib,buf,tp,F,c);mime='application/pdf'}
-   const u=URL.createObjectURL(new Blob([out],{type:mime})),a=document.createElement('a');a.href=u;a.download=e.no+' - '+nm+' '+row.year+'.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
-   logAct('edit','appraisal',NM(e)+' ('+e.no+')',row.year+': exported '+ext.toUpperCase());o.remove();toast('Export ready');
-  }catch(x){er.textContent='Could not export: '+(x.message||x);o.querySelectorAll('button').forEach(b=>b.disabled=false)}
- };
- o.querySelector('#xx').onclick=()=>go('x');o.querySelector('#xp').onclick=()=>go('p');
 }
 function apScreen(){
  const o=apOv(`<h3 style="margin:0 0 6px">Import / Export</h3><div class="mini" style="margin-bottom:12px">Owner only. Drop in any file: the app reads it, finds the data type and the columns itself, and shows a preview first. Nothing is written until you tap Import.</div>
