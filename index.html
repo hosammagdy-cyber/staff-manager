@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-341 -->
+<!-- build: team-340 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -715,21 +715,7 @@ function renderHome(){
   const pr=hK.pc?(CPL2.length?CPL2.slice(0,8).map(z=>{const e=hfEmp(z.c.emp_no);return `<div class="klrow"${e?` data-hemp="${e.id}"`:''}><span><b>${esc(e?NM(e):cuName(z.c.emp_no)+' ('+z.c.emp_no+')')}</b></span><small class="bl">Petty cash #${esc(z.c.number)} \u00b7 spent ${k3(z.s.spent)} of ${k3(z.c.amount)} KWD</small></div>`}).join(''):'<div class="empty">Nothing waiting.</div>'):'';
   h+=`<div class="arow"><b>Petty cash</b><small class="bl">Tap the tile to see the names. Tap again to clear.</small><div class="hgrid" style="grid-template-columns:1fr">${hkTile('pc','1',CPL2.length,'Waiting for approval','var(--warn)')}</div>${pr}<div class="hmore" data-hgo="cash">Open Petty cash \u203a</div></div>`}
  $('#main').innerHTML=h.replace('<div class="hmwrap">','<div class="hmwrap">'+ATT)+'</div>';
- try{homeOrder()}catch(_e){}
 }
-/* Home cards follow the sidebar order; Needs attention stays on top as the urgent strip; KNPC Shutdown Overtime is last */
-function homeOrder(){const w=document.querySelector('.hmwrap');if(!w)return;
- const RK=t=>/^Today/.test(t)?1:/^Pending leave/.test(t)?2:/^Gate pass/.test(t)?9:/^Petty cash/.test(t)?10:/^Accommodation/.test(t)?12:/^KNPC/.test(t)?99:null;
- const top=[],groups=[];let cur=null;
- [...w.children].forEach(c=>{if(c.id==='hmbar'||c.querySelector&&c.querySelector('#hmbar')||c.querySelector&&c.querySelector('.arow > b')&&/^Needs attention/.test((c.querySelector('.arow > b')||{}).textContent||'')){top.push(c);return}
-  const b=c.querySelector('b'),t=b?b.textContent.trim():'',r=RK(t);
-  if(r!==null||!cur||!/\(\d+\)\s*$/.test(t)){cur={r:(r===null?3:r),els:[c]};groups.push(cur)}else cur.els.push(c)});
- groups.sort((x,y)=>x.r-y.r);
- [...top,...groups.flatMap(g=>g.els)].forEach(c=>w.appendChild(c));
- [...top].forEach(c=>c.style.gridColumn='1/-1');groups.forEach(g=>{g.els.forEach((c,i)=>{if(i>0)c.style.gridColumn='1/-1'});if(g.r===99)g.els[0].style.gridColumn='1/-1'});
- w.querySelectorAll(':scope > .arow').forEach(c=>{const g=c.dataset.hgrp;});
-}
-
 $('#main').addEventListener('click',e=>{if(tab!==11)return;
  const kt=e.target.closest&&e.target.closest('[data-hk]');if(kt){const[g,k]=kt.dataset.hk.split(':');{const a=hsel(g),i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);hK[g]=a.join(',')}render();return}
  if(e.target.closest&&e.target.closest('[data-hmclr]')){hmQ='';hmP='';hmB='';render();return}
@@ -748,7 +734,6 @@ $('#main').addEventListener('click',e=>{if(tab!==11)return;
  const m=e.target.closest&&e.target.closest('[data-hemp]');if(m)openProf(m.dataset.hemp)});
 {const st=document.createElement('style');st.textContent='.hgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}.htile{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;font:inherit;color:var(--ink);cursor:pointer}.htile b{display:block;font-size:24px}.htile small{color:var(--mute);font-size:11px}.htile:after{content:"\\203a";position:absolute;right:7px;top:4px;color:var(--pri);font-weight:700}.htile.sel{outline:2px solid var(--pri)}.hmore{text-align:center;color:var(--pri);font-size:13px;font-weight:600;padding-top:10px;cursor:pointer}';document.head.appendChild(st)}
 {const st=document.createElement('style');st.textContent='.hmwrap>.arow{margin:0 0 10px}.hmwrap>#hmbar{grid-column:1/-1}@media(min-width:900px){.hmwrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.hmwrap>.arow{margin:0}.hmwrap>div:first-child{grid-column:1/-1}}';document.head.appendChild(st)}
-{const st=document.createElement('style');st.textContent='.hmwrap{max-width:1180px;margin:0 auto}@media(min-width:900px){.hmwrap{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}.hmwrap>.arow{margin:0!important}.hmwrap>.arow>b{font-size:17px}}.hmwrap .hmore{margin-top:auto}.hmwrap>.arow{display:flex;flex-direction:column}.hmwrap>.arow .hgrid{margin-bottom:0}.hmwrap>.arow{margin:0 0 12px!important;padding:14px!important;border-radius:16px!important}.hmwrap .arow>b{display:block;font-size:16px;padding-left:10px;border-left:4px solid #c8a35b;line-height:1.2}.hmwrap .arow>small.bl{display:block;margin:3px 0 0 14px}.hmwrap .hmore{height:44px;border:1.5px solid var(--pri);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-top:12px;padding:0;font-size:14px;font-weight:700}.hmwrap .hst button{height:36px;border-radius:12px!important;padding:0 14px!important;font-size:13px!important;font-weight:700!important}.hmwrap .hst{margin:0 0 4px!important}';document.head.appendChild(st)}
 
 /* ===== Employee photos: private storage bucket "employee-photos" (one file per employee, resized before upload). The employees table holds "ph:<file>" and the app keeps the picture in memory. Older photos stored inside the table keep working. Employee 1424 never shows a photo. ===== */
 const PH_B='employee-photos';
@@ -957,7 +942,7 @@ function askExt(emp,l,done){
   const d=toDate(l.to);d.setDate(d.getDate()+1);const nf=ymd(d);
   if(leaves.some(x=>x!==l&&x.emp===emp.id&&x.status!=='Rejected'&&x.from<=v&&x.to>=nf))return E('This overlaps another leave.');
   w.remove();done(v,nf)};
-}
+    }
 function extendLeave(emp,l){
  askExt(emp,l,(v,nf)=>{
   if(P.approve){const o=l.to;l.to=v;logAct('edit','leave',NM(emp)+' \u00b7 '+TYPES[l.type],'extended '+o+' \u2192 '+v+', returns '+nextWork(v));saveLeaves();toast(NM(emp)+': leave extended, returns '+nextWork(v))}
