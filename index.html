@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-323 -->
+<!-- build: team-324 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -5105,7 +5105,7 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-323) */
+/* Wire Marks: role emblems (team-324) */
 const WM_D={
 owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
 admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
@@ -7187,7 +7187,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
   this.rows={};this.D={};(r.data||[]).forEach(x=>{const d=String(x.day).slice(0,10);if(!this.rows[x.rowkey])this.rows[x.rowkey]={key:x.rowkey,no:x.emp_no||'',name:x.name||'',des:x.des||'',supplier:!x.emp_no};(this.D[d]=this.D[d]||{})[x.rowkey]={tin:x.tin||'',tout:x.tout||'',y:!!x.yellow,x:+x.extra||0,os:x.ot_sheet==null?undefined:+x.ot_sheet}});
   this.loaded=true},
  qm(r){const q=String(this.q||'').trim().toLowerCase();if(!q)return true;const e=(typeof data!=='undefined'&&r.no)?data.find(x=>this.nn(x.no)===this.nn(r.no)):null,hay=[String(r.no||''),r.name||'',r.des||'',e&&e.ar||'',e&&e.en||''].join(' ').toLowerCase();return q.split(/\s+/).every(t=>hay.includes(t))},
- nz(r,d){const c=this.cellOf(d,r.key);if(c.os!=null)return +c.os>0;const h=this.hrs(c);return (h&&h>this.BASE)||(+c.x||0)>0},
+ nz(r,d){const c=this.cellOf(d,r.key);if(c.os!=null)return +c.os>0;const h=this.hrs(c);return (h&&(this.off(d)?h>0:h>this.BASE))||(+c.x||0)>0},
  cmpNo(p,q){return (p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name)},
  list(nof){const ds=new Set([...this.days(),...this.scope()]);const arr=Object.values(this.rows).filter(r=>{if(!nof&&!this.qm(r))return false;for(const d of ds){if(this.D[d]&&this.D[d][r.key]&&(this.nz(r,d)||this.keep.has(r.key)))return true}return false});
   const m=this.sort||'no';
@@ -7199,15 +7199,17 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
  f(x){const m=String(x||'').trim().match(/^(\d{1,2}):(\d{2})/);return m?(+m[1]*60+ +m[2]):null},
  hrs(c){const a=this.f(c.tin),b=this.f(c.tout);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=1440;if(c.y)d+=1440;return d/60},
  basic(r){if(r.supplier){const v=this.sup[r.name.trim().toLowerCase()];return v>0?v:this.SUP}const e=data.find(x=>this.nn(x.no)===this.nn(r.no));const b=e&&pay.emp[e.id]?+pay.emp[e.id].basic:0;return b>0?b:null},
+ off(d){return !!HOLIDAYS[d]||toDate(d).getDay()===5},
+ otH(h,d){return this.off(d)?h:Math.max(0,h-this.BASE)},
  mult(d){return HOLIDAYS[d]?2:toDate(d).getDay()===5?this.FRI:this.RATE},
- cell(r,d){const c=this.cellOf(d,r.key),h=this.hrs(c),sv=c.os!=null,ot=sv?Math.max(0,c.os-(+c.x||0)):(h?Math.max(0,h-this.BASE):0),tot=sv?+c.os:ot+(+c.x||0),b=this.basic(r),amt=b==null?null:Math.round(tot*(b/this.DIV)*this.mult(d)*1000)/1000;return{c,h,ot,x:+c.x||0,tot,amt}},
+ cell(r,d){const c=this.cellOf(d,r.key),h=this.hrs(c),sv=c.os!=null,ot=sv?Math.max(0,c.os-(+c.x||0)):(h?this.otH(h,d):0),tot=sv?+c.os:ot+(+c.x||0),b=this.basic(r),amt=b==null?null:Math.round(tot*(b/this.DIV)*this.mult(d)*1000)/1000;return{c,h,ot,x:+c.x||0,tot,amt}},
  fh(x){const t=Math.round(x*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},
  n2(x){return String(Math.round(x*100)/100)},amt(x){return x==null?'-':x.toFixed(3)},
  agg(S){return this.list().map(r=>{let h=0,ot=0,x=0,tot=0,am=0,n=0,miss=false;S.forEach(d=>{const c=this.cell(r,d);if(c.h)n++;h+=c.h;ot+=c.ot;x+=c.x;tot+=c.tot;if(c.amt==null&&c.tot)miss=true;am+=c.amt||0});return{r,h,ot,x,tot,am:(miss&&!am)?null:am,n}})},
  async put(d,r,c){const row={day:d,rowkey:r.key,emp_no:r.no||null,name:r.name,des:r.des||null,tin:c.tin||null,tout:c.tout||null,yellow:!!c.y,extra:+c.x||0};if(c.os!==undefined)row.ot_sheet=c.os;const q=await sb.from('kto_days').upsert(row,{onConflict:'day,rowkey'});if(q.error){alert('Could not save: '+q.error.message);return false}(this.D[d]=this.D[d]||{})[r.key]=c;return true},
  dayTbl(){const d=this.sel[0],L=this.list();let H=0,O=0,X=0,T=0,P=0;
   const body=L.map((r,i)=>{const z=this.cell(r,d),c=z.c;H+=z.h;O+=z.ot;X+=z.x;T+=z.tot;P+=z.amt||0;return `<tr style="${c.y?'background:#fff6b3':''}"><td>${i+1}</td><td>${esc(r.no||'-')}</td><td style="text-align:left"><b>${esc(r.name)}</b></td><td style="text-align:left">${esc(r.des)}</td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="tin" value="${esc(c.tin)}" size="5"></td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="tout" value="${esc(c.tout)}" size="5"></td><td><input type="checkbox" class="kchk" data-kk="${esc(r.key)}" ${c.y?'checked':''}></td><td>${this.fh(z.h)}</td><td>${this.n2(z.ot)}</td><td><input class="kin" data-kk="${esc(r.key)}" data-kf="x" value="${c.x||0}" size="4"></td><td><b>${this.n2(z.tot)}</b></td><td>${this.amt(z.amt)}</td></tr>`}).join('');
-  return {hd:['S.No','Emp ID','Name','Designation','Time In','Time Out','+1 day','Total hrs','OT (hrs - 8.5)','Extra OT','Total OT','Amount (KWD)'],body,foot:['','','','','','','Day total',this.fh(H),this.n2(O),this.n2(X),this.n2(T),P.toFixed(3)]}},
+  return {hd:['S.No','Emp ID','Name','Designation','Time In','Time Out','+1 day','Total hrs',(this.off(d)?'OT (all hours)':'OT (hrs - 8.5)'),'Extra OT','Total OT','Amount (KWD)'],body,foot:['','','','','','','Day total',this.fh(H),this.n2(O),this.n2(X),this.n2(T),P.toFixed(3)]}},
  selTbl(){const SC=this.scope(),A=this.agg(SC);let H=0,O=0,X=0,T=0,P=0;const body=A.map((a,i)=>{H+=a.h;O+=a.ot;X+=a.x;T+=a.tot;P+=a.am||0;return `<tr data-ke="${esc(a.r.key)}"><td>${i+1}</td><td>${esc(a.r.no||'-')}</td><td style="text-align:left"><b>${esc(a.r.name)}</b></td><td>${a.n}</td><td>${this.fh(a.h)}</td><td>${this.n2(a.ot)}</td><td>${this.n2(a.x)}</td><td><b>${this.n2(a.tot)}</b></td><td>${this.amt(a.am)}</td></tr>`}).join('');
   return {hd:['S.No','Emp ID','Name','Days worked','Total hrs','OT','Extra OT','Total OT','Amount (KWD)'],body,foot:['','','Total for '+SC.length+' selected days','',this.fh(H),this.n2(O),this.n2(X),this.n2(T),P.toFixed(3)]}},
  monTbl(){const SC=this.scope(),S=this.ms.length?SC.filter(d=>Object.values(this.D[d]||{}).length):this.days().filter(d=>Object.values(this.D[d]||{}).length||this.sel.includes(d));const col=S.map(()=>0);let GT=0,GP=0;
@@ -7253,13 +7255,13 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
       seen.set(k,nm);if(!tout)NOUT.push(rec);R.push(rec)}
     }
     if(!R.length){sheet('<h3>Nothing to import</h3><p class="kx-warn">No timesheet rows were found. The sheets need the columns Emp ID, Name, Time In and Time Out and a "DATE:" line.</p><button type="button" class="kx-btn" id="kxx">Close</button>');w.querySelector('#kxx').onclick=close;return}
-    for(let i=R.length-1;i>=0;i--){const x=R[i],h=this.hrs(x),t=x.os!=null?x.os:(h?Math.max(0,h-this.BASE):0)+x.x;if(!(t>0)){ZR.push(x);R.splice(i,1)}}
+    for(let i=R.length-1;i>=0;i--){const x=R[i],h=this.hrs(x),t=x.os!=null?x.os:(h?this.otH(h,x.day):0)+x.x;if(!(t>0)){ZR.push(x);R.splice(i,1)}}
     if(!R.length){sheet('<h3>Nothing to import</h3><p class="kx-warn">All '+ZR.length+' rows have zero overtime, so they are skipped.</p><button type="button" class="kx-btn" id="kxx">Close</button>');w.querySelector('#kxx').onclick=close;return}
     // existing rows + column check
     const days=[...new Set(R.map(x=>x.day))].sort();let ex=new Set(),colOk=true,colErr='';
     const pr=await sb.from('kto_days').select('ot_sheet').limit(1);if(pr.error){colOk=false;colErr=pr.error.message}
     for(let from=0;;from+=1000){const q=await sb.from('kto_days').select('day,rowkey').gte('day',days[0]).lte('day',days[days.length-1]).range(from,from+999);if(q.error){colOk=false;colErr=q.error.message;break}(q.data||[]).forEach(x=>ex.add(String(x.day).slice(0,10)+'|'+x.rowkey));if(!q.data||q.data.length<1000)break}
-    R.forEach(x=>{x.upd=ex.has(x.day+'|'+x.key);const h=this.hrs(x),tot=x.os!=null?x.os:(h?Math.max(0,h-this.BASE):0)+x.x;x.tot=tot;const d=DAYS[x.day]=DAYS[x.day]||{n:0,tot:0,nw:0,up:0,sh:0};d.n++;d.tot+=tot;x.upd?d.up++:d.nw++;if(x.os!=null)d.sh++});
+    R.forEach(x=>{x.upd=ex.has(x.day+'|'+x.key);const h=this.hrs(x),tot=x.os!=null?x.os:(h?this.otH(h,x.day):0)+x.x;x.tot=tot;const d=DAYS[x.day]=DAYS[x.day]||{n:0,tot:0,nw:0,up:0,sh:0};d.n++;d.tot+=tot;x.upd?d.up++:d.nw++;if(x.os!=null)d.sh++});
     const nNew=R.filter(x=>!x.upd).length,nUp=R.length-nNew,nSh=R.filter(x=>x.os!=null).length,sup=R.filter(x=>!x.no).length,ppl=new Set(R.map(x=>x.key)).size;
     const f=d=>d.split('-').reverse().join('/');
     const unkN=[...UNK.values()].reduce((a,b)=>a+b,0);
