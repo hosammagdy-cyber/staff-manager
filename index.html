@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-342 -->
+<!-- build: team-343 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1180,7 +1180,7 @@ function apProf(e){
  if(!AP.rows){box.innerHTML='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">'+(P.owner?'Owner only':'View only')+'</span></h3><div class="mini">Loading\u2026</div>';apLoad();return}
  const rows=AP.rows.filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year),last=rows[rows.length-1];
  const hist=(AP.hist||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)&&r.old_score!=null);
- let h='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">'+(P.owner?'Owner only':'View only')+'</span></h3>';
+ let h='<h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;box-sizing:border-box">Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">'+(P.owner?'Owner only':'View only')+'</span>'+(apView()&&last&&canShare()?'<button type="button" data-apsh="1" style="margin-left:auto;padding:6px 16px;border-radius:10px;border:1px solid var(--pri,#0f6b57);background:transparent;color:var(--pri,#0f6b57);font-size:13px;font-weight:600;font-family:inherit">Share</button>':'')+'</h3>';
  if(AP.err)h+=`<div class="mini" style="color:#d64545">Could not load appraisals: ${esc(AP.err)}</div>`;
  if(!rows.length)h+='<div class="mini">No appraisal recorded yet.</div>';
  else{
@@ -1196,6 +1196,7 @@ function apProf(e){
  const b=box.querySelector('[data-apedit]');if(b)b.onclick=()=>apForm(e,last);
  const rb=box.querySelector('[data-aprate]');if(rb)rb.onclick=()=>apItems(e,last);
  const xb=box.querySelector('[data-apexp]');if(xb)xb.onclick=()=>apExport(e,last);
+ const ssh=box.querySelector('[data-apsh]');if(ssh)ssh.onclick=()=>{if(!apView()||!last||!canShare())return;shareTxt('Appraisal \u00b7 '+NM(e),['Year: '+last.year,'Score: '+apFmt(+last.score)+'%','Grade: '+apGrade(+last.score)+(last.evaluator?'\nEvaluator: '+last.evaluator:'')].join('\n'))};
  try{apTile(e)}catch(_x){}
 }
 function apOv(inner){
@@ -1923,7 +1924,7 @@ function openProf(id){try{recAdd(id)}catch(_e){}
  h+=`<div class="psec"><h3>Tasks</h3>${et.length?et.map(t=>`<div class="mini">${esc(TC(t.title))} \u00b7 ${tLeads(t).includes(e.id)?'Leader':'Team member'} \u00b7 ${TS[t.status][0]}${t.due?' \u00b7 due '+t.due:''}</div>`).join(''):'<div class="mini">No tasks assigned.</div>'}</div>`;
  {const od=overdueOf(e);if(od){h+=`<div class="psec"><h3 style="color:#d64545">Overdue return</h3><div>Leave ended ${od.l.to}. Expected back <b>${od.ret}</b>, ${od.days} day(s) ago, and still marked On leave.</div>${P.edit?`<div class="row lrow" style="margin-top:6px"><button type="button" data-ov="ext">Extend leave</button><button type="button" class="save" data-ov="back">Mark as returned</button></div>`:''}</div>`}}
  if(inNotice(e)&&P.edit){h+=`<div class="psec"><h3>Early release</h3><div class="mini">${e.erState==='requested'?'Early release requested, waiting for approval.':'No early release request.'}</div><div class="row lrow" style="margin-top:6px">${e.erState==='requested'?'<button type="button" data-er="cancel">Withdraw request</button>':'<button type="button" data-er="req">Record request</button>'}${P.approve?'<button type="button" class="save" data-er="grant">Grant early release</button>':''}</div></div>`}
- if(canShare())h+=`<div style="margin-top:14px"><button type="button" class="ub" data-sh="emp|${esc(e.id)}">Share</button></div>`;
+ if(canShare())h+=`<div style="margin-top:14px"><button type="button" class="ub" data-sh="emp|${esc(e.id)}">Share profile summary</button></div>`;
  $('#pbody').innerHTML=h;try{apProf(e)}catch(_e){console.warn(_e)}
  profLinks(e);
  try{profSecShare(e)}catch(_e){console.warn(_e)}
