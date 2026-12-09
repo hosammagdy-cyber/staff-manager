@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-344 -->
+<!-- build: team-345 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -885,6 +885,7 @@ $('#nav').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.more){o
 $('#main').onclick=e=>{
  const wb=e.target.closest('[data-wipe]');if(wb){openWipe();return}
  const mc=e.target.closest('[data-mycard]');if(mc){const m=myEmp();if(m)openCard(m.id);return}
+ const mi=e.target.closest('[data-myinfo]');if(mi){const m=myEmp();if(m)myInfoSheet(m);return}
  const mn=e.target.closest('[data-mynum]');if(mn){askEmpNo(true);return}
  if(e.target.closest('[data-st],[data-tq],[data-tcc]'))return;
  const c=e.target.closest('.card');if(!c)return;
@@ -5568,8 +5569,15 @@ function myBanner(){
  if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your Employee ID to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my Employee ID</button></div></div>`;
  const m=myEmp();
  if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your Employee ID: ${esc(me.emp_no)} \u00b7 Role: ${esc(roleText())}</small><small class="bl">No employee with this Employee ID was found yet. Check it or ask an admin.</small><div class="row"></div></div>`;
- return `<div class="arow"><div class="ahead"><span class="wmw">${avHtml(m)}${wireMark(roleKey(me,1),22,'wmb')}</span><div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(TC(m.title||''))}${m.dept?' \u00b7 '+esc(TC(m.dept)):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl">Account role: ${wireMark(roleKey(me,1),18,'wmi')}${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button></div></div>`;
+ return `<div class="arow"><div class="ahead"><span class="wmw">${avHtml(m)}${wireMark(roleKey(me,1),22,'wmb')}</span><div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(TC(m.title||''))}${m.dept?' \u00b7 '+esc(TC(m.dept)):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl">Account role: ${wireMark(roleKey(me,1),18,'wmi')}${esc(roleText())}</small><div class="row" style="gap:10px"><button type="button" class="ub" style="flex:1;max-width:180px" data-mycard="1">My ID card</button><button type="button" class="ub pri" style="flex:1;max-width:180px" data-myinfo="1">My information</button></div></div>`;
 }
+function myInfoSheet(m){
+ const old=document.getElementById('myinfo');if(old)old.remove();
+ const o=document.createElement('div');o.id='myinfo';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px';
+ const r=(k,v)=>'<span>'+k+'</span><div>'+esc(v||'\u2014')+'</div>';
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:420px;border-radius:16px;padding:16px"><div style="font-weight:700;margin-bottom:10px;font-size:16px">My information</div><div class="kv">'+r('Name',NM(m))+r('Job title',TC(m.title||''))+r('Department',TC(m.dept||''))+r('Phone',m.phone)+r('Civil ID Num.',m.civil)+'</div><button type="button" class="ub" style="width:100%;margin-top:14px" data-k="x">Close</button></div>';
+ o.onclick=ev=>{if(ev.target===o||ev.target.closest('[data-k]'))o.remove()};
+ document.body.appendChild(o)}
 let empAsked=false;
 function askEmpNo(force){
  if(!me||document.getElementById('empov'))return;if(me.emp_no)return;
