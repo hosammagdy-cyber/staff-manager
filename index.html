@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-339 -->
+<!-- build: team-340 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -848,9 +848,12 @@ function render(){try{carryLoad()}catch(_c){}
  const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x&&(x!=='On leave'||!isLate(e))).length);cnt['Late from leave']=base.filter(e=>isLate(e)).length;
- const list=stFilter?base.filter(e=>kAny(stFilter,x=>x==='Late from leave'?isLate(e):(e.status===x&&(x!=='On leave'||!isLate(e))))):base;window.__elist=list;
- $('#sub').textContent=stFilter||resOnly||k?list.length+' of '+data.length+' employees':data.length+' employees';
- const chipsH=recentH()+`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${kHas(stFilter,x)?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${kHas(stFilter,'Late from leave')?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`;
+ const apRes=e=>{const rs=(AP.rows||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year);return rs.length?apGrade(+rs[rs.length-1].score):'Under process'};
+ const apOn=(()=>{try{return apView()&&AP.rows}catch(_){return false}})();if(apView()&&!AP.rows&&!AP.loading)apLoad().then(()=>{if(tab===0)render()});if(!apOn)window.apFilt='';
+ const apList=['Outstanding','Meets Requirement','Needs Improvement','Unacceptable','Under process'],apCnt={};if(apOn)apList.forEach(g=>apCnt[g]=base.filter(e=>apRes(e)===g).length);
+ const list0=stFilter?base.filter(e=>kAny(stFilter,x=>x==='Late from leave'?isLate(e):(e.status===x&&(x!=='On leave'||!isLate(e))))):base;const list=(apOn&&window.apFilt)?list0.filter(e=>apRes(e)===window.apFilt):list0;window.__elist=list;
+ $('#sub').textContent=stFilter||resOnly||k||window.apFilt?list.length+' of '+data.length+' employees':data.length+' employees';
+ const chipsH=recentH()+`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${kHas(stFilter,x)?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${kHas(stFilter,'Late from leave')?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`+(apOn?`<div style="margin:6px 0"><select id="apfsel" class="ub" style="height:40px;width:auto;min-width:240px;padding:0 10px;background:var(--card)"><option value="">Appraisal result: All</option>${apList.map(g=>`<option value="${g}"${window.apFilt===g?' selected':''}>${g} (${apCnt[g]})</option>`).join('')}</select></div>`:'');
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
  $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+chipsH+
  (list.length?list.slice(0,elLim).map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
@@ -861,7 +864,7 @@ function render(){try{carryLoad()}catch(_c){}
    d.innerHTML='<button type="button" data-ra="print">Print</button><button type="button" data-ra="pdf">PDF</button>'+(canShare()?'<button type="button" data-ra="share">Share text</button>':'');
    ra.insertAdjacentElement('afterend',d)}}
  $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=kTog(stFilter,b.dataset.sf,'');elLim=60;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
- const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();const _em=$('#elmore');if(_em)_em.onclick=()=>{elLim+=60;render()};
+ const _as=$('#apfsel');if(_as)_as.onchange=()=>{window.apFilt=_as.value;elLim=60;render()};const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();const _em=$('#elmore');if(_em)_em.onclick=()=>{elLim+=60;render()};
 }
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.more){openMore();return}if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
 $('#main').onclick=e=>{
@@ -939,7 +942,7 @@ function askExt(emp,l,done){
   const d=toDate(l.to);d.setDate(d.getDate()+1);const nf=ymd(d);
   if(leaves.some(x=>x!==l&&x.emp===emp.id&&x.status!=='Rejected'&&x.from<=v&&x.to>=nf))return E('This overlaps another leave.');
   w.remove();done(v,nf)};
-}
+    }
 function extendLeave(emp,l){
  askExt(emp,l,(v,nf)=>{
   if(P.approve){const o=l.to;l.to=v;logAct('edit','leave',NM(emp)+' \u00b7 '+TYPES[l.type],'extended '+o+' \u2192 '+v+', returns '+nextWork(v));saveLeaves();toast(NM(emp)+': leave extended, returns '+nextWork(v))}
