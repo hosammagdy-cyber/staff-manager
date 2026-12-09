@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-345 -->
+<!-- build: team-346 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -5575,7 +5575,7 @@ function myInfoSheet(m){
  const old=document.getElementById('myinfo');if(old)old.remove();
  const o=document.createElement('div');o.id='myinfo';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px';
  const r=(k,v)=>'<span>'+k+'</span><div>'+esc(v||'\u2014')+'</div>';
- o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:420px;border-radius:16px;padding:16px"><div style="font-weight:700;margin-bottom:10px;font-size:16px">My information</div><div class="kv">'+r('Name',NM(m))+r('Job title',TC(m.title||''))+r('Department',TC(m.dept||''))+r('Phone',m.phone)+r('Civil ID Num.',m.civil)+'</div><button type="button" class="ub" style="width:100%;margin-top:14px" data-k="x">Close</button></div>';
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:420px;border-radius:16px;padding:16px"><div style="font-weight:700;margin-bottom:10px;font-size:16px">My information</div><div class="kv">'+r('Name',NM(m))+r('Job title',TC(m.title||''))+r('Department',TC(m.dept||''))+r('Phone',m.phone)+r('Civil ID Num.',m.civil)+r('Civil ID expiry',m.civilExp)+'</div><button type="button" class="ub" style="width:100%;margin-top:14px" data-k="x">Close</button></div>';
  o.onclick=ev=>{if(ev.target===o||ev.target.closest('[data-k]'))o.remove()};
  document.body.appendChild(o)}
 let empAsked=false;
