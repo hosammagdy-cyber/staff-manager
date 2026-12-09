@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-319 -->
+<!-- build: team-318 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1049,18 +1049,6 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
  const r1=render;render=function(){const x=r1.apply(this,arguments);if(tab!==qTab){if(tab===0){q='';i.value=''}qTab=tab}w.style.display=tab===0?'':'none';if(tab===0&&i.value!==q)i.value=q;return x};
 })();
 
-
-/* Gate, Housing-bed and Housing-home search: one persistent input outside the list, never re-created, so the iPhone keyboard and caret stay put (same pattern as the Employees search) */
-(function(){
- const m=$('#main'),w=document.createElement('div');w.id='pqwrap';w.style.cssText='display:none;padding:10px 14px 0';
- w.innerHTML='<div class="sw"><input class="search" id="pq" type="search" autocomplete="off" enterkeyhint="search" readonly style="margin-bottom:0"><button type="button" class="sx" aria-label="Clear search">&#10005;</button></div>';
- m.parentNode.insertBefore(w,m);
- const C={9:{ph:'Name, Employee ID, gate pass no., authority',g:()=>gpQ,s:v=>{gpQ=v;gpEmp=''}},11:{ph:'Search name, Employee ID, title',g:()=>hmQ,s:v=>{hmQ=v}},12:{ph:'Name, Employee ID, flat, project',g:()=>hbQ,s:v=>{hbQ=v}}};
- const i=w.querySelector('#pq');
- i.addEventListener('input',()=>{const c=C[tab];if(!c)return;c.s(i.value);render()});
- const st=document.createElement('style');st.textContent='#hmq,#hbq,#gpq{display:none!important}';document.head.appendChild(st);
- const r1=render;render=function(){const x=r1.apply(this,arguments);const c=C[tab];w.style.display=c?'':'none';if(c){if(i.placeholder!==c.ph)i.placeholder=c.ph;const v=c.g()||'';if(i.value!==v)i.value=v}return x};
-})();
 const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
 (function(){
@@ -5054,7 +5042,7 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-319) */
+/* Wire Marks: role emblems (team-318) */
 const WM_D={
 owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
 admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
