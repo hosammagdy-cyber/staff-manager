@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-351 -->
+<!-- build: team-350 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -3157,12 +3157,12 @@ function lfOpen(id){
    await refresh()}});
  draw();refresh();
 }
-function lvLast(e){if(!(P.owner||P.edit||P.approve||P.admin)||attEx(e))return'';let b=null;leaves.forEach(l=>{if(l.emp===e.id&&l.status!=='Rejected'&&(!b||l.from>b.from))b=l});if(!b)return'<small class="lastlv">Last leave: none</small>';return'<small class="lastlv">Last leave: '+esc(TYPES[b.type]||b.type)+' \u00b7 '+esc(b.from)+(b.to!==b.from?' \u2192 '+esc(b.to):'')+' \u00b7 <span class="lvst '+esc(b.status)+'">'+esc(b.status)+'</span></small>'}
+function lvLast(e){if(!(P.owner||P.edit||P.approve||P.admin))return'';let b=null;leaves.forEach(l=>{if(l.emp===e.id&&l.status!=='Rejected'&&(!b||l.from>b.from))b=l});if(!b)return'<small class="lastlv">Last leave: none</small>';return'<small class="lastlv">Last leave: '+esc(TYPES[b.type]||b.type)+' \u00b7 '+esc(b.from)+(b.to!==b.from?' \u2192 '+esc(b.to):'')+' \u00b7 <span class="lvst '+esc(b.status)+'">'+esc(b.status)+'</span></small>'}
 function lfBulk(){
  if(!LFC||!LFC.up)return;
  const old=document.getElementById('lfbsheet');if(old)old.remove();
  const w=document.createElement('div');w.className='sheet show';w.id='lfbsheet';document.body.appendChild(w);
- const byNo=n=>data.find(x=>!attEx(x)&&String(x.no).replace(/^0+/,'')===n);
+ const byNo=n=>data.find(x=>String(x.no).replace(/^0+/,'')===n);
  const cand=e=>e?leaves.filter(l=>l.emp===e.id&&l.type!=='sick').sort((a,b)=>a.from<b.from?1:-1):[];
  const lvTxt=l=>(TYPES[l.type]||l.type)+' '+l.from+(l.to!==l.from?' \u2192 '+l.to:'')+' \u00b7 '+l.status;
  const CUT='2026-11-30',NEWV='__new';
@@ -3210,8 +3210,8 @@ function lfBulk(){
   const tys=Object.keys(TYPES).filter(t=>t!=='sick');
   w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">Bulk attach signed forms</h3><div class="stat">Attaching never changes an existing leave. New leaves can be added from the forms (Approved only when the Direct Manager box is signed).</div>
   <div id="lfbdz" style="border:2px dashed #2f7d4f;border-radius:14px;padding:14px;text-align:center;margin-top:10px"><b style="display:block">Drop a folder or many files here</b><small class="bl">PDF, JPG or PNG. The file name starts with the employee number. Matching is automatic.</small>
-  <div class="row lrow" style="margin-top:8px"><button type="button" data-lfb="pick">Choose files</button><button type="button" data-lfb="folder">Choose a folder</button><button type="button" data-lfb="man">${MAN?'Checked list loaded ('+MAN.length+')':'Checked list (.json)'}</button><button type="button" data-lfb="xl">Import checked list from Excel</button></div></div>
-  <input type="file" id="lfbin" accept="application/pdf,image/jpeg,image/png" multiple style="display:none"><input type="file" id="lfbdir" webkitdirectory multiple style="display:none"><input type="file" id="lfbman" accept=".json,application/json" style="display:none"><input type="file" id="lfbxl" accept=".xlsx,.xls" style="display:none">
+  <div class="row lrow" style="margin-top:8px"><button type="button" data-lfb="pick">Choose files</button><button type="button" data-lfb="folder">Choose a folder</button><button type="button" data-lfb="man">${MAN?'Checked list loaded ('+MAN.length+')':'Checked list (optional)'}</button></div></div>
+  <input type="file" id="lfbin" accept="application/pdf,image/jpeg,image/png" multiple style="display:none"><input type="file" id="lfbdir" webkitdirectory multiple style="display:none"><input type="file" id="lfbman" accept=".json,application/json" style="display:none">
   ${rows.length?`<div style="display:flex;gap:6px;margin-top:10px;font-size:12px;font-weight:700;text-align:center"><span style="flex:1;padding:6px;border-radius:8px;background:#e3f4e8;color:#1a7f37">${rd} ready${nw?' ('+nw+' new leave'+(nw===1?'':'s')+')':''}</span><span style="flex:1;padding:6px;border-radius:8px;background:#fdf0d5;color:#b26a00">${nc} need a choice</span><span style="flex:1;padding:6px;border-radius:8px;background:#fdf0d5;color:#b26a00">${na} not ticked</span><span style="flex:1;padding:6px;border-radius:8px;background:#fbe3e3;color:#d64545">${sk} skipped</span></div>${na?'<div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="tickall">Mark all as signed (only if every form has the Direct Manager box signed)</button></div>':''}`:''}
   ${Object.values(grp).map(ix=>{const r0=rows[ix[0]];return`<div class="arow" style="margin:10px 0 0"><b>${r0.e?esc(NM(r0.e)):'Employee not found'}</b><small class="bl">${ix.length} file${ix.length===1?'':'s'}</small>${ix.map(i=>{const r=rows[i],s=state(r);return`<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(128,128,128,.25)"><b style="word-break:break-all;font-size:13px">${esc(r.f.name)}</b>
   <small class="bl"><b>${r.ret?'Return form':'Leave request form'}</b></small>
@@ -3221,14 +3221,6 @@ function lfBulk(){
   <small style="display:block;margin-top:4px;color:${s[1]};font-weight:700">${esc(s[0])}</small></div>`}).join('')}</div>`}).join('')}
   <div style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px">${esc(msg)}</div>
   <div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="x">Close</button><button type="button" class="primary" data-lfb="next" ${rd?'':'disabled'}>Review ${rd} file${rd===1?'':'s'}</button></div></div>`};
-const xlManifest=async f=>{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
-  const dt=v=>{if(v===''||v==null)return'';if(typeof v==='number'&&v>20000&&v<80000){const o=XLSX.SSF.parse_date_code(v);return o?o.y+'-'+String(o.m).padStart(2,'0')+'-'+String(o.d).padStart(2,'0'):'BAD'}const s=String(v).trim().slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:'BAD'};
-  const yes=v=>/^(yes|y|true|1)$/i.test(String(v||'').trim());const out=[];let bad=0;
-  A.forEach((r,i)=>{if(!r||!String(r[0]||'').trim())return;if(i===0&&/file name/i.test(String(r[0])))return;
-   const n=String(r[0]).trim(),f1=dt(r[3]),t1=dt(r[4]),ty=String(r[2]||'').trim().toLowerCase();
-   if(f1==='BAD'||t1==='BAD'||(ty&&!['annual','emergency','unpaid'].includes(ty))){bad++;return}
-   const o={n,ret:yes(r[6]),dm:yes(r[5])};if(f1){o.from=f1;o.to=t1||f1}if(ty)o.t=ty;out.push(o)});
-  return{out,bad}};
  const setFiles=fs=>{if(fs.length>200){msg='At most 200 files at a time.';draw();return}msg='';files=fs;rows=files.map(mk);draw()};
  const walk=async en=>{if(en.isFile)return[await new Promise(r=>en.file(r,()=>r(null)))].filter(Boolean);const rd=en.createReader();let out=[],b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const x of b)out=out.concat(await walk(x))}while(b.length);return out};
  w.addEventListener('click',ev=>{if(ev.target===w&&!busy)w.remove()});
@@ -3236,7 +3228,6 @@ const xlManifest=async f=>{const wb=XLSX.read(await f.arrayBuffer(),{type:'array
  w.addEventListener('drop',async ev=>{ev.preventDefault();if(step!==0||busy)return;const it=[...((ev.dataTransfer&&ev.dataTransfer.items)||[])].map(x=>x.webkitGetAsEntry&&x.webkitGetAsEntry()).filter(Boolean);let fs=[];if(it.length){for(const en of it)fs=fs.concat(await walk(en))}else fs=[...ev.dataTransfer.files];setFiles(fs)});
  w.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='lfbin'||t.id==='lfbdir'){setFiles([...t.files]);return}
-  if(t.id==='lfbxl'){const f0=t.files[0];if(!f0)return;xlManifest(f0).then(({out,bad})=>{if(!out.length){msg='No usable rows in this Excel.';draw();return}MAN=out;const names=new Set(files.map(x=>nk(x.name))),miss=out.filter(x=>!names.has(nk(x.n)));msg=(bad?bad+' Excel row(s) skipped (bad date or leave type). ':'')+(files.length&&miss.length?miss.length+' Excel row(s) have no chosen file: '+miss.slice(0,5).map(x=>x.n).join(', ')+(miss.length>5?'\u2026':''):'');rows=files.map(mk);draw()}).catch(x=>{msg='Could not read this Excel: '+x.message;draw()});return}
   if(t.id==='lfbman'){const f0=t.files[0];if(!f0)return;f0.text().then(tx=>{try{const a=JSON.parse(tx);if(!Array.isArray(a)||!a.every(x=>x&&typeof x.n==='string'))throw 0;MAN=a;msg='';rows=files.map(mk)}catch(x){msg='This is not a valid checked list file.'}draw()});return}
   if(t.dataset.lfbl!==undefined){const r=rows[+t.dataset.lfbl];if(t.value===NEWV){r.lid='';r.add=r.add||{from:'',to:'',type:''}}else{r.add=null;r.lid=t.value}draw();return}
   if(t.dataset.lfbf!==undefined){rows[+t.dataset.lfbf].add.from=t.value;draw();return}
@@ -3248,7 +3239,6 @@ const xlManifest=async f=>{const wb=XLSX.read(await f.arrayBuffer(),{type:'array
   if(k==='pick'){const i=w.querySelector('#lfbin');if(i)i.click();return}
   if(k==='folder'){const i=w.querySelector('#lfbdir');if(i)i.click();return}
   if(k==='man'){const i=w.querySelector('#lfbman');if(i)i.click();return}
-  if(k==='xl'){const i=w.querySelector('#lfbxl');if(i)i.click();return}
   if(k==='tickall'){rows.forEach(r=>{if(!r.bad&&(r.lid||r.add))r.ok=true});draw();return}
   if(k==='next'){step=1;draw();return}
   if(k==='back'){step=0;draw();return}
