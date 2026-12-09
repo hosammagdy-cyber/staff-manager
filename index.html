@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-322 -->
+<!-- build: team-321 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -319,15 +319,7 @@ html.dark .wm svg{filter:drop-shadow(0 0 3px #7fa6ff55)}
 #dlgbg .di.er{background:#fde4e4;color:var(--red)}html.dark #dlgbg .di.er{background:#4a2020}
 #dlgbg h3{margin:0 0 6px;font-size:18px}#dlgbg p{margin:0 0 14px;color:var(--mute);line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto}
 #dlgbg button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;background:var(--pri);color:var(--onpri,#fff)}
-@media print{#dlgbg{display:none!important}}#dlgq{position:fixed;inset:0;background:rgba(10,30,50,.5);z-index:10001;display:flex;align-items:flex-end;justify-content:center}
-#dlgq .ds{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:12px 18px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.35)}
-#dlgq .dg{width:40px;height:4px;background:var(--line);border-radius:3px;margin:0 auto 14px}
-#dlgq .di{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-bottom:10px;background:var(--warnb);color:var(--warn)}
-#dlgq h3{margin:0 0 6px;font-size:18px}#dlgq p{margin:0 0 14px;color:var(--mute);line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto}
-#dlgq .dr{display:flex;gap:8px}#dlgq button{flex:1;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;background:var(--pri);color:var(--onpri,#fff)}
-#dlgq button.dc{background:transparent;color:var(--pri-d);border:1.5px solid var(--pri)}#dlgq button.dd{background:var(--red);color:#fff}
-#dlgq input.dp{width:100%;margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
-@media print{#dlgq{display:none!important}}</style></head>
+@media print{#dlgbg{display:none!important}}</style></head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
 <header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳<span class="rft"> Refresh</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
@@ -638,7 +630,7 @@ function nxCard(){
  return `<div class="arow"><b>Notification texts</b><small class="bl">Copy a ready text for management or for the team. Nothing is sent.</small>`+T.map(t=>`<div class="klrow" style="flex-wrap:wrap;gap:6px"><span><b>${esc(t.lab)}</b> <span class="badge Inactive">${t.n}</span></span><span><button type="button" class="nxb" data-nx="${t.k}" data-w="m">Copy for management</button> <button type="button" class="nxb" data-nx="${t.k}" data-w="t">Copy for team</button></span></div>`).join('')+`</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-nx]');if(!b)return;e.preventDefault();e.stopPropagation();
  const t=nxTypes().find(x=>x.k===b.dataset.nx);if(!t||(t.cash&&!(P.owner||P.payroll)))return;const txt=b.dataset.w==='m'?t.mg():t.tm();
- try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(_e){(await UIP('Copy this text:',txt))}},true);
+ try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(_e){prompt('Copy this text:',txt)}},true);
 function hmBar(){
  const projs=[...new Set(staffList().map(e=>projNorm(e.dept||'')).filter(Boolean))].sort();
  return `<div class="arow" id="hmbar"><input type="search" class="search" id="hmq" data-hmq="1" placeholder="Search name, Employee ID, title" value="${esc(hmQ)}" autocomplete="off" style="margin-bottom:8px"><div class="row lrow" style="gap:8px;margin:0"><button type="button" class="sec" data-pmb="hm" style="flex:1;text-align:left">${esc(hbPLbl(hmP))} \u25be</button>${hmOn()?'<button type="button" class="sec" data-hmclr="1">Clear</button>':''}</div>${hmOn()?'<small class="bl" style="display:block;margin-top:6px">Filters apply to every tile and card below, except Notification texts.</small>':''}</div>`}
@@ -877,7 +869,7 @@ function askLeave(emp,done,cancel){
  const close=()=>w.remove(),E=m=>{w.querySelector('#lvE').textContent=m};
  const updRet=()=>{const v=w.querySelector('#lvR').value;w.querySelector('#lvRet').textContent=v?'Return to work: '+nextWork(v)+' (next working day after the leave ends)':''};w.querySelector('#lvR').oninput=updRet;updRet();
  w.querySelector('#lvC').onclick=()=>{close();if(cancel)cancel()};
- w.querySelector('#lvOk').onclick=async ()=>{
+ w.querySelector('#lvOk').onclick=()=>{
   const type=w.querySelector('#lvT').value,from=w.querySelector('#lvS').value,to=w.querySelector('#lvR').value;
   if(!type||!from||!to)return E('Choose the leave type and enter the start date and the leave end date.');
   if(to<from)return E('The leave end date cannot be before the start date.');
@@ -885,7 +877,7 @@ function askLeave(emp,done,cancel){
   if(!leaveDays(from,to))return E('These dates have no working days (Fridays and public holidays are off).');
   if(leaves.some(l=>l.emp===emp.id&&l.status!=='Rejected'&&l.from<=to&&l.to>=from))return E('This employee already has leave in these dates.');
   const y=+from.slice(0,4),need=leaveDays(from,to,y),left=leftOf(emp.id,type,y);
-  if(type!=='sick'&&need>left&&!(await UIC('Only '+left+' annual day(s) left in '+y+', but this leave needs '+need+'. Save anyway?')))return;
+  if(type!=='sick'&&need>left&&!confirm('Only '+left+' annual day(s) left in '+y+', but this leave needs '+need+'. Save anyway?'))return;
   close();done({emp:emp.id,type,from,to,ret});
  };
 }
@@ -934,8 +926,8 @@ function extendLeave(emp,l){
   else{leaves.unshift({id:'l'+Date.now(),emp:emp.id,type:l.type,from:nf,to:v,status:'Pending'});logAct('add','leave',NM(emp)+' \u00b7 '+TYPES[l.type],nf+' \u2192 '+v+' \u00b7 extension request');saveLeaves();toast('Extension request sent for approval.')}
   render();if(profId===emp.id)openProf(emp.id);updBell()})
 }
-async function markBack(emp){
- if(!(await UIC('Mark '+NM(emp)+' as returned (status Active)?')))return;
+function markBack(emp){
+ if(!confirm('Mark '+NM(emp)+' as returned (status Active)?'))return;
  emp.status='Active';logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status On leave \u2192 Active (returned)');save();render();if(profId===emp.id)openProf(emp.id);toast(NM(emp)+': Active')
 }
 function recordLeave(o){
@@ -948,7 +940,7 @@ function recordLeave(o){
  toast(NM(emp)+': leave saved'+(o.from>ymd(new Date())?' (status changes to On leave on '+o.from+')':''));
  render();
 }
-async function stChange(emp,nv){
+function stChange(emp,nv){
  const old=emp.status;
  if(!P.edit||nv===old){render();return}
  if(nv==='On leave'){
@@ -957,7 +949,7 @@ async function stChange(emp,nv){
   askLeave(emp,recordLeave,()=>render());return}
  if(nv==='Terminated'||nv==='Resigned'){askTerm(emp,nv,d=>applyTerm(emp,nv,d),()=>render());return}
  const today=ymd(new Date()),cov=old==='On leave'?leaves.filter(l=>l.emp===emp.id&&l.status==='Approved'&&l.from<=today&&today<=l.to):[];
- if(!(await UIC('Change status of '+NM(emp)+' from '+old+' to '+nv+'?'+(cov.length?'\nThis also ends his approved leave as of yesterday.':'')+''))){render();return}
+ if(!confirm('Change status of '+NM(emp)+' from '+old+' to '+nv+'?'+(cov.length?'\nThis also ends his approved leave as of yesterday.':'')+'')){render();return}
  if(cov.length){const yd=toDate(today);yd.setDate(yd.getDate()-1);const ys=ymd(yd);cov.forEach(l=>{if(l.from>ys)leaves=leaves.filter(x=>x!==l);else l.to=ys});logAct('edit','leave',NM(emp),'ended early (status changed to '+nv+')');saveLeaves()}
  emp.status=nv;if(nv==='Active'||nv==='On leave'){emp.termDate='';emp.noticeEnd='';emp.erState='';emp.erDate=''}logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 '+nv);save();render();toast(NM(emp)+': '+nv);
 }
@@ -991,10 +983,10 @@ function openAssign(id){
   w.querySelectorAll('[data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===role));
   $a('#arnote').textContent=nw?'A new task needs a leader, so '+NM(e)+' becomes the leader.':'';err('')};
  if(taskOk)upd();
- w.addEventListener('click',async ev=>{
+ w.addEventListener('click',ev=>{
   if(ev.target===w){w.remove();return}
   const m=ev.target.closest('[data-am]');if(m){mode=m.dataset.am;w.querySelectorAll('[data-am]').forEach(b=>b.classList.toggle('on',b===m));$a('#asgtask').style.display=mode==='task'?'':'none';$a('#asgproj').style.display=mode==='proj'?'':'none';err('');return}
-  const xr=ev.target.closest('[data-aexr]');if(xr){const i=+xr.dataset.aexr,a=(EXTRA[e.id]||[])[i];if(!a||!P.edit)return;if(!(await UIC('Remove '+NM(e)+' from '+(a.dept||'no project')+(a.team?' / '+a.team:'')+'?')))return;EXTRA[e.id].splice(i,1);if(!EXTRA[e.id].length)delete EXTRA[e.id];saveExtra();logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment removed: '+(a.dept||'none')+(a.team?' / '+a.team:''));w.remove();render();openAssign(e.id);toast('Extra assignment removed');return}
+  const xr=ev.target.closest('[data-aexr]');if(xr){const i=+xr.dataset.aexr,a=(EXTRA[e.id]||[])[i];if(!a||!P.edit)return;if(!confirm('Remove '+NM(e)+' from '+(a.dept||'no project')+(a.team?' / '+a.team:'')+'?'))return;EXTRA[e.id].splice(i,1);if(!EXTRA[e.id].length)delete EXTRA[e.id];saveExtra();logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment removed: '+(a.dept||'none')+(a.team?' / '+a.team:''));w.remove();render();openAssign(e.id);toast('Extra assignment removed');return}
   const pm=ev.target.closest('[data-apm]');if(pm){apm=pm.dataset.apm;w.querySelectorAll('[data-apm]').forEach(b=>b.classList.toggle('on',b===pm));$a('#apmn').textContent=apm==='add'?'Keeps the main project and team, and adds this one. Counted once in the headcount.':'Moves the main project and team.';{const ko=$a('#apt option[value="__keep__"]');if(ko)ko.textContent=apm==='add'?'No specific team':'Keep current'+(e.team?' ('+e.team+')':'')}err('');return}
   const r=ev.target.closest('[data-ar]');if(r){if($a('#atk').value==='__new__')return;role=r.dataset.ar;upd();return}
   const x=ev.target.closest('[data-ax]');if(!x)return;
@@ -1014,8 +1006,8 @@ function openAssign(id){
    const isL=tLeads(t).includes(e.id),isM=tTeam(t).includes(e.id),cur=isL?'Leader':isM?'Member':'';
    if(cur===role){err(NM(e)+' is already a '+role+' on this task.');return}
    if(role==='Member'&&isL&&tLeads(t).length<2){err('A task needs at least one leader. Add another leader first.');return}
-   if(cur&&!(await UIC('Change '+NM(e)+' on "'+t.title+'" from '+cur+' to '+role+'?')))return;
-   if(!cur&&!(await UIC('Assign '+NM(e)+' to "'+t.title+'" as '+role+', effective '+ed+'?')))return;
+   if(cur&&!confirm('Change '+NM(e)+' on "'+t.title+'" from '+cur+' to '+role+'?'))return;
+   if(!cur&&!confirm('Assign '+NM(e)+' to "'+t.title+'" as '+role+', effective '+ed+'?'))return;
    if(role==='Leader'){t.leaders=[...tLeads(t).filter(z=>z!==e.id),e.id];t.team=tTeam(t).filter(z=>z!==e.id)}
    else{t.leaders=tLeads(t).filter(z=>z!==e.id);t.team=[...tTeam(t).filter(z=>z!==e.id),e.id]}
    t.emp=t.leaders[0]||'';
@@ -1025,16 +1017,16 @@ function openAssign(id){
   /* project */
   if(!P.edit){err('You cannot change projects.');return}
   if(ed>today){err('The effective date cannot be in the future yet. Use today or an earlier date.');return}
-  let nd=$a('#apd').value;if(nd==='__new__'){nd=((await UIP('New project name'))||'').trim();if(!nd){err('Choose a project.');return}const ex=depts.find(z=>z.toLowerCase()===nd.toLowerCase());if(ex)nd=ex}
+  let nd=$a('#apd').value;if(nd==='__new__'){nd=(prompt('New project name')||'').trim();if(!nd){err('Choose a project.');return}const ex=depts.find(z=>z.toLowerCase()===nd.toLowerCase());if(ex)nd=ex}
   const tm=$a('#apt').value,nt=tm==='__keep__'?(e.team||''):tm,od=e.dept||'',ot=e.team||'';
   if(apm==='add'){const nt2=tm==='__keep__'?'':tm;
    if(asgList(e).some(a=>nk(a.dept)===nk(nd)&&nk(a.team)===nk(nt2))){err('Already assigned to this project and team.');return}
-   if(!(await UIC('Also assign '+NM(e)+' to '+nd+(nt2?' / '+nt2:'')+', effective '+ed+'? The main project stays '+(od||'none')+'.')))return;
+   if(!confirm('Also assign '+NM(e)+' to '+nd+(nt2?' / '+nt2:'')+', effective '+ed+'? The main project stays '+(od||'none')+'.'))return;
    (EXTRA[e.id]=EXTRA[e.id]||[]).push({dept:nd,team:nt2,from:ed});saveExtra();
    logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment added: '+nd+(nt2?' / '+nt2:'')+', effective '+ed);
    w.remove();render();toast(NM(e)+' also assigned to '+nd);return}
   if(nd===od&&nt===ot){err('No change: the project and team are the same.');return}
-  if(!(await UIC('Move '+NM(e)+(nd!==od?' from '+(od||'no project')+' to '+nd:'')+(nt!==ot?(nd!==od?' and ':' ')+'team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed+'?')))return;
+  if(!confirm('Move '+NM(e)+(nd!==od?' from '+(od||'no project')+' to '+nd:'')+(nt!==ot?(nd!==od?' and ':' ')+'team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed+'?'))return;
   e.dept=nd;e.team=nt;
   if((EXTRA[e.id]||[]).length){const k0=EXTRA[e.id].length;EXTRA[e.id]=EXTRA[e.id].filter(a=>!(nk(a.dept)===nk(nd)&&(nk(a.team)===nk(nt)||!a.team)));if(!EXTRA[e.id].length)delete EXTRA[e.id];if(EXTRA[e.id]===undefined||EXTRA[e.id].length!==k0)saveExtra()}
   logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','project '+(od||'none')+' to '+(nd||'none')+(nt!==ot?', team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed);
@@ -1093,25 +1085,6 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
  }
  window.alert=function(m){Q.push(String(m==null?'':m));next()};
 })();
-
-/* In-app confirm and prompt sheets (replace the browser boxes). Same message text. UIC resolves true or false, UIP resolves text or null. */
-(function(){
- function sheet(msg,kind,def,lab){return new Promise(res=>{
-  const bg=document.createElement('div');bg.id='dlgq';bg.setAttribute('role','dialog');
-  const ds=document.createElement('div');ds.className='ds';const dang=/delete|remove|void|permanent|reset|revoke|clear/i.test(msg);
-  ds.innerHTML='<div class="dg"></div><div class="di">'+(kind==='p'?'\u270e':'?')+'</div><h3></h3><p></p>'+(kind==='p'?'<input class="dp" type="text" autocomplete="off" enterkeyhint="done">':'')+'<div class="dr"><button type="button" class="dc">Cancel</button><button type="button" class="dok'+(dang&&kind==='c'?' dd':'')+'"></button></div>';
-  ds.querySelector('h3').textContent=kind==='p'?'Enter a value':'Please confirm';ds.querySelector('p').textContent=msg;
-  ds.querySelector('.dok').textContent=kind==='p'?'OK':(/delete/i.test(msg)?'Delete':/remove/i.test(msg)?'Remove':/void/i.test(msg)?'Void':'Confirm');
-  bg.appendChild(ds);document.body.appendChild(bg);
-  const inp=ds.querySelector('input');if(inp){inp.value=def==null?'':String(def);setTimeout(()=>inp.focus(),50)}
-  let done=false;const fin=v=>{if(done)return;done=true;bg.remove();res(v)};
-  ds.querySelector('.dc').addEventListener('click',()=>fin(kind==='p'?null:false));
-  ds.querySelector('.dok').addEventListener('click',()=>fin(kind==='p'?inp.value:true));
-  if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(inp.value)}});
-  bg.addEventListener('click',e=>{if(e.target===bg)fin(kind==='p'?null:false)});
- })}
- window.UIC=m=>sheet(String(m==null?'':m),'c');window.UIP=(m,d)=>sheet(String(m==null?'':m),'p',d);
-})();
 const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
 (function(){
@@ -1139,9 +1112,9 @@ let tqLast=-1;
 
 function teamList(){return [...new Set(data.map(e=>(e.team||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
 function fillTeams(f,cur){const s=f.elements.team,L=teamList();if(cur&&!L.includes(cur))L.push(cur);s.innerHTML='<option value="">No team</option>'+L.map(t=>`<option>${esc(t)}</option>`).join('')+'<option value="__new__">+ Add new team\u2026</option>';s.value=cur||'';s.dataset.prev=s.value}
-document.addEventListener('change',async ev=>{const s=ev.target;if(!s||(s.id!=='fteam'&&s.id!=='apt'))return;if(s.value!=='__new__'){s.dataset.prev=s.value;return}
+document.addEventListener('change',ev=>{const s=ev.target;if(!s||(s.id!=='fteam'&&s.id!=='apt'))return;if(s.value!=='__new__'){s.dataset.prev=s.value;return}
  if(!s.dataset.prev&&s.id==='apt')s.dataset.prev='__keep__';
- let n=((await UIP('New team name'))||'').trim();s.value=s.dataset.prev||'';if(!n)return;
+ let n=(prompt('New team name')||'').trim();s.value=s.dataset.prev||'';if(!n)return;
  const ex=teamList().find(t=>t.toLowerCase()===n.toLowerCase());if(ex)n=ex;
  if(![...s.options].some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;o.value=n;s.insertBefore(o,s.querySelector('option[value="__new__"]'))}
  s.value=n;s.dataset.prev=n});
@@ -1158,10 +1131,10 @@ function openEmp(id){
 const close=()=>$('#sheet').classList.remove('show');
 $('#cancel').onclick=close;
 $('#sheet').onclick=e=>{if(e.target.id=='sheet')close()};
-$('#del').onclick=async ()=>{
+$('#del').onclick=()=>{
  if(!P.emp)return;
  const e=data.find(x=>x.id===editId);
- if(e&&(await UIC('Delete '+NM(e)+'? This cannot be undone.'))){logAct('delete','employee',e.en+' ('+(e.no||'')+')','with related leave, payroll and task links');data=data.filter(x=>x.id!==editId);leaves=leaves.filter(l=>l.emp!==editId);saveLeaves();delete pay.emp[editId];savePay();tasks.forEach(t=>{if(t.emp===editId)t.emp=''});saveTasks();save();close();render()}
+ if(e&&confirm('Delete '+NM(e)+'? This cannot be undone.')){logAct('delete','employee',e.en+' ('+(e.no||'')+')','with related leave, payroll and task links');data=data.filter(x=>x.id!==editId);leaves=leaves.filter(l=>l.emp!==editId);saveLeaves();delete pay.emp[editId];savePay();tasks.forEach(t=>{if(t.emp===editId)t.emp=''});saveTasks();save();close();render()}
 };
 /* Long-press an employee card: Edit or Delete (same permissions and confirm as the edit sheet) */
 (()=>{let tm=null,sx=0,sy=0,fired=0;
@@ -1240,7 +1213,7 @@ async function lockPanel(){
  const{data:r}=await sb.from('settings').select('value').eq('key','cycle.lock').maybeSingle();let L=(r&&r.value&&typeof r.value==='object')?r.value:{};
  const now=new Date(),lab=[];for(let i=0;i<5;i++){const d=new Date(now.getFullYear(),now.getMonth()+(now.getDate()>=16?1:0)-i,1);lab.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
  host.innerHTML='<b>Pay cycle lock</b><small class="bl">A closed cycle blocks attendance and payroll edits for everyone except the owner.'+(P.owner?'':' Only the owner can close or reopen a cycle.')+'</small>'+lab.map(k=>`<div class="klrow" style="cursor:default"><span><b>${esc(monthLabel(k))}</b> <small class="bl">${esc(cycLabel(k))} \u00b7 ${L[k]===true||L[k]==='true'?'CLOSED':'open'}</small></span>${P.owner?`<button type="button" data-lk="${k}">${L[k]===true||L[k]==='true'?'Reopen':'Close cycle'}</button>`:''}</div>`).join('');
- host.onclick=async ev=>{const b=ev.target.closest('[data-lk]');if(!b)return;const k=b.dataset.lk,was=L[k]===true||L[k]==='true';if(!(await UIC((was?'Reopen ':'Close ')+monthLabel(k)+'?')))return;const nl=Object.assign({},L);if(was)delete nl[k];else nl[k]='true';const{error}=await sb.from('settings').upsert([{key:'cycle.lock',value:nl}]);if(error){alert('Could not save: '+error.message);return}logAct('edit','pay cycle',k,was?'reopened':'closed');lockPanel()}}
+ host.onclick=async ev=>{const b=ev.target.closest('[data-lk]');if(!b)return;const k=b.dataset.lk,was=L[k]===true||L[k]==='true';if(!confirm((was?'Reopen ':'Close ')+monthLabel(k)+'?'))return;const nl=Object.assign({},L);if(was)delete nl[k];else nl[k]='true';const{error}=await sb.from('settings').upsert([{key:'cycle.lock',value:nl}]);if(error){alert('Could not save: '+error.message);return}logAct('edit','pay cycle',k,was?'reopened':'closed');lockPanel()}}
 /* ===== Photo, profile & undo ===== */
 var PHC={};let formPhoto='',formPhoto0='',profId=null;
 const toastEl=document.createElement('div');toastEl.className='toast';document.body.appendChild(toastEl);
@@ -1350,8 +1323,8 @@ function cardDraw(sp){
  const tmp=document.createElement('canvas').getContext('2d');cv.width=W;cv.height=300;layout(false);
  const H=layout(false)+24;cv.width=W;cv.height=H;c.fillStyle='#f6f2ea';c.fillRect(0,0,W,H);
  c.save();rr(X,24,CW,H-48,36);c.fillStyle='#fff';c.fill();c.clip();layout(true);c.restore();c.strokeStyle='#ddd3bd';c.lineWidth=2;rr(X,24,CW,H-48,36);c.stroke();return cv}
-function copyPlain(text,msg){const done=()=>toast(msg||'Copied. Paste it into any app and edit it before sending.');const fb=async ()=>{const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){(await UIP('Copy this text',text))}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fb);else fb()}
-function shareTextOnly(title,full){if(navigator.share){navigator.share({title:title,text:full}).catch(()=>{})}else{const done=()=>toast('Copied. Paste it into any app.');const fb=async ()=>{const a=document.createElement('textarea');a.value=full;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){(await UIP('Copy this text',full))}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(done,fb);else fb()}}
+function copyPlain(text,msg){const done=()=>toast(msg||'Copied. Paste it into any app and edit it before sending.');const fb=()=>{const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this text',text)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fb);else fb()}
+function shareTextOnly(title,full){if(navigator.share){navigator.share({title:title,text:full}).catch(()=>{})}else{const done=()=>toast('Copied. Paste it into any app.');const fb=()=>{const a=document.createElement('textarea');a.value=full;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this text',full)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(done,fb);else fb()}}
 async function shareCardGo(mode,title,full,sp){
  if(mode==='text'){shareTextOnly(title,full);return}
  await cardLoadPhotos(sp);let blob;try{const cv=cardDraw(sp);blob=await new Promise(r=>cv.toBlob(r,'image/png'))}catch(e){blob=null}
@@ -1454,7 +1427,7 @@ function shareLeave(id){if(!canShare())return;const l=leaves.find(x=>x.id===id);
 function shareTask(id){if(!canShare())return;const t=tasks.find(x=>x.id===id);if(!t)return;const n=a=>a.map(i=>NM(data.find(e=>e.id===i))).join(', ')||'-';shareTxt('Task \u00b7 '+t.title,['Task: '+t.title,'Status: '+TS[t.status][0],'Due: '+(t.due||'no due date'),'Leader: '+n(tLeads(t)),'Members: '+n(tTeam(t))].join('\n'),cardTask(t))}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-sh]');if(!b)return;ev.preventDefault();ev.stopPropagation();const [k,id]=b.dataset.sh.split('|');if(k==='emp')shareEmp(id);else if(k==='leave')shareLeave(id);else if(k==='gp')shareGp(id);else if(k==='pay')sharePay(id)},true);
 $('#shr').onclick=shareScreen;
-function ntdCopy(){const L=window.__ntdL||[];const t='Dear Team,\n\nThe following employees are marked Terminated / Resigned but have no termination date in the system. Kindly confirm the termination date for each so the 90-day notice and automatic Inactive status can apply:\n\n'+L.map(e=>'\u2022 '+NM(e)+': '+stTxt(e)).join('\n')+'\n\nPlease reply with the dates.\n\nThank you.';const done=()=>toast('Message copied. Paste it to the team.');const fb=async ()=>{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){(await UIP('Copy this message',t))}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()}
+function ntdCopy(){const L=window.__ntdL||[];const t='Dear Team,\n\nThe following employees are marked Terminated / Resigned but have no termination date in the system. Kindly confirm the termination date for each so the 90-day notice and automatic Inactive status can apply:\n\n'+L.map(e=>'\u2022 '+NM(e)+': '+stTxt(e)).join('\n')+'\n\nPlease reply with the dates.\n\nThank you.';const done=()=>toast('Message copied. Paste it to the team.');const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Copy this message',t)}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()}
 
 /* ===== Manual punch (build 249): owner only, same attendance record, reason required, audit line, undo ===== */
 function mpApply(id,d,vin,vout,nextDay){
@@ -1664,11 +1637,11 @@ document.addEventListener('click',e=>{
  const bg=t.closest('[data-bg]');
  if(bg){e.stopPropagation();e.preventDefault();if(bg.dataset.bg==='overdue'){tab=2;lMode='requests';lFilt='overdue';render()}else{tab=0;resOnly=true;q='';render()}}
 },true);
-async function erAct(e,a){
+function erAct(e,a){
  if(a==='req'){e.erState='requested';logAct('edit','employee',NM(e),'early release requested');save();openProf(e.id);toast('Early release requested.');return}
  if(a==='cancel'){e.erState='';logAct('edit','employee',NM(e),'early release request withdrawn');save();openProf(e.id);return}
  if(a==='grant'){if(!P.approve){alert('Granting early release needs approval permission.');return}
-  if(!(await UIC('Grant early release to '+NM(e)+'? The status becomes Inactive now.')))return;
+  if(!confirm('Grant early release to '+NM(e)+'? The status becomes Inactive now.'))return;
   e.erState='granted';e.erDate=ymd(new Date());e.status='Inactive';logAct('edit','employee',NM(e),'early release granted, status Inactive');save();render();openProf(e.id);toast(NM(e)+': Inactive (early release)')}
 }
 const pbHtml=()=>$('#pbody').innerHTML.replace(/<button[^>]*id="pback"[^>]*>[^<]*<\/button>/,'');
@@ -2165,7 +2138,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest&&e.target.closest('[data-atx]');if(!b||!P.owner)return;
  if(b.dataset.atx==='tgl'){const p=document.getElementById('atxpanel');if(p)p.style.display=p.style.display==='none'?'':'none';return}
  let nv=ATX.slice();
- if(b.dataset.atx==='off'){if(!(await UIC('Show the excluded employee(s) in attendance again?')))return;nv=[]}
+ if(b.dataset.atx==='off'){if(!confirm('Show the excluded employee(s) in attendance again?'))return;nv=[]}
  else{const v=String((document.getElementById('atxn')||{}).value||'').trim().toLowerCase();if(!v)return;if(!data.some(x=>String(x.no||'').trim().toLowerCase()===v)){alert('No employee has that number.');return}if(!nv.includes(v))nv.push(v)}
  ATX=nv;try{localStorage.setItem('staffmanager.attex',JSON.stringify(ATX))}catch(x){}
  if(typeof sb!=='undefined'&&sb&&session){const{error}=await sb.from('settings').upsert([{key:'att.exclude',value:ATX}]);if(error)alert('Could not save: '+error.message)}
@@ -2441,7 +2414,7 @@ document.addEventListener('click',async ev=>{
  if(k==='here'){if(GEO.isDesk&&GEO.isDesk()){GEO.msg('gl-m','Locations can only be set from a phone at the site, not from a computer.');return}GEO.msg('gl-m','Reading your location...');try{const c=await GEO.getPos();const acc=Math.round(c.accuracy||9999);if(acc>50){GEO.msg('gl-m','GPS accuracy is low ('+acc+' m). Step outside, wait a moment and try again.');return}GEO.lastAcc=acc;g('gl-la').value=c.latitude.toFixed(6);g('gl-lo').value=c.longitude.toFixed(6);GEO.msg('gl-m','Got it (accuracy about '+acc+' m). Check the radius, then Save.')}catch(e){GEO.msg('gl-m',e.message)}}
  else if(k==='map'){const la=g('gl-la').value,lo=g('gl-lo').value;if(!la||!lo){GEO.msg('gl-m','Enter coordinates first.');return}window.open('https://www.google.com/maps?q='+encodeURIComponent(la+','+lo),'_blank','noopener')}
  else if(k==='edit'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l)return;g('gl-n').value=l.name;g('gl-la').value=l.lat;g('gl-lo').value=l.lon;g('gl-r').value=l.radius_m;const p=(l.projects||[])[0];if(p)g('gl-p').value=projNorm(p);g('gl-n').dataset.edit=l.id}
- else if(k==='off'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l||!(await UIC('Remove location "'+l.name+'"? Its projects punch as before.')))return;const r=await sb.from('work_locations').update({active:false}).eq('id',l.id);if(r.error){alert('Could not save: '+r.error.message);return}logAct('edit','work location',l.name,'removed');GEO.t=0;GEO.load()}
+ else if(k==='off'){const l=GEO.L.find(x=>x.id===b.dataset.id);if(!l||!confirm('Remove location "'+l.name+'"? Its projects punch as before.'))return;const r=await sb.from('work_locations').update({active:false}).eq('id',l.id);if(r.error){alert('Could not save: '+r.error.message);return}logAct('edit','work location',l.name,'removed');GEO.t=0;GEO.load()}
  else if(k==='save'){
   if(GEO.isDesk&&GEO.isDesk()){GEO.msg('gl-m','Locations can only be set from a phone at the site, not from a computer.');return}
   const p=g('gl-p').value,n=g('gl-n').value.trim()||p,la=parseFloat(g('gl-la').value),lo=parseFloat(g('gl-lo').value),rd=Math.round(+g('gl-r').value||150);
@@ -2458,7 +2431,7 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('change',async ev=>{
  const s=ev.target;if(!s.dataset||!s.dataset.gaw||!s.value)return;const id=s.dataset.gaw,days=+s.value;s.value='';
- const e=data.find(x=>x.id===id),m=myEmp();if(!e||!(await UIC('Allow '+NM(e)+' ('+(e.no||'')+') to punch from anywhere for '+(days===1?'today':days+' days')+'?')))return;
+ const e=data.find(x=>x.id===id),m=myEmp();if(!e||!confirm('Allow '+NM(e)+' ('+(e.no||'')+') to punch from anywhere for '+(days===1?'today':days+' days')+'?'))return;
  const until=new Date(Date.now()+days*864e5);if(days===1){const t=new Date(Date.now()+3*3600e3);t.setUTCHours(20,59,59,0);until.setTime(t.getTime())}
  const r=await sb.from('punch_anywhere').insert({emp_id:id,emp_no:e.no||'',emp_name:e.en||'',allowed_by_name:m?(m.en||NM(m)):(me&&me.email)||'Owner',allowed_by_no:m?(m.no||''):'',valid_until:until.toISOString()});
  if(r.error){alert('Not allowed: '+r.error.message);return}
@@ -2581,11 +2554,11 @@ function extendLeaveCard(l){
  document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
  w.querySelector('#extno').onclick=()=>w.remove();
- w.querySelector('#extok').onclick=async ()=>{
+ w.querySelector('#extok').onclick=()=>{
   const nt=w.querySelector('#extto').value,why=w.querySelector('#extwhy').value.trim();
   if(!nt||nt<nx){alert('Pick a date after '+l.to+'.');return}
   const clash=leaves.filter(x=>x!==l&&x.emp===l.emp&&x.status!=='Rejected'&&x.from<=nt&&x.to>=nx);
-  if(clash.length&&!(await UIC('This overlaps another leave of this employee ('+clash[0].from+' to '+clash[0].to+'). Add it anyway?')))return;
+  if(clash.length&&!confirm('This overlaps another leave of this employee ('+clash[0].from+' to '+clash[0].to+'). Add it anyway?'))return;
   leaves.unshift({id:'l'+Date.now(),emp:l.emp,type:l.type,from:nx,to:nt,status:'Approved'});
   logAct('add','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||'')+' extension',nx+' \u2192 '+nt+' \u00b7 extension of leave ending '+l.to+(why?' \u00b7 Reason: '+why:''));
   saveLeaves();leaveStatusSync();w.remove();toast(NM(e)+': leave extended to '+nt);render();
@@ -2602,7 +2575,7 @@ function openLeaveEdit(l){
  <div class="err" id="lederr" style="margin-top:8px"></div>
  <div class="row lrow" style="margin-top:12px"><button type="button" data-le="x">Cancel</button><button type="button" class="save" data-le="ok">Save</button></div></div>`;
  document.body.appendChild(w);
- w.addEventListener('click',async ev=>{
+ w.addEventListener('click',ev=>{
   if(ev.target===w){w.remove();return}
   const b=ev.target.closest('[data-le]');if(!b)return;
   if(b.dataset.le==='x'){w.remove();return}
@@ -2611,7 +2584,7 @@ function openLeaveEdit(l){
   if(t<f){er('The end date cannot be before the start date.');return}
   if(f===l.from&&t===l.to&&ty===l.type){w.remove();return}
   const was=TYPES[l.type]+' '+l.from+' to '+l.to;
-  if(!(await UIC('Change this leave of '+NM(e)+' from '+was+' to '+TYPES[ty]+' '+f+' to '+t+'?')))return;
+  if(!confirm('Change this leave of '+NM(e)+' from '+was+' to '+TYPES[ty]+' '+f+' to '+t+'?'))return;
   l.type=ty;l.from=f;l.to=t;
   logAct('edit','leave',NM(e)+' \u00b7 '+TYPES[ty],'changed from '+was+' to '+f+' to '+t);
   saveLeaves();leaveStatusSync();w.remove();render();toast('Leave updated');
@@ -2739,7 +2712,7 @@ function lfOpen(id){
    catch(x){msg='Could not open the file: '+x.message;draw()}
    finally{b.disabled=false;b.textContent=t0}
    return}
-  if(k==='rm'){if(!(await UIC('Remove "'+f.name+'" from this leave?')))return;
+  if(k==='rm'){if(!confirm('Remove "'+f.name+'" from this leave?'))return;
    const r1=await sb.storage.from('leave-docs').remove([f.path]);if(r1.error){msg='Could not remove: '+r1.error.message;draw();return}
    const r2=await sb.from('leave_files').delete().eq('id',f.id);if(r2.error){msg='Could not remove: '+r2.error.message;draw();return}
    await refresh()}});
@@ -2849,7 +2822,7 @@ function lcvSheet(l,mode){
  document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
  w.querySelector('#lcvx').onclick=()=>w.remove();
- w.querySelector('#lcvok').onclick=async ()=>{
+ w.querySelector('#lcvok').onclick=()=>{
   const E=m=>{w.querySelector('#lcve').textContent=m},note=((w.querySelector('#lcvn')||{}).value||'').trim(),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
   if(late){const d=w.querySelector('#lcvd').value;
    if(!ok(d))return E('Pick the actual return date.');
@@ -2863,7 +2836,7 @@ function lcvSheet(l,mode){
   if(f<l.from)return E('The from date cannot be before the leave start ('+l.from+').');
   const contiguous=f<=nx;
   const clash=leaves.filter(x=>x!==l&&x.emp===l.emp&&x.status!=='Rejected'&&x.from<=to&&x.to>=(contiguous?nx:f));
-  if(clash.length&&!(await UIC('This overlaps another leave of this employee ('+clash[0].from+' to '+clash[0].to+'). Save anyway?')))return;
+  if(clash.length&&!confirm('This overlaps another leave of this employee ('+clash[0].from+' to '+clash[0].to+'). Save anyway?'))return;
   if(contiguous){const o=l.to;l.to=to;l.rt='';l.rd='';l.rn='';l.rb='';logAct('edit','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||''),'extended '+o+' \u2192 '+to+', returns '+nextWork(to)+(f!==nx?' (range '+f+' to '+to+')':'')+(note?' \u00b7 Reason: '+note:''))}
   else{leaves.unshift({id:'l'+Date.now(),emp:l.emp,type:l.type,from:f,to:to,status:'Approved'});logAct('add','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||'')+' extension',f+' \u2192 '+to+' \u00b7 extension of leave ending '+l.to+(note?' \u00b7 Reason: '+note:''))}
   saveLeaves();leaveStatusSync();w.remove();toast(NM(e)+': leave extended to '+to+', returns '+nextWork(to));render();updBell();
@@ -3009,7 +2982,7 @@ function openLeave(){
 const closeLeave=()=>$('#lsheet').classList.remove('show');
 $('#lcancel').onclick=closeLeave;
 $('#lsheet').onclick=e=>{if(e.target.id=='lsheet')closeLeave()};
-$('#lf').onsubmit=async ev=>{
+$('#lf').onsubmit=ev=>{
  ev.preventDefault();
  const self=!P.edit,m0=myEmp();if(self&&!m0)return;
  const f=ev.target.elements,o={emp:self?m0.id:f.emp.value,type:f.type.value,from:f.from.value,to:f.to.value};
@@ -3019,7 +2992,7 @@ $('#lf').onsubmit=async ev=>{
  if(leaves.some(l=>l.emp===o.emp&&l.status!=='Rejected'&&l.from<=o.to&&l.to>=o.from))return err('This employee already has leave in these dates.');
  if(self){
   const y=+o.from.slice(0,4),need=leaveDays(o.from,o.to,y),left=leftOf(o.emp,o.type,y);
-  if(o.type!=='unpaid'&&need>left&&!(await UIC('You have '+left+' '+TYPES[o.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Submit anyway?')))return;
+  if(o.type!=='unpaid'&&need>left&&!confirm('You have '+left+' '+TYPES[o.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Submit anyway?'))return;
   const row={id:'l'+Date.now(),emp_id:o.emp,type:o.type,from_date:o.from,to_date:o.to,status:'Pending'};
   sb.from('leaves').insert(row).then(async({error})=>{
    if(error){err('Could not send the request: '+error.message);return}
@@ -3077,7 +3050,7 @@ function dueHtml(){
  return h+'<div style="height:24px"></div>';
 }
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dvd){(dvSt[t.dataset.dvd]=dvSt[t.dataset.dvd]||{}).d=t.value}if(t.dataset.dvn){(dvSt[t.dataset.dvn]=dvSt[t.dataset.dvn]||{}).n=t.value}});
-$('#main').addEventListener('click',async e=>{
+$('#main').addEventListener('click',e=>{
  if(tab!==2)return;
  const o=e.target.closest&&e.target.closest('[data-dvopen],[data-dvf],[data-dv],[data-dvs]');if(!o)return;
  e.stopPropagation();
@@ -3089,7 +3062,7 @@ $('#main').addEventListener('click',async e=>{
  if(k==='eosshare'){const L=dueList().filter(y=>y.o.wd>=EOS_WD);if(L.length)shareTxt('End-of-service reminder \u00b7 '+ymd(new Date()),eosDraft(L));return}
  if(k==='all'){const b=dueList().filter(y=>y.o.days===0).map(y=>y.e.id);if(o.checked)b.forEach(i=>dvSel.add(i));else b.forEach(i=>dvSel.delete(i));render();return}
  if(k==='bulk'){if(!P.edit)return;const L=dueList().filter(y=>y.o.days===0&&dvSel.has(y.e.id));if(!L.length)return;
-  if(!(await UIC('Confirm '+L.length+' employee'+(L.length>1?'s':'')+' as returned on time (status Active)?')))return;
+  if(!confirm('Confirm '+L.length+' employee'+(L.length>1?'s':'')+' as returned on time (status Active)?'))return;
   L.forEach(y=>dvApply(y.e,y.o.l,'on_time',y.o.ret,''));dvSel.clear();render();updBell();toast(L.length+' confirmed: returned on time');return}
  if(!x)return;
  if(k==='on'||k==='late'||k==='cancel'){dvSt[id]={m:k==='on'?'on':k,d:'',n:''};render();return}
@@ -3108,7 +3081,7 @@ $('#main').addEventListener('click',async e=>{
   dvApply(x.e,x.o.l,st.m==='late'?'late':'on_time',d,note);delete dvSt[id];dvSel.delete(id);render();updBell();toast(NM(x.e)+': returned '+(st.m==='late'?'late':'on time'));return}
 },true);
 
-$('#main').addEventListener('click',async e=>{
+$('#main').addEventListener('click',e=>{
  if(tab!==2)return;
  const b=e.target.closest('button');
  if(!b){if(lMode==='balance'||e.target.closest('input,select,a'))return;const rw=e.target.closest('.lreq');if(rw){const l0=leaves.find(x=>x.id===rw.dataset.id);if(l0)openLeaveCard(l0)}return}
@@ -3125,7 +3098,7 @@ $('#main').addEventListener('click',async e=>{
   const l=leaves.find(x=>x.id===b.closest('.arow').dataset.id);if(!l)return;
   if(D.act==='cancel'){
    const m0=myEmp();if(P.edit||!m0||m0.id!==l.emp||l.status!=='Pending')return;
-   if(!(await UIC('Cancel this leave request?')))return;
+   if(!confirm('Cancel this leave request?'))return;
    sb.from('leaves').delete().match({id:l.id}).then(async({error})=>{if(error){alert('Could not cancel: '+error.message);return}logAct('delete','leave request',ename(l.emp)+' \u00b7 '+TYPES[l.type],l.from);await pullTable('leaves');render()});
    return;
   }
@@ -3134,11 +3107,11 @@ $('#main').addEventListener('click',async e=>{
   const wasAp=l.status==='Approved';
   if(D.act==='approve'){
    const y=+l.from.slice(0,4),need=leaveDays(l.from,l.to,y),left=leftOf(l.emp,l.type,y);
-   if(l.type!=='unpaid'&&need>left&&!(await UIC('Only '+left+' '+TYPES[l.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Approve anyway?')))return;
+   if(l.type!=='unpaid'&&need>left&&!confirm('Only '+left+' '+TYPES[l.type].toLowerCase()+' day(s) left in '+y+', but this request needs '+need+'. Approve anyway?'))return;
    l.status='Approved';
    {const em=data.find(x=>x.id===l.emp),t0=ymd(new Date());if(em&&l.from<=t0&&em.status!=='On leave'&&em.status!=='Terminated'&&em.status!=='Resigned'){const was=em.status;em.status='On leave';em.termDate='';em.noticeEnd='';em.erState='';em.erDate='';logAct('edit','employee',(em.en||'')+' ('+(em.no||'')+')','status '+was+' \u2192 On leave (leave approved)');save()}}
-  }else if(D.act==='reject'){if(wasAp&&!(await UIC('Cancel this approved leave? It is marked Rejected and the employee status is restored if needed.')))return;l.status='Rejected'}
-  else if(D.act==='del'){if(!(await UIC('Delete this leave request?')))return;leaves=leaves.filter(x=>x!==l)}
+  }else if(D.act==='reject'){if(wasAp&&!confirm('Cancel this approved leave? It is marked Rejected and the employee status is restored if needed.'))return;l.status='Rejected'}
+  else if(D.act==='del'){if(!confirm('Delete this leave request?'))return;leaves=leaves.filter(x=>x!==l)}
   logAct(D.act==='del'?'delete':D.act,'leave',ename(l.emp)+' \u00b7 '+TYPES[l.type],l.from+(l.to!==l.from?' \u2192 '+l.to:'')+' \u00b7 '+l.status);
   if(wasAp&&l.status!=='Approved'||(wasAp&&D.act==='del')){const em=data.find(x=>x.id===l.emp),t0=ymd(new Date());if(em&&em.status==='On leave'&&!leaves.some(x=>x!==l&&x.emp===l.emp&&x.status==='Approved'&&x.from<=t0&&t0<=x.to)&&l.from<=t0&&t0<=l.to){em.status='Active';logAct('edit','employee',NM(em),'status On leave \u2192 Active (approved leave removed)');save()}}
   saveLeaves();leaveStatusSync();
@@ -3440,9 +3413,9 @@ function apHtml(t){
  const rows=Object.keys(a.req||{}).map(i=>'<div class="it"><b>'+esc(nm(i))+'</b> (team leader): '+({pending:'waiting',approved:'approved',rejected:'rejected'})[a.req[i]]+'</div>').join('');
  return '<h4>Approval</h4><div class="note">This task involves '+tTeamsOf(t).length+' teams. Status: <b>'+esc(st==='approved'?'Approved':apLabel(t))+'</b>'+(a.note?' \u00b7 '+esc(a.note):'')+'</div>'+rows+
  (mine?'<div class="row"><button type="button" data-ap="no" style="color:#c2473e">Reject</button><button type="button" class="save" data-ap="ok">Approve</button></div>':'')+(a.note&&st==='rejected'?'':'')}
-async function apAct(t,act){
+function apAct(t,act){
  const id=myId(),a=t.appr,who=(myEmp()?NM(myEmp()):(me&&me.email)||'');if(!a)return;const m=apMine(t);if(!m)return;
- const note=act==='no'?((await UIP('Reason for rejecting (optional):'))||''):'';
+ const note=act==='no'?(prompt('Reason for rejecting (optional):')||''):'';
  if(m==='leader'){a.req[id]=act==='ok'?'approved':'rejected';if(act==='no'){a.st='rejected';a.note='Rejected by '+who+(note?': '+note:'')}else if(Object.values(a.req).every(v=>v==='approved'))a.st='pm'}
  else{if(act==='ok'){a.st='approved';a.pm=id||'';a.note='Approved by '+who}else{a.st='rejected';a.note='Rejected by '+who+(note?': '+note:'')}}
  tLogQ.push({id:t.id,x:(act==='ok'?'Approved':'Rejected')+' the task ('+(m==='leader'?'team leader':'project manager')+')'+(note?': '+note:'')});
@@ -3533,7 +3506,7 @@ document.addEventListener('click',async e=>{
   if(g('tcc_bak')){const txt='HRMgr task chat backup - '+t.title+' ('+t.id+') - saved '+new Date().toLocaleString('en-GB')+'\n\n'+L.map(line).join('\n')+'\n';
    const bl=new Blob([txt],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='chat-'+t.id+'.txt';document.body.appendChild(a);a.click();a.remove();say('Backup copy downloaded\u2026')}
   if(g('tcc_dl')){let n=0;for(const m of files){const u=await tcUrl(m.file_path);if(!u)continue;try{const r=await fetch(u),bl=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=m.file_name||('file-'+n);document.body.appendChild(a);a.click();a.remove();n++;await new Promise(r2=>setTimeout(r2,400))}catch(err){}}say(n+' of '+files.length+' file(s) downloaded\u2026')}
-  if(!(await UIC('Delete the chat files and voice notes for "'+t.title+'"?'+(g('tcc_tx')?' The text history will be deleted too.':' The text history stays.')+' This cannot be undone.')))return;
+  if(!confirm('Delete the chat files and voice notes for "'+t.title+'"?'+(g('tcc_tx')?' The text history will be deleted too.':' The text history stays.')+' This cannot be undone.'))return;
   const paths=files.map(m=>m.file_path);
   if(paths.length){const r1=await sb.storage.from('task-files').remove(paths);if(r1.error){alert('Could not delete the files: '+r1.error.message);return}}
   let q=sb.from('task_messages').delete().eq('task_id',t.id);if(!g('tcc_tx'))q=q.not('file_path','is',null);
@@ -3548,7 +3521,7 @@ document.addEventListener('click',async e=>{
  if(g.dataset.tcl){e.preventDefault();const u=await tcUrl(g.dataset.tcl);if(u)window.open(u,'_blank');return}
  if(g.id==='tcsend'){const ta=document.getElementById('tcx'),x=(ta.value||'').trim();if(!x)return;g.disabled=true;if(await tcSend({body:x}))ta.value='';g.disabled=false;return}
  if(g.id==='tcatt'){document.getElementById('tcf').click();return}
- if(g.dataset.tco){if(!P.owner)return;const nv=!TCO;if(!(await UIC(nv?'Turn owner access to all task chats ON?':'Turn owner access OFF? Then only each task\u2019s leaders and members see its chat.')))return;
+ if(g.dataset.tco){if(!P.owner)return;const nv=!TCO;if(!confirm(nv?'Turn owner access to all task chats ON?':'Turn owner access OFF? Then only each task\u2019s leaders and members see its chat.'))return;
   const{error}=await sb.from('settings').upsert([{key:'chat.owner_access',value:nv}]);if(error){alert('Could not save: '+error.message);return}TCO=nv;tcRender();return}
  if(g.id==='tcmic'){
   if(tcRec){tcRec.stop();return}
@@ -3668,8 +3641,8 @@ document.addEventListener('click',async e=>{
   if(error){alert('Could not create the invite: '+error.message);return}
   await invLoad();if(tab===8)renderUsers();return}
  if(g.dataset.invcopy){const link=invLink(g.dataset.invcopy);
-  try{await navigator.clipboard.writeText(link);g.textContent='Copied!'}catch(err){(await UIP('Copy this link:',link))}return}
- if(g.dataset.invrev){if(!P.owner||!(await UIC('Revoke this invite? The link stops working.')))return;
+  try{await navigator.clipboard.writeText(link);g.textContent='Copied!'}catch(err){prompt('Copy this link:',link)}return}
+ if(g.dataset.invrev){if(!P.owner||!confirm('Revoke this invite? The link stops working.'))return;
   const{error}=await sb.from('invites').update({revoked_at:new Date().toISOString()}).eq('id',g.dataset.invrev);
   if(error){alert('Could not revoke: '+error.message);return}
   await invLoad();if(tab===8)renderUsers();return}
@@ -3711,7 +3684,7 @@ async function nClick(ev,o){
   sv.disabled=true;const ok=await nPut(k,{n:note,b:who,at:new Date().toISOString(),l:lab.slice(0,160)});sv.disabled=false;if(!ok)return;
   logAct('edit','notification action',lab.slice(0,80),note.slice(0,120));toast('Action saved. The alert returns after 3 working days if still open.');o.remove();updBell();openBell();if(tab===2)render();return}
  const cl=ev.target.closest('[data-nclr]');
- if(cl){if(!nCan())return;const k=cl.dataset.nclr;if(!(await UIC('Clear this action? The alert comes back now.')))return;const ok=await nPut(k,{n:'',b:'',at:new Date().toISOString(),l:''});if(!ok)return;o.remove();updBell();openBell();if(tab===2)render();return}
+ if(cl){if(!nCan())return;const k=cl.dataset.nclr;if(!confirm('Clear this action? The alert comes back now.'))return;const ok=await nPut(k,{n:'',b:'',at:new Date().toISOString(),l:''});if(!ok)return;o.remove();updBell();openBell();if(tab===2)render();return}
  const st=ev.target.closest('[data-nst]');
  if(st){const emp=data.find(z=>z.id===st.dataset.nst);if(!emp||!P.edit)return;
   const w=document.createElement('div');w.className='sheet show';w.style.zIndex=100000;
@@ -3839,22 +3812,22 @@ $('#tlead').addEventListener('change',()=>{const L=new Set([...document.querySel
 [['tlsr','tlead'],['tmsr','tmem']].forEach(([i,b])=>$('#'+i).addEventListener('input',()=>{const t=nrm($('#'+i).value).split(' ').filter(Boolean);document.querySelectorAll('#'+b+' label').forEach(l=>{l.style.display=t.every(w=>(l.dataset.s||'').includes(w))?'':'none'})}));
 $('#tcancel').onclick=closeTask;
 $('#tsheet').onclick=e=>{if(e.target.id=='tsheet')closeTask()};
-document.addEventListener('change',async e=>{
+document.addEventListener('change',e=>{
  const sel=e.target;if(!sel||!sel.dataset||!sel.dataset.tq)return;
  const t=tasks.find(x=>x.id===sel.dataset.id);if(!t)return;
  const k=sel.dataset.tq,nv=sel.value,inCard=!!sel.closest('#tvcard'),back=()=>{if(inCard)viewTask(t.id);else render()};
  if(!canEditTask(t)){back();return}
  const ov=k==='pri'?tPri(t):t.status,L=v=>k==='pri'?PRI[v][0]:(TS[v]||TS.open)[0],what=k==='pri'?'priority':'status';
  if(nv===ov){back();return}
- if(!(await UIC('Change '+what+' of "'+t.title+'" from '+L(ov)+' to '+L(nv)+'?'))){back();return}
+ if(!confirm('Change '+what+' of "'+t.title+'" from '+L(ov)+' to '+L(nv)+'?')){back();return}
  if(k==='pri')t.priority=nv;else t.status=nv;
  tLogQ.push({id:t.id,x:'Changed '+what+' '+L(ov)+' to '+L(nv)});
  logAct('edit','task',t.title,k==='pri'?nv:t.status);
  saveTasks();back();
 });
-$('#tdel').onclick=async ()=>{
+$('#tdel').onclick=()=>{
  const t=tasks.find(x=>x.id===tEditId);if(!t||!canEditTask(t))return;
- if(t&&(await UIC('Delete this task?'))){logAct('delete','task',t.title);tasks=tasks.filter(x=>x!==t);saveTasks();closeTask();render()}
+ if(t&&confirm('Delete this task?')){logAct('delete','task',t.title);tasks=tasks.filter(x=>x!==t);saveTasks();closeTask();render()}
 };
 $('#tf').onsubmit=ev=>{
  ev.preventDefault();
@@ -3945,7 +3918,7 @@ async function importAttPdfs(files){
  const skTxt=nSkipI?'\nSkipped: Inactive ('+nSkipI+' row'+(nSkipI>1?'s':'')+') for '+skipI.join(', ')+'.':'';
  if(!plan.length){alert('Nothing to import. '+(unmatched.length?'Employees not found in the app: '+unmatched.join(', ')+'.':nSkipI?'':'No days with a check-in were found.')+skTxt);return}
  const emps=new Set(plan.map(p=>p.id)).size;
- if(!(await UIC('Import attendance from PDF?\n\n'+emps+' employee(s), '+plan.length+' day(s) with a check-in.\nNew days: '+nNew+'. Replacing an existing record: '+nRep+'. Already identical: '+nSame+'.\nDays marked Absent in the PDF are skipped.'+(unmatched.length?'\nNot found in the app (skipped): '+unmatched.join(', ')+'.':'')+skTxt)))return;
+ if(!confirm('Import attendance from PDF?\n\n'+emps+' employee(s), '+plan.length+' day(s) with a check-in.\nNew days: '+nNew+'. Replacing an existing record: '+nRep+'. Already identical: '+nSame+'.\nDays marked Absent in the PDF are skipped.'+(unmatched.length?'\nNot found in the app (skipped): '+unmatched.join(', ')+'.':'')+skTxt))return;
  plan.forEach(p=>{att[p.d]=att[p.d]||{};const o={in:p.in};if(p.out)o.out=p.out;att[p.d][p.id]=o});
  logAct('add','attendance import (PDF)',emps+' employee(s)',plan.length+' day(s)');
  saveAtt();render();
@@ -4057,7 +4030,7 @@ document.addEventListener('change',e=>{
  if(t.id==='xls'&&t.value){XLP.p.start=t.value;XLP.sel={};xlDraw();return}
  if(t.dataset&&t.dataset.xlc){XLP.sel[t.dataset.xlc]=t.checked;xlDraw()}
 });
-document.addEventListener('click',async e=>{
+document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-xl]');if(!b||!XLP)return;
  const k=b.dataset.xl,B=xlBuild();
  if(k==='x'){XLP=null;document.getElementById('xlsheet').remove();return}
@@ -4065,7 +4038,7 @@ document.addEventListener('click',async e=>{
  if(k==='ok'){if(!P.punch||B.bad)return;
   const pick=B.list.filter(x=>x.e&&XLP.sel[x.r.no]);if(!pick.length)return;
   const lvT=pick.reduce((t,x)=>t+x.lvN,0);
-  if(!(await UIC('Import the timesheet for '+pick.length+' employee(s), cycle '+XLP.p.start+' to '+B.dates[B.dates.length-1]+'?\nIt replaces what is saved for these employees in this cycle.'+(pick.reduce((t,x)=>t+x.fill.length,0)?'\nAlso writes attendance for '+pick.reduce((t,x)=>t+x.fill.length,0)+' day(s) that have Excel hours but no fingerprint punch.':'')+(lvT?'\nAlso creates '+lvT+' approved leave record(s) (V = annual, SL = sick; these deduct from the leave balance).':''))))return;
+  if(!confirm('Import the timesheet for '+pick.length+' employee(s), cycle '+XLP.p.start+' to '+B.dates[B.dates.length-1]+'?\nIt replaces what is saved for these employees in this cycle.'+(pick.reduce((t,x)=>t+x.fill.length,0)?'\nAlso writes attendance for '+pick.reduce((t,x)=>t+x.fill.length,0)+' day(s) that have Excel hours but no fingerprint punch.':'')+(lvT?'\nAlso creates '+lvT+' approved leave record(s) (V = annual, SL = sick; these deduct from the leave balance).':'')))return;
   const st=XLP.p.start,c=XLS[st]=XLS[st]||{emps:{}};c.src=XLP.f||'';c.at=new Date().toISOString();c.by=(typeof hfUser==='function'?hfUser():'');c.emps=c.emps||{};
   pick.forEach(x=>{c.emps[x.e.id]=x.days});
   const nFill=pick.reduce((t,x)=>t+x.fill.length,0);
@@ -4314,7 +4287,7 @@ async function importAttTemplate(kind,file){
  const emps=new Set(r.plan.map(p=>p.id)).size;
  const probs=(r.errors.length?'\n\nRows with problems (skipped, '+r.errors.length+'):\n'+r.errors.slice(0,8).join('\n')+(r.errors.length>8?'\n\u2026 and '+(r.errors.length-8)+' more':''):'')+(r.unknown.length?'\n\nEmployee IDs not found in the app (skipped): '+r.unknown.slice(0,15).join(', ')+(r.unknown.length>15?' \u2026':''):'')+(r.inactive.length?'\n\nInactive, no punches accepted: '+r.inactive.join(', '):'');
  if(!r.plan.length){alert('Nothing to import. No new check-in times were found in this form.'+probs);return}
- if(!(await UIC('Import the '+kind+' attendance form?\n\n'+emps+' employee(s), '+r.plan.length+' day record(s).\nNew: '+nNew+'. Replacing a saved record: '+nRep+'. Already identical: '+nSame+'.\nBlank cells change nothing.'+probs)))return;
+ if(!confirm('Import the '+kind+' attendance form?\n\n'+emps+' employee(s), '+r.plan.length+' day record(s).\nNew: '+nNew+'. Replacing a saved record: '+nRep+'. Already identical: '+nSame+'.\nBlank cells change nothing.'+probs))return;
  r.plan.forEach(p=>{att[p.d]=att[p.d]||{};const old=att[p.d][p.id]||{},o={in:p.in};if(p.out)o.out=p.out;if(p.out&&old.on&&old.in===p.in&&old.out===p.out)o.on=old.on;att[p.d][p.id]=o});
  logAct('add','attendance import ('+kind+' form)',emps+' employee(s)',r.plan.length+' day record(s)');
  saveAtt();render();
@@ -4493,10 +4466,10 @@ function orgEdit(list){
  const o=document.createElement('div');o.id='orgedit';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:12px';
  const draw=()=>{o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:460px;border-radius:16px;padding:14px;max-height:86vh;display:flex;flex-direction:column"><div style="font-weight:700">Edit org chart roles</div><div style="font-size:12px;color:var(--mute,#778);margin-bottom:8px">One person per slot. Slots follow the Reports filters.</div><div style="overflow:auto;flex:1">'+slots.map((s,i)=>{const e=s.get()?data.find(x=>x.id===s.get()):null;return `<div class="klrow" style="gap:6px;align-items:center"><span style="flex:1;min-width:0"><small class="bl">${esc(s.label)}</small><br><b>${e?esc(NM(e)):'<span class="ocv">Vacant</span>'}</b></span><button type="button" data-os="${i}" style="padding:8px 12px">Set</button>${e?`<button type="button" data-oc="${i}" style="padding:8px 12px">Clear</button>`:''}</div>`}).join('')+'</div><button type="button" id="oedone" class="save" style="padding:12px;border-radius:10px;margin-top:8px">Done</button></div>'};
  draw();document.body.appendChild(o);
- o.onclick=async ev=>{const s=ev.target.closest('[data-os]'),c=ev.target.closest('[data-oc]');
+ o.onclick=ev=>{const s=ev.target.closest('[data-os]'),c=ev.target.closest('[data-oc]');
   if(ev.target.id==='oedone'||ev.target===o){o.remove();render();return}
   if(s){const sl=slots[+s.dataset.os];pickEmp(sl.label,id=>{sl.set(id);saveOrg();draw();render()})}
-  else if(c){const sl=slots[+c.dataset.oc];if((await UIC('Clear '+sl.label+'?'))){sl.set('');saveOrg();draw();render()}}};
+  else if(c){const sl=slots[+c.dataset.oc];if(confirm('Clear '+sl.label+'?')){sl.set('');saveOrg();draw();render()}}};
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-org]');if(!b||tab!==5)return;ev.stopPropagation();const list=staffList().filter(e=>fOk(5,e));if(b.dataset.org==='edit')orgEdit(list);else if(b.dataset.org==='print')printOrg(list)},true);
 function orgCardHtml(list){
@@ -4642,10 +4615,10 @@ function importData(file){
  const bad=()=>alert('This file is not a valid HRMgr backup.');
  if(/\.json$/i.test(file.name||'')){ // legacy JSON backups
   const rd=new FileReader();
-  rd.onload=async ()=>{try{
+  rd.onload=()=>{try{
    const o=JSON.parse(rd.result);
    if(!o||o.app!=='staff-manager'||typeof o.data!=='object'||!o.data)throw 0;
-   if(!(await UIC('Import will replace all current data with the backup file. Continue?')))return;
+   if(!confirm('Import will replace all current data with the backup file. Continue?'))return;
    try{exportData()}catch(e){}
    ALLKEYS.forEach(k=>{if(k in o.data){try{if(o.data[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(o.data[k]))}catch(e){}}});
    if(!P.edit){location.reload();return}
@@ -4750,7 +4723,7 @@ function importData(file){
    if(byT[k]){dupT++;Object.assign(byT[k],o)}else{byT[k]=o;nt.push(o)}})}
   
  const dups=(dupE+dupL+dupT)?' Duplicates merged: '+[dupE?dupE+' employee(s)':'',dupL?dupL+' leave(s)':'',dupT?dupT+' task(s)':''].filter(Boolean).join(', ')+'.':' No duplicates found.';
-  if(!(await UIC('Import will replace all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+(nph?' '+nph+' employee photo(s) read from the file.':'')+dups+' Existing records are updated, not duplicated. Continue?')))return;
+  if(!confirm('Import will replace all current data with the backup file.\nAudit: '+nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s) in file.'+(nph?' '+nph+' employee photo(s) read from the file.':'')+dups+' Existing records are updated, not duplicated. Continue?'))return;
   try{exportData();toast('Backup downloaded before import')}catch(x){}
   logAct('import','all',nd.length+' employee(s), '+nl.length+' leave record(s), '+nt.length+' task(s)','Duplicates merged: '+(dupE+dupL+dupT)+' - data replaced from file');
   localStorage.setItem(KEY,JSON.stringify(nd));
@@ -4986,15 +4959,15 @@ async function pullTable(table){
 document.addEventListener('click',async e=>{
  const sv=e.target.closest&&e.target.closest('[data-cysave],[data-cyreset]');if(!sv||!P.owner)return;
  const box=document.getElementById('cybox');if(!box)return;const cy=box.dataset.cy;let nv;
- if(sv.dataset.cyreset){if(!(await UIC('Go back to the default 16th to 15th for '+monthLabel(cy)+'?')))return;nv=Object.assign({},CYC);delete nv[cy]}
+ if(sv.dataset.cyreset){if(!confirm('Go back to the default 16th to 15th for '+monthLabel(cy)+'?'))return;nv=Object.assign({},CYC);delete nv[cy]}
  else{const a=document.getElementById('cyS').value,b=document.getElementById('cyE').value;
   if(!a||!b){alert('Choose both dates.');return}
   if(a>b){alert('The start date must be on or before the end date.');return}
   if((toDate(b)-toDate(a))/864e5>62){alert('A cycle longer than about two months looks like a mistake. Check the dates.');return}
   for(const k of Object.keys(CYC)){if(k===cy)continue;const c=CYC[k];if(c&&c.start<=b&&a<=c.end){alert('These dates overlap the cycle for '+monthLabel(k)+' ('+c.start+' to '+c.end+').');return}}
   const[y,m]=cy.split('-').map(Number),pk=ymd(new Date(y,m-2,1)).slice(0,7),nk=ymd(new Date(y,m,1)).slice(0,7),pr=cycRange(pk),nr=cycRange(nk);
-  if(pr[1]>=a||nr[0]<=b){if(!(await UIC('This overlaps the neighbouring cycle ('+(pr[1]>=a?monthLabel(pk)+' ends '+pr[1]:monthLabel(nk)+' starts '+nr[0])+'). A day can then count in two months. Save anyway? Better to adjust the neighbouring month too.')))return}
-  if(!(await UIC('Set the cycle for '+monthLabel(cy)+' payroll to '+a+' - '+b+'? Payroll for this month will use these dates.')))return;
+  if(pr[1]>=a||nr[0]<=b){if(!confirm('This overlaps the neighbouring cycle ('+(pr[1]>=a?monthLabel(pk)+' ends '+pr[1]:monthLabel(nk)+' starts '+nr[0])+'). A day can then count in two months. Save anyway? Better to adjust the neighbouring month too.'))return}
+  if(!confirm('Set the cycle for '+monthLabel(cy)+' payroll to '+a+' - '+b+'? Payroll for this month will use these dates.'))return;
   nv=Object.assign({},CYC);nv[cy]={start:a,end:b}}
  const{error}=await sb.from('settings').upsert([{key:'cycle.dates',value:nv}]);
  if(error){alert('Could not save the cycle dates: '+error.message);return}
@@ -5105,7 +5078,7 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-322) */
+/* Wire Marks: role emblems (team-321) */
 const WM_D={
 owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
 admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
@@ -5249,7 +5222,7 @@ function stgOpen(){
   if(k==='close'){o.remove();return}
   if(k==='theme'){o.remove();$('#dmt').click();return}
   if(k==='chpw'){stgPw();return}
-  if(k==='reqpw'){if(!session){return}if(!(await UIC('Send a password reset request to the owner?')))return;const u=session.user||{},em=myEmp&&myEmp();let ok=false;try{const rr=await sb.rpc('request_pw_reset');if(rr&&rr.error){alert('Could not send the request: '+rr.error.message)}else ok=true}catch(x){alert('Could not send the request.')}if(ok)toast('Request sent to the owner');return}
+  if(k==='reqpw'){if(!session){return}if(!confirm('Send a password reset request to the owner?'))return;const u=session.user||{},em=myEmp&&myEmp();let ok=false;try{const rr=await sb.rpc('request_pw_reset');if(rr&&rr.error){alert('Could not send the request: '+rr.error.message)}else ok=true}catch(x){alert('Could not send the request.')}if(ok)toast('Request sent to the owner');return}
   if(k==='bio'){if(hb()){toast('Unlock is on for this phone');return}try{await bioEnable(session);toast('Biometric unlock is on for this phone');o.remove()}catch(x){toast('Could not turn it on')}return}
   if(k==='exp'){if(!P.owner)return;exportData();return}
   if(k==='imp'){if(!P.owner)return;const f=document.getElementById('stgimp');if(f)f.click();return}
@@ -5367,7 +5340,7 @@ async function usrSaveRow(row){
  if(uid===session.user.id)return;
  const val=k=>row.querySelector(`[data-ur="${k}"]`).checked,rs=row.querySelector('[data-ur="role"]').value,isSel=row.dataset.sel==='1';
  if(rs==='admin'&&!P.owner){alert('Only the Owner can appoint an admin.');renderUsers();return}
- if(rs==='owner'&&(!P.owner||!(await UIC('Make this person a full Owner with the same authority as you? They will see salaries and can manage all users.')))){renderUsers();return}
+ if(rs==='owner'&&(!P.owner||!confirm('Make this person a full Owner with the same authority as you? They will see salaries and can manage all users.'))){renderUsers();return}
  const keep=[val('can_edit'),val('can_approve_leave'),val('can_payroll')];const F=isSel?({hr:[false,false,false],payroll:[false,false,true],admin:[false,false,false],permit:[false,false,false]}[rs]||keep):keep;
  const was=row.dataset.appr==='1';const upd={approved:val('approved')||rs==='admin'||rs==='owner',role:rs==='owner'?'owner':rs==='admin'?'admin':rs==='supervisor'?'supervisor':(rs==='employee'||rs==='permit')?'employee':'member',can_edit:F[0],can_approve_leave:F[1],can_payroll:F[2],can_payslip:val('can_payslip'),can_hr:isSel&&rs==='hr'?true:val('can_hr'),can_attendance:val('can_attendance'),can_planning:val('can_planning'),can_permits:rs==='permit'||val('can_permits'),can_housing:val('can_housing'),can_fleet:val('can_fleet')};
  if(upd.approved&&!was)Object.assign(upd,{rejected:false,disabled:false,reject_reason:null,reviewed_by:session.user.email,reviewed_at:new Date().toISOString()});
@@ -5388,7 +5361,7 @@ $('#main').addEventListener('click',async e=>{
  if(!usrUnl&&row.classList.contains('lockable'))return;
  if(act==='resetpw'){
   if(!P.owner||!usrUnl)return;
-  if(!(await UIC('Reset the password for '+nm+'?\n\nA temporary password is shown ONCE. Give it to them yourself. Their current password stops working and they must choose a new one at the next sign-in.')))return;
+  if(!confirm('Reset the password for '+nm+'?\n\nA temporary password is shown ONCE. Give it to them yourself. Their current password stops working and they must choose a new one at the next sign-in.'))return;
   bt.disabled=true;
   const{data:tp,error:te}=await sb.rpc('owner_reset_password',{target:uid});
   bt.disabled=false;
@@ -5403,16 +5376,16 @@ $('#main').addEventListener('click',async e=>{
  if(act==='approve'){
   const rs=row.querySelector('[data-ur="role"]').value;
   if(rs==='admin'&&!P.owner){alert('Only the Owner can appoint an admin.');return}
-  if(rs==='owner'&&(!P.owner||!(await UIC('Make this person a full Owner with the same authority as you? They will see salaries and can manage all users.'))))return;
+  if(rs==='owner'&&(!P.owner||!confirm('Make this person a full Owner with the same authority as you? They will see salaries and can manage all users.')))return;
   const keep=[row.querySelector('[data-ur="can_edit"]').checked,row.querySelector('[data-ur="can_approve_leave"]').checked,row.querySelector('[data-ur="can_payroll"]').checked];
   const F=({hr:[false,false,false],payroll:[false,false,true],admin:[false,false,false],owner:[false,false,false],permit:[false,false,false]}[rs])||keep;
   upd=Object.assign({approved:true,rejected:false,disabled:false,reject_reason:null,can_hr:rs==='hr'||row.querySelector('[data-ur="can_hr"]').checked,can_attendance:row.querySelector('[data-ur="can_attendance"]').checked,can_planning:row.querySelector('[data-ur="can_planning"]').checked,role:rs==='owner'?'owner':rs==='admin'?'admin':rs==='supervisor'?'supervisor':(rs==='employee'||rs==='permit')?'employee':'member',can_edit:F[0],can_approve_leave:F[1],can_payroll:F[2],can_payslip:row.querySelector('[data-ur="can_payslip"]').checked,can_permits:rs==='permit'||row.querySelector('[data-ur="can_permits"]').checked,can_housing:!!(row.querySelector('[data-ur="can_housing"]')||{}).checked,can_fleet:!!(row.querySelector('[data-ur="can_fleet"]')||{}).checked},base);
  }else if(act==='reject'){
-  const r=((await UIP('Reason for rejecting '+nm+' (they will see it):'))||'').trim();
+  const r=(prompt('Reason for rejecting '+nm+' (they will see it):')||'').trim();
   if(!r)return;
   upd=Object.assign({approved:false,rejected:true,reject_reason:r.slice(0,300)},base);
  }else if(act==='disable'){
-  if(!(await UIC('Disable '+nm+'? They lose all access immediately. You can enable the account again later.')))return;
+  if(!confirm('Disable '+nm+'? They lose all access immediately. You can enable the account again later.'))return;
   upd=Object.assign({approved:false,disabled:true},base);
  }else if(act==='enable'){
   upd=Object.assign({approved:true,disabled:false,rejected:false,reject_reason:null},base);
@@ -5623,7 +5596,7 @@ document.addEventListener('click',async e=>{
   b.disabled=true;const r=await sb.rpc('invite_question',{tok,note});b.disabled=false;
   if(r.data&&r.data.ok){if(st)st.textContent='Sent. The sender sees your question in the app.';nt.value=''}
   else if(st)st.textContent='Could not send: '+((r.data&&r.data.status)||(r.error&&r.error.message)||'try again');return}
- if(b.dataset.inv==='decline'){if(!(await UIC('Decline this invite?')))return;
+ if(b.dataset.inv==='decline'){if(!confirm('Decline this invite?'))return;
   b.disabled=true;const r=await sb.rpc('decline_invite',{tok,note});b.disabled=false;
   if(r.data&&r.data.ok){o.innerHTML='<div class="lc" style="max-width:440px"><h3 style="margin:0 0 8px">Invite declined</h3><p>Thank you. The sender was notified'+(note?' with your note':'')+'.</p></div>'}
   else if(st)st.textContent='Could not decline: '+((r.data&&r.data.status)||'try again');return}
@@ -5894,7 +5867,7 @@ function gpEditX(no,auth){
   if(r.error){btn.disabled=false;er('Could not save ('+r.error.message+')');return}
   logAct(isNew?'add':'edit','gate_pass',lab,isNew?'new permit: gate pass '+(nw.gp_no||'\u2014')+', expiry '+(nw.gp_expiry||'\u2014'):dif.join(' \u00b7 '));
   await gpLoad(true);o.remove();toast('Permit saved');if(isNew)gpEditX(no,auth);else render()};
- const rn=o.querySelector('#gx_ren');if(rn)rn.onclick=async()=>{let n2=(await UIP('New name for the authority "'+auth+'" (all its permits and vehicles move with it)',auth));if(n2==null)return;n2=n2.trim();if(!n2||n2===auth)return;if(n2.toLowerCase()==='knpc'){alert('KNPC is the main authority name and cannot be used.');return}
+ const rn=o.querySelector('#gx_ren');if(rn)rn.onclick=async()=>{let n2=prompt('New name for the authority "'+auth+'" (all its permits and vehicles move with it)',auth);if(n2==null)return;n2=n2.trim();if(!n2||n2===auth)return;if(n2.toLowerCase()==='knpc'){alert('KNPC is the main authority name and cannot be used.');return}
   const ok=await permSecure({op:'rename',emp:'',auth:auth,nw:n2,label:'Authority rename',title:'Rename authority?',btn:'Rename',warn:true,rows:[['Authority',auth+' \u2192 '+n2],['Affects','All permits and vehicles of this authority']]});
   if(!ok)return;
   await gpLoad(true);await vpLoad(true);o.remove();toast('Renamed to '+n2);gpEditX(no,n2)};
@@ -6162,7 +6135,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.cu==='editc'&&c&&P.owner){cuNewForm(c);return}
  if(b.dataset.cu==='addf'&&c&&cuCanEdit(c)){const i=document.getElementById('cuf_in');i.value='';i.onchange=()=>cuAddFile(c,i.files[0]);i.click();return}
  if(b.dataset.cu==='prev'){const f=CUF.find(z=>z.id===+b.dataset.fid);if(f)cuPreview(f);return}
- if(b.dataset.cu==='delf'&&c&&cuCanEdit(c)){const f=CUF.find(z=>z.id===+b.dataset.fid);if(!f||!(await UIC('Delete this receipt?')))return;
+ if(b.dataset.cu==='delf'&&c&&cuCanEdit(c)){const f=CUF.find(z=>z.id===+b.dataset.fid);if(!f||!confirm('Delete this receipt?'))return;
   const r=await sb.from('custody_files').delete().eq('id',f.id);if(r.error){toast('Could not delete');return}
   await sb.storage.from('custody-receipts').remove([f.path]);await cuLoad();toast('Receipt deleted');return}
  if(b.dataset.cu==='settle'&&c&&!P.owner&&cuMine(c)&&c.status==='open'){
@@ -6310,7 +6283,7 @@ function gpImport(){
    const gs=gpAuthGuess(fname,SN);
    if(gs)auth=gs.auth;
    else{
-    let a=(await UIP('Which authority is this file for? The file name and sheet names do not say.\nType the authority name, for example KNPC. Nothing is saved until you confirm the preview.\nFile: '+fname+'\nSheets: '+SN.join(', '),''));
+    let a=prompt('Which authority is this file for? The file name and sheet names do not say.\nType the authority name, for example KNPC. Nothing is saved until you confirm the preview.\nFile: '+fname+'\nSheets: '+SN.join(', '),'');
     if(a==null||!a.trim()){toast('Import cancelled. Nothing was saved.');return}
     a=a.trim();const kn=['KNPC'].concat((GPX||[]).map(x=>String(x.authority))).find(n=>n.toLowerCase()===a.toLowerCase());auth=kn||a;
    }
@@ -6770,20 +6743,20 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
  if(btBox){const wasSingle=hbIsSingle(b);BT=wasSingle?'SINGLE':(b.emp_no?'SHARED':'EMPTY');
   const paint=()=>btBox.querySelectorAll('[data-bt]').forEach(x=>{const on=x.dataset.bt===BT;x.style.background=on?'#0f6b57':'#fff';x.style.color=on?'#fff':'#0f6b57'});
   const note=t=>{const n=o.querySelector('#hbe_btn');n.textContent=t;n.style.display=t?'':'none'};paint();
-  btBox.onclick=async ev=>{const k=ev.target.dataset&&ev.target.dataset.bt;if(!k)return;const hasP=!!g('hbe_n');
+  btBox.onclick=ev=>{const k=ev.target.dataset&&ev.target.dataset.bt;if(!k)return;const hasP=!!g('hbe_n');
    if(k==='SINGLE'){
     if(hasP){note('SINGLE is not possible while a person is on this bed. Remove the person first.');return}
     const other=(HB||[]).some(x=>x.id!==b.id&&hbRoomKey(x)===hbRoomKey(b)&&hbIsSingle(x));
     if(other){note('This room already has a SINGLE bed.');return}
     BT='SINGLE';note('This bed is marked SINGLE: the room becomes a Single room and the bed is not counted as free.')}
    else if(k==='EMPTY'){
-    if(hasP){const e0=hfEmp(g('hbe_n'));if(!(await UIC('Remove '+(e0?NM(e0):g('hbe_n'))+' from this bed?\n\nThe bed becomes an Empty Bed. The employee record is not changed.')))return;o.querySelector('#hbe_n').value='';nm()}
+    if(hasP){const e0=hfEmp(g('hbe_n'));if(!confirm('Remove '+(e0?NM(e0):g('hbe_n'))+' from this bed?\n\nThe bed becomes an Empty Bed. The employee record is not changed.'))return;o.querySelector('#hbe_n').value='';nm()}
     BT='EMPTY';note(wasSingle?'The SINGLE mark is removed. The room is Shared again and this bed becomes a free Empty Bed.':'')}
    else{BT='SHARED';note(wasSingle?'The SINGLE mark is removed. The room is Shared again and this bed becomes a free Empty Bed.':'')}
    paint()}}
  const BTV=()=>BT;
  o.querySelector('#hbe_c').onclick=()=>o.remove();
- o.querySelector('#hbe_s').onclick=async()=>{const no=g('hbe_n'),e=no?hfEmp(no):null;if(no&&!e&&!(await UIC('Employee ID '+no+' is not in the staff list. Save anyway?')))return;
+ o.querySelector('#hbe_s').onclick=async()=>{const no=g('hbe_n'),e=no?hfEmp(no):null;if(no&&!e&&!confirm('Employee ID '+no+' is not in the staff list. Save anyway?'))return;
   const rec={building:g('hbe_b'),floor:g('hbe_f'),flat:g('hbe_t'),room:g('hbe_r'),emp_no:no?(e?e.no:hfNo(no)):null,out_date:g('hbe_o'),in_date:g('hbe_i'),remarks:g('hbe_m'),updated_at:new Date().toISOString()};
   if(!isNew){const pv=o.querySelector('#hbe_p').value;const cur0=hbOv(b,b.emp_no?hfEmp(b.emp_no):null)?hbPM(b.proj_override):'';if(pv!==cur0||(pv&&(rec.emp_no||'')!==(b.emp_no||''))){if(pv){rec.proj_override=pv;rec.proj_override_base=hbBaseFor(b,rec.emp_no||'')}else{rec.proj_override=null;rec.proj_override_base=null}}}
   {const bt=BTV();if(bt==='SINGLE'){rec.emp_no=null;rec.remarks='SINGLE';rec.out_date='';rec.in_date='';Object.assign(rec,{sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:''})}
@@ -6796,10 +6769,10 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
   try{const lb='B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room;if(isNew){const nid=r.data&&r.data[0]&&r.data[0].id;if(nid)ruPush({tbl:'housing_beds',id:nid,label:lb,msg:'Bed added',undo:{op:'delete'},redo:{op:'insert',row:rec}})}else{const old=ruStrip(b),nw=Object.assign({},rec);ruPush({tbl:'housing_beds',id:b.id,label:lb,msg:'Bed saved',undo:{op:'update',row:old},redo:{op:'update',row:nw}})}}catch(_e){}
   try{logAct(isNew?'add':'edit','housing',(e?NM(e):(no||'free bed'))+' \u00b7 B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room,isNew?'bed assigned':'bed changed')}catch(_e){}
   o.remove();await hbLoad(true);render();toast('Saved')};
- const pf=o.querySelector('#hbe_pf');if(pf)pf.onclick=async()=>{const pv=o.querySelector('#hbe_p').value;const fl=(HB||[]).filter(x=>x.building===b.building&&x.floor===b.floor&&x.flat===b.flat);if(!(await UIC((pv?'Set the Accommodation project of all '+fl.length+' beds in this flat to '+pv+'?':'Make all '+fl.length+' beds in this flat follow their employees again?')+'\n\nEmployee records are not changed.')))return;pf.disabled=true;let bad=null;for(const x of fl){const rec=pv?{proj_override:pv,proj_override_base:hbBaseFor(x,x.emp_no||''),updated_at:new Date().toISOString()}:{proj_override:null,proj_override_base:null,updated_at:new Date().toISOString()};const r=await sb.from('housing_beds').update(rec).eq('id',x.id);if(r.error){bad=r.error.message;break}}
+ const pf=o.querySelector('#hbe_pf');if(pf)pf.onclick=async()=>{const pv=o.querySelector('#hbe_p').value;const fl=(HB||[]).filter(x=>x.building===b.building&&x.floor===b.floor&&x.flat===b.flat);if(!confirm((pv?'Set the Accommodation project of all '+fl.length+' beds in this flat to '+pv+'?':'Make all '+fl.length+' beds in this flat follow their employees again?')+'\n\nEmployee records are not changed.'))return;pf.disabled=true;let bad=null;for(const x of fl){const rec=pv?{proj_override:pv,proj_override_base:hbBaseFor(x,x.emp_no||''),updated_at:new Date().toISOString()}:{proj_override:null,proj_override_base:null,updated_at:new Date().toISOString()};const r=await sb.from('housing_beds').update(rec).eq('id',x.id);if(r.error){bad=r.error.message;break}}
   if(bad){pf.disabled=false;alert('Could not save: '+bad);return}try{logAct('edit','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat,pv?'housing project of the whole flat set to '+pv:'housing project of the whole flat back to the employees')}catch(_e){}o.remove();await hbLoad(true);render();toast(pv?'Flat updated':'Flat follows the employees')};
- const rmb=o.querySelector('#hbe_rm');if(rmb)rmb.onclick=async()=>{if(!(await UIC('Remove the person and keep the bed as an Empty Bed?')))return;const rec={emp_no:null,sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:'',updated_at:new Date().toISOString()};if(String(b.remarks||'').trim().toUpperCase()!=='SINGLE')rec.remarks='';const r=await sb.from('housing_beds').update(rec).eq('id',b.id);if(r.error){alert('Could not save: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Person removed',undo:{op:'update',row:ruStrip(b)},redo:{op:'update',row:rec}})}catch(_e){}try{logAct('edit','housing',NM(hfEmp(b.emp_no))+' \u00b7 B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'person removed, bed kept as Empty Bed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Person removed. The bed is now empty.')};
- const d=o.querySelector('#hbe_d');if(d)d.onclick=async()=>{if(!(await UIC('Delete this bed slot permanently?\n\nThe room will have one bed less. To only take the person out and keep the bed, use Remove person instead.')))return;if(!(await UIC('Are you sure? Delete the bed slot of '+roomLbl(b.room)+', Flat '+b.flat+'?')))return;const r=await sb.from('housing_beds').delete().eq('id',b.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Deleted',undo:{op:'insert',row:ruStrip(b)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'bed removed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Deleted')}}
+ const rmb=o.querySelector('#hbe_rm');if(rmb)rmb.onclick=async()=>{if(!confirm('Remove the person and keep the bed as an Empty Bed?'))return;const rec={emp_no:null,sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:'',updated_at:new Date().toISOString()};if(String(b.remarks||'').trim().toUpperCase()!=='SINGLE')rec.remarks='';const r=await sb.from('housing_beds').update(rec).eq('id',b.id);if(r.error){alert('Could not save: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Person removed',undo:{op:'update',row:ruStrip(b)},redo:{op:'update',row:rec}})}catch(_e){}try{logAct('edit','housing',NM(hfEmp(b.emp_no))+' \u00b7 B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'person removed, bed kept as Empty Bed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Person removed. The bed is now empty.')};
+ const d=o.querySelector('#hbe_d');if(d)d.onclick=async()=>{if(!confirm('Delete this bed slot permanently?\n\nThe room will have one bed less. To only take the person out and keep the bed, use Remove person instead.'))return;if(!confirm('Are you sure? Delete the bed slot of '+roomLbl(b.room)+', Flat '+b.flat+'?'))return;const r=await sb.from('housing_beds').delete().eq('id',b.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Deleted',undo:{op:'insert',row:ruStrip(b)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'bed removed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Deleted')}}
 
 /* ===== Row undo (Housing + Fleet): last 10 changes, 10-second Undo toast, Ctrl+Z / Ctrl+Y on desktop ===== */
 const RU={u:[],r:[],cfg:{housing_beds:{tab:12,can:()=>P.hsEdit,load:()=>hbLoad(true)},fleet_vehicles:{tab:13,can:()=>P.flEdit,load:()=>fvLoad(true)}}};
@@ -6906,7 +6879,7 @@ async function hbImport(){if(!P.hsEdit)return;await hbLoad(true);
   const seqs=new Set(p.rows.map(r=>r.seq)),gone=(HB||[]).filter(b=>b.seq!=null&&!seqs.has(b.seq)&&(!p.blds||p.blds.has(String(b.building).trim())));
   const occ=p.rows.filter(r=>r.emp_no),mt=occ.filter(r=>hfEmp(r.emp_no)),miss=occ.filter(r=>!hfEmp(r.emp_no)),left=mt.filter(r=>hfLeft(hfEmp(r.emp_no)));
   const msg='Import accommodation from "'+fname+'" (sheet '+p.sn+')?\n\nBeds in file: '+p.rows.length+' ('+occ.length+' occupied, '+(p.rows.length-occ.length)+' empty)\nMatched to the staff list: '+mt.length+'\nNot in the staff list: '+miss.length+(miss.length?' ('+miss.map(r=>r.emp_no).join(', ')+')':'')+'\nLeft in the app but still has a bed: '+left.length+'\n\nNew beds: '+nw.length+'\nChanged: '+chg.length+'\nUnchanged: '+same.length+'\nBeds in the app that are not in the file (removed): '+gone.length+(p.bad.length?'\nSkipped: '+p.bad.join('; '):'')+'\n\nOnly the accommodation list changes. Employees, payroll and all other data stay untouched.';
-  if(!(await UIC(msg)))return;
+  if(!confirm(msg))return;
   const up=p.rows.filter(r=>!cur.has(r.seq)||chg.includes(r)).map(r=>Object.assign({},r,{updated_at:new Date().toISOString()}));
   try{if(up.length){const r=await sb.from('housing_beds').upsert(up,{onConflict:'seq'});if(r.error)throw r.error}
    if(gone.length){const r=await sb.from('housing_beds').delete().in('id',gone.map(b=>b.id));if(r.error)throw r.error}
@@ -6970,7 +6943,7 @@ function fvEdit(id){if(!P.flEdit)return;const isNew=id==null,v=isNew?{kind:'vehi
  const F=[['kt_no','Vehicle KT#'],['sticker_no','Sticker#'],['alfa_tap','Alfa Tap#'],['fuel_card','Fuel card amount (Ltr.)'],['vehicle_type','Vehicle type'],['vehicle_year','Vehicle year'],['reg_expiry','Registration expiry (yyyy-mm-dd)'],['company','Company'],['received_date','Received date (yyyy-mm-dd)'],['monthly_rental','Monthly rental'],['contract_expiry','Rental contract expiry (yyyy-mm-dd)'],['project','Project / Dept'],['ivms_status','IVMS status']];
  const o=hfModal('fvedit',`<h3 style="margin:0 0 2px">${isNew?'Add vehicle':(v.kind==='fuelcard'?'Edit fuel card':'Edit vehicle')}</h3><div style="margin-bottom:8px"></div>`+F.map(f=>`<label>${f[1]}</label><input data-f="${f[0]}" value="${esc(v[f[0]]||'')}" autocomplete="off">`).join('')+`<label>Employee ID (empty = pool vehicle)</label><input id="fve_n" value="${esc(v.emp_no||'')}" inputmode="numeric" autocomplete="off"><div id="fve_nm" style="font-size:12px;color:var(--mute,#778);min-height:16px"></div><label>Assigned to (name, only if not in the app)</label><input id="fve_a" value="${esc(v.assigned_to||'')}" autocomplete="off"><div class="row lrow" style="margin-top:12px;gap:8px"><button type="button" class="sec" id="fve_c">Cancel</button>${isNew?'':'<button type="button" class="del" id="fve_d">Delete</button>'}<span style="flex:1"></span><button type="button" class="save" id="fve_s">Save</button></div>`);
  const nm=()=>{const n=o.querySelector('#fve_n').value.trim(),e=hfEmp(n);o.querySelector('#fve_nm').textContent=n?(e?NM(e)+' \u00b7 '+stTxt(e):'Not in the staff list'):''};nm();o.querySelector('#fve_n').oninput=nm;o.querySelector('#fve_c').onclick=()=>o.remove();
- o.querySelector('#fve_s').onclick=async()=>{const n=o.querySelector('#fve_n').value.trim(),e=n?hfEmp(n):null;if(n&&!e&&!(await UIC('Employee ID '+n+' is not in the staff list. Save anyway?')))return;
+ o.querySelector('#fve_s').onclick=async()=>{const n=o.querySelector('#fve_n').value.trim(),e=n?hfEmp(n):null;if(n&&!e&&!confirm('Employee ID '+n+' is not in the staff list. Save anyway?'))return;
   const rec={emp_no:n?(e?e.no:hfNo(n)):null,assigned_to:o.querySelector('#fve_a').value.trim(),updated_at:new Date().toISOString()};o.querySelectorAll('[data-f]').forEach(i=>rec[i.dataset.f]=i.value.trim());
   const bt=o.querySelector('#fve_s');bt.disabled=true;if(isNew){rec.kind='vehicle';rec.seq=Math.max(0,...(FV||[]).filter(x=>x.kind==='vehicle').map(x=>x.seq||0))+1}
   const r=isNew?await sb.from('fleet_vehicles').insert(rec).select('id'):await sb.from('fleet_vehicles').update(rec).eq('id',v.id);
@@ -6978,7 +6951,7 @@ function fvEdit(id){if(!P.flEdit)return;const isNew=id==null,v=isNew?{kind:'vehi
   try{const lb=rec.kt_no||v.kt_no||'vehicle';if(isNew){const nid=r.data&&r.data[0]&&r.data[0].id;if(nid)ruPush({tbl:'fleet_vehicles',id:nid,label:lb,msg:'Vehicle added',undo:{op:'delete'},redo:{op:'insert',row:rec}})}else ruPush({tbl:'fleet_vehicles',id:v.id,label:lb,msg:'Vehicle saved',undo:{op:'update',row:ruStrip(v)},redo:{op:'update',row:Object.assign({},rec)}})}catch(_e){}
   try{logAct(isNew?'add':'edit','fleet',(rec.kt_no||v.kt_no||'vehicle')+' \u00b7 '+(e?NM(e):(n||'pool')),isNew?'vehicle added':'vehicle changed')}catch(_e){}
   o.remove();await fvLoad(true);render();toast('Saved')};
- const d=o.querySelector('#fve_d');if(d)d.onclick=async()=>{if(!(await UIC('Delete this record from the fleet list?')))return;const r=await sb.from('fleet_vehicles').delete().eq('id',v.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'fleet_vehicles',id:v.id,label:v.kt_no||v.alfa_tap||'record',msg:'Deleted',undo:{op:'insert',row:ruStrip(v)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','fleet',v.kt_no||v.alfa_tap||'record','removed')}catch(_e){}o.remove();await fvLoad(true);render();toast('Deleted')}}
+ const d=o.querySelector('#fve_d');if(d)d.onclick=async()=>{if(!confirm('Delete this record from the fleet list?'))return;const r=await sb.from('fleet_vehicles').delete().eq('id',v.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'fleet_vehicles',id:v.id,label:v.kt_no||v.alfa_tap||'record',msg:'Deleted',undo:{op:'insert',row:ruStrip(v)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','fleet',v.kt_no||v.alfa_tap||'record','removed')}catch(_e){}o.remove();await fvLoad(true);render();toast('Deleted')}}
 const FV_H1=['','Vehicle\nKT#','Sticker#','Alfa Tap#','Fuel Card\n Amount \n(Ltr.)','Vehicle Type','Vehicle Year','Vehicle Reg.\n Expiry Date','Company','Received\n Date','Monthly \nRental','Rental Contract Expiry Date','Vehicle Assigned To','Emp. \nID#','Project /\n Dept No.','IVMS Status'];
 const FV_H2=['','','','Fuel Card #','Fuel Card\n Amount \n(Ltr.)','Vehicle Assigned To','Emp. \nID#','Project /\n Dept No.'];
 const fvToD=s=>{const d=hfIso(s);return d?new Date(d+'T00:00:00'):(s||'')};
@@ -7003,7 +6976,7 @@ async function fvImport(){if(!P.flEdit)return;await fvLoad(true);
   const nw=p.rows.filter(r=>!cur.has(key(r))),chg=p.rows.filter(r=>{const c=cur.get(key(r));return c&&K.some(x=>String(c[x]||'')!==String(r[x]||''))}),ks=new Set(p.rows.map(key)),gone=(FV||[]).filter(v=>!ks.has(key(v)));
   const occ=p.rows.filter(r=>r.emp_no),mt=occ.filter(r=>hfEmp(r.emp_no)),miss=occ.filter(r=>!hfEmp(r.emp_no)),left=mt.filter(r=>hfLeft(hfEmp(r.emp_no))&&r.kind==='vehicle');
   const msg='Import fleet from "'+fname+'"?\n\nVehicles in file: '+p.veh.length+'\nExtra fuel cards in file: '+p.fuel.length+'\nMatched to the staff list: '+mt.length+' of '+occ.length+(miss.length?'\nNot in the staff list: '+miss.map(r=>r.emp_no).join(', '):'')+'\nPool (no employee): '+p.veh.filter(r=>!r.emp_no).length+'\nLeft in the app but still has a vehicle: '+left.length+'\n\nNew: '+nw.length+'\nChanged: '+chg.length+'\nNot in the file (removed): '+gone.length+'\n\nOnly the fleet list changes. Employees, payroll and all other data stay untouched.';
-  if(!(await UIC(msg)))return;
+  if(!confirm(msg))return;
   const up=p.rows.filter(r=>!cur.has(key(r))||chg.includes(r)).map(r=>Object.assign({},r,{updated_at:new Date().toISOString()}));
   try{if(up.length){const r=await sb.from('fleet_vehicles').upsert(up,{onConflict:'kind,seq'});if(r.error)throw r.error}
    if(gone.length){const r=await sb.from('fleet_vehicles').delete().in('id',gone.map(v=>v.id));if(r.error)throw r.error}
@@ -7339,11 +7312,11 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    const D=q.data||[];w.innerHTML='<div class="kx-sheet"><h3>Issued vouchers</h3><div class="kx-ph">Last '+D.length+'. Numbers are never reused. A voided voucher keeps its number.</div><div class="kx-card" style="max-height:52vh;overflow:auto">'+(D.length?D.map(v=>'<div class="kx-vr"><span><b>'+esc(v.number)+'</b>'+(v.void?' <span style="color:var(--red)">VOID</span>':'')+'<br><small>'+esc((v.lines||[]).map(l=>l.name+' ('+l.id+')').join(', ').slice(0,90))+' \u00b7 KWD '+(+v.amount).toFixed(3)+' \u00b7 '+ymd(new Date(v.issued_at)).split('-').reverse().join('/')+'</small></span><span><button type="button" class="kx-btn" data-vp="'+v.seq+'">Copy</button>'+(v.void?'':' <button type="button" class="kx-btn" data-vv="'+v.seq+'">Void</button>')+'</span></div>').join(''):'<div class="kx-ph">None yet.</div>')+'</div><div class="kx-bar" style="margin-top:12px"><button type="button" class="kx-btn" id="kvb">Back</button></div></div>';
    w.querySelector('#kvb').onclick=render;
    w.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>{const v=D.find(x=>String(x.seq)===b.dataset.vp);if(v)showDocs([v],true,'Voucher '+v.number+' (copy)')});
-   w.querySelectorAll('[data-vv]').forEach(b=>b.onclick=async()=>{const v=D.find(x=>String(x.seq)===b.dataset.vv);if(!v||!(await UIC('Void voucher '+v.number+'? The number stays used and is never reissued.')))return;const u=await sb.from('kto_vouchers').update({void:true}).eq('seq',v.seq);if(u.error){alert(u.error.message);return}hist()})};
+   w.querySelectorAll('[data-vv]').forEach(b=>b.onclick=async()=>{const v=D.find(x=>String(x.seq)===b.dataset.vv);if(!v||!confirm('Void voucher '+v.number+'? The number stays used and is never reissued.'))return;const u=await sb.from('kto_vouchers').update({void:true}).eq('seq',v.seq);if(u.error){alert(u.error.message);return}hist()})};
   const go=async()=>{const picks=base.filter(x=>sel.has(x.r.key));if(!picks.length)return;const ids=picks.map(x=>idOf(x.r)),g=w.querySelector('#kvgo');g.disabled=true;
    const q=await sb.from('kto_vouchers').select('number,lines').eq('void',false).overlaps('emp_nos',ids);if(q.error){alert('Could not check earlier vouchers: '+q.error.message+'. Nothing was issued.');g.disabled=false;return}
    const dup=[];(q.data||[]).forEach(v=>(v.lines||[]).forEach(l=>{const px=picks.find(x=>idOf(x.r)===l.id);if(px&&(l.rows||[]).some(z=>px.m.rows.some(y=>y.d===z.d)))dup.push(v.number+' ('+l.name+')')}));
-   if(dup.length&&!(await UIC('Vouchers were already issued for some of these people and days:\n'+[...new Set(dup)].slice(0,12).join('\n')+'\n\nIssue new vouchers anyway?'))){g.disabled=false;return}
+   if(dup.length&&!confirm('Vouchers were already issued for some of these people and days:\n'+[...new Set(dup)].slice(0,12).join('\n')+'\n\nIssue new vouchers anyway?')){g.disabled=false;return}
    const rows=kind==='combined'?[mkv(picks,'combined')]:picks.map(x=>mkv([x],'separate'));
    const ins=await sb.from('kto_vouchers').insert(rows).select('*');if(ins.error){alert('Could not issue the vouchers: '+ins.error.message+'. Nothing was printed.');g.disabled=false;return}
    const vs=(ins.data||[]).slice().sort((a,b)=>a.seq-b.seq);try{logAct('add','kto voucher',vs.map(v=>v.number).join(', '),vs.length+' voucher(s)')}catch(_){}
@@ -7465,9 +7438,9 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    o.querySelector('[data-kall]').onclick=()=>{this.sel=this.days();this.mode='day';this.ms=[];draw()};
    o.querySelectorAll('.kchk').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key),{y:i.checked});await this.put(d,r,c);draw()});
    o.querySelectorAll('.kin').forEach(i=>i.onchange=async()=>{const r=this.rows[i.dataset.kk],d=this.sel[0],c=Object.assign({},this.cellOf(d,r.key));let v=i.value.trim();if(i.dataset.kf==='x'){v=parseFloat(v);if(isNaN(v)||v<0)v=0}else if(v&&this.f(v)==null){alert('Time must look like 6:00 or 18:30');draw();return}c[i.dataset.kf]=v;if(c.os!=null)c.os=null;await this.put(d,r,c);draw()});
-   o.querySelector('#ktoadd').onclick=async()=>{if(this.sel.length!==1){alert('Select one day first, then add the person.');return}const n=(await UIP('Employee number (leave empty for a supplier person):'));if(n===null)return;let no=n.trim(),name='',des='';if(no){const e=data.find(x=>this.nn(x.no)===this.nn(no));if(!e){alert('No employee with number '+no);return}name=e.en;des=e.title||'';no=e.no}else{name=((await UIP('Supplier person name:'))||'').trim();if(!name)return;des=((await UIP('Designation (optional):'))||'').trim()}
+   o.querySelector('#ktoadd').onclick=async()=>{if(this.sel.length!==1){alert('Select one day first, then add the person.');return}const n=prompt('Employee number (leave empty for a supplier person):');if(n===null)return;let no=n.trim(),name='',des='';if(no){const e=data.find(x=>this.nn(x.no)===this.nn(no));if(!e){alert('No employee with number '+no);return}name=e.en;des=e.title||'';no=e.no}else{name=(prompt('Supplier person name:')||'').trim();if(!name)return;des=(prompt('Designation (optional):')||'').trim()}
     const r={key:this.key(no,name),no,name,des,supplier:!no};this.rows[r.key]=r;this.keep.add(r.key);await this.put(this.sel[0],r,this.cellOf(this.sel[0],r.key));draw()};
-   o.querySelector('#ktosup').onclick=async()=>{const sup=this.list().filter(r=>r.supplier);if(!sup.length){alert('No supplier people yet. Add one first.');return}const nm=(await UIP('Supplier person name to change:\n'+sup.map(r=>r.name+' = '+this.basic(r)+' KWD').join('\n'),sup[0].name));if(!nm)return;const v=parseFloat((await UIP('Monthly salary (KWD) for '+nm+':',this.SUP)));if(!(v>0))return;const q=await sb.from('kto_suppliers').upsert({name:nm.trim().toLowerCase(),monthly:v},{onConflict:'name'});if(q.error){alert('Could not save: '+q.error.message);return}this.sup[nm.trim().toLowerCase()]=v;try{logAct('edit','kto supplier',nm,'monthly salary '+v)}catch(_){}draw()};
+   o.querySelector('#ktosup').onclick=async()=>{const sup=this.list().filter(r=>r.supplier);if(!sup.length){alert('No supplier people yet. Add one first.');return}const nm=prompt('Supplier person name to change:\n'+sup.map(r=>r.name+' = '+this.basic(r)+' KWD').join('\n'),sup[0].name);if(!nm)return;const v=parseFloat(prompt('Monthly salary (KWD) for '+nm+':',this.SUP));if(!(v>0))return;const q=await sb.from('kto_suppliers').upsert({name:nm.trim().toLowerCase(),monthly:v},{onConflict:'name'});if(q.error){alert('Could not save: '+q.error.message);return}this.sup[nm.trim().toLowerCase()]=v;try{logAct('edit','kto supplier',nm,'monthly salary '+v)}catch(_){}draw()};
    const html=()=>`<div style="font:600 13px system-ui;margin-bottom:6px">${esc(this.title())}</div>`+this.table(this.view());
    const css='.ktot td,.ktot th{border:1px solid #888;padding:3px 4px;font-size:11px;color:#000}.ktot th,.ktot tr:first-child td{background:#111;color:var(--pri-d)}.ktot tr:last-child td{background:#f1e7c8;font-weight:700}';
    o.querySelector('#ktoprint').onclick=()=>showPV(this.title(),html(),css);o.querySelector('#ktoshare').onclick=()=>showPV(this.title(),html(),css);
