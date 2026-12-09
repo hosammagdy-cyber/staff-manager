@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-331 -->
+<!-- build: team-332 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -488,7 +488,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const isPlan=()=>{try{if(me&&me.can_planning)return true;const e=myEmp();return !!e&&asgList(e).some(a=>nk(a.team)==='planning')}catch(x){return false}};
 let CU_MINE=false;
 const allow=i=>i==14?!!P.owner:i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
-const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,6,7,8],NAVPIN=[11,0,2,5];
+tabs[15]=['Assistant','<path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 014 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4"/>'];
+const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,6,7,8,15],NAVPIN=[11,0,2,5];
 function navBadge(i,pl,cpn){const b=n=>` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>`;return (i==2&&pl?b(pl):'')+(i==10&&cpn?b(cpn):'')}
 function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuErr)cuLoad();const cpn=cuPendAll().length;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length:0;
  const al=NAVORD.filter(i=>allow(i));let pin=al,rest=[];
@@ -832,6 +833,7 @@ function render(){try{carryLoad()}catch(_c){}
  if(tab==12){renderHousing();return}
  if(tab==13){renderFleet();return}
  if(tab==14){renderForms();return}
+ if(tab==15){renderAssistant();return}
  const k=q.trim().toLowerCase();
  const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
@@ -7431,6 +7433,29 @@ hrs(p){return Math.max(0,this.f(p.to)-this.f(p.from))},
 const FORMS_LABEL='Official Forms';
 tabs[14]=[FORMS_LABEL,'<path d="M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12h6M9 15.5h6"/>'];
 let ofSeg='f09',ofQ='';
+
+/* ===== Assistant UI shell (no AI provider, no staff data connected) ===== */
+const AS={msgs:[]};
+const AS_MAP=[[/leave|vacation|holiday/i,2,'Leave'],[/attend|present|absent|punch/i,1,'Attendance'],[/employee|staff|worker|people/i,0,'Employees'],[/accommodation|housing|bed|room|camp/i,12,'Accommodation'],[/payroll|salary|payslip/i,3,'Payroll'],[/task/i,4,'Tasks'],[/report|dashboard|chart/i,5,'Reports'],[/planning|plan\b/i,6,'Planning'],[/gate|permit|pass/i,9,'Gate pass'],[/form/i,14,'Official Forms'],[/fleet|vehicle|car\b/i,13,'Fleet'],[/petty|cash|custody/i,10,'Petty cash'],[/user|permission|access/i,8,'Users']];
+function asHints(){const h=[['Open my leave',2],['Open attendance',1],['Open accommodation',12],['Open employees',0],['Open official forms',14],['Open payroll',3],['Open reports',5]];return h.filter(x=>allow(x[1])).slice(0,4)}
+function asGreet(){return P.owner?'You can ask me to open any screen you have access to.':(P.edit||P.admin||P.approve)?'You can ask me to open the screens your role allows.':'You can ask me to open your own screens, like leave or attendance.'}
+function asReply(txt){const m=AS_MAP.find(x=>x[0].test(txt));
+ if(m){if(allow(m[1]))return {t:'The AI assistant is not connected yet, so I cannot answer questions about data. I can open this screen for you:',go:m[1],lab:m[2]};return {t:'The AI assistant is not connected yet. That screen is not available for your role.'}}
+ return {t:'The AI assistant is not connected yet, so I cannot answer that. For now I can only open a screen. Try: leave, attendance, accommodation or employees.'}}
+function asLog(){const l=$('#aslog');if(!l)return;l.innerHTML=`<div class="asm bot">How can I help you?<br><small>${esc(asGreet())}</small></div>`+AS.msgs.map(m=>m.u?`<div class="asm me">${esc(m.u)}</div>`:`<div class="asm bot">${esc(m.t)}${m.go!=null?`<br><button type="button" class="asgo" data-asgo="${m.go}">Open ${esc(m.lab)}</button>`:''}</div>`).join('');l.scrollTop=l.scrollHeight}
+function asSend(){const i=$('#asq');if(!i)return;const v=i.value.trim();if(!v)return;AS.msgs.push({u:v});AS.msgs.push(asReply(v));i.value='';asLog()}
+function renderAssistant(){
+ $('#sub').textContent='Assistant';
+ $('#main').innerHTML=`<div class="asw"><div class="aspill">Not connected yet</div><div id="aslog" class="aslog"></div><div class="aschips">${asHints().map(h=>`<button type="button" data-ashint="${esc(h[0])}">${esc(h[0])}</button>`).join('')}</div><div class="asin"><input id="asq" type="text" placeholder="Type a request" autocomplete="off" maxlength="200"><button type="button" id="assend">Send</button></div></div>`;
+ asLog();
+ $('#assend').onclick=asSend;$('#asq').onkeydown=e=>{if(e.key==='Enter')asSend()};
+ $('#main').querySelector('.asw').onclick=e=>{const g=e.target.closest('[data-asgo]');if(g){tab=+g.dataset.asgo;resOnly=false;render();return}const h=e.target.closest('[data-ashint]');if(h){$('#asq').value=h.dataset.ashint;asSend()}}}
+function asBubble(){let b=document.getElementById('asb');const on=!!session&&allow(15)&&tab!==15;
+ if(!on){if(b)b.style.display='none';return}
+ if(!b){b=document.createElement('button');b.id='asb';b.type='button';b.setAttribute('aria-label','Assistant');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+tabs[15][1]+'</svg><span>How can I help you?</span>';b.onclick=()=>{tab=15;resOnly=false;render()};document.body.appendChild(b)}
+ b.style.display=''}
+{const st=document.createElement('style');st.textContent='#asb{position:fixed;left:max(14px,calc(50% - 266px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:7px;border:0;border-radius:99px;padding:11px 15px;background:var(--pri);color:var(--onpri,#fff);font:600 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer}.asw{display:flex;flex-direction:column;gap:10px}.aspill{align-self:flex-start;background:#fde8c8;color:#7a4b00;border-radius:99px;padding:3px 11px;font:600 12px system-ui}.aslog{display:flex;flex-direction:column;gap:8px;min-height:240px;max-height:50vh;overflow:auto}.asm{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.4}.asm.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line)}.asm.me{align-self:flex-end;background:var(--pri);color:var(--onpri,#fff)}.asm small{color:var(--mut,#667)}.asgo{margin-top:7px;border:1px solid var(--pri);background:none;color:var(--pri);border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.aschips{display:flex;gap:6px;flex-wrap:wrap}.aschips button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:6px 11px;font-size:13px;cursor:pointer}.asin{display:flex;gap:8px}.asin input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--card);color:inherit}.asin button{border:0;background:var(--pri);color:var(--onpri,#fff);border-radius:10px;padding:0 16px;font-weight:600}@media print{#asb{display:none!important}}';document.head.appendChild(st)}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{asBubble()}catch(e){}return r}}
 function renderForms(){
  $('#sub').textContent=FORMS_LABEL;
  if(!P.owner){$('#main').innerHTML='<div class="empty">Official Forms is limited to the owner.</div>';return}
