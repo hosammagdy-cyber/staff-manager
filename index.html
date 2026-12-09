@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-318 -->
+<!-- build: team-317 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -305,15 +305,8 @@ table.gpx{border-collapse:collapse;width:100%;min-width:1080px;font-size:12px;co
 .gptabs button{border:1px solid #b7b7b7;border-bottom:none;background:#fff;color:#000;border-radius:6px 6px 0 0;padding:4px 14px;font:inherit;font-size:12px;cursor:pointer}
 .gptabs button.on{background:#92D050;font-weight:700}
 @media(min-width:1000px){header .ht #sub{display:inline-block}#dclk{display:inline-block;margin-left:12px;padding:1px 9px;border-radius:99px;background:rgba(255,255,255,.16);font:600 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.5px;vertical-align:top}}@media(max-width:999px){#dclk{display:none}}/* desktop layout (window 1000px or wider): sidebar nav, wider content; phone unchanged */@media(min-width:1000px){body{max-width:none;margin:0;display:block}header{position:sticky;top:0;z-index:20;padding:12px 28px}nav{position:fixed;top:64px;bottom:0;left:0;transform:none;width:220px;max-width:none;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:12px 10px;overflow-y:auto;gap:2px}nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;font-size:14.5px;border-radius:10px;text-align:left}nav button:hover{background:var(--soft)}nav button.on{background:var(--soft);color:var(--pri-d);font-weight:700}nav button svg{width:20px;height:20px}main,#main{margin-left:220px}#qwrap,#tqwrap{margin-left:220px;max-width:1240px;padding:12px 32px 0!important}#main{max-width:1240px;padding:14px 32px 40px;box-sizing:content-box}.fab{right:32px;bottom:28px}}@media(min-width:1000px){#main{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 14px;align-content:start}#main>*:not(.card){grid-column:1/-1}.toast{bottom:28px}#wdg{margin-left:220px}}</style>
-<style id="wmcss">:root{--wm-cmd-a:#7a5cff;--wm-cmd-b:#3a22b5;--wm-ppl-a:#00c389;--wm-ppl-b:#007a58;--wm-fin-a:#ff9d1a;--wm-fin-b:#b85a00;--wm-ops-a:#2f8bff;--wm-ops-b:#1550b8;--wm-shadow:.18}
-html.dark{--wm-cmd-a:#c9b8ff;--wm-cmd-b:#7a5cff;--wm-ppl-a:#8cf2cf;--wm-ppl-b:#00c389;--wm-fin-a:#ffd27a;--wm-fin-b:#ff9d1a;--wm-ops-a:#9bd0ff;--wm-ops-b:#2f8bff;--wm-shadow:.3}
-.wm{display:inline-flex;flex:0 0 auto;vertical-align:middle;line-height:0}.wm svg{overflow:visible}.wms{stroke:#000;stroke-opacity:var(--wm-shadow)}
-.wmn{fill:#fff}.wmn.wm-cmd{stroke:var(--wm-cmd-b)}.wmn.wm-ppl{stroke:var(--wm-ppl-b)}.wmn.wm-fin{stroke:var(--wm-fin-b)}.wmn.wm-ops{stroke:var(--wm-ops-b)}
-.wmh{opacity:.28}.wmh.wm-cmd{fill:var(--wm-cmd-a)}.wmh.wm-ppl{fill:var(--wm-ppl-a)}.wmh.wm-fin{fill:var(--wm-fin-a)}.wmh.wm-ops{fill:var(--wm-ops-a)}
-html.dark .wm svg{filter:drop-shadow(0 0 3px #7fa6ff55)}
-.wmr{margin-left:auto;padding-left:6px}.wmw{position:relative;display:inline-block;line-height:0}.wmb{position:absolute;right:-7px;bottom:-7px;background:var(--card);border-radius:50%;box-shadow:0 0 0 1px var(--line);padding:2px;line-height:0}.wmi{margin-right:5px;transform:translateY(-1px)}
-@media print{.wm{display:none!important}}</style></head>
-<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
+</head>
+<body>
 <header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳<span class="rft"> Refresh</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <div id="wdg"></div>
@@ -5042,32 +5035,6 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-318) */
-const WM_D={
-owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
-admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
-lead:{f:'cmd',L:[[[0,0],[2,2],[4,0]],[[2,0],[2,2],[2,4]]],N:[[0,0,0],[2,0,0],[4,0,0],[2,2,1]]},
-hr:{f:'ppl',L:[[[0,4],[1,2.6],[3,2.6],[4,4]]],N:[[2,.9,1]]},
-att:{f:'ppl',L:[[[1,0],[3,0],[4,1],[4,3],[3,4],[1,4],[0,3],[0,1],[1,0]],[[2,2],[2,.9]],[[2,2],[3,2.8]]],N:[[2,2,1],[3,2.8,0]]},
-emp:{f:'ppl',L:[[[.4,2],[.4,1.2],[1.4,.1],[2.6,.1],[3.6,1.2],[3.6,2],[.4,2]],[[0,2],[4,2]]],N:[[2,3.5,1]]},
-pay:{f:'fin',L:[[[4,1],[3,0],[1,0],[0,1],[1,2],[3,2],[4,3],[3,4],[1,4],[0,3]],[[2,-.4],[2,4.4]]],N:[[2,-.4,1],[2,4.4,0]]},
-petty:{f:'fin',L:[[[0,1.4],[4,1.4],[4,4],[0,4],[0,1.4]],[[4,2.3],[2.6,2.3],[2.6,3.2],[4,3.2]]],N:[[1.4,0,1],[3.2,.3,0],[3.3,2.75,1]]},
-plan:{f:'ops',L:[[[0,4],[0,3],[1,3],[1,2],[2,2],[2,1],[3,1],[3,0],[4,0]]],N:[[4,0,1],[0,4,0]]},
-gate:{f:'ops',L:[[[0,4],[0,1.4],[1,0],[3,0],[4,1.4],[4,4]]],N:[[2,2.2,1]]},
-acc:{f:'ops',L:[[[0,1.9],[2,-.1],[4,1.9],[4,4.2],[0,4.2],[0,1.9]],[[1.1,3],[3,3]]],N:[[1.1,3,1]]},
-member:{f:'ppl',L:[[[0,2],[4,2]]],N:[[0,2,0],[2,2,1],[4,2,0]]}};
-function roleKey(u,card){
- if(!u)return'member';const r=u.role;
- if(r==='owner')return'owner';if(r==='admin')return'admin';if(r==='supervisor')return'lead';
- if(card){if(u.can_permits&&r==='employee')return'gate';if(u.can_hr)return'hr';if(u.can_attendance)return'att';if(u.can_payroll)return'pay';if(typeof P!=='undefined'&&P.sup&&r==='employee')return'lead';if(r==='employee')return'emp'}
- else{if(r==='employee')return u.can_permits?'gate':'emp';if(u.can_hr&&!u.can_payroll)return'hr';if(u.can_payroll&&!u.can_edit&&!u.can_approve_leave)return'pay'}
- if(u.can_attendance)return'att';if(u.can_planning)return'plan';if(u.can_housing)return'acc';return'member'}
-function wireMark(k,s,cls){
- const d=WM_D[k]||WM_D.member,P=(a,b)=>(8+a*12).toFixed(1)+','+(8+b*12).toFixed(1);
- const ln=d.L.map(L=>'<polyline points="'+L.map(p=>P(p[0],p[1])).join(' ')+'"/>').join('');
- const nd=d.N.map(n=>{const c=P(n[0],n[1]).split(','),r=n[2]?6:3.6;return '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+(r+3)+'" class="wmh wm-'+d.f+'"/><circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+r+'" class="wmn wm-'+d.f+'" stroke-width="'+(n[2]?2.8:2.4)+'"/>'}).join('');
- return '<span class="wm '+(cls||'')+'" style="width:'+s+'px;height:'+s+'px" aria-hidden="true"><svg viewBox="0 0 64 64" width="'+s+'" height="'+s+'"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g class="wms" stroke-width="5.6" transform="translate(1.6 2.6)">'+ln+'</g><g stroke="url(#wmg-'+d.f+')" stroke-width="5.6">'+ln+'</g></g>'+nd+'</svg></span>'}
-
 function roleText(){
  if(!me)return'';if(me.role==='owner')return'Owner / Developer';if(me.role==='admin')return'Admin';if(me.role==='supervisor')return'Supervisor (own team)';if(me.can_permits&&me.role==='employee')return'Gate passes Officer';if(me.can_hr)return'HR officer';if(me.can_attendance)return'Attendance officer';if(me.can_payroll)return'Payroll officer';if(P.sup&&me.role==='employee')return'Team leader';if(me.role==='employee')return'Employee (own data only)';
  const r=[];if(me.can_edit)r.push('edit data');if(me.can_approve_leave)r.push('approve leave');if(me.can_payroll)r.push('payroll');
@@ -5108,7 +5075,7 @@ function myBanner(){
  if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your Employee ID to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my Employee ID</button></div></div>`;
  const m=myEmp();
  if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your Employee ID: ${esc(me.emp_no)} \u00b7 Role: ${esc(roleText())}</small><small class="bl">No employee with this Employee ID was found yet. Check it or ask an admin.</small><div class="row"></div></div>`;
- return `<div class="arow"><div class="ahead"><span class="wmw">${avHtml(m)}${wireMark(roleKey(me,1),22,'wmb')}</span><div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(TC(m.title||''))}${m.dept?' \u00b7 '+esc(TC(m.dept)):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl">Account role: ${wireMark(roleKey(me,1),18,'wmi')}${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button></div></div>`;
+ return `<div class="arow"><div class="ahead">${avHtml(m)}<div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(TC(m.title||''))}${m.dept?' \u00b7 '+esc(TC(m.dept)):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl">Account role: ${esc(roleText())}</small><div class="row"><button type="button" class="save" data-mycard="1">My ID card</button></div></div>`;
 }
 let empAsked=false;
 function askEmpNo(force){
@@ -5270,8 +5237,8 @@ async function renderUsers(){
   const pend=isPend(u),st=u.disabled?'DISABLED':u.rejected?'REJECTED':'';
   const acts=(self||own||adm)?'':(pend?`<div class="row lrow"><button class="primary" data-act="approve">Approve with this role</button><button class="del" data-act="reject">Reject\u2026</button></div><small class="bl">${ue?'Typed Employee ID matches '+esc(NM(ue))+'. Check that this is really them.':'<b style="color:#c0392b">No employee has this ID.</b> Check before approving.'} Pending requests expire after 14 days.</small>`:u.disabled?`<div class="row lrow"><button class="primary" data-act="enable">Enable account</button></div>`:u.rejected?`<div class="row lrow"><button class="primary" data-act="approve">Approve instead</button></div>`:u.approved?`<div class="row lrow"><button class="del" data-act="disable">Disable account\u2026</button></div>`:'');
   const why=(u.rejected&&u.reject_reason)?`<small class="bl">Reason: ${esc(u.reject_reason)}${u.reviewed_by?' \u00b7 by '+esc(u.reviewed_by):''}</small>`:'';
-  return `<div class="arow${(!self&&!own)?' lockable'+((usrUnl&&usrOpen===u.id)?' open':''):''}" data-uid="${u.id}" data-appr="${u.approved?1:0}"><div class="ahead"><span class="wmw">${ue?avHtml(ue):`<div class="av">${initials}</div>`}</span>
-  <div class="info"><b>${esc(ue?NM(ue):(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${st?st+' - ':pend?'WAITING FOR APPROVAL - ':''}${esc(rname)} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small>${(!self&&!own)?'<small class="ulk">Locked. Tap to edit (password needed).</small>':''}</div>${wireMark(roleKey(u),40,'wmr')}</div>
+  return `<div class="arow${(!self&&!own)?' lockable'+((usrUnl&&usrOpen===u.id)?' open':''):''}" data-uid="${u.id}" data-appr="${u.approved?1:0}"><div class="ahead">${ue?avHtml(ue):`<div class="av">${initials}</div>`}
+  <div class="info"><b>${esc(ue?NM(ue):(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${st?st+' - ':pend?'WAITING FOR APPROVAL - ':''}${esc(rname)} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small>${(!self&&!own)?'<small class="ulk">Locked. Tap to edit (password needed).</small>':''}</div></div>
   ${own?'<small class="bl">Owner / Developer: full authority. Cannot be changed or removed.</small>':`
   <label>Role</label><select data-ur="role" ${locked?'disabled':''}>${opt('hr','HR officer (no salaries)')}${opt('payroll','Payroll officer')}${opt('custom','Member (custom switches)')}${opt('supervisor','Supervisor (own team only)')}${opt('employee','Employee (own data only)')}${opt('permit','Gate passes Officer')}${P.owner||u.role==='admin'?opt('admin','Admin (scoped by org position)'):''}${P.owner?opt('owner','Backup owner (same authority as you)'):''}</select>
   <label class="chk"><input type="checkbox" data-ur="approved" ${(u.approved||adm)?'checked':''} ${locked||adm?'disabled':''}> <b>Approved</b> (can see data)</label>
