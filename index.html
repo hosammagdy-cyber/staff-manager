@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-327 -->
+<!-- build: team-326 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1207,104 +1207,70 @@ function apForm(e,cur){
  };
 }
 function apScreen(){
- const o=apOv(`<h3 style="margin:0 0 6px">Import / Export</h3><div class="mini" style="margin-bottom:12px">Owner only. Drop in any file: the app reads it, finds the data type and the columns itself, and shows a preview first. Nothing is written until you tap Import.</div>
- <button type="button" class="save" id="hbulk" style="width:100%">Bulk import (many employees)</button><div class="mini" style="margin:6px 0 14px">Excel or PDF. Leave, appraisal and overtime files are recognised by their columns, not by file or sheet names.</div>
- <button type="button" class="save" id="hone" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Individual (one employee)</button><div class="mini" style="margin:6px 0 14px">Add one appraisal by employee number. Same dialog as on the employee card.</div>
- <input type="file" id="hfile" accept=".xlsx,.xls,.pdf,application/pdf" style="display:none"><button type="button" class="save" id="apclose" style="width:100%;background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent)">Close</button>`);
+ const o=apOv(`<h3 style="margin:0 0 6px">Add appraisals</h3><div class="mini" style="margin-bottom:10px">Owner only</div>
+ <button type="button" class="save" id="apimp" style="width:100%">Import the ALL-Staff Excel sheet</button><div class="mini" style="margin:6px 0 14px">Preview first. Nothing is written until you tap Import. "Under process" and #N/A get no rating.</div>
+ <button type="button" class="save" id="apone" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Add one by one</button><div class="mini" style="margin:6px 0 14px">Type the employee number, score, evaluator and year. Same dialog as on the employee card.</div>
+ <input type="file" id="apfile" accept=".xlsx,.xls" style="display:none"><button type="button" class="save" id="apclose" style="width:100%;background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent)">Close</button>`);
  o.querySelector('#apclose').onclick=()=>o.remove();
- o.querySelector('#hone').onclick=()=>{o.remove();apPick()};
- const f=o.querySelector('#hfile');o.querySelector('#hbulk').onclick=()=>{f.value='';f.click()};
- f.onchange=()=>{if(f.files[0]){const x=f.files[0];o.remove();hubFile(x)}};
+ o.querySelector('#apone').onclick=()=>apPick();
+ const f=o.querySelector('#apfile');o.querySelector('#apimp').onclick=()=>{f.value='';f.click()};
+ f.onchange=()=>{if(f.files[0])apImport(f.files[0])};
  apLoad();
 }
 function apPick(){
- const o=apOv(`<h3 style="margin:0 0 8px">Individual appraisal</h3><label class="mini">Employee number</label><input id="apn" type="text" inputmode="numeric" autocomplete="off" style="${apInp}"><div id="apnm" class="mini" style="min-height:18px;margin-bottom:8px"></div><div id="aperr" style="color:#d64545;min-height:18px"></div><button type="button" class="save" id="apgo" style="width:100%;margin-bottom:8px">Continue</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
+ const o=apOv(`<h3 style="margin:0 0 8px">Add one by one</h3><label class="mini">Employee number</label><input id="apn" type="text" inputmode="numeric" autocomplete="off" style="${apInp}"><div id="apnm" class="mini" style="min-height:18px;margin-bottom:8px"></div><div id="aperr" style="color:#d64545;min-height:18px"></div><button type="button" class="save" id="apgo" style="width:100%;margin-bottom:8px">Next</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
  const n=o.querySelector('#apn'),nm=o.querySelector('#apnm'),find=()=>data.find(x=>apNo(x.no)===apNo(n.value));
  n.oninput=()=>{const e=find();nm.textContent=e?NM(e)+' \u00b7 '+(e.title||''):''};
  o.querySelector('#apcan').onclick=()=>o.remove();
  o.querySelector('#apgo').onclick=async()=>{const e=find();if(!e){o.querySelector('#aperr').textContent='No employee has that number.';return}await apLoad();o.remove();apForm(e,null)};
  setTimeout(()=>n.focus(),60);
 }
-/* Smart import: detect the data type from the columns, never from names. */
-const HB_ID=/^(emp(loyee)?\.?\s*(id|no\.?|number|#)|id\s*(no\.?|number)|staff\s*(id|no\.?)|badge|\u0631\u0642\u0645)/i;
-function hbMap(row){const H=row.map(c=>String(c).replace(/\s+/g,' ').trim().toLowerCase());const f=re=>H.findIndex(c=>c&&re.test(c));
- return{id:H.findIndex(c=>c&&HB_ID.test(c)),name:f(/name|\u0627\u0633\u0645/),score:f(/score|\u062f\u0631\u062c\u0629|result/),grade:f(/grade|rating|\u062a\u0642\u062f\u064a\u0631/),ev:f(/evaluator|\u0645\u0642\u064a\u0645/),rm:f(/remark|note|\u0645\u0644\u0627\u062d\u0638/),from:f(/^(from|start|leave from|\u0645\u0646)/),to:f(/^(to|end|leave to|until|\u0625\u0644\u0649|\u0627\u0644\u0649)/),lt:f(/leave type|type|\u0646\u0648\u0639/),tin:f(/time in|check.?in|^in$|\u062f\u062e\u0648\u0644/),tout:f(/time out|check.?out|^out$|\u062e\u0631\u0648\u062c/),ot:f(/^ot|over.?time|\u0627\u0636\u0627\u0641\u064a|\u0623\u0648\u0641\u0631/),yr:f(/^year|\u0633\u0646\u0629/)}}
-function hbType(m){if(m.id<0)return null;if(m.from>=0&&m.to>=0)return'leave';if((m.tin>=0&&m.tout>=0)||m.ot>=0)return'overtime';if(m.score>=0||m.grade>=0)return'appraisal';return null}
-function hbScan(wb){const out=[];for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
-  for(let i=0;i<Math.min(A.length,25);i++){const m=hbMap(A[i]);const t=hbType(m);if(t){out.push({sn,A,hi:i,m,t,n:A.slice(i+1).filter(r=>String(r[m.id]).trim()).length});break}}}return out}
-function hbYear(S,file){const m=S.m;
- if(m.yr>=0){const ys=S.A.slice(S.hi+1).map(r=>+String(r[m.yr]).trim()).filter(y=>y>=2000&&y<=2100);if(ys.length)return{y:ys[0],src:'the Year column'}}
- for(const r of S.A.slice(0,S.hi+1))for(const c of r){const t=String(c);const x=t.match(/\b(20\d\d)\b/);if(x)return{y:+x[1],src:'the title in the file'}}
- const fn=String(file.name).match(/(20\d\d)/);if(fn)return{y:+fn[1],src:'the file name'};return null}
-async function hubFile(file){
- const ext=(file.name.split('.').pop()||'').toLowerCase();
- if(ext==='pdf')return hubPdf(file);
+async function apImport(file){
  if(typeof XLSX==='undefined'){alert('The Excel library did not load. Check the internet connection and try again.');return}
- let wb;try{wb=XLSX.read(await file.arrayBuffer(),{type:'array'})}catch(x){alert('Could not read this file: '+x.message);return}
- const S=hbScan(wb);
- if(!S.length){alert('Could not recognise the data in this file. No sheet has an employee number column with leave, appraisal or overtime columns. Nothing was changed.');return}
- const types={};S.forEach(s=>{types[s.t]=(types[s.t]||0)+s.n});
- const ks=Object.keys(types);
- if(ks.length>1){
-  const o=apOv(`<h3 style="margin:0 0 8px">Which data is this?</h3><div class="mini" style="margin-bottom:10px">This file looks like more than one kind: ${ks.map(k=>k+' ('+types[k]+' rows)').join(', ')}. Pick one. Nothing is written yet.</div>${ks.map(k=>`<button type="button" class="save hbk" data-k="${k}" style="width:100%;margin-bottom:8px">${k==='appraisal'?'Appraisals':k==='leave'?'Leaves':'Overtime'}</button>`).join('')}<button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
-  o.querySelector('#apcan').onclick=()=>o.remove();
-  o.querySelectorAll('.hbk').forEach(b=>b.onclick=()=>{const k=b.dataset.k;o.remove();hubRoute(k,S.filter(s=>s.t===k),wb,file)});return}
- hubRoute(ks[0],S,wb,file);
-}
-function hubRoute(t,S,wb,file){
- if(t==='appraisal')return hubAppraisal(S,file);
- if(t==='leave'){const res=lvImpParse(wb);if(res.err){alert('Recognised as a leave file, but its layout is not the leave report the Leave screen reads yet. Nothing was changed. ('+res.err+')');return}
-  if(!res.list.length&&!res.skip.length){alert('Recognised as leave, but no leave rows were found.');return}
-  return lvImpPreview(lvImpDiff(res),res,file.name)}
- alert('Recognised as an overtime file ('+S.reduce((a,s)=>a+s.n,0)+' rows). Overtime still imports from the KNPC Shutdown Overtime screen, with its own preview and the 28/11 rule. Nothing was changed.');
-}
-async function hubPdf(file){
- try{await loadPdfJs();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let txt='';for(let p=1;p<=Math.min(pdf.numPages,6);p++){const pg=await pdf.getPage(p);const c=await pg.getTextContent();txt+=c.items.map(i=>i.str).join(' ')+'\n'}
-  if(txt.replace(/\s/g,'').length<40){alert('This PDF is a scan (a picture, no text). Reading scanned forms needs OCR, which is not built yet. Nothing was changed. Use Excel for bulk, or Individual.');return}
-  alert('This PDF has text, but only Excel bulk files are read automatically so far. Nothing was changed.')}
- catch(e){alert('Could not read this PDF: '+e.message)}
-}
-async function hubAppraisal(S,file){
  await apLoad();
- const o=apOv('<h3 style="margin:0 0 8px">Reading the file\u2026</h3>');
+ const o=apOv('<h3 style="margin:0 0 8px">Reading the sheet\u2026</h3>');
+ let wb;try{wb=XLSX.read(await file.arrayBuffer(),{type:'array'})}catch(x){o.remove();alert('Could not read this file: '+x.message);return}
+ const nmS=wb.SheetNames.find(n=>/^all[\s-]*staff$/i.test(n.trim()));
+ if(!nmS){o.remove();alert('No sheet named ALL-Staff was found in this file.');return}
+ const A=XLSX.utils.sheet_to_json(wb.Sheets[nmS],{header:1,defval:''}),hi=A.findIndex(r=>r.some(c=>/^emp\.?\s*id/i.test(String(c).trim())));
+ if(hi<0){o.remove();alert('The ALL-Staff sheet has no EMP ID column.');return}
+ const H=A[hi].map(c=>String(c).replace(/\s+/g,' ').trim().toLowerCase()),ix=k=>H.findIndex(c=>c.startsWith(k));
+ const iN=ix('emp'),iS=ix('score'),iG=ix('grade'),iE=ix('evaluator'),iR=ix('remark'),iNm=ix('name');
  const sc=v=>{if(typeof v==='number')return v<=1.0000001?Math.round(v*10000)/100:Math.round(v*100)/100;const t=String(v).trim().replace('%','');return /^\d+(\.\d+)?$/.test(t)?(+t<=1?Math.round(+t*10000)/100:Math.round(+t*100)/100):null};
- const R=[],NO=[],UNK=[],SW=[];const seen=new Set();let read=0;
- for(const s of S){const m=s.m;for(const r of s.A.slice(s.hi+1)){
-  const raw=String(r[m.id]).trim();if(!raw)continue;const no=apNo(raw);if(seen.has(no))continue;read++;
-  const e=data.find(x=>apNo(x.no)===no);if(!e){UNK.push(raw);seen.add(no);continue}
-  let sv=m.score>=0?r[m.score]:'',g=m.grade>=0?r[m.grade]:'',swapped=false;
-  if(typeof g==='number'&&typeof sv==='string'&&/[a-z]/i.test(sv)&&!/under\s*process/i.test(sv)){const t=sv;sv=g;g=t;swapped=true}
-  const v=sc(sv);seen.add(no);
+ const R=[],NO=[],UNK=[],SW=[],DUP=[];const seen=new Set();let read=0;
+ for(const r of A.slice(hi+1)){
+  const raw=String(r[iN]).trim();if(!raw)continue;read++;
+  const no=apNo(raw),e=data.find(x=>apNo(x.no)===no);
+  let s=r[iS],g=r[iG],swapped=false;
+  if(typeof g==='number'&&typeof s==='string'&&/[a-z]/i.test(s)&&!/under\s*process/i.test(s)){const t=s;s=g;g=t;swapped=true}
+  const v=sc(s);
+  if(!e){UNK.push(raw);continue}
   if(v==null||v<0||v>100){NO.push(e);continue}
+  if(seen.has(no)){DUP.push(e);continue}seen.add(no);
   if(swapped)SW.push(e);
-  R.push({e,v,ev:m.ev>=0?String(r[m.ev]||'').trim():'',rm:m.rm>=0?String(r[m.rm]||'').trim():'',sg:String(g||'').trim()});
- }}
- const yd=hbYear(S[0],file);
- const view=()=>{const yr=+((o.querySelector('#apyr')||{}).value||(yd&&yd.y)||new Date().getFullYear());
-  const cur=new Map((AP.rows||[]).filter(r=>r.year===yr).map(r=>[apNo(r.emp_no),r]));
-  const add=R.filter(x=>!cur.has(apNo(x.e.no))),upd=R.filter(x=>cur.has(apNo(x.e.no))&&Math.abs(+cur.get(apNo(x.e.no)).score-x.v)>0.0001),same=R.length-add.length-upd.length;
-  const ys=yd?`<div class="mini">Year ${yd.y}, taken from ${yd.src}. Change it only if it is wrong.</div>`:`<div class="mini" style="color:#d64545">The file has no year. Please enter it.</div>`;
-  const rows=[...add.slice(0,40).map(x=>[x,'New',null]),...upd.slice(0,40).map(x=>[x,'Update',cur.get(apNo(x.e.no))])];
-  o.firstChild.innerHTML=`<h3 style="margin:0 0 6px">Preview \u00b7 nothing written yet</h3><div class="mini">Appraisals \u00b7 ${S.length} sheet(s) read automatically</div><label class="mini">Appraisal year</label><input id="apyr" type="number" inputmode="numeric" value="${yr}" style="${apInp}">${ys}
-  <div class="kv"><span>Employees read</span><div>${read}</div><span>New</span><div><b>${add.length}</b></div><span>Update (value differs)</span><div><b>${upd.length}</b> (old value kept in History)</div><span>Same value</span><div>${same}</div><span>No rating</span><div>${NO.length}</div><span>Number not in the app</span><div>${UNK.length}</div></div>
-  <div style="max-height:30vh;overflow:auto;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:10px;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><td style="padding:5px 8px"><b>ID</b></td><td style="padding:5px 8px"><b>Name</b></td><td style="padding:5px 8px"><b>App</b></td><td style="padding:5px 8px"><b>File</b></td><td style="padding:5px 8px"><b>Grade (file)</b></td></tr>${rows.map(([x,k,c])=>`<tr><td style="padding:5px 8px">${esc(x.e.no)}</td><td style="padding:5px 8px">${esc(NM(x.e))}</td><td style="padding:5px 8px">${c?apFmt(+c.score):'-'}</td><td style="padding:5px 8px">${apFmt(x.v)} ${k}</td><td style="padding:5px 8px">${esc(x.sg||'-')}<div class="mini">check: ${esc(apGrade(x.v))}</div></td></tr>`).join('')}</table></div>
+  R.push({e,v,ev:String(r[iE]||'').trim(),rm:String(r[iR]||'').trim(),swapped,sg:String(g||'').trim()});
+ }
+ const yDef=new Date().getFullYear();
+ const view=()=>{const yr=+((o.querySelector('#apyr')||{}).value||yDef);const ex=new Set((AP.rows||[]).filter(r=>r.year===yr).map(r=>apNo(r.emp_no)));
+  const ok=R.filter(x=>!ex.has(apNo(x.e.no))),skip=R.length-ok.length;
+  const byG={};ok.forEach(x=>{const g=apGrade(x.v);byG[g]=(byG[g]||0)+1});
+  const mism=ok.filter(x=>x.sg&&/^[a-z]/i.test(x.sg)&&x.sg.toLowerCase().replace(/\s/g,'')!==apGrade(x.v).toLowerCase().replace(/\s/g,'')).length;
+  o.firstChild.innerHTML=`<h3 style="margin:0 0 6px">Preview \u00b7 nothing written yet</h3><label class="mini">Appraisal year</label><input id="apyr" type="number" inputmode="numeric" value="${yr}" style="${apInp}">
+  <div class="kv"><span>Rows read</span><div>${read}</div><span>Will be added</span><div><b>${ok.length}</b></div><span>Already has ${yr}</span><div>${skip} (kept, use EDIT LATEST to change)</div><span>No rating (Under process or #N/A)</span><div>${NO.length}</div><span>Employee number not in the app</span><div>${UNK.length}${UNK.length?' ('+esc(UNK.slice(0,12).join(', '))+(UNK.length>12?' \u2026':'')+')':''}</div><span>Score and grade columns swapped</span><div>${SW.length}${SW.length?' (read correctly: '+esc(SW.slice(0,10).map(e=>e.no).join(', '))+')':''}</div><span>Repeated employee number</span><div>${DUP.length}</div><span>Grade differs from the matrix</span><div>${mism} (the grade is recalculated from the score)</div></div>
+  <div class="mini" style="margin:8px 0">${Object.keys(byG).map(g=>g+': '+byG[g]).join(' \u00b7 ')}</div>
+  <div style="max-height:30vh;overflow:auto;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px">${ok.slice(0,60).map(x=>`<tr><td style="padding:5px 8px">${esc(x.e.no)}</td><td style="padding:5px 8px">${esc(NM(x.e))}</td><td style="padding:5px 8px;text-align:right"><b>${apFmt(x.v)}</b></td><td style="padding:5px 8px">${apChip(apGrade(x.v),1)}</td></tr>`).join('')}${ok.length>60?`<tr><td colspan="4" class="mini" style="padding:6px 8px">and ${ok.length-60} more</td></tr>`:''}</table></div>
   <div id="aperr" style="color:#d64545;min-height:18px;margin:6px 0"></div>
-  <button type="button" class="save" id="apdo" style="width:100%;margin-bottom:8px"${add.length+upd.length?'':' disabled'}>Import ${add.length+upd.length} appraisals</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`;
+  <button type="button" class="save" id="apdo" style="width:100%;margin-bottom:8px"${ok.length?'':' disabled'}>Import ${ok.length} appraisals</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`;
   o.querySelector('#apyr').onchange=view;o.querySelector('#apcan').onclick=()=>o.remove();
   o.querySelector('#apdo').onclick=async()=>{
    if(!(yr>=2000&&yr<=2100)){o.querySelector('#aperr').textContent='Enter a valid year.';return}
-   if(!(await UIC('Import '+add.length+' new and update '+upd.length+' appraisals for '+yr+'? Old values of updates are kept in History.')))return;
+   if(!(await UIC('Import '+ok.length+' appraisals for '+yr+'? Existing ones are not changed.')))return;
    const b=o.querySelector('#apdo');b.disabled=true;b.textContent='Importing\u2026';
-   let done=0;
-   try{const recs=add.map(x=>({emp_no:String(x.e.no),year:yr,score:x.v,evaluator:x.ev||null,remark:x.rm||null}));
+   let done=0;const recs=ok.map(x=>({emp_no:String(x.e.no),year:yr,score:x.v,evaluator:x.ev||null,remark:x.rm||null}));
    for(let i=0;i<recs.length;i+=100){const q=await sb.from('appraisals').insert(recs.slice(i,i+100)).select('id,emp_no,year,score');
-    if(q.error)throw new Error(q.error.message);
-    await sb.from('appraisal_history').insert(q.data.map(r=>({appraisal_id:r.id,emp_no:r.emp_no,year:r.year,old_score:null,new_score:r.score,reason:'Bulk import'})));done+=q.data.length}
-   for(const x of upd){const c=cur.get(apNo(x.e.no));const u=await sb.from('appraisals').update({score:x.v,updated_at:new Date().toISOString()}).eq('id',c.id);if(u.error)throw new Error(u.error.message);
-    const h=await sb.from('appraisal_history').insert({appraisal_id:c.id,emp_no:c.emp_no,year:c.year,old_score:c.score,new_score:x.v,reason:'Bulk import'});
-    if(h.error){await sb.from('appraisals').update({score:c.score}).eq('id',c.id);throw new Error('history: '+h.error.message)}done++}
-   }catch(x){o.querySelector('#aperr').textContent='Stopped after '+done+' rows: '+x.message;b.disabled=false;b.textContent='Import again';await apLoad(true);return}
-   logAct('add','appraisals','bulk import',done+' appraisals for '+yr);
+    if(q.error){o.querySelector('#aperr').textContent='Stopped after '+done+' rows: '+q.error.message;b.disabled=false;b.textContent='Import again';await apLoad(true);return}
+    await sb.from('appraisal_history').insert(q.data.map(r=>({appraisal_id:r.id,emp_no:r.emp_no,year:r.year,old_score:null,new_score:r.score,reason:'Imported from ALL-Staff sheet'})));done+=q.data.length}
+   logAct('add','appraisals','import ALL-Staff',done+' appraisals for '+yr);
    await apLoad(true);o.remove();toast(done+' appraisals imported');
   };
  };
@@ -5477,7 +5443,7 @@ function stgOpen(){
  +sec('Appearance',row('theme','Theme','Day, Night and other colour themes. Saved on this device.','Change'))
  +sec('Account',row('chpw','Change my password','','Change')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
  +(P.owner?sec('Data \u00b7 owner only',row('exp','Backup: Export data','All data in one Excel file','Export')+row('imp','Backup: Import data','Replaces current data. A full backup is downloaded first.','Import')+row('bph','Bulk photo upload','ZIP or images named by employee number','Open')):'')
- +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+row('ap','Import / Export','Smart import for leave, appraisal and overtime files, owner only','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
+ +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+row('ap','Appraisals','Import and add scores, owner only','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
  +'<input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">';
  document.body.appendChild(o);
  (async()=>{try{if(await bioAvail()){const s=document.getElementById('stgbio');if(s)s.outerHTML=row('bio','Face ID / fingerprint unlock','This phone only','').replace('<i> \u203a</i>','<i>'+(hb()?'On':'Set up')+' \u203a</i>')}}catch(e){}})();
