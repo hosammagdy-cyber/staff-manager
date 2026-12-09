@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-353 -->
+<!-- build: team-352 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -3201,7 +3201,7 @@ function lfBulk(){
  const ready=()=>rows.filter(r=>state(r)[0].startsWith('Ready'));
  const newKeys=rd=>{const s={};rd.filter(r=>r.add).forEach(r=>{s[addKey(r)]=r});return Object.values(s)};
  const draw=()=>{
-  if(step===2){w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Bulk attach signed forms</h3>${(()=>{const p=window.PG||{n:0,m:0,t:0},dn=busy?p.n:p.m,el=(Date.now()-p.t)/1000,f=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),eta=busy&&dn>0?f(Math.round(el/dn*(p.m-dn))):'',pc=p.m?Math.round(dn/p.m*100):0;return '<div class="stat" style="position:sticky;top:0;z-index:5"><b style="font-size:16px">'+dn+' of '+p.m+' files uploaded</b><div style="height:6px;border-radius:3px;background:#2a2a33;margin:6px 0"><div style="height:6px;border-radius:3px;background:#2f9e5f;width:'+pc+'%"></div></div><small>'+(busy?'Uploading'+(eta?' \u00b7 about '+eta+' left':' \u00b7 estimating\u2026'):'Finished in '+f(Math.round(el)))+'</small></div>'})()}${res.map(x=>`<div class="arow" style="margin:6px 0 0"><b style="word-break:break-all">${esc(x[0])}</b><small class="bl" style="color:${x[2]?'#d64545':'#1a7f37'}">${esc(x[1])}</small></div>`).join('')}<div class="row lrow" style="margin-top:10px"><button type="button" data-lfb="x" ${busy?'disabled':''}>Close</button></div></div>`;return}
+  if(step===2){w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Bulk attach signed forms</h3><div class="stat">${busy?'Attaching\u2026':'Finished'}</div>${res.map(x=>`<div class="arow" style="margin:6px 0 0"><b style="word-break:break-all">${esc(x[0])}</b><small class="bl" style="color:${x[2]?'#d64545':'#1a7f37'}">${esc(x[1])}</small></div>`).join('')}<div class="row lrow" style="margin-top:10px"><button type="button" data-lfb="x" ${busy?'disabled':''}>Close</button></div></div>`;return}
   if(step===1){const rd=ready(),nl=newKeys(rd),dd=nl.filter(r=>impact(r).startsWith('deducts')).length;
    const by={};rd.forEach(r=>{(by[r.e.id]=by[r.e.id]||[]).push(r)});
    w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Confirm</h3><div class="stat">Attach ${rd.length} file${rd.length===1?'':'s'}${nl.length?' and add '+nl.length+' leave'+(nl.length===1?'':'s')+(dd?' ('+dd+' will deduct from the balance)':' (history only)'):''}? Existing leaves are never changed.</div>${Object.values(by).map(g=>`<div class="arow" style="margin:6px 0 0"><b>${esc(NM(g[0].e))}</b>${g.map(r=>`<small class="bl">${r.ret?'Return form':'Leave request form'} \u00b7 ${r.add?'<b>New leave</b> '+esc(addTxt(r.add))+' \u00b7 '+esc(impact(r)):esc(lvTxt(leaves.find(x=>x.id===r.lid)))}</small><small class="bl" style="word-break:break-all">${esc(r.f.name)}</small>`).join('')}</div>`).join('')}<div class="row lrow" style="margin-top:10px"><button type="button" data-lfb="back">Back</button><button type="button" class="primary" data-lfb="go">Yes, attach ${rd.length}${nl.length?' + add '+nl.length:''}</button></div></div>`;return}
@@ -3252,9 +3252,9 @@ const xlManifest=async f=>{const wb=XLSX.read(await f.arrayBuffer(),{type:'array
   if(k==='tickall'){rows.forEach(r=>{if(!r.bad&&(r.lid||r.add))r.ok=true});draw();return}
   if(k==='next'){step=1;draw();return}
   if(k==='back'){step=0;draw();return}
-  if(k==='go'){const rd=ready();if(!rd.length)return;step=2;busy=true;res=[];window.PG={n:0,m:rd.length,t:Date.now()};draw();
+  if(k==='go'){const rd=ready();if(!rd.length)return;step=2;busy=true;res=[];draw();
    const made={};let nAtt=0;
-   for(const r of rd){PG.n=rd.indexOf(r);
+   for(const r of rd){
     let lid=r.lid;const nm0=(r.ret?'Return form - ':'')+r.f.name;
     if(r.add){const kk=addKey(r);
      if(made[kk]===undefined){const a=r.add,id='l'+Date.now()+Math.floor(Math.random()*1000);
