@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-324 -->
+<!-- build: team-325 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1112,6 +1112,170 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
  })}
  window.UIC=m=>sheet(String(m==null?'':m),'c');window.UIP=(m,d)=>sheet(String(m==null?'':m),'p',d);
 })();
+
+/* ===== Performance appraisals (owner only). Data lives in owner-only tables appraisals and appraisal_history; kept in memory only, never in the saved copy. ===== */
+const AP={rows:null,hist:null,loading:false,err:''};
+const apGrade=s=>s>=90?'Outstanding':s>=70?'Meets Requirement':s>=55?'Needs Improvement':'Unacceptable';
+const apShort=g=>g==='Outstanding'?'Outstanding':g==='Meets Requirement'?'Meets':g==='Needs Improvement'?'Needs impr.':'Unacceptable';
+const apCol=g=>g==='Outstanding'?['#d7f0e3','#0f6b45']:g==='Meets Requirement'?['#e0efe9','#2d6a58']:g==='Needs Improvement'?['#ffe9bf','#8a5a00']:['#fbd9d6','#a3281f'];
+const apChip=(g,sh)=>{const c=apCol(g);return `<span style="background:${c[0]};color:${c[1]};border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap">${esc(sh?apShort(g):g)}</span>`};
+const apNo=v=>{const s=String(v==null?'':v).trim();return /^\d+$/.test(s)?String(parseInt(s,10)):s.toLowerCase()};
+const apFmt=n=>(Math.round(n*100)/100).toFixed(2);
+async function apLoad(force){
+ if(!P.owner||!sb)return;if(AP.loading)return;if(AP.rows&&!force)return;AP.loading=true;
+ try{const a=await sb.from('appraisals').select('*').order('year');if(a.error)throw a.error;
+  const h=await sb.from('appraisal_history').select('*').order('changed_at',{ascending:false});if(h.error)throw h.error;
+  AP.rows=a.data||[];AP.hist=h.data||[];AP.err=''}catch(e){AP.err=e.message||String(e);AP.rows=AP.rows||[];AP.hist=AP.hist||[]}
+ AP.loading=false;
+ if(typeof profId!=='undefined'&&profId&&document.getElementById('apsec')){const x=data.find(z=>z.id===profId);if(x)apProf(x)}
+}
+function apClear(){AP.rows=null;AP.hist=null}
+function apChart(list){
+ if(list.length<2)return '';
+ const W=320,H=130,L=30,R=30,T=12,B=34,ys=list.map(r=>r.year),mx=100;
+ const lo=Math.min(50,Math.floor(Math.min(...list.map(r=>+r.score))/10)*10),X=i=>L+(list.length===1?0:i*(W-L-R)/(list.length-1)),Y=v=>T+(mx-v)*(H-T-B)/(mx-lo);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Appraisal score comparison" style="background:color-mix(in srgb,var(--pri) 5%,transparent);border-radius:10px">`;
+ [55,70,90].filter(v=>v>=lo).forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 3"/><text x="4" y="${Y(v)+4}" font-size="10" fill="currentColor" fill-opacity=".7">${v}</text>`});
+ s+=`<polyline fill="none" stroke="var(--pri)" stroke-width="2.5" points="${list.map((r,i)=>X(i)+','+Y(+r.score)).join(' ')}"/>`;
+ list.forEach((r,i)=>{const c=apCol(r.grade)[1];s+=`<circle cx="${X(i)}" cy="${Y(+r.score)}" r="4.5" fill="${c}"/><text x="${X(i)}" y="${H-18}" font-size="11" text-anchor="middle" fill="currentColor" font-weight="700">${r.year}</text><text x="${X(i)}" y="${H-5}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".75">${apFmt(+r.score)}</text>`});
+ return s+'</svg>';
+}
+function apProf(e){
+ if(!P.owner)return;const host=document.getElementById('pbody');if(!host)return;
+ let box=document.getElementById('apsec');
+ if(!box){box=document.createElement('div');box.id='apsec';box.className='psec';const sh=host.querySelector('[data-sh^="emp|"]');const anchor=sh?sh.parentElement:null;if(anchor)host.insertBefore(box,anchor);else host.appendChild(box)}
+ if(!AP.rows){box.innerHTML='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">Owner only</span></h3><div class="mini">Loading\u2026</div>';apLoad();return}
+ const rows=AP.rows.filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year),last=rows[rows.length-1];
+ const hist=(AP.hist||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)&&r.old_score!=null);
+ let h='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">Owner only</span></h3>';
+ if(AP.err)h+=`<div class="mini" style="color:#d64545">Could not load appraisals: ${esc(AP.err)}</div>`;
+ if(!rows.length)h+='<div class="mini">No appraisal recorded yet.</div>';
+ else{
+  h+=rows.slice().reverse().map((r,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 10%,transparent)"><span>${r.year}${i===0?' \u00b7 latest':''}</span><span><b>${apFmt(+r.score)}%</b> ${apChip(r.grade,1)}</span></div>`).join('');
+  if(rows.length>1){h+='<h4 style="margin:12px 0 6px">Comparison</h4>'+apChart(rows);
+   rows.slice(0,-1).reverse().forEach(r=>{const d=Math.round((+last.score-+r.score)*100)/100;h+=`<div style="display:flex;justify-content:space-between;padding:5px 0"><span>Change ${r.year} to ${last.year}</span><b style="color:${d>=0?'#1f8a5f':'#c0392b'}">${d>=0?'+':''}${apFmt(d)} points</b></div>`})}
+  if(rows[0].evaluator||last.evaluator||last.remark)h+=`<div class="mini" style="margin-top:6px">${last.evaluator?'Evaluator: '+esc(last.evaluator):''}${last.remark?' \u00b7 '+esc(last.remark):''}</div>`}
+ h+=`<div class="row lrow" style="margin-top:10px;flex-direction:column;gap:8px"><button type="button" class="save" data-apadd="${esc(e.id)}" style="width:100%">ADD NEW</button>${last?`<button type="button" class="save" data-apedit="${esc(e.id)}" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">EDIT LATEST</button>`:''}</div>`;
+ if(hist.length)h+='<h4 style="margin:14px 0 4px">History of changes</h4>'+hist.map(x=>`<div style="padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 10%,transparent);display:flex;justify-content:space-between;gap:8px"><span class="mini">${esc(String(x.changed_at).slice(0,10))} \u00b7 ${x.year}</span><span style="text-align:right"><b>${x.old_score==null?'Added at '+apFmt(+x.new_score):'Score '+apFmt(+x.old_score)+' to '+apFmt(+x.new_score)}</b><br><span class="mini">Reason: ${esc(x.reason)}</span></span></div>`).join('');
+ box.innerHTML=h;
+ const a=box.querySelector('[data-apadd]');if(a)a.onclick=()=>apForm(e,null);
+ const b=box.querySelector('[data-apedit]');if(b)b.onclick=()=>apForm(e,last);
+}
+function apOv(inner){
+ if(!document.getElementById('apcss')){const st=document.createElement('style');st.id='apcss';st.textContent='#apov .save{background:var(--pri);color:var(--onpri,#fff);border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;cursor:pointer}#apov .save:disabled{opacity:.5}@media print{#apov{display:none!important}}';document.head.appendChild(st)}
+ const old=document.getElementById('apov');if(old)old.remove();
+ const o=document.createElement('div');o.id='apov';o.style.cssText='position:fixed;inset:0;background:rgba(10,30,50,.55);z-index:10000;display:flex;align-items:flex-end;justify-content:center';
+ o.innerHTML='<div style="background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom,0px))">'+inner+'</div>';
+ o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o);return o;
+}
+const apInp='width:100%;margin:4px 0 10px;padding:12px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px';
+function apForm(e,cur){
+ const yr=cur?cur.year:(AP.rows&&AP.rows.filter(r=>apNo(r.emp_no)===apNo(e.no)).length?Math.max(...AP.rows.filter(r=>apNo(r.emp_no)===apNo(e.no)).map(r=>r.year))+1:new Date().getFullYear());
+ const o=apOv(`<h3 style="margin:0 0 8px">${cur?'Edit '+cur.year+' appraisal':'Add appraisal'}</h3><div class="mini" style="margin-bottom:8px">${esc(NM(e))} \u00b7 ${esc(e.no)}</div>
+ ${cur?'':`<label class="mini">Year</label><input id="apy" type="number" inputmode="numeric" value="${yr}" style="${apInp}">`}
+ <label class="mini">Score %${cur?' (was '+apFmt(+cur.score)+')':''}</label><input id="aps" type="text" inputmode="decimal" autocomplete="off" value="${cur?apFmt(+cur.score):''}" style="${apInp};font-weight:700;font-size:20px">
+ <label class="mini">Grade (automatic)</label><div id="apg" style="padding:12px;border-radius:10px;background:color-mix(in srgb,var(--pri) 6%,transparent);margin:4px 0 10px;min-height:22px"></div>
+ ${cur?`<label class="mini">Reason for the change (required)</label><textarea id="apr" rows="3" style="${apInp}"></textarea><div class="mini" style="background:#fff2d6;color:#7a5200;border-radius:10px;padding:10px;margin-bottom:10px">The old value, the new value, the reason, the date and who changed it are kept in the history. The reason cannot be empty.</div>`:`<label class="mini">Evaluator</label><input id="ape" type="text" value="" style="${apInp}"><label class="mini">Remark</label><input id="apm" type="text" value="" style="${apInp}">`}
+ <div id="aperr" style="color:#d64545;min-height:18px;margin-bottom:6px"></div>
+ <button type="button" class="save" id="apsave" style="width:100%;margin-bottom:8px">${cur?'Save change':'Save appraisal'}</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
+ const si=o.querySelector('#aps'),g=o.querySelector('#apg'),er=o.querySelector('#aperr');
+ const val=()=>{const t=si.value.trim().replace(',','.');if(!/^\d{1,3}(\.\d{1,2})?$/.test(t))return null;const n=+t;return n>=0&&n<=100?n:null};
+ const upd=()=>{const v=val();g.innerHTML=v==null?'<span class="mini">Enter a score from 0 to 100</span>':apChip(apGrade(v))+(cur&&apGrade(v)===cur.grade?' <span class="mini">no change</span>':'')};
+ si.oninput=upd;upd();o.querySelector('#apcan').onclick=()=>o.remove();
+ o.querySelector('#apsave').onclick=async()=>{
+  er.textContent='';const v=val();if(v==null){er.textContent='Score must be a number from 0 to 100.';return}
+  const btn=o.querySelector('#apsave');
+  if(cur){const rs=o.querySelector('#apr').value.trim();if(!rs){er.textContent='Please write the reason for the change.';return}
+   if(Math.abs(v-+cur.score)<0.005){er.textContent='The score is the same as the saved one.';return}
+   btn.disabled=true;
+   const u=await sb.from('appraisals').update({score:v,updated_at:new Date().toISOString()}).eq('id',cur.id);
+   if(u.error){btn.disabled=false;er.textContent='Could not save: '+u.error.message;return}
+   const hi=await sb.from('appraisal_history').insert({appraisal_id:cur.id,emp_no:cur.emp_no,year:cur.year,old_score:cur.score,new_score:v,reason:rs});
+   if(hi.error){await sb.from('appraisals').update({score:cur.score}).eq('id',cur.id);btn.disabled=false;er.textContent='Could not record the history, so the change was undone: '+hi.error.message;return}
+   logAct('edit','appraisal',NM(e)+' ('+e.no+')',cur.year+': '+apFmt(+cur.score)+' to '+apFmt(v)+', reason: '+rs);
+  }else{
+   const y=+o.querySelector('#apy').value;if(!(y>=2000&&y<=2100)){er.textContent='Enter a valid year.';return}
+   if((AP.rows||[]).some(r=>apNo(r.emp_no)===apNo(e.no)&&r.year===y)){er.textContent='This employee already has a '+y+' appraisal. Use EDIT LATEST to change it.';return}
+   btn.disabled=true;
+   const ins=await sb.from('appraisals').insert({emp_no:String(e.no),year:y,score:v,evaluator:o.querySelector('#ape').value.trim()||null,remark:o.querySelector('#apm').value.trim()||null}).select().single();
+   if(ins.error){btn.disabled=false;er.textContent='Could not save: '+ins.error.message;return}
+   await sb.from('appraisal_history').insert({appraisal_id:ins.data.id,emp_no:String(e.no),year:y,old_score:null,new_score:v,reason:'Added'});
+   logAct('add','appraisal',NM(e)+' ('+e.no+')',y+': '+apFmt(v));
+  }
+  o.remove();await apLoad(true);toast('Appraisal saved');
+  if(document.getElementById('pbody')&&typeof profId!=='undefined'&&profId===e.id)apProf(e);
+ };
+}
+function apScreen(){
+ const o=apOv(`<h3 style="margin:0 0 6px">Add appraisals</h3><div class="mini" style="margin-bottom:10px">Owner only</div>
+ <button type="button" class="save" id="apimp" style="width:100%">Import the ALL-Staff Excel sheet</button><div class="mini" style="margin:6px 0 14px">Preview first. Nothing is written until you tap Import. "Under process" and #N/A get no rating.</div>
+ <button type="button" class="save" id="apone" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Add one by one</button><div class="mini" style="margin:6px 0 14px">Type the employee number, score, evaluator and year. Same dialog as on the employee card.</div>
+ <input type="file" id="apfile" accept=".xlsx,.xls" style="display:none"><button type="button" class="save" id="apclose" style="width:100%;background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent)">Close</button>`);
+ o.querySelector('#apclose').onclick=()=>o.remove();
+ o.querySelector('#apone').onclick=()=>apPick();
+ const f=o.querySelector('#apfile');o.querySelector('#apimp').onclick=()=>{f.value='';f.click()};
+ f.onchange=()=>{if(f.files[0])apImport(f.files[0])};
+ apLoad();
+}
+function apPick(){
+ const o=apOv(`<h3 style="margin:0 0 8px">Add one by one</h3><label class="mini">Employee number</label><input id="apn" type="text" inputmode="numeric" autocomplete="off" style="${apInp}"><div id="apnm" class="mini" style="min-height:18px;margin-bottom:8px"></div><div id="aperr" style="color:#d64545;min-height:18px"></div><button type="button" class="save" id="apgo" style="width:100%;margin-bottom:8px">Next</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
+ const n=o.querySelector('#apn'),nm=o.querySelector('#apnm'),find=()=>data.find(x=>apNo(x.no)===apNo(n.value));
+ n.oninput=()=>{const e=find();nm.textContent=e?NM(e)+' \u00b7 '+(e.title||''):''};
+ o.querySelector('#apcan').onclick=()=>o.remove();
+ o.querySelector('#apgo').onclick=async()=>{const e=find();if(!e){o.querySelector('#aperr').textContent='No employee has that number.';return}await apLoad();o.remove();apForm(e,null)};
+ setTimeout(()=>n.focus(),60);
+}
+async function apImport(file){
+ if(typeof XLSX==='undefined'){alert('The Excel library did not load. Check the internet connection and try again.');return}
+ await apLoad();
+ const o=apOv('<h3 style="margin:0 0 8px">Reading the sheet\u2026</h3>');
+ let wb;try{wb=XLSX.read(await file.arrayBuffer(),{type:'array'})}catch(x){o.remove();alert('Could not read this file: '+x.message);return}
+ const nmS=wb.SheetNames.find(n=>/^all[\s-]*staff$/i.test(n.trim()));
+ if(!nmS){o.remove();alert('No sheet named ALL-Staff was found in this file.');return}
+ const A=XLSX.utils.sheet_to_json(wb.Sheets[nmS],{header:1,defval:''}),hi=A.findIndex(r=>r.some(c=>/^emp\.?\s*id/i.test(String(c).trim())));
+ if(hi<0){o.remove();alert('The ALL-Staff sheet has no EMP ID column.');return}
+ const H=A[hi].map(c=>String(c).replace(/\s+/g,' ').trim().toLowerCase()),ix=k=>H.findIndex(c=>c.startsWith(k));
+ const iN=ix('emp'),iS=ix('score'),iG=ix('grade'),iE=ix('evaluator'),iR=ix('remark'),iNm=ix('name');
+ const sc=v=>{if(typeof v==='number')return v<=1.0000001?Math.round(v*10000)/100:Math.round(v*100)/100;const t=String(v).trim().replace('%','');return /^\d+(\.\d+)?$/.test(t)?(+t<=1?Math.round(+t*10000)/100:Math.round(+t*100)/100):null};
+ const R=[],NO=[],UNK=[],SW=[],DUP=[];const seen=new Set();let read=0;
+ for(const r of A.slice(hi+1)){
+  const raw=String(r[iN]).trim();if(!raw)continue;read++;
+  const no=apNo(raw),e=data.find(x=>apNo(x.no)===no);
+  let s=r[iS],g=r[iG],swapped=false;
+  if(typeof g==='number'&&typeof s==='string'&&/[a-z]/i.test(s)&&!/under\s*process/i.test(s)){const t=s;s=g;g=t;swapped=true}
+  const v=sc(s);
+  if(!e){UNK.push(raw);continue}
+  if(v==null||v<0||v>100){NO.push(e);continue}
+  if(seen.has(no)){DUP.push(e);continue}seen.add(no);
+  if(swapped)SW.push(e);
+  R.push({e,v,ev:String(r[iE]||'').trim(),rm:String(r[iR]||'').trim(),swapped,sg:String(g||'').trim()});
+ }
+ const yDef=new Date().getFullYear();
+ const view=()=>{const yr=+((o.querySelector('#apyr')||{}).value||yDef);const ex=new Set((AP.rows||[]).filter(r=>r.year===yr).map(r=>apNo(r.emp_no)));
+  const ok=R.filter(x=>!ex.has(apNo(x.e.no))),skip=R.length-ok.length;
+  const byG={};ok.forEach(x=>{const g=apGrade(x.v);byG[g]=(byG[g]||0)+1});
+  const mism=ok.filter(x=>x.sg&&/^[a-z]/i.test(x.sg)&&x.sg.toLowerCase().replace(/\s/g,'')!==apGrade(x.v).toLowerCase().replace(/\s/g,'')).length;
+  o.firstChild.innerHTML=`<h3 style="margin:0 0 6px">Preview \u00b7 nothing written yet</h3><label class="mini">Appraisal year</label><input id="apyr" type="number" inputmode="numeric" value="${yr}" style="${apInp}">
+  <div class="kv"><span>Rows read</span><div>${read}</div><span>Will be added</span><div><b>${ok.length}</b></div><span>Already has ${yr}</span><div>${skip} (kept, use EDIT LATEST to change)</div><span>No rating (Under process or #N/A)</span><div>${NO.length}</div><span>Employee number not in the app</span><div>${UNK.length}${UNK.length?' ('+esc(UNK.slice(0,12).join(', '))+(UNK.length>12?' \u2026':'')+')':''}</div><span>Score and grade columns swapped</span><div>${SW.length}${SW.length?' (read correctly: '+esc(SW.slice(0,10).map(e=>e.no).join(', '))+')':''}</div><span>Repeated employee number</span><div>${DUP.length}</div><span>Grade differs from the matrix</span><div>${mism} (the grade is recalculated from the score)</div></div>
+  <div class="mini" style="margin:8px 0">${Object.keys(byG).map(g=>g+': '+byG[g]).join(' \u00b7 ')}</div>
+  <div style="max-height:30vh;overflow:auto;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px">${ok.slice(0,60).map(x=>`<tr><td style="padding:5px 8px">${esc(x.e.no)}</td><td style="padding:5px 8px">${esc(NM(x.e))}</td><td style="padding:5px 8px;text-align:right"><b>${apFmt(x.v)}</b></td><td style="padding:5px 8px">${apChip(apGrade(x.v),1)}</td></tr>`).join('')}${ok.length>60?`<tr><td colspan="4" class="mini" style="padding:6px 8px">and ${ok.length-60} more</td></tr>`:''}</table></div>
+  <div id="aperr" style="color:#d64545;min-height:18px;margin:6px 0"></div>
+  <button type="button" class="save" id="apdo" style="width:100%;margin-bottom:8px"${ok.length?'':' disabled'}>Import ${ok.length} appraisals</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`;
+  o.querySelector('#apyr').onchange=view;o.querySelector('#apcan').onclick=()=>o.remove();
+  o.querySelector('#apdo').onclick=async()=>{
+   if(!(yr>=2000&&yr<=2100)){o.querySelector('#aperr').textContent='Enter a valid year.';return}
+   if(!(await UIC('Import '+ok.length+' appraisals for '+yr+'? Existing ones are not changed.')))return;
+   const b=o.querySelector('#apdo');b.disabled=true;b.textContent='Importing\u2026';
+   let done=0;const recs=ok.map(x=>({emp_no:String(x.e.no),year:yr,score:x.v,evaluator:x.ev||null,remark:x.rm||null}));
+   for(let i=0;i<recs.length;i+=100){const q=await sb.from('appraisals').insert(recs.slice(i,i+100)).select('id,emp_no,year,score');
+    if(q.error){o.querySelector('#aperr').textContent='Stopped after '+done+' rows: '+q.error.message;b.disabled=false;b.textContent='Import again';await apLoad(true);return}
+    await sb.from('appraisal_history').insert(q.data.map(r=>({appraisal_id:r.id,emp_no:r.emp_no,year:r.year,old_score:null,new_score:r.score,reason:'Imported from ALL-Staff sheet'})));done+=q.data.length}
+   logAct('add','appraisals','import ALL-Staff',done+' appraisals for '+yr);
+   await apLoad(true);o.remove();toast(done+' appraisals imported');
+  };
+ };
+ view();
+}
 const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
 (function(){
@@ -1536,7 +1700,7 @@ function openProf(id){
  {const od=overdueOf(e);if(od){h+=`<div class="psec"><h3 style="color:#d64545">Overdue return</h3><div>Leave ended ${od.l.to}. Expected back <b>${od.ret}</b>, ${od.days} day(s) ago, and still marked On leave.</div>${P.edit?`<div class="row lrow" style="margin-top:6px"><button type="button" data-ov="ext">Extend leave</button><button type="button" class="save" data-ov="back">Mark as returned</button></div>`:''}</div>`}}
  if(inNotice(e)&&P.edit){h+=`<div class="psec"><h3>Early release</h3><div class="mini">${e.erState==='requested'?'Early release requested, waiting for approval.':'No early release request.'}</div><div class="row lrow" style="margin-top:6px">${e.erState==='requested'?'<button type="button" data-er="cancel">Withdraw request</button>':'<button type="button" data-er="req">Record request</button>'}${P.approve?'<button type="button" class="save" data-er="grant">Grant early release</button>':''}</div></div>`}
  if(canShare())h+=`<div style="margin-top:14px"><button type="button" class="save" data-sh="emp|${esc(e.id)}" style="width:100%">Share</button></div>`;
- $('#pbody').innerHTML=h;
+ $('#pbody').innerHTML=h;try{apProf(e)}catch(_e){console.warn(_e)}
  profLinks(e);
  try{profSecShare(e)}catch(_e){console.warn(_e)}
 {const cs=$('#costsel');if(cs)cs.onchange=()=>{const old=e.costDept||e.dept;e.costDept=cs.value;save();logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','cost allocation: '+old+' -> '+cs.value);toast('Cost allocation saved')}}
@@ -1551,7 +1715,7 @@ function openProf(id){
 /* ===== Share one section of the employee card (header + that section only) ===== */
 function profSecShare(e){
  const root=$('#pbody');if(!root||!canShare())return;
- const SKIP=/^\s*(Overdue return|Early release|Cost allocation)/i;
+ const SKIP=/^\s*(Overdue return|Early release|Cost allocation|Performance appraisal)/i;
  const secs=[...root.querySelectorAll(':scope > .psec')].filter(x=>{const h=x.querySelector('h3');return h&&!SKIP.test(h.textContent)});
  secs.forEach((sec,i)=>{
   if(/^\s*Attendance calendar/i.test(sec.querySelector('h3').textContent))return;
@@ -1671,7 +1835,7 @@ async function erAct(e,a){
   if(!(await UIC('Grant early release to '+NM(e)+'? The status becomes Inactive now.')))return;
   e.erState='granted';e.erDate=ymd(new Date());e.status='Inactive';logAct('edit','employee',NM(e),'early release granted, status Inactive');save();render();openProf(e.id);toast(NM(e)+': Inactive (early release)')}
 }
-const pbHtml=()=>$('#pbody').innerHTML.replace(/<button[^>]*id="pback"[^>]*>[^<]*<\/button>/,'');
+const pbHtml=()=>{const c=$('#pbody').cloneNode(true);const a=c.querySelector('#apsec');if(a)a.remove();return c.innerHTML.replace(/<button[^>]*id="pback"[^>]*>[^<]*<\/button>/,'')};
 /* Salary choice for Share / Print / PDF: only users who may see salaries get the choice; default is Without */
 function askSal(cb){
  if(!P.payroll){cb(false);return}
@@ -5105,7 +5269,7 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-324) */
+/* Wire Marks: role emblems (team-325) */
 const WM_D={
 owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
 admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
@@ -5239,7 +5403,7 @@ function stgOpen(){
  +sec('Appearance',row('theme','Theme','Day, Night and other colour themes. Saved on this device.','Change'))
  +sec('Account',row('chpw','Change my password','','Change')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
  +(P.owner?sec('Data \u00b7 owner only',row('exp','Backup: Export data','All data in one Excel file','Export')+row('imp','Backup: Import data','Replaces current data. A full backup is downloaded first.','Import')+row('bph','Bulk photo upload','ZIP or images named by employee number','Open')):'')
- +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
+ +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+row('ap','Appraisals','Import and add scores, owner only','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
  +'<input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">';
  document.body.appendChild(o);
  (async()=>{try{if(await bioAvail()){const s=document.getElementById('stgbio');if(s)s.outerHTML=row('bio','Face ID / fingerprint unlock','This phone only','').replace('<i> \u203a</i>','<i>'+(hb()?'On':'Set up')+' \u203a</i>')}}catch(e){}})();
@@ -5255,6 +5419,7 @@ function stgOpen(){
   if(k==='imp'){if(!P.owner)return;const f=document.getElementById('stgimp');if(f)f.click();return}
   if(k==='bph'){if(!P.owner)return;o.remove();bphOpen();return}
   if(k==='usr'||k==='pwr'){if(!P.owner)return;go(8);return}
+  if(k==='ap'){if(!P.owner)return;apScreen();return}
   if(k==='lv'){if(!P.owner)return;go(2);return}
   if(k==='pay'){if(!P.payroll)return;go(3);return}
  });
