@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-325 -->
+<!-- build: team-326 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1275,6 +1275,46 @@ async function apImport(file){
   };
  };
  view();
+}
+
+/* ===== Instant open: show the saved copy at once (read only) while the fresh data loads. Owner-only data (payroll, overtime, appraisals, salary) is never shown from the saved copy. ===== */
+(function(){
+ const css=document.createElement('style');css.id='instcss';
+ css.textContent='#scstrip{display:none;justify-content:space-between;align-items:center;padding:7px 16px;font-size:12px;color:var(--mute)}body.sc #scstrip{display:flex}'
+ +'body.sc header{position:relative}body.sc header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#c9a24a,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:scrun 1.2s linear infinite}'
+ +'@keyframes scrun{0%{background-position:-40% 0}100%{background-position:140% 0}}'
+ +'.skc{background:var(--card);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);border-radius:16px;padding:16px;margin:12px}.skc h3{margin:0 0 10px}'
+ +'.skb{height:12px;border-radius:7px;margin:9px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 8%,transparent) 25%,color-mix(in srgb,var(--ink) 16%,transparent) 50%,color-mix(in srgb,var(--ink) 8%,transparent) 75%);background-size:200% 100%;animation:skrun 1.3s linear infinite}'
+ +'.skt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.skt i{display:block;height:62px;border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 8%,transparent) 25%,color-mix(in srgb,var(--ink) 16%,transparent) 50%,color-mix(in srgb,var(--ink) 8%,transparent) 75%);background-size:200% 100%;animation:skrun 1.3s linear infinite}'
+ +'@keyframes skrun{0%{background-position:200% 0}100%{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.skb,.skt i,body.sc header::after{animation:none}}@media print{#scstrip{display:none!important}}';
+ document.head.appendChild(css);
+ const m=document.getElementById('main');if(m&&!document.getElementById('scstrip')){const s=document.createElement('div');s.id='scstrip';m.parentNode.insertBefore(s,m)}
+})();
+const SNAPME='staffmanager.snapme';
+function scAgo(t){const m=Math.floor((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'}
+function skelShow(){const m=document.getElementById('main');if(!m||m.children.length)return;
+ m.innerHTML='<div class="skc"><h3>Today\u2019s attendance</h3><div class="skt"><i></i><i></i><i></i></div></div><div class="skc"><h3>Needs attention</h3><div class="skb" style="width:90%"></div><div class="skb" style="width:70%"></div></div><div class="skc"><h3>Leave</h3><div class="skb" style="width:55%"></div><div class="skb" style="width:38%"></div></div>';m.dataset.skel='1'}
+function skelHide(){const m=document.getElementById('main');if(m&&m.dataset.skel){m.innerHTML='';delete m.dataset.skel}}
+function snapMeSave(){try{if(me&&session&&!me.must_change_pw&&!me.disabled&&!me.suspended&&(isAdm(me.role)||me.approved))localStorage.setItem(SNAPME,JSON.stringify({uid:session.user.id,me:me,at:Date.now()}))}catch(e){}}
+window.__instOn=false;
+function instantOpen(s){
+ let j=null;try{j=JSON.parse(localStorage.getItem(SNAPME)||'null')}catch(e){}
+ if(!j||j.uid!==s.user.id||!j.me||!(Date.now()-j.at<7*864e5))return false;
+ if(j.me.must_change_pw||j.me.disabled||j.me.suspended||(!isAdm(j.me.role)&&!j.me.approved))return false;
+ if(!Array.isArray(data)||!data.length)return false;
+ session=s;me=j.me;window.__instP=true;setP();
+ hideAuth();skelHide();tab=P.edit&&!P.self?11:0;
+ try{render()}catch(e){console.warn('instant render',e);P={owner:false,admin:false,edit:false,approve:false,payroll:false,payslip:false,sup:false,self:false,att:false,permit:false,gp:false};me=null;return false}
+ const st=document.getElementById('scstrip');if(st)st.innerHTML='<span>Saved copy from '+scAgo(j.at)+'</span><span>Updating\u2026</span>';
+ document.body.classList.add('sc');window.__instOn=true;window.__instP=true;return true;
+}
+function instantDone(){window.__instOn=false;window.__instP=false;document.body.classList.remove('sc');const st=document.getElementById('scstrip');if(st)st.innerHTML=''}
+document.addEventListener('click',e=>{if(!window.__instOn)return;if(e.target.closest&&e.target.closest('#auth'))return;e.preventDefault();e.stopPropagation();try{toast('Updating, one moment')}catch(x){}},true);
+document.addEventListener('submit',e=>{if(window.__instOn){e.preventDefault();e.stopPropagation()}},true);
+async function enterApp(s){
+ await new Promise(r=>setTimeout(r,0));
+ try{instantOpen(s)}catch(e){console.warn('instant',e);window.__instOn=false;document.body.classList.remove('sc')}
+ try{return await enterApp0(s)}finally{instantDone()}
 }
 const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
@@ -5009,7 +5049,7 @@ const setP=()=>{if(!me){P={owner:false,admin:false,edit:false,approve:false,payr
  const lead=(()=>{try{const e=myEmp();return !!e&&Object.keys(ORG.team||{}).some(k=>ORG.team[k]===e.id)}catch(x){return false}})();
  P={owner:r==='owner',admin:a,edit:a||!!me.can_edit||!!me.can_hr,emp:r==='owner'||!!me.can_edit||!!me.can_hr,punch:r==='owner'||!!me.can_attendance,approve:a||!!me.can_approve_leave||r==='supervisor'||lead,payroll:r==='owner'||!!me.can_payroll,payslip:!!me.can_payslip,sup:r==='supervisor'||lead,self:r==='employee'&&!me.can_hr&&!me.can_attendance&&!me.can_payroll&&!me.can_planning&&!me.can_permits&&!lead,permit:!!me.can_permits&&r!=='owner'&&r!=='admin'};
  P.gp=P.owner||P.permit;P.hsEdit=P.owner||!!me.can_housing;P.hs=P.hsEdit||r==='admin';P.flEdit=P.owner||!!me.can_fleet;P.fl=P.flEdit||r==='admin';
- P.att=P.edit||P.sup;try{document.body.classList.toggle('gonly',gOnly())}catch(e){}try{emWatch()}catch(e){}cuProbe()};
+ P.att=P.edit||P.sup;try{document.body.classList.toggle('gonly',gOnly())}catch(e){}try{emWatch()}catch(e){}if(window.__instP){P.owner=false;P.payroll=false;P.payslip=false}try{cuProbe()}catch(e){console.warn('cuProbe',e)}};
 const enc={
  employees:()=>data.map(e=>({id:e.id,no:e.no||'',ar:e.ar||'',en:e.en||'',title:e.title||'',dept:e.dept||'',team:e.team||'',status:e.status||'Active',phone:e.phone||'',email:e.email||'',photo:e.phPath?('ph:'+e.phPath):(e.photo||''),civil:e.civil||'',civil_exp:e.civilExp||'',nat:e.nat||'',hire_date:e.hire||null,cost_dept:e.costDept||null,notice_end:e.noticeEnd||'',term_date:e.termDate||'',er_state:e.erState||'',er_date:e.erDate||'',shift:e.shift||'',notes:e.notes||''})),
  attendance:()=>{const r=[];Object.keys(att).forEach(d=>Object.keys(att[d]).forEach(id=>{const x=att[d][id]||{};if(x.in||x.out)r.push({day:d,emp_id:id,check_in:x.in||'',check_out:x.out||'',out_next:!!x.on})}));return r},
@@ -5269,7 +5309,7 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-325) */
+/* Wire Marks: role emblems (team-326) */
 const WM_D={
 owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
 admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
@@ -5677,10 +5717,10 @@ function forcePwChange(){return new Promise(res=>{
    w.remove();res()
   }catch(e){er.textContent='Connection problem. Try again.';g.disabled=false}
  }})}
-async function enterApp(s){
+async function enterApp0(s){
  session=s;
  try{await sb.rpc('claim_admin')}catch(e){}
- await pullMe();
+ await pullMe();snapMeSave();window.__instP=false;if(window.__instOn)setP();
  if(me&&me.must_change_pw){await forcePwChange();await pullMe()}
  try{const tk=localStorage.getItem('staffmanager.invite');if(tk){localStorage.removeItem('staffmanager.invite');const rc=await sb.rpc('claim_invite',{tok:tk});if(rc.data&&rc.data.ok)await pullMe()}}catch(e){console.warn('claim invite',e)}
  if(!me||(!isAdm(me.role)&&!me.approved)){showPending();return}
@@ -5744,12 +5784,13 @@ async function boot(){
   removeItem:k=>{try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}}};
  try{$('#arem').checked=remOn();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:authStore}});
+ try{if(Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)||k==='sm.auth'))skelShow()}catch(e){}
  const ivtok=new URLSearchParams(location.search).get('invite');
  if(ivtok){try{localStorage.setItem('staffmanager.invite',ivtok)}catch(e){}}
  const{data:{session:s}}=await sb.auth.getSession();
  if(s){try{if(bioGet())await bioLock();await enterApp(s);return}catch(e){console.warn('boot',e)}}
  if(ivtok){showInvite(ivtok);return}
- wipeLocal();showAuth();
+ skelHide();wipeLocal();showAuth();
 }
 /* invite landing: shows the role, a live countdown to expiry, Accept (goes to sign-up), and a notes field to ask a question or decline */
 function showInvite(tok){
