@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-320 -->
+<!-- build: team-321 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -312,7 +312,14 @@ html.dark{--wm-cmd-a:#c9b8ff;--wm-cmd-b:#7a5cff;--wm-ppl-a:#8cf2cf;--wm-ppl-b:#0
 .wmh{opacity:.28}.wmh.wm-cmd{fill:var(--wm-cmd-a)}.wmh.wm-ppl{fill:var(--wm-ppl-a)}.wmh.wm-fin{fill:var(--wm-fin-a)}.wmh.wm-ops{fill:var(--wm-ops-a)}
 html.dark .wm svg{filter:drop-shadow(0 0 3px #7fa6ff55)}
 .wmr{margin-left:auto;padding-left:6px}.wmw{position:relative;display:inline-block;line-height:0}.wmb{position:absolute;right:-7px;bottom:-7px;background:var(--card);border-radius:50%;box-shadow:0 0 0 1px var(--line);padding:2px;line-height:0}.wmi{margin-right:5px;transform:translateY(-1px)}
-@media print{.wm{display:none!important}}</style></head>
+@media print{.wm{display:none!important}}</style><style id="dlgcss">#dlgbg{position:fixed;inset:0;background:rgba(10,30,50,.5);z-index:10000;display:flex;align-items:flex-end;justify-content:center}
+#dlgbg .ds{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:12px 18px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+#dlgbg .dg{width:40px;height:4px;background:var(--line);border-radius:3px;margin:0 auto 14px}
+#dlgbg .di{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-bottom:10px;background:var(--okb);color:var(--ok)}
+#dlgbg .di.er{background:#fde4e4;color:var(--red)}html.dark #dlgbg .di.er{background:#4a2020}
+#dlgbg h3{margin:0 0 6px;font-size:18px}#dlgbg p{margin:0 0 14px;color:var(--mute);line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto}
+#dlgbg button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;background:var(--pri);color:var(--onpri,#fff)}
+@media print{#dlgbg{display:none!important}}</style></head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
 <header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="ref" type="button" title="Refresh data and app">⟳<span class="rft"> Refresh</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
@@ -1060,6 +1067,23 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
  i.addEventListener('input',()=>{const c=C[tab];if(!c)return;c.s(i.value);render()});
  const st=document.createElement('style');st.textContent='#hmq,#hbq,#gpq,#fvq{display:none!important}';document.head.appendChild(st);
  const r1=render;render=function(){const x=r1.apply(this,arguments);const c=C[tab];w.style.display=c?'':'none';if(c){if(i.placeholder!==c.ph)i.placeholder=c.ph;const v=c.g()||'';if(i.value!==v)i.value=v}return x};
+})();
+
+/* In-app notice sheet: replaces the browser alert box. Same message text. Shown one at a time, never blocks the page. */
+(function(){
+ const Q=[];let open=false;
+ function next(){if(open||!Q.length)return;open=true;const m=Q.shift();
+  const er=/^(could not|can.?t|cannot|failed|error|import stopped|not allowed|only )/i.test(m)||/(could not|failed|error)/i.test(m.slice(0,60));
+  const bg=document.createElement('div');bg.id='dlgbg';bg.setAttribute('role','alertdialog');
+  const ds=document.createElement('div');ds.className='ds';
+  ds.innerHTML='<div class="dg"></div><div class="di'+(er?' er':'')+'">'+(er?'!':'i')+'</div><h3></h3><p></p><button type="button">OK</button>';
+  ds.querySelector('h3').textContent=er?'Could not complete':'Notice';ds.querySelector('p').textContent=m;
+  bg.appendChild(ds);document.body.appendChild(bg);
+  const close=()=>{bg.remove();open=false;setTimeout(next,0)};
+  ds.querySelector('button').addEventListener('click',close);
+  bg.addEventListener('click',e=>{if(e.target===bg)close()});
+ }
+ window.alert=function(m){Q.push(String(m==null?'':m));next()};
 })();
 const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
@@ -5054,7 +5078,7 @@ async function checkPending(){
 /* ===== My employee card (account linked to employee number) ===== */
 const normNo=v=>String(v||'').trim().toLowerCase();
 const myEmp=()=>me&&me.emp_no?data.find(x=>normNo(x.no)===normNo(me.emp_no))||null:null;
-/* Wire Marks: role emblems (team-320) */
+/* Wire Marks: role emblems (team-321) */
 const WM_D={
 owner:{f:'cmd',L:[[[0,3],[0,1],[1,2],[2,0],[3,2],[4,1],[4,3],[0,3]]],N:[[2,0,1],[0,1,0],[4,1,0]]},
 admin:{f:'cmd',L:[[[0,0],[4,0],[4,2],[2,4],[0,2],[0,0]]],N:[[2,1.7,1]]},
