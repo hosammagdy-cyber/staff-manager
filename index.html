@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-353 -->
+<!-- build: team-354 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1926,7 +1926,7 @@ function openProf(id){try{recAdd(id)}catch(_e){}
  const el=leaves.filter(x=>x.emp===e.id).sort((a2,b2)=>b2.from.localeCompare(a2.from));
  h+=`<div class="psec"><h3>Leave</h3><div>Annual: <b>${leftOf(e.id,'annual',y)} left</b>${CARRY[e.id]?' (balance on 30 Nov 2026 + 2.5 days per working month - annual leave taken after)':' of '+entitle(e.id,'annual')} \u00b7 Sick: <b>${leftOf(e.id,'sick',y)} left</b> of ${entitle(e.id,'sick')}</div>`;
  if(CARRY[e.id]&&bookedDays(e.id)>0)h+=`<div class="sub">Booked future annual days: <b>${bookedDays(e.id)}</b> \u00b7 Balance after booked leave: <b>${Math.round((leftOf(e.id,'annual',y)-bookedDays(e.id))*1000)/1000}</b></div>`;
- h+=(el.length?el.slice(0,4).map(x=>`<div class="mini">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}${x.status==='Approved'?' \u00b7 returns '+nextWork(x.to):''}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
+ h+=(el.length?el.slice(0,4).map(x=>`<div class="mini" data-lvp="${esc(x.id)}">${TYPES[x.type]} \u00b7 ${x.from}${x.to!==x.from?' \u2192 '+x.to:''} \u00b7 ${x.status}${x.status==='Approved'?' \u00b7 returns '+nextWork(x.to):''}</div>`).join(''):'<div class="mini">No leave requests.</div>')+'</div>';
  if(P.payroll){const c=calc(e,ym);
   h+=`<div class="psec"><h3>Payroll \u00b7 ${monthLabel(ym)} \u00b7 ${cycLabel(ym)}</h3><div>Net: <b>${money(c.net)} ${esc(pay.rules.cur)}</b></div><div class="mini">Basic ${money(c.basic)} + allowances ${money(c.allow)} + overtime ${money(c.otAmt)} + incentives ${money(c.incSum)} \u2212 deductions ${money(c.totalDed)} (incl. unpaid leave ${money(c.unpAmt)}, absence ${money(c.absAmt)})</div></div>`}
  if(P.payroll){const hh=salHist.filter(x=>x.emp===e.id).slice(-8).reverse();if(hh.length)h+=`<div class="psec"><h3>Salary history</h3>${hh.map(x=>`<div class="mini" style="margin-bottom:4px"><b>${esc(x.d)}</b> \u00b7 basic ${money(x.basic)} \u00b7 allowances ${money(x.allow)} \u00b7 deductions ${money(x.ded)}${x.note?' \u00b7 '+esc(x.note):''}</div>`).join('')}</div>`}
@@ -2031,6 +2031,7 @@ window.addEventListener('popstate',()=>{if(retId&&!(history.state&&history.state
 $('#esheet').addEventListener('click',ev=>{
  const t=ev.target.closest&&ev.target.closest('[data-pg],[data-ptid]');if(!t||!profId)return;
  const id=profId,e=data.find(x=>x.id===id);if(!e)return;
+ if(t.dataset.lvp){const lp=t.dataset.lvp;lfPrev(lp).then(ok=>{if(!ok)goFrom(id,2,()=>{TQ[2]=e.no||'';render()},()=>{TQ[2]=''})});return}
  if(t.dataset.ptid){const tid=t.dataset.ptid;goFrom(id,4,()=>{render();viewTask(tid)});return}
  const g=t.dataset.pg;
  if(g==='leave')goFrom(id,2,()=>{TQ[2]=e.no||'';render()},()=>{TQ[2]=''});
@@ -3157,6 +3158,35 @@ function lfOpen(id){
    await refresh()}});
  draw();refresh();
 }
+async function lfPrev(id){
+ const l=leaves.find(x=>x.id===id);if(!l)return false;
+ const e=data.find(x=>x.id===l.emp);if(!e||(attEx(e)&&!P.owner))return false;
+ if(!lfTried)await lfLoad();
+ if(!LFC||!LFC.view)return false;
+ let fs=lfOf(id);
+ if(!fs.length){try{const q=await fetchAll('leave_files',['uploaded_at']);if(q&&q.data){LF=q.data;fs=lfOf(id)}}catch(x){}}
+ if(!fs.length&&LFC.up){lfOpen(id);return true}
+ const old=document.getElementById('lfpv');if(old)old.remove();
+ const w=document.createElement('div');w.className='sheet show';w.id='lfpv';document.body.appendChild(w);
+ w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
+ let cur=0,url='',blobF=null,err='';
+ const head=esc(NM(e))+' \u00b7 '+esc(TYPES[l.type]||l.type)+' '+esc(l.from)+(l.to!==l.from?' \u2192 '+esc(l.to):'')+' \u00b7 '+esc(l.status);
+ const draw=()=>{const f=fs[cur];
+  w.innerHTML='<div class="lc"><h3 style="margin:0 0 4px">Signed leave form</h3><div class="stat">'+head+'</div>'+
+  (fs.length?(fs.length>1?'<div class="row lrow" style="margin-top:8px;flex-wrap:wrap">'+fs.map((x,i)=>'<button type="button" data-pv="'+i+'"'+(i===cur?' class="ub pri"':'')+'>'+esc(x.name.length>26?x.name.slice(0,24)+'\u2026':x.name)+'</button>').join('')+'</div>':'<small class="bl" style="display:block;margin-top:6px;word-break:break-all">'+esc(f.name)+'</small>')+
+   '<div id="lfpb" style="margin-top:8px;min-height:120px;text-align:center">'+(err?'<span style="color:#d64545">'+esc(err)+'</span>':url?(/^image\//.test(f.mime||'')?'<img src="'+url+'" style="max-width:100%;max-height:60vh;border-radius:10px">':'<iframe src="'+url+'" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>'):'<small class="bl">Loading\u2026</small>')+'</div>'
+   :'<div class="arow" style="margin-top:10px"><b>No signed form uploaded for this leave yet.</b><small class="bl">Only the Owner and HR can upload one.</small></div>')+
+  '<div class="row lrow" style="margin-top:10px">'+(url?'<button type="button" data-pv="full">Full screen</button>':'')+(LFC.up?'<button type="button" data-pv="up">Add / manage files</button>':'')+'<button type="button" data-pv="x">Close</button></div></div>'};
+ const load=async()=>{const f=fs[cur];if(!f)return;url='';err='';draw();
+  try{const r=await sb.storage.from('leave-docs').download(f.path);if(r.error||!r.data)throw new Error((r.error&&r.error.message)||'no data');
+   blobF=new Blob([r.data],{type:f.mime||r.data.type||'application/octet-stream'});url=URL.createObjectURL(blobF)}catch(x){err='Could not open the file: '+x.message}
+  draw()};
+ w.addEventListener('click',ev=>{const b=ev.target.closest('[data-pv]');if(!b)return;const k=b.dataset.pv;
+  if(k==='x'){if(url)URL.revokeObjectURL(url);w.remove();return}
+  if(k==='up'){w.remove();lfOpen(id);return}
+  if(k==='full'){lfView(fs[cur],url);return}
+  const i=+k;if(i!==cur){if(url)URL.revokeObjectURL(url);cur=i;load()}});
+ draw();load();return true}
 function lvLast(e){if(!(P.owner||P.edit||P.approve||P.admin)||attEx(e))return'';let b=null;leaves.forEach(l=>{if(l.emp===e.id&&l.status!=='Rejected'&&(!b||l.from>b.from))b=l});if(!b)return'<small class="lastlv">Last leave: none</small>';return'<small class="lastlv">Last leave: '+esc(TYPES[b.type]||b.type)+' \u00b7 '+esc(b.from)+(b.to!==b.from?' \u2192 '+esc(b.to):'')+' \u00b7 <span class="lvst '+esc(b.status)+'">'+esc(b.status)+'</span></small>'}
 function lfBulk(){
  if(!LFC||!LFC.up)return;
