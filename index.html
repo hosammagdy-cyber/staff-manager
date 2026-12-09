@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-336 -->
+<!-- build: team-335 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -7453,10 +7453,9 @@ function renderAssistant(){
  asLog();
  $('#assend').onclick=asSend;$('#asq').onkeydown=e=>{if(e.key==='Enter')asSend()};
  $('#main').querySelector('.asw').onclick=e=>{const g=e.target.closest('[data-asgo]');if(g){tab=+g.dataset.asgo;resOnly=false;render();return}const h=e.target.closest('[data-ashint]');if(h){$('#asq').value=h.dataset.ashint;asSend()}}}
-{const st3=document.createElement('style');st3.textContent='#asb2{background:rgba(255,255,255,.2);border:0;color:#fff;padding:5px 8px;border-radius:8px;cursor:pointer;flex:none;line-height:1.2}';document.head.appendChild(st3)}
-function asBubble(){let b=document.getElementById('asb2');const on=!!session&&allow(15)&&tab!==15;
+function asBubble(){let b=document.getElementById('asb');const on=!!session&&allow(15)&&tab!==15;
  if(!on){if(b)b.style.display='none';return}
- if(!b){b=document.createElement('button');b.id='asb2';b.type='button';b.title='Assistant';b.setAttribute('aria-label','Assistant');b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px">'+tabs[15][1]+'</svg>';b.onclick=()=>{tab=15;resOnly=false;render()};const h=document.getElementById('sch');if(h&&h.parentNode)h.parentNode.insertBefore(b,h.nextSibling);else return}
+ if(!b){b=document.createElement('button');b.id='asb';b.type='button';b.setAttribute('aria-label','Assistant');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+tabs[15][1]+'</svg><span>How can I help you?</span>';b.onclick=()=>{tab=15;resOnly=false;render()};document.body.appendChild(b)}
  b.style.display=''}
 {const st=document.createElement('style');st.textContent='#asb{position:fixed;left:max(14px,calc(50% - 266px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:7px;border:0;border-radius:99px;padding:11px 15px;background:var(--pri);color:var(--onpri,#fff);font:600 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer}.asw{display:flex;flex-direction:column;gap:10px}.aspill{align-self:flex-start;background:#fde8c8;color:#7a4b00;border-radius:99px;padding:3px 11px;font:600 12px system-ui}.aslog{display:flex;flex-direction:column;gap:8px;min-height:240px;max-height:50vh;overflow:auto}.asm{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.4}.asm.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line)}.asm.me{align-self:flex-end;background:var(--pri);color:var(--onpri,#fff)}.asm small{color:var(--mut,#667)}.asgo{margin-top:7px;border:1px solid var(--pri);background:none;color:var(--pri);border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.aschips{display:flex;gap:6px;flex-wrap:wrap}.aschips button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:6px 11px;font-size:13px;cursor:pointer}.asin{display:flex;gap:8px}.asin input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--card);color:inherit}.asin button{border:0;background:var(--pri);color:var(--onpri,#fff);border-radius:10px;padding:0 16px;font-weight:600}@media print{#asb{display:none!important}}';document.head.appendChild(st)}
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{asBubble()}catch(e){}return r}}
