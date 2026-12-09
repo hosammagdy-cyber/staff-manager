@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-329 -->
+<!-- build: team-330 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1115,6 +1115,8 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
 
 /* ===== Performance appraisals (owner only). Data lives in owner-only tables appraisals and appraisal_history; kept in memory only, never in the saved copy. ===== */
 const AP={rows:null,hist:null,loading:false,err:''};
+/* who may see appraisals: owner, HR officer, or a project manager (the database also limits PM rows to their own project). Only the owner edits. */
+const apView=()=>{try{return !!P.owner||!!(me&&me.can_hr)||Object.values((ORG&&ORG.proj)||{}).includes(myId())}catch(_){return !!P.owner}};
 const apGrade=s=>s>=90?'Outstanding':s>=70?'Meets Requirement':s>=55?'Needs Improvement':'Unacceptable';
 const apShort=g=>g==='Outstanding'?'Outstanding':g==='Meets Requirement'?'Meets':g==='Needs Improvement'?'Needs impr.':'Unacceptable';
 const apCol=g=>g==='Outstanding'?['#d7f0e3','#0f6b45']:g==='Meets Requirement'?['#e0efe9','#2d6a58']:g==='Needs Improvement'?['#ffe9bf','#8a5a00']:['#fbd9d6','#a3281f'];
@@ -1122,7 +1124,7 @@ const apChip=(g,sh)=>{const c=apCol(g);return `<span style="background:${c[0]};c
 const apNo=v=>{const s=String(v==null?'':v).trim();return /^\d+$/.test(s)?String(parseInt(s,10)):s.toLowerCase()};
 const apFmt=n=>(Math.round(n*100)/100).toFixed(2);
 async function apLoad(force){
- if(!P.owner||!sb)return;if(AP.loading)return;if(AP.rows&&!force)return;AP.loading=true;
+ if(!apView()||!sb)return;if(AP.loading)return;if(AP.rows&&!force)return;AP.loading=true;
  try{const a=await sb.from('appraisals').select('*').order('year');if(a.error)throw a.error;
   const h=await sb.from('appraisal_history').select('*').order('changed_at',{ascending:false});if(h.error)throw h.error;
   AP.rows=a.data||[];AP.hist=h.data||[];AP.err=''}catch(e){AP.err=e.message||String(e);AP.rows=AP.rows||[];AP.hist=AP.hist||[]}
@@ -1141,13 +1143,13 @@ function apChart(list){
  return s+'</svg>';
 }
 function apProf(e){
- if(!P.owner)return;const host=document.getElementById('pbody');if(!host)return;
+ if(!apView())return;const host=document.getElementById('pbody');if(!host)return;
  let box=document.getElementById('apsec');
  if(!box){box=document.createElement('div');box.id='apsec';box.className='psec';const sh=host.querySelector('[data-sh^="emp|"]');const anchor=sh?sh.parentElement:null;if(anchor)host.insertBefore(box,anchor);else host.appendChild(box)}
- if(!AP.rows){box.innerHTML='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">Owner only</span></h3><div class="mini">Loading\u2026</div>';apLoad();return}
+ if(!AP.rows){box.innerHTML='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">'+(P.owner?'Owner only':'View only')+'</span></h3><div class="mini">Loading\u2026</div>';apLoad();return}
  const rows=AP.rows.filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year),last=rows[rows.length-1];
  const hist=(AP.hist||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)&&r.old_score!=null);
- let h='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">Owner only</span></h3>';
+ let h='<h3>Performance appraisal <span style="background:#ece3ff;color:#4b2fa3;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:6px">'+(P.owner?'Owner only':'View only')+'</span></h3>';
  if(AP.err)h+=`<div class="mini" style="color:#d64545">Could not load appraisals: ${esc(AP.err)}</div>`;
  if(!rows.length)h+='<div class="mini">No appraisal recorded yet.</div>';
  else{
@@ -1155,8 +1157,8 @@ function apProf(e){
   if(rows.length>1){h+='<h4 style="margin:12px 0 6px">Comparison</h4>'+apChart(rows);
    rows.slice(0,-1).reverse().forEach(r=>{const d=Math.round((+last.score-+r.score)*100)/100;h+=`<div style="display:flex;justify-content:space-between;padding:5px 0"><span>Change ${r.year} to ${last.year}</span><b style="color:${d>=0?'#1f8a5f':'#c0392b'}">${d>=0?'+':''}${apFmt(d)} points</b></div>`})}
   if(rows[0].evaluator||last.evaluator||last.remark)h+=`<div class="mini" style="margin-top:6px">${last.evaluator?'Evaluator: '+esc(last.evaluator):''}${last.remark?' \u00b7 '+esc(last.remark):''}</div>`}
- h+=`<div class="row lrow" style="margin-top:10px;flex-direction:column;gap:8px"><button type="button" class="save" data-apadd="${esc(e.id)}" style="width:100%">ADD NEW</button>${last?`<button type="button" class="save" data-apedit="${esc(e.id)}" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">EDIT LATEST</button>`:''}</div>`;
- if(last)h+=`<button type="button" class="save" data-aprate="1" style="width:100%;margin-top:8px;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">RATE ITEMS</button>`;
+ if(P.owner)h+=`<div class="row lrow" style="margin-top:10px;flex-direction:column;gap:8px"><button type="button" class="save" data-apadd="${esc(e.id)}" style="width:100%">ADD NEW</button>${last?`<button type="button" class="save" data-apedit="${esc(e.id)}" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">EDIT LATEST</button>`:''}</div>`;
+ if(last&&P.owner)h+=`<button type="button" class="save" data-aprate="1" style="width:100%;margin-top:8px;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">RATE ITEMS</button>`;
  if(hist.length)h+='<h4 style="margin:14px 0 4px">History of changes</h4>'+hist.map(x=>`<div style="padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 10%,transparent);display:flex;justify-content:space-between;gap:8px"><span class="mini">${esc(String(x.changed_at).slice(0,10))} \u00b7 ${x.year}</span><span style="text-align:right"><b>${x.old_score==null?'Added at '+apFmt(+x.new_score):'Score '+apFmt(+x.old_score)+' to '+apFmt(+x.new_score)}</b><br><span class="mini">Reason: ${esc(x.reason)}</span></span></div>`).join('');
  box.innerHTML=h;
  const a=box.querySelector('[data-apadd]');if(a)a.onclick=()=>apForm(e,null);
@@ -1227,7 +1229,7 @@ function apCalc(tp,R){
 function apTile(e){
  const t=document.getElementById('aptile');if(!t)return;
  const rows=(AP.rows||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year),l=rows[rows.length-1];
- if(!P.owner||!l){t.innerHTML='';return}
+ if(!apView()||!l){t.innerHTML='';return}
  const g=apGrade(+l.score),c=apCol(g);
  t.innerHTML=`<button type="button" id="aptilebtn" aria-label="Open appraisal ${l.year}" style="margin-left:6px;border:0;cursor:pointer;background:${c[0]};color:${c[1]};border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap">${apFmt(+l.score)}% \u00b7 ${esc(apShort(g))}</button>`;
  t.querySelector('#aptilebtn').onclick=()=>{const b=document.getElementById('apsec');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})};
