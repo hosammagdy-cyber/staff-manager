@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-351 -->
+<!-- build: team-352 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -864,7 +864,7 @@ function render(){try{carryLoad()}catch(_c){}
  if(tab==14){renderForms();return}
  if(tab==15){renderAssistant();return}
  const k=q.trim().toLowerCase();
- const base=data.filter(e=>(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k)));
+ const base=data.filter(e=>(P.owner||!attEx(e))&&(!resOnly||resAlertOf(e))&&(!k||[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status].join(' ').toLowerCase().includes(k)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x&&(x!=='On leave'||!isLate(e))).length);cnt['Late from leave']=base.filter(e=>isLate(e)).length;
  const apRes=e=>{const rs=(AP.rows||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year);return rs.length?apGrade(+rs[rs.length-1].score):'Under process'};
@@ -3180,7 +3180,7 @@ function lfBulk(){
    else{ok=false}}
   return{f,no,e,c,ret,lid,ok,why,man:!!mm,add,
    bad:!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)?'Only PDF, JPG or PNG':f.size>5242880?'Over 5 MB':!no?'No employee number at the start of the name':!e?'No employee with number '+no:''}};
- const state=r=>{if(r.bad)return['Skipped: '+r.bad,'#d64545'];if(r.man&&r.why==='Not a leave form, ignored')return['Skipped: not a leave form','#d64545'];
+ const state=r=>{if(r.bad)return['Skipped: '+r.bad,'#d64545'];if(r.e&&r.e.status==='Inactive')return['Employee is inactive, skipped','#6b7280'];if(r.man&&r.why==='Not a leave form, ignored')return['Skipped: not a leave form','#d64545'];
   if(r.add){const a=r.add;
    if(!a.from||!a.to||a.to<a.from)return['Choose the leave dates','#b26a00'];
    if(!a.type)return['Choose the leave type','#b26a00'];
@@ -3205,7 +3205,7 @@ function lfBulk(){
   if(step===1){const rd=ready(),nl=newKeys(rd),dd=nl.filter(r=>impact(r).startsWith('deducts')).length;
    const by={};rd.forEach(r=>{(by[r.e.id]=by[r.e.id]||[]).push(r)});
    w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Confirm</h3><div class="stat">Attach ${rd.length} file${rd.length===1?'':'s'}${nl.length?' and add '+nl.length+' leave'+(nl.length===1?'':'s')+(dd?' ('+dd+' will deduct from the balance)':' (history only)'):''}? Existing leaves are never changed.</div>${Object.values(by).map(g=>`<div class="arow" style="margin:6px 0 0"><b>${esc(NM(g[0].e))}</b>${g.map(r=>`<small class="bl">${r.ret?'Return form':'Leave request form'} \u00b7 ${r.add?'<b>New leave</b> '+esc(addTxt(r.add))+' \u00b7 '+esc(impact(r)):esc(lvTxt(leaves.find(x=>x.id===r.lid)))}</small><small class="bl" style="word-break:break-all">${esc(r.f.name)}</small>`).join('')}</div>`).join('')}<div class="row lrow" style="margin-top:10px"><button type="button" data-lfb="back">Back</button><button type="button" class="primary" data-lfb="go">Yes, attach ${rd.length}${nl.length?' + add '+nl.length:''}</button></div></div>`;return}
-  const rd=ready().length,nw=newKeys(ready()).length,nc=rows.filter(r=>state(r)[0].startsWith('Choose')).length,sk=rows.filter(r=>state(r)[0].startsWith('Skipped')).length,na=rows.length-rd-nc-sk;
+  const rd=ready().length,nw=newKeys(ready()).length,nc=rows.filter(r=>state(r)[0].startsWith('Choose')).length,sk=rows.filter(r=>/^(Skipped|Employee is inactive)/.test(state(r)[0])).length,na=rows.length-rd-nc-sk;
   const grp={};rows.forEach((r,i)=>{const k=r.e?r.e.id:'?'+r.no+r.f.name;(grp[k]=grp[k]||[]).push(i)});
   const tys=Object.keys(TYPES).filter(t=>t!=='sick');
   w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">Bulk attach signed forms</h3><div class="stat">Attaching never changes an existing leave. New leaves can be added from the forms (Approved only when the Direct Manager box is signed).</div>
