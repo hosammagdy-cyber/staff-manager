@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
-<!-- build: team-344 -->
+<!-- build: team-343 -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin><script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
@@ -1196,12 +1196,7 @@ function apProf(e){
  const b=box.querySelector('[data-apedit]');if(b)b.onclick=()=>apForm(e,last);
  const rb=box.querySelector('[data-aprate]');if(rb)rb.onclick=()=>apItems(e,last);
  const xb=box.querySelector('[data-apexp]');if(xb)xb.onclick=()=>apExport(e,last);
- const ssh=box.querySelector('[data-apsh]');if(ssh)ssh.onclick=()=>{if(!apView()||!last||!canShare())return;
-  const nm='Performance appraisal',sum='<div class="psec"><h3>Performance appraisal \u00b7 summary</h3><div class="kv"><span>Year</span><div>'+esc(String(last.year))+'</div><span>Score</span><div>'+apFmt(+last.score)+'%</div><span>Grade</span><div>'+esc(apGrade(+last.score))+'</div>'+(last.evaluator?'<span>Evaluator</span><div>'+esc(last.evaluator)+'</div>':'')+'</div></div>';
-  const full=()=>{const c=box.cloneNode(true);c.querySelectorAll('.apgrid,[data-apsh]').forEach(x=>x.remove());return c.outerHTML};
-  secAsk('Share \u00b7 '+nm,'Summary only: year, score, grade and evaluator. Name, ID, job and department are included.',[['pdf','PDF'],['xlsx','Excel'],['print','Print'],['full','Full appraisal (with history and reasons)\u2026']],k=>{
-   if(k==='full')secAsk('Share \u00b7 Full appraisal','Includes the history of changes and the reasons. Share it only with people allowed to see it.',[['pdf','PDF'],['xlsx','Excel'],['print','Print']],k2=>{try{logAct('export','employee',NM(e)+' ('+(e.no||'')+')','shared full appraisal')}catch(_e){}secShareGo(e,[box],nm,k2,false,full())});
-   else secShareGo(e,[box],nm,k,false,sum)})};
+ const ssh=box.querySelector('[data-apsh]');if(ssh)ssh.onclick=()=>{if(!apView()||!last||!canShare())return;shareTxt('Appraisal \u00b7 '+NM(e),['Year: '+last.year,'Score: '+apFmt(+last.score)+'%','Grade: '+apGrade(+last.score)+(last.evaluator?'\nEvaluator: '+last.evaluator:'')].join('\n'))};
  try{apTile(e)}catch(_x){}
 }
 function apOv(inner){
