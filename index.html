@@ -5108,10 +5108,18 @@ function renderDash(){
  const actL=list.filter(e=>e.status==='Active');
  const ontime=inL.length,leave=lvL.length,notin=niL.length,present=ontime;
  const openT=dashOpenT(list),overdue=openT.filter(t=>t.due&&t.due<today).length;
- const pays=list.map(e=>({e,net:calc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
+ // Cache payroll calculations only for this synchronous render.
+ const renderCache=new Map();
+ const renderCalc=(e,m)=>{
+  let months=renderCache.get(e.id);
+  if(!months){months=new Map();renderCache.set(e.id,months);}
+  if(!months.has(m))months.set(m,calc(e,m));
+  return months.get(m);
+ };
+ const pays=list.map(e=>({e,net:renderCalc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
  const unpToday=id=>leaves.some(l=>l.emp===id&&l.status==='Approved'&&l.type==='unpaid'&&l.from<=today&&today<=l.to);
  let fullDay=0,actDay=0;const dayMap={};
- list.forEach(e=>{const d=calc(e,ym).adaily;fullDay+=d;dayMap[e.id]=d;
+ list.forEach(e=>{const d=renderCalc(e,ym).adaily;fullDay+=d;dayMap[e.id]=d;
   const r=rec(today,e.id),onL=onLeaveToday(e,today);let ded=false;
   if(!isOff(today)&&(!r.in||r.in==='NP'))ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
   if(!ded)actDay+=d});
@@ -5146,7 +5154,7 @@ function renderDash(){
  ${isWeekend(today)?'<small class="bl">Friday is the weekend. Lateness is not applied.</small>':HOLIDAYS[today]?'<small class="bl">'+esc(holName(today))+' - public holiday today.</small>':''}</div>`;
  {const attVals=mTrends.map(m=>{let pres=0;for(let d=1;d<=31;d++){const recs=att[m+'-'+pad(d)];if(!recs)continue;list.forEach(e=>{const r=recs[e.id];if(r&&r.in&&r.in!=='NP')pres++})}const den=list.length*wdElapsed(m);return den?Math.min(100,pres/den*100):0});
  h+=`<div class="arow"><b>Attendance rate \u00b7 last 6 months</b><small class="bl">Present check-ins out of headcount \u00d7 working days (Fridays excluded)${filtered?' \u00b7 follows the filters':''}</small>${sparkLine(attVals,v=>Math.round(v)+'%','var(--ok)')}</div>`;
- if(P.payroll){const otVals=mTrends.map(m=>r2(list.reduce((s2,e)=>{const c=calc(e,m);return s2+c.otN+c.otF+c.otHol},0))),payVals=mTrends.map(m=>r2(list.reduce((s2,e)=>s2+calc(e,m).net,0)));
+ if(P.payroll){const otVals=mTrends.map(m=>r2(list.reduce((s2,e)=>{const c=renderCalc(e,m);return s2+c.otN+c.otF+c.otHol},0))),payVals=mTrends.map(m=>r2(list.reduce((s2,e)=>s2+renderCalc(e,m).net,0)));
  h+=`<div class="arow"><b>Overtime hours \u00b7 last 6 months</b><small class="bl">All OT types, from attendance and payroll entries${filtered?' \u00b7 follows the filters':''}</small>${sparkLine(otVals,v=>Math.round(v)+' h','var(--warn)')}</div>
  <div class="arow"><b>Payroll cost \u00b7 last 6 months</b><small class="bl">Total net pay, ${cur}${filtered?' \u00b7 follows the filters':''}</small>${sparkLine(payVals,v=>money(v),'var(--pri)')}</div>`;}}
  const tc={open:0,prog:0,done:0};tasks.forEach(t=>{if(tc[t.status]!=null)tc[t.status]++});
