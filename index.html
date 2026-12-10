@@ -6070,7 +6070,7 @@ async function enterApp0(s){
  try{await sb.rpc('claim_admin')}catch(e){}
  await pullMe();snapMeSave();window.__instP=false;if(window.__instOn)setP();
  if(me&&me.must_change_pw){await forcePwChange();await pullMe()}
- try{const tk=localStorage.getItem('staffmanager.invite');if(tk){localStorage.removeItem('staffmanager.invite');const rc=await sb.rpc('claim_invite',{tok:tk});if(rc.data&&rc.data.ok)await pullMe();else if(rc.data&&rc.data.status==='legacy_no_email')alert('This invite was created before email binding and cannot be used. Ask the sender for a new invite.');else if(rc.data&&rc.data.status==='wrong_user')alert('This invite was created for a different email address. Sign in with the invited email or ask the sender.')}}catch(e){console.warn('claim invite',e)}
+ try{const tk=localStorage.getItem('staffmanager.invite');if(tk){localStorage.removeItem('staffmanager.invite');if(me&&(me.approved||isAdm(me.role)))throw 'existing-user';const rc=await sb.rpc('claim_invite',{tok:tk});if(rc.data&&rc.data.ok)await pullMe();else if(rc.data&&rc.data.status==='legacy_no_email')alert('This invite was created before email binding and cannot be used. Ask the sender for a new invite.');else if(rc.data&&rc.data.status==='wrong_user')alert('This invite was created for a different email address. Sign in with the invited email or ask the sender.')}}catch(e){console.warn('claim invite',e)}
  if(!me||(!isAdm(me.role)&&!me.approved)){showPending();return}
  let count=0;
  try{const rr=await Promise.all([sb.from('employees').select('*',{count:'exact',head:true}),sb.rpc('apply_leave_status'),sb.rpc('apply_term_status')]);count=(rr[0]&&rr[0].count)||0}catch(e){}
@@ -6154,6 +6154,7 @@ function showInvite(tok){
   +'<p>Role: <b>'+esc(invRoleLbl(d.role||''))+'</b>'+(d.emp_name?' · as <b>'+esc(d.emp_name)+'</b>'+(d.emp_no?' ('+esc(d.emp_no)+')':''):'')+'</p>'
   +'<p>This link is single-use and expires in <b id="invcd">'+left()+'</b>.</p>'
   +'<div class="row"><button type="button" class="save" data-inv="accept">Accept and create your account</button></div>'
+  +'<div class="row"><button type="button" data-inv="signin">I already have an account: sign in</button></div>'
   +'<label style="margin-top:12px">A question or note for the sender (optional)</label><textarea id="invnote" maxlength="2000" placeholder="Write here..."></textarea>'
   +'<div class="row"><button type="button" data-inv="ask">Send question</button><button type="button" class="del" data-inv="decline">Decline invite</button></div>'
   +'<small class="bl" id="invst"></small></div>';
@@ -6167,6 +6168,7 @@ document.addEventListener('click',async e=>{
  const o=document.getElementById('invpop');if(!o)return;
  const tok=localStorage.getItem('staffmanager.invite')||'';
  const st=document.getElementById('invst');
+ if(b.dataset.inv==='signin'){o.remove();try{if(tok)localStorage.setItem('hrmgr.invdismissed',tok)}catch(e){}try{localStorage.removeItem('staffmanager.invite')}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}showAuth();if(authMode!=='in')$('#aswap').click();$('#aerr').textContent='';return}
  if(b.dataset.inv==='close'){o.remove();try{if(tok)localStorage.setItem('hrmgr.invdismissed',tok)}catch(e){}try{localStorage.removeItem('staffmanager.invite')}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}showAuth();return}
  if(b.dataset.inv==='accept'){const emp=(o.querySelector('.lc')||{}).dataset?(o.querySelector('.lc').dataset.emp||''):'';o.remove();showAuth();
   if(authMode!=='up')$('#aswap').click();
