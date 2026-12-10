@@ -6133,7 +6133,7 @@ async function boot(){
  try{$('#arem').checked=remOn();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:authStore}});
  try{if(Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)||k==='sm.auth'))skelShow()}catch(e){}
- const ivtok=new URLSearchParams(location.search).get('invite');
+ let ivtok=new URLSearchParams(location.search).get('invite');try{if(ivtok&&ivtok===localStorage.getItem('staffmanager.invite.dismissed'))ivtok=null}catch(e){}
  if(ivtok){try{localStorage.setItem('staffmanager.invite',ivtok)}catch(e){}}
  const{data:{session:s}}=await sb.auth.getSession();
  if(s){try{if(bioGet())await bioLock();await enterApp(s);return}catch(e){console.warn('boot',e)}}
@@ -6167,7 +6167,7 @@ document.addEventListener('click',async e=>{
  const o=document.getElementById('invpop');if(!o)return;
  const tok=localStorage.getItem('staffmanager.invite')||'';
  const st=document.getElementById('invst');
- if(b.dataset.inv==='close'){o.remove();try{localStorage.removeItem('staffmanager.invite')}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}showAuth();return}
+ if(b.dataset.inv==='close'){o.remove();try{if(tok)localStorage.setItem('staffmanager.invite.dismissed',tok)}catch(e){}try{localStorage.removeItem('staffmanager.invite')}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}showAuth();return}
  if(b.dataset.inv==='accept'){const emp=(o.querySelector('.lc')||{}).dataset?(o.querySelector('.lc').dataset.emp||''):'';o.remove();showAuth();
   if(authMode!=='up')$('#aswap').click();
   if(emp)$('#aemp').value=emp;
