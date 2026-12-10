@@ -555,18 +555,18 @@ const isPlan=()=>{try{if(me&&me.can_planning)return true;const e=myEmp();return 
 let CU_MINE=false;
 const allow=i=>i==14?!!P.owner:i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
 tabs[15]=['Assistant','<path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 014 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4"/>'];
-const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,6,7,8,15],NAVPIN=[11,0,2,5];
+const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,6,7,8,15],NAVPIN=[11,0,2,5];let lastNavHtml=null;
 function navBadge(i,pl,cpn){const b=n=>` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>`;return (i==2&&pl?b(pl):'')+(i==10&&cpn?b(cpn):'')}
 function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuErr)cuLoad();const cpn=cuPendAll().length;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length:0;
  const al=NAVORD.filter(i=>allow(i));let pin=al,rest=[];
  if(al.length>5&&innerWidth<1000){pin=NAVPIN.filter(i=>al.includes(i));for(const i of al){if(pin.length>=4)break;if(!pin.includes(i))pin.push(i)}pin=al.filter(i=>pin.includes(i)&&true).sort((a,b)=>{const pa=NAVPIN.indexOf(a),pb=NAVPIN.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||al.indexOf(a)-al.indexOf(b)});rest=al.filter(i=>!pin.includes(i))}
  const lab=i=>i==10&&!P.owner?'My petty cash':tabs[i][0];
- const btn=i=>`<button class="${i==tab?'on':''}" data-i="${i}"><svg viewBox="0 0 24 24">${tabs[i][1]}</svg>${lab(i)}${navBadge(i,pl,cpn)}</button>`;
+ const btn=i=>`<button class="${i==tab?'on':''}" data-i="${i}"${i==tab?' aria-current="page"':''}><svg viewBox="0 0 24 24">${tabs[i][1]}</svg>${lab(i)}${navBadge(i,pl,cpn)}</button>`;
  let h=pin.map(btn).join('');
  if(rest.length){const rb=rest.reduce((n,i)=>n+(i==2?pl:0)+(i==10?cpn:0),0);
-  h+=`<button class="${rest.includes(tab)?'on':''}" data-more="1"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More${rb?` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${rb}</b>`:''}</button>`}
+  h+=`<button class="${rest.includes(tab)?'on':''}" data-more="1" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More${rb?` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${rb}</b>`:''}</button>`}
  window.__navRest=rest;window.__navBadge=(i)=>navBadge(i,pl,cpn);
- $('#nav').innerHTML=h;updBell()}
+ const n=$('#nav');if(h!==lastNavHtml||!n.firstElementChild){n.innerHTML=h;lastNavHtml=h}updBell()}
 {let _dk=innerWidth>=1000;addEventListener('resize',()=>{const d=innerWidth>=1000;if(d!==_dk){_dk=d;try{const m=document.getElementById('morebk');if(m)m.remove();nav()}catch(e){}}})}
 function openMore(){
  const old=document.getElementById('morebk');if(old){old.remove();return}
@@ -1144,7 +1144,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.readOnly&&t.matches('input.search,input.tsr'))t.readOnly=false});
 document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('input.search,input.tsr');if(t&&t.readOnly)t.readOnly=false},true);
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.matches||!t.matches('input.search,input.tsr'))return;const em=(me&&me.email)||'';if(em&&t.value.trim().toLowerCase()===em.toLowerCase())t.value=''},true);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&(e.target.id==='q'||e.target.id==='tq')){e.preventDefault();e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target||!['q','tq'].includes(e.target.id))return;e.preventDefault();const input=e.target,n=input.value.trim();if(input.id==='q'&&tab===0&&/^\d+$/.test(n)){const globalMatches=data.filter(row=>String(row.no||'').trim()===n);if(globalMatches.length===1){clearTimeout(window.__qT);q=input.value;render();const row=globalMatches[0];if((window.__elist||[]).some(e=>e.id===row.id)){input.blur();openProf(row.id);return}}}input.blur()});
 document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(a&&(a.id==='q'||a.id==='tq')&&!(e.target.closest&&e.target.closest('.sw')))a.blur()},true);
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.sx');if(!x)return;const i=x.parentNode.querySelector('input');if(!i)return;i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()});
 
@@ -5116,10 +5116,10 @@ function renderDash(){
   if(!months.has(m))months.set(m,calc(e,m));
   return months.get(m);
  };
- const pays=list.map(e=>({e,net:renderCalc(e,ym).net})).sort((a,b)=>b.net-a.net),payTotal=pays.reduce((s,x)=>s+x.net,0);
+ const showPay=!!P.payroll,pays=showPay?list.map(e=>({e,net:renderCalc(e,ym).net})).sort((a,b)=>b.net-a.net):[],payTotal=pays.reduce((s,x)=>s+x.net,0);
  const unpToday=id=>leaves.some(l=>l.emp===id&&l.status==='Approved'&&l.type==='unpaid'&&l.from<=today&&today<=l.to);
  let fullDay=0,actDay=0;const dayMap={};
- list.forEach(e=>{const d=renderCalc(e,ym).adaily;fullDay+=d;dayMap[e.id]=d;
+ if(showPay)list.forEach(e=>{const d=renderCalc(e,ym).adaily;fullDay+=d;dayMap[e.id]=d;
   const r=rec(today,e.id),onL=onLeaveToday(e,today);let ded=false;
   if(!isOff(today)&&(!r.in||r.in==='NP'))ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
   if(!ded)actDay+=d});
@@ -5133,7 +5133,7 @@ function renderDash(){
  ${kpi('Open tasks',openT.length,overdue+' overdue'+(filtered?' \u00b7 '+(fil[5].t.length?'led by the team leader':'of these employees'):''),'tasks')}
  ${P.payroll?`<div class="kpi sk${kHas(rList,'pay')?' sel':''}" data-klist="pay"><small>${rPay==='day'?'Payroll \u00b7 today (actual)':'Payroll total'}</small><b>${money(rPay==='day'?actDay:payTotal)}</b><em>${cur} \u00b7 ${rPay==='day'?'in or on paid leave today \u00b7 full strength: '+money(fullDay)+' '+cur:'net, '+monthLabel(ym)}</em><div class="pmode"><button type="button" data-pmode="month" class="${rPay==='month'?'on':''}">Monthly</button><button type="button" data-pmode="day" class="${rPay==='day'?'on':''}">Daily</button></div></div>`:''}
  </div>`;
- if(rList){rList.split(',').forEach(rK=>{
+ if(rList){rList.split(',').filter(k=>k!=='pay'||showPay).forEach(rK=>{
   const nmRow=(e,x)=>`<div class="klrow" data-klemp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${x||''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`;
   let lh='';
   if(rK==='hc')lh=list.length?list.map(e=>nmRow(e)).join(''):'<div class="empty">No employees in this filter.</div>';
@@ -7780,7 +7780,7 @@ function renderForms(){
  let h=seg;
  if(ofSeg==='f09'){
   const L=leaves.filter(l=>['annual','emergency','unpaid'].includes(l.type)).filter(l=>{const e=data.find(x=>x.id===l.emp);return ms(e,TYPES[l.type]||l.type)}).sort((a,b)=>b.from.localeCompare(a.from));
-  h+=`<div class="arow" style="margin-top:8px"><b>Blank form or by employee number</b><small class="bl">Print the whole F-09 blank, or type an employee number to fill only the employee details (name, number, job title, project, phone). Dates, leave type and the HR part stay empty.</small><div class="row lrow" style="margin-top:6px;gap:8px"><input id="f9no" inputmode="numeric" placeholder="Employee number" style="flex:1;min-width:0"><button type="button" id="f9go" class="save" style="width:auto">Print</button></div><div id="f9msg" class="bl" style="color:#c2473e;margin-top:4px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="f9bl" class="sec">Print blank F-09</button></div></div>`;
+  h+=`<div class="arow" style="margin-top:8px"><b>Blank form or by employee number</b><small class="bl">Print the whole F-09 blank, or type an employee number to fill only the employee details (name, number, job title, project, phone). Dates, leave type and the HR part stay empty.</small><form id="f9entry" class="row lrow" style="margin-top:6px;gap:8px"><input id="f9no" inputmode="numeric" enterkeyhint="go" aria-label="Employee number" placeholder="Employee number" style="flex:1;min-width:0"><button type="submit" id="f9go" class="save" style="width:auto">Print</button></form><div id="f9msg" role="status" class="bl" style="color:#c2473e;margin-top:4px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="f9bl" class="sec">Print blank F-09</button></div></div>`;
   h+=`<small class="bl">Annual, Emergency and Unpaid leave requests. Print gives the exact original SPETCO F-09 with the values filled in. You can print the same form again at any time. Sick leave uses the Ministry certificate, so it is not listed.</small>`;
   h+=L.length?L.map(l=>{const e=data.find(x=>x.id===l.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(l.status)}</div><small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${FRM.dm(l.from)} to ${FRM.dm(l.to)}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-f09="${l.id}">Print leave form (F-09)</button></div>${lfHtml(l)}</div>`}).join(''):'<div class="empty">No leave requests found.</div>';
  }else{
@@ -7789,7 +7789,7 @@ function renderForms(){
   h+=L.length?L.map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(p.status)}</div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${PRM.fh(PRM.hrs(p))}${PRM.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${PRM.fh(PRM.exc(p))}</b>`:''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-ofp="${p.id}">Print permission form (F-17)</button></div></div>`}).join(''):'<div class="empty">No permission requests found.</div>';
  }
  $('#main').innerHTML=h;
-if($('#f9go')){$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09blank(null));$('#f9go').onclick=()=>{const n=($('#f9no').value||'').trim().replace(/^0+/,'');const e=n&&data.find(x=>String(x.no||'').replace(/^0+/,'')===n);if(!e){$('#f9msg').textContent=n?'No employee with number '+n+'.':'Type an employee number, or use Print blank.';return}$('#f9msg').textContent='';FRM.show('Leave form F-09 - '+e.en+' ('+e.no+')',FRM.f09blank(e))}}
+if($('#f9go')){$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09blank(null));$('#f9entry').onsubmit=ev=>{ev.preventDefault();const n=($('#f9no').value||'').trim().replace(/^0+/,'');const e=n&&data.find(x=>String(x.no||'').replace(/^0+/,'')===n);if(!e){$('#f9msg').textContent=n?'No employee with number '+n+'.':'Type an employee number, or use Print blank.';return}$('#f9msg').textContent='';FRM.show('Leave form F-09 - '+e.en+' ('+e.no+')',FRM.f09blank(e))}}
  document.querySelectorAll('[data-ofs]').forEach(b=>b.onclick=()=>{ofSeg=b.dataset.ofs;render()});
  document.querySelectorAll('[data-ofp]').forEach(b=>b.onclick=()=>{const p=PRM.list.find(x=>String(x.id)===b.dataset.ofp);FRM.show('Permission form F-17',FRM.f17(p))});
  const i=$('#ofq');i.oninput=()=>{ofQ=i.value;const p=i.selectionStart;render();const n=$('#ofq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
