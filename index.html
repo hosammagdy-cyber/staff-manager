@@ -74,6 +74,8 @@ body.pvmode>*:not(#pv){display:none!important}
 body.pvmode #psheet,body.pvmode .toast{display:none!important}
 body.pvmode #pv{position:static;overflow:visible;background:#fff}
 #pv .ptbar{display:none}
+#pv .hb-report thead{display:table-header-group}
+#pv .hb-report tr{break-inside:avoid;page-break-inside:avoid}
 #pv .pbody{padding:0}
 #pv.pvcard .pbody{background:#fff!important;display:block!important;padding:0!important;min-height:0!important}
 #pv.pvcard .idc{box-shadow:none;border-radius:0}
@@ -1909,7 +1911,7 @@ function cardAtt(){if(aMode!=='day'||!DSL)return undefined;
  const today=ymd(new Date()),isT=aDate===today,noc=isT?DSL.ni:DSL.op;
  return {chip:DSL.ab.length?'Absences':'Attendance',tone:DSL.ab.length?'amb':'grn',sect:'Attendance \u00b7 daily',title:'Attendance \u00b7 '+cardDate(aDate),sub:DSL.st.length+' staff'+(aShift.length?' \u00b7 shift filter on':''),kv:[['Present',String(DSL.pr.length)],['Absent',String(DSL.ab.length)],['On leave',String(DSL.lv.length)],[isT?'Not in yet':'No check-out',String(noc.length)]],rows:DSL.pr.map(x=>({n:cardNm(x[0]),i:x[0].no+' \u00b7 '+x[1]})),foot:'Shared by '+hfUser()+' \u00b7 '+hfStamp()}}
 function cardForTab(w){try{if(tab===1)return cardAtt();if(tab===2)return cardLeaveList();if(tab===3)return cardPay();if(tab===4)return cardTaskList();if(tab===5)return cardDash(w)}catch(e){console.warn('card',e)}return undefined}
-function shareScreen(){if(!canShare())return;const m=$('#main');if(!m)return;if(tab===9){shareTxt('Gate pass \u00b7 '+ymd(new Date()),gpListText(),cardGateList());return}if(P.payroll&&tab!==3){askSal(w=>shareScreen2(w));return}shareScreen2(true)}
+function shareScreen(){if(!canShare())return;if(tab===12){hbOpenReport(true);return}const m=$('#main');if(!m)return;if(tab===9){shareTxt('Gate pass \u00b7 '+ymd(new Date()),gpListText(),cardGateList());return}if(P.payroll&&tab!==3){askSal(w=>shareScreen2(w));return}shareScreen2(true)}
 function shareScreen2(w){const m=$('#main');if(!m)return;const hid=[];if(!w){m.querySelectorAll('[data-klist="pay"],.arow,[data-report-salary]').forEach(x=>{const b=x.querySelector('b');const t=x.matches('[data-klist]')?(x.querySelector('small')||{}).textContent:(b?b.textContent:'');if(x.hasAttribute('data-report-salary')||salSec(t||'')){hid.push([x,x.style.display]);x.style.display='none'}})}
  const ui=tab===5?[...m.querySelectorAll('#report4-scope,#report4-actions')]:[];ui.forEach(x=>{hid.push([x,x.style.display]);x.style.display='none'});const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nm0=(typeof tabs!=='undefined'&&tabs[tab])?tabs[tab][0]:'Report';const full=lines.join('\n');hid.forEach(([x,d])=>x.style.display=d);shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),full.length>6000?full.slice(0,6000)+'\n\n(List continues. For the full list use Print, then Share PDF.)':full,cardForTab(w))}
 function shareEmp(id){if(!canShare())return;const e=data.find(x=>x.id===id);if(!e)return;const today=ymd(new Date());const o=[NM(e)+(e.title?' \u00b7 '+e.title:'')+(e.dept?' \u00b7 '+e.dept:''),'Status: '+stLabel(e)];if(e.team)o.push('Team: '+e.team);if(e.phone&&P.edit)o.push('Phone: '+e.phone);const cur=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);if(cur)o.push('On '+(TYPES[cur.type]||cur.type)+' leave until '+cur.to+', returns '+nextWork(cur.to));const od=overdueOf(e);if(od)o.push('OVERDUE: expected back '+od.ret+' ('+od.days+' day(s) ago), still marked On leave');if(e.noticeEnd)o.push('Notice ends: '+e.noticeEnd);if(P.edit&&e.civilExp)o.push('Civil ID expiry: '+e.civilExp);shareTxt('Employee \u00b7 '+NM(e),o.join('\n'),cardEmp(e))}
@@ -2231,7 +2233,7 @@ function prtAsk(key,def,okText){
   b.querySelector('#prtok').onclick=()=>{prtSave(b.querySelector('#prtsz').value,b.querySelector('#prtor').value);fin(true)};
  });
 }
-function showPV(title,inner,css,kind,docTitle,orient){
+function showPV(title,inner,css,kind,docTitle,orient,makePdf){
  closePV();PRTKEY=(docTitle||title||'doc').split(/[ \u00b7:-]/)[0]||'doc';
  pvOld=document.title;pvScroll=window.scrollY||0;
  const st=document.createElement('style');st.id='pvs';st.textContent=scopeCSS(css);document.head.appendChild(st);
@@ -2250,13 +2252,15 @@ function showPV(title,inner,css,kind,docTitle,orient){
  if(kind!=='card'){const pb0=pv.querySelector('.pbody');let w=0;pb0.querySelectorAll('table').forEach(t=>{w=Math.max(w,t.scrollWidth)});const cw=pb0.clientWidth-(parseFloat(getComputedStyle(pb0).paddingLeft)||0)-(parseFloat(getComputedStyle(pb0).paddingRight)||0);if(w>cw+2)pb0.style.zoom=Math.max(.4,(cw-2)/w)}
  const pb=document.getElementById('pvpdf');
  pb.onclick=async()=>{pb.disabled=true;const t=pb.textContent;pb.textContent='Saving\u2026';
-  try{ if(kind==='card')await savePdf(pv.querySelector('.pbody'),(docTitle||title),'cardsheet');
+  try{ if(makePdf)await makePdf(pv.querySelector('.pbody'),false);
+       else if(kind==='card')await savePdf(pv.querySelector('.pbody'),(docTitle||title),'cardsheet');
        else await savePdf(pv.querySelector('.pbody'),(docTitle||title),prtOrient(orient)) }
   catch(e){alert('Could not create the PDF. Check your internet connection and try again.')}
   pb.disabled=false;pb.textContent=t};
  const sb2=document.getElementById('pvshare');
  if(sb2)sb2.onclick=async()=>{sb2.disabled=true;const t=sb2.textContent;sb2.textContent='Preparing\u2026';
-  try{ if(kind==='card')await savePdf(pv.querySelector('.pbody'),(docTitle||title),'cardsheet',true);
+  try{ if(makePdf)await makePdf(pv.querySelector('.pbody'),true);
+       else if(kind==='card')await savePdf(pv.querySelector('.pbody'),(docTitle||title),'cardsheet',true);
        else await savePdf(pv.querySelector('.pbody'),(docTitle||title),prtOrient(orient),true) }
   catch(e){alert('Could not create the PDF. Check your internet connection and try again.')}
   sb2.disabled=false;sb2.textContent=t};
@@ -2328,7 +2332,7 @@ async function savePdf(el,name,mode,share){
  doc.save(fname);
 }
 let _shF=null;
-async function sharePdfFile(doc,fname,name){
+async function sharePdfFile(doc,fname,name,abovePreview){
  const blob=doc.output('blob'),file=new File([blob],fname,{type:'application/pdf'});
  let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
  if(!can){doc.save(fname);toast('This browser cannot share files. PDF saved, share it from Files.');return}
@@ -2336,6 +2340,7 @@ async function sharePdfFile(doc,fname,name){
  catch(e){if(e&&e.name==='AbortError')return;
   /* iOS can reject a share started after a long wait; ask for one more tap */
   const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:grid;place-items:center';
+  if(abovePreview)b.style.zIndex='100000';
   b.innerHTML='<div style="background:#fff;color:#14181d;border-radius:16px;padding:18px;width:min(86vw,320px);text-align:center;font-size:14px"><div style="margin-bottom:12px"><b>PDF ready</b><br>Tap to share it.</div><button type="button" id="shgo" style="padding:11px 22px;border-radius:10px;border:0;background:#0f6b57;color:#fff;font-weight:700;font-size:15px">Share PDF</button> <button type="button" id="shdl" style="padding:11px 14px;border-radius:10px;border:1px solid #bbb;background:#fff;font-size:14px">Save</button></div>';
   document.body.appendChild(b);
   b.onclick=ev=>{if(ev.target===b)b.remove()};
@@ -2498,6 +2503,7 @@ function printOt(sd){
  openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208'+(sd?' \u00b7 Selected days only ('+sd.length+'): '+sd.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')+' \u00b7 hours from attendance':''),((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
 function printTab(){
+ if(tab===12){hbOpenReport(false);return}
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):''};
  if(tab===0){
   const k=q.trim().toLowerCase();
@@ -7310,7 +7316,7 @@ function hfSave(name,aoa,cols,extra){const ws=XLSX.utils.aoa_to_sheet(aoa,{cellD
 /* ---------- Housing ---------- */
 let HB=null,hbErr='',hbLoading=false,hbQ='',hbB='',hbP='',hbF='all';
 async function hbLoad(force){if(hbLoading||(HB&&!force))return;hbLoading=true;hbErr='';
- try{const r=await sb.from('housing_beds').select('*').order('seq',{ascending:true}).order('id');if(r.error)throw r.error;HB=r.data||[]}catch(e){hbErr=e.message||String(e);HB=HB||[]}
+ try{const all=[],seen=new Set();for(let offset=0;;){const r=await sb.from('housing_beds').select('*').order('seq',{ascending:true}).order('id').range(offset,offset+999);if(r.error)throw r.error;const page=r.data||[];if(!page.length)break;for(const b of page){if(b.id==null||seen.has(b.id))throw new Error('Accommodation list changed while loading. Refresh and try again.');seen.add(b.id);all.push(b)}offset+=page.length}HB=all}catch(e){hbErr=e.message||String(e);HB=HB||[]}
  hbLoading=false;if(tab===12||tab===11)render()}
 function hbRows(){return (HB||[]).filter(b=>!hfHid(b.emp_no)).map(b=>{const e=b.emp_no?hfEmp(b.emp_no):null;return{b,e,left:hfLeft(e),single:hbIsSingle(b),empty:!b.emp_no&&!hbIsSingle(b),miss:!!b.emp_no&&!e}})}
 const hbRoomKey=b=>[b.building,b.flat,b.room].join('\u0001');
@@ -7373,6 +7379,43 @@ function hbHandoverModal(){
  h+='<div class="row lrow" style="margin-top:12px"><button type="button" class="sec" id="hbho_c">Close</button></div>';
  const o=hfModal('hbho',h);o.querySelector('#hbho_c').onclick=()=>o.remove()}
 const hbFlatsTxt=n=>{const q=Math.floor(n/4),r=n%4,p=[];if(q||!r)p.push(q+' flat'+(q===1?'':'s'));if(r)p.push(r+' bed'+(r===1?'':'s'));return p.join(' + ')};
+const HB_REPORT_LABEL={empty:'Empty beds',leave:'On leave',late:'On leave',left:'Left, still has a bed',miss:'Other Projects',indiv:'Single rooms',shared:'Shared rooms',beds:'Beds',occ:'Occupied beds'};
+function hbSelection(R){return R.filter(r=>hbInB(r)&&kAny(hbF,k=>k==='empty'?r.empty:(k==='leave'||k==='late')?!!(r.e&&r.e.status==='On leave'):k==='left'?r.left:k==='miss'?(r.miss||hbXfer(r)):k==='indiv'?r.indiv:k==='shared'?!r.indiv:k==='beds'?!r.single:k==='occ'?!!r.b.emp_no:true))}
+function hbGroups(list){
+ const by=new Map();for(const r of list){const k=[r.b.building,r.b.floor,r.b.flat].join('\u0001');if(!by.has(k))by.set(k,[]);by.get(k).push(r)}
+ const ord=r=>r.empty?1:r.single?2:0;
+ return [...by.keys()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(key=>({key,rows:by.get(key).sort((x,y)=>String(x.b.room??'').localeCompare(String(y.b.room??''),undefined,{numeric:true})||ord(x)-ord(y)||(x.b.seq||0)-(y.b.seq||0))}));
+}
+const HB_REPORT_HEAD=['#','Building','Floor','Flat','Room / Type','Employee / Bed','Designation','Project','Status','Dates','Remarks'];
+function hbReportRow(r,i){const b=r.b,e=r.e,project=hbProj(r),tc=x=>TC(x||'');
+ const status=r.single?'Not a free bed':r.empty?'Free':r.miss?'Not in app':(e&&isLate(e))?'Late from leave':e?.status==='On leave'?'On leave':r.left?'Left, still has a bed':e?.status||'Inactive';
+ const cells=[i+1,b.building,b.floor,b.flat,roomLbl(b.room)+' / '+(r.indiv?'Single':'Shared'),r.single?'SINGLE':r.empty?'Empty Bed':e?NM(e):(b.sheet_name||b.emp_no)+' ('+b.emp_no+')',e?tc(e.title):'',tc(project)+(hbOv(b,e)?' (re-assigned)':''),status+(r.left&&e?' ('+e.status+')':''),[b.out_date&&'Out: '+b.out_date,b.in_date&&'In: '+b.in_date].filter(Boolean).join(' / '),r.single?'':b.remarks];
+ return '<tr>'+cells.map((v,j)=>'<td class="brk" data-field="'+HB_REPORT_HEAD[j]+'">'+esc(String(v??'').trim()||'\u2013')+'</td>').join('')+'</tr>';
+}
+function hbOpenReport(focusShare){
+ if(!P.hs||!HB||hbLoading||hbErr){toast('Accommodation is not fully loaded. Refresh and try again.');return}
+ const is=hbIndivSet(),rows=hbGroups(hbSelection(hbRows().map(r=>({...r,indiv:is.has(hbRoomKey(r.b))})))).flatMap(g=>g.rows);
+ const title='Accommodation - Filtered results',projects=hbPL(hbP),scope=[hbB?'Building '+hbB:'All buildings',projects.length?projects.join(', '):'All projects',hbF==='all'?'All statuses':hbF.split(',').map(k=>HB_REPORT_LABEL[k]||k).join(', '),hbQ.trim()?'Search: '+hbQ.trim():'No search',rows.length+' matching '+(rows.length===1?'row':'rows')].join(' | ');
+ const html='<style>.hb-report{table-layout:fixed}.hb-report th,.hb-report td{font-size:11px;padding:5px;overflow-wrap:anywhere;word-break:break-word}.hb-report th:nth-child(1){width:4%}.hb-report th:nth-child(2){width:7%}.hb-report th:nth-child(3),.hb-report th:nth-child(4){width:5%}.hb-report th:nth-child(6),.hb-report th:nth-child(11){width:15%}.hb-report th:nth-child(9){width:13%}#pv:has(.hb-report) .ptbar{flex-wrap:wrap}#pv:has(.hb-report) .ptbar b{flex:1 1 150px;order:-1;text-align:start}#pv:has(.hb-report) .ptbar button{min-height:44px}@media screen and (max-width:650px){#pv .pbody:not(.hb-canvas) .hb-report,#pv .pbody:not(.hb-canvas) .hb-report tbody{display:block}#pv .pbody:not(.hb-canvas) .hb-report thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pv .pbody:not(.hb-canvas) .hb-report tr{display:block;margin:0 0 12px;border:1px solid #c9d2dc;border-radius:8px;padding:7px 10px}#pv .pbody:not(.hb-canvas) .hb-report td{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;border:0;border-bottom:1px solid #eef3f8;font-size:13px;line-height:1.35;padding:5px 0;word-break:normal}#pv .pbody:not(.hb-canvas) .hb-report td:last-child{border:0}#pv .pbody:not(.hb-canvas) .hb-report td[data-field]::before{content:attr(data-field);font-weight:650;color:#44515f}}</style><h1>'+esc(title)+'</h1><div class="sub brk">'+esc(scope)+'</div><table class="hb-report"><thead><tr>'+HB_REPORT_HEAD.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+ (rows.length?rows.map(hbReportRow).join(''):'<tr><td colspan="11">No matching rows.</td></tr>')+'</tbody></table>';
+ showPV(title,html,printCSS,'list',title,'landscape',hbWritePdf);
+ if(focusShare)document.getElementById('pvshare')?.focus({preventScroll:true});
+}
+async function hbWritePdf(el,share){
+ await loadPdfLibs();
+ const title='Accommodation - Filtered results',name=title+' - '+ymd(new Date())+'.pdf',land=prtOrient('landscape')==='landscape',sz=PSZ[prtGet().size],W=land?sz[1]:sz[0],H=land?sz[0]:sz[1],margin=10,top=16,usable=H-top-15,width=Math.round((W-2*margin)*96/25.4),height=Math.floor(usable*width/(W-2*margin))-2;
+ const J=window.jspdf.jsPDF,doc=new J({unit:'mm',format:[sz[0],sz[1]],orientation:land?'landscape':'portrait',compress:true});
+ const work=el.cloneNode(true);work.classList.add('hb-canvas');work.style.cssText='position:fixed;left:-20000px;top:0;box-sizing:border-box;background:#fff;zoom:1;width:'+width+'px;padding:0;';
+ const body=work.querySelector('tbody'),rows=[...body.rows];body.replaceChildren();el.parentNode.appendChild(work);
+ try{
+  let count=0;
+  async function page(){const c=await window.html2canvas(work,{scale:2,backgroundColor:'#fff',logging:false,windowWidth:innerWidth,onclone:d=>{d.documentElement.style.cssText=PRINT_VARS;const w=[...d.querySelectorAll('#pv .pbody')].at(-1);w.style.left='0';w.style.top='0';w.style.position='absolute'}});if(!c.width||!c.height||c.height/c.width*(W-2*margin)>usable+.1)throw new Error('Page too large');if(count++)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.96),'JPEG',margin,top,W-2*margin,c.height/c.width*(W-2*margin));c.width=c.height=1;}
+  for(const row of rows){body.append(row);if(work.offsetHeight>height){row.remove();if(!body.rows.length)throw new Error('A row is too long for this paper size');await page();body.replaceChildren(row);if(work.offsetHeight>height)throw new Error('A row is too long for this paper size')}}
+  if(body.rows.length)await page();
+  hfPdf(doc,title,count,W,H,margin);
+ }finally{work.remove()}
+ if(share)await sharePdfFile(doc,name,title,true);else doc.save(name);
+}
+
 function renderHousing(){
  $('#sub').textContent='Accommodation';
  if(!P.hs){$('#main').innerHTML='<div class="empty">Accommodation is limited to the owner, the Accommodation officer and project managers.</div>';return}
@@ -7380,17 +7423,15 @@ function renderHousing(){
  const R=hbRows(),IS=hbIndivSet(),cnt={all:0,empty:0,leave:0,left:0,miss:0};R.forEach(r=>{r.indiv=IS.has(hbRoomKey(r.b))});R.filter(hbInB).forEach(r=>{cnt.all++;if(r.empty)cnt.empty++;if(r.e&&r.e.status==='On leave'){cnt.leave++;if(isLate(r.e))cnt.late=(cnt.late||0)+1}if(r.left)cnt.left++;if(r.miss||hbXfer(r)){cnt.miss++}});
  const builds=[...new Set(R.map(r=>r.b.building).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
  const projs=[...new Set(R.map(hbProj).filter(Boolean))].sort();
- const ql=hbQ.trim().toLowerCase();
- const L=R.filter(r=>(!hbB||r.b.building===hbB)&&hbPhas(hbP,hbProj(r))&&kAny(hbF,k=>k==='empty'?r.empty:(k==='leave'||k==='late')?!!(r.e&&r.e.status==='On leave'):k==='left'?r.left:k==='miss'?(r.miss||hbXfer(r)):k==='indiv'?r.indiv:k==='shared'?!r.indiv:k==='beds'?!r.single:k==='occ'?!!r.b.emp_no:true)&&(!ql||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(ql)));
+ const L=hbSelection(R);
  let h=hbErr?`<div class="rban" style="cursor:default">Could not load: ${esc(hbErr)}</div>`:'';
  h+=`<div class="grid">${hfKp('Flats',hbFlatsTxt(cnt.all),'4 beds = 1 flat','data-hbf','all')}${hfKp('Beds',cnt.all,'in this list','data-hbf','all')}${hfKp('Empty beds',cnt.empty,'free','data-hbf','empty')}${hfKp('On leave',cnt.leave,'bed kept'+(cnt.late?' \u00b7 incl. '+cnt.late+' late':''),'data-hbf','leave')}${hfKp('Left, still has a bed',cnt.left,'check with HR','data-hbf','left')}${hfKp('Other Projects',cnt.miss,'not in staff list \u00b7 transferred','data-hbf','miss')}${hbExtraKpis(R)}</div>`;
  h+=`<input type="search" class="search" id="hbq" data-hbq="1" placeholder="Name, Employee ID, flat, project" value="${esc(hbQ)}" autocomplete="off">`;
  h+=`<div class="row lrow" style="margin:0 0 8px;gap:8px"><select data-hbb="1" style="flex:1"><option value="">All buildings</option>${builds.map(x=>`<option value="${esc(x)}" ${hbB===x?'selected':''}>Building ${esc(x)}</option>`).join('')}</select><button type="button" class="sec" data-pmb="hb" style="flex:1;text-align:left">${esc(hbPLbl(hbP))} \u25be</button></div>`;
  if(P.hsEdit)h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><button type="button" class="save" data-hbadd="1">+ Assign bed</button><span style="flex:1"></span><button type="button" class="sec" data-hbimp="1">Import Excel</button><button type="button" class="sec" data-hbxls="1">Export Excel</button></div>`;
  else h+=`<div class="row lrow" style="margin:0 0 10px;gap:8px"><span style="flex:1"></span><button type="button" class="sec" data-hbxls="1">Export Excel</button></div>`;
- const groups=new Map();L.forEach(r=>{const k=[r.b.building,r.b.floor,r.b.flat].join('\u0001');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)});
- const gk=[...groups.keys()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
- h+=gk.length?gk.map(k=>{const ord=r=>r.empty?1:r.single?2:0,rs=groups.get(k).slice().sort((x,y)=>String(x.b.room==null?'':x.b.room).localeCompare(String(y.b.room==null?'':y.b.room),undefined,{numeric:true})||ord(x)-ord(y)||(x.b.seq||0)-(y.b.seq||0)),[bl,fl,ft]=k.split('\u0001');
+ h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><span style="flex:1;color:var(--mute,#555);font-size:13px">${L.length} matching ${L.length===1?'row':'rows'}</span><button type="button" class="sec" data-hbreport="1" style="min-height:44px" ${hbErr||hbLoading?'disabled':''}>Print / PDF</button></div>`;
+ h+=L.length?hbGroups(L).map(({key:k,rows:rs})=>{const [bl,fl,ft]=k.split('\u0001');
   const rh=(ri,r)=>(ri===0||String(rs[ri-1].b.room)!==String(r.b.room))?`<div style="font-weight:700;font-size:13px;margin:10px 0 0;padding-top:6px;border-top:2px solid #0f6b5733;color:var(--mute,#667)">${esc(roomLbl(r.b.room))} <span style="font-weight:600;font-size:12px">\u00b7 ${r.indiv?'Single room':'Shared room'}</span></div>`:'';
   return `<div class="arow"><div style="font-weight:700;color:var(--g,#0f6b57);margin-bottom:6px">Building ${esc(bl||'-')} \u00b7 Floor ${esc(fl||'-')} \u00b7 Flat ${esc(ft||'-')}</div>`+rs.map((r,ri)=>{const b=r.b,e=r.e;
    const who=r.single?`<div class="info"><b style="font-weight:600;font-style:italic">SINGLE</b><small>${esc(roomLbl(b.room))} \u00b7 second bed not used</small></div>`:r.empty?`<div class="info"><b style="font-weight:600;font-style:italic">Empty Bed</b><small>${esc(roomLbl(b.room))}${hbOv(b,null)?' \u00b7 '+esc(hbProj(r))+' \u00b7 re-assigned':''}${b.remarks?' \u00b7 '+esc(b.remarks):''}</small></div>`
@@ -7654,8 +7695,8 @@ async function fvImport(){if(!P.flEdit)return;await fvLoad(true);
    try{logAct('import','fleet',fname,'Excel import: '+nw.length+' new, '+chg.length+' changed, '+gone.length+' removed, '+p.veh.length+' vehicles, '+p.fuel.length+' fuel cards')}catch(_e){}
    await fvLoad(true);render();toast('Fleet imported: '+p.veh.length+' vehicles')}catch(e){alert('Import stopped: '+(e.message||e)+'. Nothing else was changed.')}})}
 document.addEventListener('click',e=>{if(tab!==12&&tab!==13)return;const t=e.target;if(!t.closest||t.closest('[data-pe]'))return;
- const b=t.closest('[data-hbf],[data-hbadd],[data-hbed],[data-hbimp],[data-hbxls],[data-fvf],[data-fvadd],[data-fved],[data-fvimp],[data-fvxls]');if(!b)return;e.preventDefault();e.stopPropagation();const d=b.dataset;
- if(d.hbf==='handover'){hbHandoverModal()}else if(d.hbf!=null){hbF=kTog(hbF,d.hbf,'all');render()}else if(d.hbadd)hbEdit(null);else if(d.hbed)hbEdit(d.hbed);else if(d.hbimp)hbImport();else if(d.hbxls)hbExpXls();
+ const b=t.closest('[data-hbreport],[data-hbf],[data-hbadd],[data-hbed],[data-hbimp],[data-hbxls],[data-fvf],[data-fvadd],[data-fved],[data-fvimp],[data-fvxls]');if(!b)return;e.preventDefault();e.stopPropagation();const d=b.dataset;
+ if(d.hbreport){hbOpenReport(false)}else if(d.hbf==='handover'){hbHandoverModal()}else if(d.hbf!=null){hbF=kTog(hbF,d.hbf,'all');render()}else if(d.hbadd)hbEdit(null);else if(d.hbed)hbEdit(d.hbed);else if(d.hbimp)hbImport();else if(d.hbxls)hbExpXls();
  else if(d.fvf!=null){fvF=kTog(fvF,d.fvf,'all');render()}else if(d.fvadd)fvEdit(null);else if(d.fved)fvEdit(d.fved);else if(d.fvimp)fvImport();else if(d.fvxls)fvExpXls()},true);
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset){if(t.dataset.hmq&&tab===11){hmQ=t.value;const p=t.selectionStart;clearTimeout(window.__hmT);window.__hmT=setTimeout(()=>{if(tab!==11)return;render();const n=document.getElementById('hmq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}},180)}if(t.dataset.hbq&&tab===12){hbQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('hbq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}
  if(t.dataset.fvq&&tab===13){fvQ=t.value;const p=t.selectionStart;render();const n=document.getElementById('fvq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_e){}}}}});
