@@ -404,6 +404,10 @@ html[lang="ar"] .hbd-title>div{min-width:0}html[lang="ar"] .hbd-title p,html[lan
 <style id="vnext4-ui">
 #report4-scope{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px;overflow-wrap:anywhere}#report4-scope b{font-variant-numeric:tabular-nums}#report4-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}#report4-actions button{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:650}#report4-actions button,#main .filters .fmb,#main button[data-lxl],#main button[data-ofs],#fmsheet [data-fmx],#pv .ptbar button{min-block-size:44px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}#main #f9entry input,#main #f9go{min-inline-size:0}#fmsheet .fmr{min-block-size:44px}#fmsheet .fmr[hidden],#fmsheet [hidden]{display:none}#fm4-search{width:100%;margin-block:8px}#pv .ptbar{flex-wrap:wrap}#pv .ptbar b{min-inline-size:0;overflow-wrap:anywhere}html[dir=rtl] #main input[inputmode=numeric]{text-align:start;unicode-bidi:plaintext}
 @media(max-width:560px){#pv .ptbar b{order:-1;flex:0 0 100%;white-space:normal;line-height:1.25}#main .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#main .filters .fmb{min-inline-size:0;min-block-size:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}#report4-actions button{flex:1 1 auto}}@media(max-width:340px){#main .filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><style id="action-center-style">
+.ac-wrap{background:var(--card);border:1px solid var(--line);border-block-start:3px solid #b68a45;border-radius:15px;padding:11px 12px;margin:0 0 10px;color:var(--ink)}
+.ac-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.ac-head h2{font-size:19px;margin:0}.ac-head small,.ac-list small{color:var(--mute);display:block;margin-top:3px}.ac-total{background:#16253b;color:#fff;border:1px solid #9f793b;border-radius:9px;padding:5px 9px;font-weight:750}.ac-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}.ac-filter button,.ac-more,.ac-return{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:4px;background:var(--soft);color:var(--ink);font:inherit;font-size:12px;font-weight:700}.ac-filter button[aria-pressed=true]{background:#16253b;color:#fff;border-color:#b68a45}.ac-count,.ac-list{list-style:none;padding:0;margin:0}.ac-count{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;color:var(--mute);margin-block-end:6px}.ac-count li{border:1px solid var(--line);border-radius:8px;padding:3px 6px}.ac-list>li+li{border-block-start:1px solid var(--line)}.ac-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;border:0;background:transparent;color:inherit;text-align:start;padding:5px 1px;font:inherit;cursor:pointer}.ac-list button>span:first-child{min-width:0;overflow-wrap:anywhere}.ac-list b{font-size:13px}.ac-list small{font-size:11px}.ac-tag{flex:none;background:#e8eef7;color:#142b50;border-radius:8px;padding:3px 6px;font-weight:700;font-size:11px}.ac-r0{background:#fbe4e1;color:#861d13}.ac-r1{background:#fff0ce;color:#6b4002}.ac-note{font-size:13px;margin:8px 0}.ac-more,.ac-return{padding-inline:12px;margin-block:4px}.ac-wrap button:focus-visible,.ac-return:focus-visible{outline:2px solid #aa783f;outline-offset:1px}
+@media print{.ac-wrap,.ac-return{display:none!important}}
 </style></head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
 <header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="updnew" type="button" style="display:none" title="A new version is ready. Tap Update.">New update available</button><button id="ref" type="button" title="Update data and app">⟳<span class="rft"> Update</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
@@ -595,7 +599,7 @@ function resAlerts(){
 function resBanner(){
  const a=resAlerts();let b=$('#rban');
  if(a.length&&P.edit){
-  if(!b){b=document.createElement('div');b.id='rban';b.className='rban';const m=$('#main');m.insertBefore(b,m.firstChild)}
+  if(!b){b=document.createElement('div');b.id='rban';b.className='rban';const m=$('#main');const ac=m.querySelector('#action-center');m.insertBefore(b,ac?ac.nextSibling:m.firstChild)}
   const ex=a.filter(x=>x.days<0).length;
   b.textContent='\u26a0 '+(ex?ex+' expired \u00b7 ':'')+a.length+' Civil ID expiry '+(a.length>1?'alerts':'alert')+' \u2014 tap to review';
   b.onclick=()=>{tab=0;resOnly=true;q='';render()}
@@ -2156,7 +2160,7 @@ function askSal(cb){
 const salSec=h=>/^\s*(Payroll|Net pay|Salary)/i.test(h);
 function stripSalHtml(html){const d=document.createElement('div');d.innerHTML=html;d.querySelectorAll('.psec').forEach(x=>{const h=x.querySelector('h3');if(h&&salSec(h.textContent))x.remove()});return d.innerHTML}
 
-const closeProf=()=>{const was=$('#esheet').classList.contains('show');$('#esheet').classList.remove('show');profId=null;if(was&&history.state&&history.state.prof)try{history.back()}catch(x){}};
+const closeProf=()=>{const was=$('#esheet').classList.contains('show');$('#esheet').classList.remove('show');profId=null;if(AC.profileFrom){AC.profileFrom=false;return}if(was&&history.state&&history.state.prof)try{history.back()}catch(x){}};
 window.addEventListener('popstate',()=>{if(window.__opening)return;if($('#esheet').classList.contains('show')){$('#esheet').classList.remove('show');profId=null}});
 $('#esheet').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pback'))closeProf()});
 /* tap a photo or name on the Attendance, Leave and Payroll lists to open that employee's profile */
@@ -3567,7 +3571,7 @@ function renderLeave(){
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
  let h=`<div class="seg"><button data-lm="overview" class="${lMode=='overview'?'on':''}">Overview</button><button data-lm="list" class="${(lMode=='list'||lMode=='requests'||lMode=='approved')?'on':''}">List</button><button data-lm="balance" class="${lMode=='balance'?'on':''}">Balances</button></div>`;
  if(lMode==='balance'&&LFC&&LFC.up)h+=`<div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="1">\u{1F4CE} Bulk attach signed forms</button></div>`;
- if(lMode==='overview'||lMode==='list'){h+=lMode==='overview'?lvOverview():lvList();$('#main').innerHTML=h;return}
+ if(lMode==='overview'||lMode==='list'){h+=lMode==='overview'?lvOverview():lvList();$('#main').innerHTML=h;acBackLink();return}
  if(lMode==='requests'||lMode==='approved'){
   const list=lvFiltered();
   $('#sub').textContent=lMode==='approved'?'Approved leaves \u00b7 '+list.length:'Leave \u00b7 '+leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length+' pending';
@@ -3599,7 +3603,7 @@ function renderLeave(){
    :'<div class="empty">No active employees.</div>';
   h+='<div class="foot">Balance counts approved working days (Sat–Thu) in the selected year. Leave a field empty to use the default.</div>';
  }
- $('#main').innerHTML=h;
+ $('#main').innerHTML=h;acBackLink();
 }
 
 function openLeave(){
@@ -5118,6 +5122,71 @@ function orgCardHtml(list){
  return `<div class="arow" id="orgc"><b>Org chart</b><small class="bl">Follows the filters above \u00b7 tap a name to open the profile</small><div style="display:flex;gap:8px;margin:8px 0">${(P.owner||isEVP())?'<button type="button" data-org="edit">Edit roles</button>':'<small class="bl" style="align-self:center">Only the owner or the person the owner chose can change org roles.</small>'}<button type="button" data-org="print">Print / PDF</button></div>${orgScreenHtml(T)}</div>`;
 }
 
+/* Smart Action Center: derives only from this session's successful scoped pulls. */
+const AC={sig:'',sessionRef:null,epoch:0,mode:'all',limit:5,uid:'',ready:{},regs:[],keys:[],seq:0,back:null};
+const acCats={leave:['Leave approvals','الموافقة على الإجازات'],reg:['Registration approvals','الموافقة على التسجيل'],doc:['Document expiry','انتهاء الوثائق']};
+const acFilters={today:['Today','اليوم'],pending:['Pending','قيد الانتظار'],overdue:['Overdue','متأخرة'],all:['All','الكل']};
+const acLabel=(en,ar)=>document.documentElement.lang==='ar'?ar:en;
+const acAuth=()=>session&&me&&session.user.id===me.id&&!me.disabled&&!me.rejected&&!me.suspended&&(me.approved||isAdm(me.role))?me.id:'';
+function acSession(){const uid=acAuth(),sig=uid?JSON.stringify([uid,me.role,me.emp_no,P.owner,P.edit,P.approve,P.punch,P.sup,!!me.can_approve_leave]):'';if(sig!==AC.sig||session!==AC.sessionRef){Object.assign(AC,{uid,sig,sessionRef:session,mode:'all',limit:5,ready:{},regs:[],keys:[],back:null,regFocus:null});AC.seq++;AC.epoch++}return sig}
+function acReadToken(){acSession();return {session,epoch:AC.epoch}}
+function acSameRead(t){acSession();return t.session===session&&t.epoch===AC.epoch}
+function acSource(table,rows,t){if(t.session&&acSameRead(t))AC.ready[table]=Array.isArray(rows)?'ok':'error'}
+function acDate(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return '';const t=new Date(d+'T00:00:00Z');return Number.isFinite(+t)&&t.toISOString().slice(0,10)===d?d:''}
+function acCollect(today=ymd(new Date())){
+ if(!acSession()||!allow(5))return [];
+ const ready=AC.ready,rows=[],emps=new Map();
+ const prot=v=>String(v??'').trim().replace(/^0+(?=\d)/,'')==='1424';
+ if(ready.employees==='ok')for(const e of data)if(e.id&&e.no&&(P.owner||!prot(e.no)))emps.set(e.id,e);
+ const own=myId(),norm=v=>String(v||'').trim().toLowerCase();
+ const add=(kind,id,e,date='',due='',name='',detail='',meta='')=>{if(id!=null&&id!=='')rows.push({kind,id:String(id),e,date:acDate(date),due:acDate(due),name,detail,meta})};
+ const projects=new Set(Object.entries(ORG.proj||{}).filter(([,id])=>id===own).map(([k])=>norm(k))), teams=new Set(Object.entries(ORG.team||{}).filter(([,id])=>id===own).map(([k])=>norm(k)));
+ const delegated=e=>!!own&&lvAsg(e).some(a=>projects.has(norm(a.d))||teams.has(norm(a.d+'|'+a.t)));
+ const canLead=e=>lvAsg(e).some(a=>teams.has(norm(a.d+'|'+a.t)));
+ const canManage=e=>P.admin&&lvAsg(e).some(a=>projects.has(norm(a.d)));
+ const scoped=e=>e&&(P.owner||!!own&&e.id!==own&&(!!me.can_approve_leave||canLead(e)||canManage(e)));
+ if(P.approve&&allow(2)&&ready.leaves==='ok'&&(P.owner||ready.settings==='ok'))for(const l of leaves){const e=emps.get(l.emp);if(l.status==='Pending'&&scoped(e)&&!attEx(e))add('leave',l.id,e,l.from,'','','',l.type)}
+ if(P.owner&&allow(8)&&ready.reg==='ok')for(const u of AC.regs){if(u.id&&u.id!==AC.uid&&(P.owner||!prot(u.emp_no)))add('reg',u.id,null,String(u.created_at||'').slice(0,10),'',u.emp_no||'','','')}
+ if(P.edit&&allow(0)&&ready.employees==='ok'&&(P.owner||ready.settings==='ok'))for(const x of resAlerts()){const e=emps.get(x.e.id);if(e&&(P.owner||delegated(e))&&acDate(x.d))add('doc',e.id,e,'',x.d)}
+ for(const r of rows){r.rank=r.due&&r.due<today?0:r.due===today?1:2;r.key=[r.kind,r.id,''].join(':')}
+ return rows.sort((a,b)=>a.rank-b.rank||(a.due||'9999').localeCompare(b.due||'9999')||a.kind.localeCompare(b.kind)||a.key.localeCompare(b.key));
+}
+function acHtml(){
+ if(!acSession()||!allow(5))return '';
+ const all=acCollect(),today=ymd(new Date()),mode=AC.mode,vis=all.filter(r=>mode==='all'||(mode==='overdue'?r.rank===0:mode==='today'?r.rank===1||r.date===today:r.rank===2));
+ const relevant=[...(P.approve?['employees','leaves',...(!P.owner?['settings']:[])]:[]),...(P.edit?['employees',...(!P.owner?['settings']:[])]:[]),...(P.owner?['reg']:[])];
+ if(!relevant.length)return '';
+ const bad=relevant.some(t=>AC.ready[t]==='error'),loading=relevant.some(t=>!AC.ready[t]);
+ const total=bad?acLabel('Partial','جزئي'):loading?acLabel('Loading','جارٍ التحميل'):vis.length;
+ const count={};for(const r of vis)count[r.kind]=(count[r.kind]||0)+1;
+ const status=r=>r.rank===0?acLabel('Critical','حرجة'):r.rank===1?acLabel('High','عالية'):acLabel('Pending','قيد الانتظار');
+ const lbl=r=>r.e?NM(r.e):r.kind==='reg'?(r.name?acLabel('Employee ID ','رقم الموظف ')+r.name:acLabel('New sign-up','تسجيل جديد')):TC(r.name)||acLabel('Item','عنصر');
+ const picked=vis.slice(0,AC.limit);AC.keys=picked.map(r=>r.key);
+ return `<section id="action-center" class="ac-wrap" aria-labelledby="ac-title"><div class="ac-head"><div><h2 id="ac-title">${acLabel('Action Center','مركز الإجراءات')}</h2><small>${acLabel('Items that need your attention','عناصر تتطلب انتباهك')}</small></div><span class="ac-total" aria-live="polite">${total}</span></div><div class="ac-filter" role="group" aria-label="${acLabel('Filter action items','تصفية عناصر الإجراءات')}">${Object.entries(acFilters).map(([k,l])=>`<button type="button" data-ac-filter="${k}" aria-pressed="${mode===k}">${acLabel(...l)}</button>`).join('')}</div>${Object.keys(count).length?`<ul class="ac-count">${Object.keys(acCats).filter(k=>count[k]).map(k=>`<li>${acLabel(...acCats[k])} <b>${count[k]}</b></li>`).join('')}</ul>`:''}${loading||bad?`<p class="ac-note" role="status">${bad?acLabel('Showing available items only. Counts may be incomplete.','نعرض العناصر المتاحة فقط. قد تكون الأعداد غير مكتملة.'):acLabel('Loading action items…','جارٍ تحميل عناصر الإجراءات…')}</p>`:''}${picked.length?`<ul class="ac-list">${picked.map((r,i)=>`<li><button type="button" data-ac-row="${i}"><span><b>${esc(lbl(r))}</b><small>${acLabel(...acCats[r.kind])}${r.due?' · '+acLabel('Due','الاستحقاق')+' '+r.due:r.date?' · '+r.date:''}</small></span><span class="ac-tag ac-r${r.rank}">${status(r)}</span></button></li>`).join('')}</ul>`:loading||bad?'':`<p class="ac-note" role="status">${acLabel('No action items in this view.','لا توجد عناصر إجراءات في هذا العرض.')}</p>`}${vis.length>picked.length?`<button class="ac-more" type="button" data-ac-more>${acLabel('Show more','عرض المزيد')}</button>`:''}</section>`;
+}
+function acPaint(){const e=$('#action-center');if(e&&tab===5){e.outerHTML=acHtml();}}
+function acFocus(target){if(!target)return;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'})}
+function acLink(r){
+ const start={lMode,lFilt,lsT};
+ if(r.kind==='doc'){AC.profileFrom=true;openProf(r.id);return}
+ let selector='';
+ if(r.kind==='leave'){tab=2;lMode='requests';lFilt='pending';selector=`#main .lreq[data-id="${CSS.escape(r.id)}"]`;}
+ if(r.kind==='reg'){tab=8;AC.regFocus=r.id;}
+ AC.back={tab,start};render();acBackLink();if(selector)requestAnimationFrame(()=>{if(AC.back?.tab===tab)acFocus($(selector))});
+}
+function acBackLink(){if(!AC.back||AC.back.tab!==tab||$('#main .ac-return'))return;const b=document.createElement('button');b.type='button';b.className='ac-return';b.dataset.acBack='1';b.textContent=acLabel('Back to Action Center','العودة إلى مركز الإجراءات');$('#main').prepend(b)}
+$('#main').addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-ac-filter],[data-ac-more],[data-ac-row],[data-ac-back]');if(!b)return;ev.preventDefault();ev.stopImmediatePropagation();
+ if(b.hasAttribute('data-ac-back')){const x=AC.back?.start;AC.back=null;tab=5;render();if(x)({lMode,lFilt,lsT}=x);acFocus($('#action-center'));return}
+ if(tab!==5)return;
+ if(!acAuth()){acPaint();return;}
+ if(b.dataset.acFilter){AC.mode=b.dataset.acFilter;AC.limit=5;acPaint();$(`[data-ac-filter="${AC.mode}"]`)?.focus();return}
+ if(b.hasAttribute('data-ac-more')){const old=AC.limit;AC.limit+=5;acPaint();$(`[data-ac-row="${old}"]`)?.focus();return}
+ const key=AC.keys[Number(b.dataset.acRow)],r=acCollect().find(x=>x.key===key);
+ if(!r){acPaint();toast(acLabel('This action is no longer available.','لم يعد هذا الإجراء متاحاً.'));return}
+ acLink(r);
+},true);
+
 function renderDash(){
  const today=ymd(new Date()),ym=today.slice(0,7),cur=esc(pay.rules.cur);
  const depts=[...new Set(vEmp().map(e=>e.dept).filter(Boolean))].sort(),teams=[...new Set(vEmp().map(e=>e.team).filter(Boolean))].sort(),titles=[...new Set(vEmp().map(e=>e.title).filter(Boolean))].sort();
@@ -5148,7 +5217,7 @@ function renderDash(){
   const r=rec(today,e.id),onL=onLeaveToday(e,today);let ded=false;
   if(!isOff(today)&&(!r.in||r.in==='NP'))ded=onL?(pay.rules.unpaid&&unpToday(e.id)):!!pay.rules.absent;
   if(!ded)actDay+=d});
- let h=`${filBar(5,hc,true)}
+ let h=`${acHtml()}${filBar(5,hc,true)}
  <div id="report4-scope" class="mini"><span>Visible employees</span> <b>${hc}</b><span>${filtered?'Active filters':'No filters applied'}</span>${filtered?'<span data-nt><bdi>'+esc(fScopeTxt(5))+'</bdi></span>':''}</div>
  <div id="report4-actions"><button type="button" class="sec" data-dq="pdf" aria-label="Preview or save this report as PDF">Preview / Save PDF</button></div>
  <div class="row lrow dashquick" style="gap:8px;margin:0 0 8px;flex-wrap:wrap"><button type="button" class="sec" data-dq="find">Find employee</button><button type="button" class="sec" data-dq="tasks">View open tasks (${openT.length})</button>${filtered?'<button type="button" class="sec" data-dq="reset">Clear report filters</button>':''}</div>
@@ -5570,17 +5639,18 @@ async function pushAll(force){
  await syncSettings();
 }
 async function pullTable(table){
+ const acRead=acReadToken();
  const tn=table==='leave_balances'?'leavebal':table;
  if(timers[tn]||pushing[table]){needPull[table]=1;return}
  try{
  if(table==='employees'){
-  const{data:r}=await sb.from('employees').select('*').order('no');noteVer('employees',r);
+  const{data:r}=await sb.from('employees').select('*').order('no');if(!acSameRead(acRead))return;noteVer('employees',r);acSource('employees',r,acRead);
   if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:String(e.photo||'').startsWith('ph:')?(PHC[String(e.photo).slice(3)]||''):(e.photo||''),phPath:String(e.photo||'').startsWith('ph:')?String(e.photo).slice(3):'',civil:e.civil||'',civilExp:fixD(e.civil_exp),nat:e.nat||'',hire:e.hire_date||'',noticeEnd:e.notice_end||'',termDate:e.term_date||'',erState:e.er_state||'',erDate:e.er_date||'',shift:e.shift||'',notes:e.notes||'',costDept:e.cost_dept||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}try{setTimeout(phLoad,30)}catch(e){}}
  }else if(table==='attendance'){
   const{data:r}=await fetchAll('attendance',['day','emp_id']);noteVer('attendance',r);
   if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
  }else if(table==='leaves'){
-  const{data:r}=await fetchAll('leaves',['id']);noteVer('leaves',r);
+  const{data:r}=await fetchAll('leaves',['id']);if(!acSameRead(acRead))return;noteVer('leaves',r);acSource('leaves',r,acRead);
   if(r){leaves=r.map(l=>({id:l.id,emp:l.emp_id,type:l.type,from:l.from_date,to:l.to_date,status:l.status,rt:l.ret_type||'',rd:l.ret_date||'',rn:l.ret_note||'',rb:l.ret_by||''}));try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}}
  }else if(table==='leave_balances'){
   const{data:r}=await sb.from('leave_balances').select('*');noteVer('leave_balances',r);
@@ -5593,7 +5663,7 @@ async function pullTable(table){
   const{data:r}=await sb.from('tasks').select('*');noteVer('tasks',r);
   if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,leaders:(Array.isArray(t.leaders)&&t.leaders.length)?t.leaders:(t.emp_id?[t.emp_id]:[]),status:t.status,due:t.due||'',priority:PRI[t.priority]?t.priority:'medium',team:Array.isArray(t.members)?t.members:[],comments:Array.isArray(t.comments)?t.comments:[],hist:Array.isArray(t.history)?t.history:[],appr:(t.approval&&t.approval.st)?t.approval:undefined}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
  }else if(table==='settings'){
-  const{data:r}=await sb.from('settings').select('*');
+  const{data:r}=await sb.from('settings').select('*');if(!acSameRead(acRead))return;acSource('settings',r,acRead);
   if(r){r.forEach(x=>{
    if(x.key==='leave.default.annual')bal.def.annual=+x.value;
    else if(x.key==='leave.default.sick')bal.def.sick=+x.value;
@@ -5615,7 +5685,7 @@ async function pullTable(table){
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}}
  }
  if(enc[table]){const m=rowSnap(table);if(m)lastPushed[table]=m}
- }catch(e){console.warn('pull',table,e)}
+ }catch(e){acSource(table,null,acRead);console.warn('pull',table,e)}
 }
 document.addEventListener('click',async e=>{
  const sv=e.target.closest&&e.target.closest('[data-cysave],[data-cyreset]');if(!sv||!P.owner)return;
@@ -5727,7 +5797,10 @@ async function checkPending(){
  try{
   if(!session||!P.admin){const b=document.getElementById('apvban');if(b)b.remove();return}
   if(!window.__expd){window.__expd=1;try{await sb.rpc('expire_pending')}catch(e){}}
-  const{data:pl,count}=await sb.from('profiles').select('email,emp_no,created_at',{count:'exact'}).eq('approved',false).eq('rejected',false).eq('disabled',false).not('role','in','(admin,owner)').order('created_at',{ascending:false}).limit(1);
+  const acRead=acReadToken(),seq=++AC.seq;
+  const{data:pl,count,error}=await sb.from('profiles').select(P.owner?'id,email,emp_no,created_at,role,approved,rejected,disabled':'email,emp_no,created_at',{count:'exact'}).eq('approved',false).eq('rejected',false).eq('disabled',false).not('role','in','(admin,owner)').order('created_at',{ascending:false}).limit(P.owner?100:1);
+  if(!acSameRead(acRead)||seq!==AC.seq||!P.admin)return;
+  if(P.owner){AC.regs=error?[]:(pl||[]).filter(u=>u.approved===false&&u.rejected===false&&u.disabled===false&&!isAdm(u.role));AC.ready.reg=error||!pl||count>pl.length?'error':'ok';acPaint();}
   let b=document.getElementById('apvban');
   if(!count){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='apvban';
@@ -5960,13 +6033,14 @@ const backupCard=()=>`<div class="arow"><b>Backup</b><small class="bl">Export sa
  <div class="row lrow"><button class="save" data-exp="1">Export data</button><button data-imp="1">Import data</button></div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
 async function renderUsers(){
+ const acUsersRead=acReadToken();
  $('#sub').textContent='Team users - roles and permissions';
  $('#main').innerHTML='<div class="empty">Loading…</div>';
  const{data:ps0,error}=await sb.from('profiles').select('*').order('created_at');
  const ps=(ps0||[]).slice().sort((a,b)=>(((isAdm(a.role)||a.approved)?1:0)+((a.rejected||a.disabled)?1:0))-(((isAdm(b.role)||b.approved)?1:0)+((b.rejected||b.disabled)?1:0)));
  const isPend=u=>!isAdm(u.role)&&!u.approved&&!u.rejected&&!u.disabled;const npend=ps.filter(isPend).length;
- if(tab!==8)return;
- if(error){$('#main').innerHTML='<div class="empty">Could not load users.</div>';return}
+ if(tab!==8||!P.owner||!acAuth()||!acSameRead(acUsersRead))return;
+ if(error){$('#main').innerHTML='<div class="empty">Could not load users.</div>';acBackLink();return}
  let h=ps.map(u=>{
   const self=u.id===session.user.id,adm=isAdm(u.role),own=u.role==='owner',locked=self||own||(adm&&!P.owner);
   const ue=u.emp_no?data.find(x=>normNo(x.no)===normNo(u.emp_no)):null;
@@ -6001,6 +6075,7 @@ async function renderUsers(){
  $('#sub').textContent=npend?('Team users - '+npend+' waiting for approval'):'Team users - roles and permissions';
  setTimeout(loadPresence,0);
  $('#main').innerHTML=(P.owner?'<div id="presbox"></div>':'')+pwCard()+(h||'<div class="empty">No users yet.</div>')+(P.owner?dangerHtml():'')+(P.owner?invHtml():'')+'<div class="foot">New people tap "Create an account" on the sign-in screen, or open an invite link you send them. They see nothing until you tick Approved and set their role here.</div>';
+ acBackLink();if(AC.regFocus){const id=AC.regFocus;AC.regFocus=null;const u=ps.find(x=>x.id===id);if(u&&isPend(u))acFocus($(`#main [data-uid="${CSS.escape(id)}"]`));}
 }
 $('#main').addEventListener('change',e=>{
  if(tab!==8)return;
