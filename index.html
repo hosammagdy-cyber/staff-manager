@@ -2149,7 +2149,7 @@ function shareSheet(title,full,sp,raw){
  o.innerHTML='<div style="background:#fff;color:#1b2420;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px))"><b style="font-size:17px">Share as</b><div style="color:#6f7a73;margin:2px 0 12px;font-size:14px">'+esc(title)+'</div>'
  +'<button type="button" data-shm="both" style="width:100%;margin-bottom:8px;padding:14px;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;border:0;background:#0f6b57;color:#fff">Card + Text <small style="opacity:.8">(recommended)</small></button><div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" data-shm="card" style="flex:1;padding:14px;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;border:1px solid #ddd3bd;background:#fff;color:#1b2420">Card only</button><button type="button" data-shm="prev" style="flex:1;padding:14px;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;border:1px solid #d9b45a;background:#fffaf0;color:#1b2420">Preview</button></div><button type="button" data-shm="text" style="width:100%;margin-bottom:8px;padding:14px;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;border:1px solid #ddd3bd;background:#fff;color:#1b2420">Text only</button><button type="button" data-shm="copy" style="width:100%;margin-bottom:8px;padding:14px;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;border:1px solid #0f6b57;background:#eef7f3;color:#0f6b57">Copy text <small style="opacity:.8">(paste and edit it before sending)</small></button><button type="button" data-shm="x" style="width:100%;margin-bottom:0;padding:14px;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;border:1px solid #ddd3bd;background:#fff;color:#1b2420">Cancel</button></div>';
  document.body.appendChild(o);
- o.addEventListener('click',e=>{if(e.target===o){o.remove();return}const b=e.target.closest&&e.target.closest('[data-shm]');if(!b)return;e.stopPropagation();const m=b.dataset.shm;o.remove();if(m==='prev')cardPreview(title,full,sp);else if(m==='copy')copyPlain(raw||full);else if(m!=='x')shareCardGo(m,title,full,sp)})}
+ o.addEventListener('click',e=>{if(e.target===o){o.remove();return}const b=e.target.closest&&e.target.closest('[data-shm]');if(!b)return;e.stopPropagation();const m=b.dataset.shm;o.remove();if(sp?.fleetBook){if(m==='prev')fleetBookPreview(sp);else if(m==='copy'||m==='text')fleetBookTextOnly(sp,m==='copy');else if(m!=='x')fleetBookShare(sp,m);return}if(m==='prev')cardPreview(title,full,sp);else if(m==='copy')copyPlain(raw||full);else if(m!=='x')shareCardGo(m,title,full,sp)})}
 
 /* ===== Preview and print (card only, A4, long lists split across pages) ===== */
 function cardPages(sp){const PER=12,R=sp.rows||[];if(R.length<=PER)return[Object.assign({},sp,{foot:sp.foot})];
@@ -2226,7 +2226,7 @@ function cardAtt(){if(aMode!=='day'||!DSL)return undefined;
  const today=ymd(new Date()),isT=aDate===today,noc=isT?DSL.ni:DSL.op;
  return {chip:DSL.ab.length?'Absences':'Attendance',tone:DSL.ab.length?'amb':'grn',sect:'Attendance \u00b7 daily',title:'Attendance \u00b7 '+cardDate(aDate),sub:DSL.st.length+' staff'+(aShift.length?' \u00b7 shift filter on':''),kv:[['Present',String(DSL.pr.length)],['Absent',String(DSL.ab.length)],['On leave',String(DSL.lv.length)],[isT?'Not in yet':'No check-out',String(noc.length)]],rows:DSL.pr.map(x=>({n:cardNm(x[0]),i:x[0].no+' \u00b7 '+x[1]})),foot:'Shared by '+hfUser()+' \u00b7 '+hfStamp()}}
 function cardForTab(w){try{if(tab===1)return cardAtt();if(tab===2)return cardLeaveList();if(tab===3)return cardPay();if(tab===4)return cardTaskList();if(tab===5)return cardDash(w)}catch(e){console.warn('card',e)}return undefined}
-function shareScreen(){if(!canShare())return;if(tab===12){hbOpenReport(true);return}const m=$('#main');if(!m)return;if(tab===9){shareTxt('Gate pass \u00b7 '+ymd(new Date()),gpListText(),cardGateList());return}if(P.payroll&&tab!==3){askSal(w=>shareScreen2(w));return}shareScreen2(true)}
+function shareScreen(){if(!canShare())return;if(tab===13){const book=fleetPlateBook();if(book)shareSheet('Fleet plate book',fleetBookText(book),book);return}if(tab===12){hbOpenReport(true);return}const m=$('#main');if(!m)return;if(tab===9){shareTxt('Gate pass \u00b7 '+ymd(new Date()),gpListText(),cardGateList());return}if(P.payroll&&tab!==3){askSal(w=>shareScreen2(w));return}shareScreen2(true)}
 function shareScreen2(w){const m=$('#main');if(!m)return;const hid=[];if(!w){m.querySelectorAll('[data-klist="pay"],.arow,[data-report-salary]').forEach(x=>{const b=x.querySelector('b');const t=x.matches('[data-klist]')?(x.querySelector('small')||{}).textContent:(b?b.textContent:'');if(x.hasAttribute('data-report-salary')||salSec(t||'')){hid.push([x,x.style.display]);x.style.display='none'}})}
  const ui=tab===5?[...m.querySelectorAll('#report4-scope,#report4-actions')]:[];ui.forEach(x=>{hid.push([x,x.style.display]);x.style.display='none'});const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nm0=(typeof tabs!=='undefined'&&tabs[tab])?tabs[tab][0]:'Report';const full=lines.join('\n');hid.forEach(([x,d])=>x.style.display=d);shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),full.length>6000?full.slice(0,6000)+'\n\n(List continues. For the full list use Print, then Share PDF.)':full,cardForTab(w))}
 function shareEmp(id){if(!canShare())return;const e=data.find(x=>x.id===id);if(!e)return;const today=ymd(new Date());const o=[NM(e)+(e.title?' \u00b7 '+e.title:'')+(e.dept?' \u00b7 '+e.dept:''),'Status: '+stLabel(e)];if(e.team)o.push('Team: '+e.team);if(e.phone&&P.edit)o.push('Phone: '+e.phone);const cur=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);if(cur)o.push('On '+(TYPES[cur.type]||cur.type)+' leave until '+cur.to+', returns '+nextWork(cur.to));const od=overdueOf(e);if(od)o.push('OVERDUE: expected back '+od.ret+' ('+od.days+' day(s) ago), still marked On leave');if(e.noticeEnd)o.push('Notice ends: '+e.noticeEnd);if(P.edit&&e.civilExp)o.push('Civil ID expiry: '+e.civilExp);shareTxt('Employee \u00b7 '+NM(e),o.join('\n'),cardEmp(e))}
@@ -2818,6 +2818,7 @@ function printOt(sd){
  openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208'+(sd?' \u00b7 Selected days only ('+sd.length+'): '+sd.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')+' \u00b7 hours from attendance':''),((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
 function printTab(){
+ if(tab===13){const book=fleetPlateBook();if(book)fleetBookPreview(book);return}
  if(tab===12){hbOpenReport(false);return}
  const today=ymd(new Date()),nm=id=>{const e=data.find(x=>x.id===id);return e?NM(e):''};
  if(tab===0){
@@ -7965,9 +7966,9 @@ async function hbImport(){if(!P.hsEdit)return;await hbLoad(true);
    await hbLoad(true);render();toast('Accommodation imported: '+p.rows.length+' beds')}catch(e){alert('Import stopped: '+(e.message||e)+'. Nothing else was changed.')}})}
 
 /* ---------- Fleet ---------- */
-let FV=null,fvErr='',fvLoading=false,fvQ='',fvC='',fvF='all';
-async function fvLoad(force){if(fvLoading||(FV&&!force))return;fvLoading=true;fvErr='';
- try{const r=await sb.from('fleet_vehicles').select('*').order('kind').order('seq').order('id');if(r.error)throw r.error;FV=r.data||[]}catch(e){fvErr=e.message||String(e);FV=FV||[]}
+let FV=null,fvErr='',fvLoading=false,fvQ='',fvC='',fvF='all',fvIdentity='';
+async function fvLoad(force){if(fvLoading||(FV&&!force&&fvIdentity===fleetExportIdentity()))return;fvLoading=true;fvErr='';const account=fleetExportIdentity();
+ try{const r=await sb.from('fleet_vehicles').select('*').order('kind').order('seq').order('id');if(r.error)throw r.error;if(account!==fleetExportIdentity()){FV=null;fvIdentity=''}else{FV=r.data||[];fvIdentity=account}}catch(e){fvErr=e.message||String(e);FV=FV||[]}
  fvLoading=false;if(tab===13)render();else if(typeof profId!=='undefined'&&profId&&document.getElementById('pback')){try{openProf(profId)}catch(_e){}}}
 function fvRows(kind){return (FV||[]).filter(v=>v.kind===kind&&!hfHid(v.emp_no)).map(v=>{const e=v.emp_no?hfEmp(v.emp_no):null,rd=hfDays(v.reg_expiry),cd=hfDays(v.contract_expiry);return{v,e,left:hfLeft(e),pool:!v.emp_no,rd,cd,rexp:rd!=null&&rd<0,rsoon:rd!=null&&rd>=0&&rd<=30,cexp:cd!=null&&cd<0,csoon:cd!=null&&cd>=0&&cd<=30}})}
 
@@ -7984,15 +7985,87 @@ function fvProfBlock(e){if(!e||!me)return'';const mine=!!me.emp_no&&hfNo(me.emp_
  const rs=(FV||[]).filter(v=>v.emp_no&&hfNo(v.emp_no)===hfNo(e.no));if(!rs.length)return'';
  const vs=rs.filter(v=>v.kind==='vehicle'),fc=rs.filter(v=>v.kind==='fuelcard');
  return `<div class="psec"><h3>Vehicle</h3>`+vs.map(v=>{const rd=hfDays(v.reg_expiry),cd=hfDays(v.contract_expiry);return `<div class="kv"><span>Vehicle KT#</span><div>${esc(v.kt_no||'\u2014')}</div><span>Type</span><div>${esc(v.vehicle_type||'\u2014')}${v.vehicle_year?' \u00b7 '+esc(v.vehicle_year):''}</div><span>Company</span><div>${esc(v.company||'\u2014')}</div><span>Registration expiry</span><div style="${rd!=null&&rd<0?'color:#d64545':rd!=null&&rd<=30?'color:#8a5a00':''}">${esc(v.reg_expiry||'\u2014')}</div><span>Rental contract expiry</span><div style="${cd!=null&&cd<0?'color:#d64545':cd!=null&&cd<=30?'color:#8a5a00':''}">${esc(v.contract_expiry||'\u2014')}</div><span>Sticker</span><div>${esc(v.sticker_no||'\u2014')}</div><span>Fuel card</span><div>${esc(v.fuel_card||'\u2014')}</div><span>IVMS</span><div>${esc(v.ivms_status||'\u2014')}</div></div>`}).join('')+(fc.length?`<div class="mini">Extra fuel cards: ${fc.map(v=>esc((v.alfa_tap||'-')+' ('+(v.fuel_card||'-')+')')).join(', ')}</div>`:'')+`</div>`}
+// Fleet Plate Book: a dedicated export from the screen's scoped vehicle rows.
+const fleetExportIdentity=()=>JSON.stringify([session?.user?.id||'',me?.role||'',!!me?.can_fleet,!!P.fl,!!P.self,me?.emp_no||'']);
+function fleetVehicleView(){
+ const all=fvRows('vehicle'),query=fvQ.trim().toLowerCase();
+ const scoped=all.filter(r=>(!fvC||r.v.company===fvC)&&searchRow(r.e,query,[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,!r.e?r.v.emp_no:'',!r.e?r.v.assigned_to:'',r.v.project,r.v.ivms_status]));
+ return {all,scoped,matching:scoped.filter(r=>kAny(fvF,k=>k==='exp'?(r.rexp||r.cexp):k==='soon'?(r.rsoon||r.csoon):k==='left'?r.left:k==='pool'?r.pool:true))};
+}
+function fleetPlateBook(){
+ if(!canShare()||!P.fl){toast('Fleet sharing is not available for this account.');return null}
+ if(!FV||fvLoading||fvErr||fvIdentity!==fleetExportIdentity()){toast('Fleet data is not ready to share.');return null}
+ const value=(v)=>String(v??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').trim();
+ const date=(d,days)=>{const s=hfIso(d);return s&&Number.isFinite(days)?{date:s,status:days<0?'Expired':days<=30?(days===0?'Due today':'Due in '+days+' day'+(days===1?'':'s')):'Current',tone:days<0?'red':days<=30?'amber':'green'}:{date:'Not recorded',status:'Unknown',tone:'muted'}};
+ return {fleetBook:true,identity:fvIdentity,day:ymd(new Date()),entries:fleetVehicleView().matching.map(r=>({plate:value(r.v.kt_no)||'Not recorded',type:value(r.v.vehicle_type)||'Type not recorded',year:value(r.v.vehicle_year),company:value(r.v.company),project:value(r.v.project),reg:date(r.v.reg_expiry,r.rd),rental:date(r.v.contract_expiry,r.cd)}))};
+}
+function fleetBookAllowed(book){return !!book&&tab===13&&canShare()&&!!P.fl&&!fvLoading&&!fvErr&&fvIdentity===book.identity&&book.identity===fleetExportIdentity()}
+function fleetBookCount(book){const n=book.entries.length;return n+' vehicle'+(n===1?'':'s')}
+function fleetBookText(book){return ['HRMgr | Fleet plate book | '+book.day,fleetBookCount(book)||'',...(book.entries.length?book.entries.map(r=>['Plate: '+r.plate,[r.type,r.year,r.company,r.project].filter(Boolean).join(' · '),'Registration: '+r.reg.date+' · '+r.reg.status,'Rental contract: '+r.rental.date+' · '+r.rental.status].join('\n')):['No matching vehicles.'])].join('\n\n')}
+function fleetBookCanvases(book){
+ const W=900,H=1150,PX=42, colors={red:'#9f2935',amber:'#6f5219',green:'#195146',muted:'#585254'};
+ const pages=Math.max(1,Math.ceil(book.entries.length/2)),out=[];
+ for(let k=0;k<pages;k++){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  function text(s,x,y,size,color='#251f21',weight=400,face='system-ui',max=Infinity,min=size){c.fillStyle=color;do{c.font=weight+' '+size+'px '+face;if(c.measureText(s).width<=max)break;size--}while(size>=min);if(size<min)throw new Error('A Fleet field is too long for the card');c.fillText(s,x,y)}
+  function box(x,y,w,h,color,r=0){c.fillStyle=color;if(!r){c.fillRect(x,y,w,h);return}c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+  function line(x0,y0,x1,y1,color){c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()}
+  function path(d,x,y,color){c.save();c.translate(x,y);c.scale(1.53,1.53);c.fillStyle=color;c.fill(new Path2D(d));c.restore()}
+  function vehicle(r,x,y,ink){const t=r.type.toLowerCase();let d,w;
+   if(/pickup|pick[ -]?up|hilux|l200/.test(t)){d='M10 30h46l6-17q1-5 7-5h34q8 0 13 7l13 15 19 3q9 2 12 8l-2 6H10Z';w='M61 28l7-15q1-2 4-2h30q6 0 10 5l10 12Z'}
+   else if(/bus|minibus|coaster|van/.test(t)){d='M10 17Q10 9 21 9h112q16 0 22 15l7 15-2 8H10Z';w='M20 13h26v18H20Zm33 0h27v18H53Zm34 0h28v18H87Zm34 0h9q14 0 21 17h-30Z'}
+   else if(/suv|prado|patrol|cruiser|pajero|montero/.test(t)){d='M10 30l7-10 17-4 12-9h68l21 17 18 6 9 10-3 7H10Z';w='M44 23l10-12h56l16 12Z'}
+   else if(/sedan|saloon|hatchback|coupe/.test(t)){d='M12 33Q19 25 37 24L54 12Q59 8 72 8h25q8 0 15 6l16 11 19 5q10 2 12 9l-2 8H12Z';w='M47 24l14-10q5-3 12-3h22q6 0 13 5l11 8Z'}
+   else {text('FLEET VEHICLE',x+33,y+51,24,ink,600);return}
+   path(d,x,y,ink);path(w,x,y,'#c7dfdf');path('M149 35l7 3-4 3h-8Z',x,y,'#f4e2af');
+   for(const a of [35,134]){for(const [rad,col] of [[13,'#233239'],[7,'#a9b9b7'],[3,'#eef0ed']]){c.beginPath();c.arc(x+a*1.53,y+69,rad,0,Math.PI*2);c.fillStyle=col;c.fill()}}
+  }
+  box(0,0,W,H,'#fff');text('HRMGR / FLEET',PX,51,24,'#18564b',700);text('Fleet plate book',PX,111,58,'#251f21',400,'Georgia');text(fleetBookCount(book)+'  ·  '+book.day,PX,149,26,'#585254');line(PX,169,W-PX,169,'#eae9ea');
+  const rs=book.entries.slice(k*2,k*2+2);
+  if(!rs.length)text('No matching vehicles.',PX,250,36,'#585254');
+  rs.forEach((r,i)=>{const y=195+445*i,w=W-2*PX,ink=(k*2+i)%2?'#263e48':'#1c5147';
+   box(PX,y,w,422,'#eae9ea',22);box(PX+2,y+2,w-4,418,'#f5f0eb',21);vehicle(r,W/2-130,y+8,ink);
+   box(PX+2,y+94,w-4,112,ink);c.strokeStyle='#83a89c';c.lineWidth=2;c.strokeRect(PX+12,y+104,w-24,92);for(const q of [y+113,y+187]){c.beginPath();c.arc(W-PX-25,q,4,0,Math.PI*2);c.fillStyle='#d8c399';c.fill()}
+   text('FLEET',PX+25,y+155,19,'#fff',700);c.textAlign='center';text(r.plate,W/2+25,y+170,63,'#fff',700,'system-ui',w-205,28);c.textAlign='start';
+   const l1=[r.type,r.year].filter(Boolean).join(' / '),l2=[r.company,r.project].filter(Boolean).join(' · ');
+   text(l1,PX+25,y+237,29,'#251f21',600,'system-ui',w-53,20);if(l2)text(l2,PX+25,y+275,25,'#585254',400,'system-ui',w-53,17);
+   box(PX+2,y+293,w-4,127,'#fff',16);line(W/2,y+302,W/2,y+410,'#dedad5');
+   for(const [j,d,label] of [[0,r.reg,'REGISTRATION'],[1,r.rental,'RENTAL CONTRACT']]){const x=j?W/2+24:PX+24;text(label,x,y+325,20,'#585254',600);text(d.date,x,y+363,29,'#251f21',600);text(d.status,x,y+398,25,colors[d.tone],600)}
+  });
+  line(PX,1095,W-PX,1095,'#eae9ea');text('HRMgr · Fleet',PX,1127,23,'#585254');c.textAlign='right';text('Page '+(k+1)+' of '+pages,W-PX,1127,23,'#585254');out.push(cv);
+ }
+ return out;
+}
+function fleetBookTextOnly(book,copy){if(!fleetBookAllowed(book)){toast('Fleet access or data changed. Reopen Share.');return}const t=fleetBookText(book);if(copy)copyPlain(t);else shareTextOnly('Fleet plate book',t)}
+async function fleetBookShare(book,mode,canvases){
+ if(!fleetBookAllowed(book)){toast('Fleet access or data changed. Reopen Share.');return}
+ try{const pages=canvases||fleetBookCanvases(book);let blob,doc;
+  if(pages.length===1)blob=await new Promise(resolve=>pages[0].toBlob(resolve,'image/png'));
+  else {if(!window.jspdf)await loadPdfLibs();doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});pages.forEach((p,i)=>{if(i)doc.addPage();doc.addImage(p.toDataURL('image/png'),'PNG',10,10,190,p.height/p.width*190)});blob=doc.output('blob')}
+  if(!blob)throw Error('Image not created');
+  const ext=doc?'pdf':'png',file=new File([blob],'HRMgr-Fleet-Plate-Book.'+ext,{type:blob.type}),payload={title:'Fleet plate book',files:[file]};if(mode==='both')payload.text=fleetBookText(book);
+  const download=()=>{if(!fleetBookAllowed(book)){toast('Fleet access or data changed. Reopen Share.');return}const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(mode==='both'?'File saved. Use Copy text to send the companion text.':'Fleet file saved.')};
+  if(!fleetBookAllowed(book)){toast('Fleet access or data changed. Reopen Share.');return}
+  if(!navigator.canShare?.(payload)||!navigator.share){download();return}
+  try{await navigator.share(payload)}catch(e){if(e?.name==='AbortError')return;if(await UIC('Could not open Share. Save the Fleet file instead?'))download()}
+ }catch(e){toast('Could not create the Fleet file. Use Text or try again.');}
+}
+function fleetBookPreview(book){
+ if(!fleetBookAllowed(book)){toast('Fleet access or data changed. Reopen Share.');return}
+ let pages,urls;try{pages=fleetBookCanvases(book);urls=pages.map(x=>x.toDataURL('image/png'))}catch(e){toast('Could not create the Fleet preview. Use Text or try again.');return}
+ const o=document.createElement('div');o.id='fleetplateprev';o.style.cssText='position:fixed;inset:0;z-index:99999;background:#e9e4d8;display:flex;flex-direction:column';
+ o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Fleet plate book preview');
+ o.innerHTML='<div style="background:#18564b;color:white;padding:14px 16px;font-weight:700">Fleet plate book</div><div style="background:#f6f2ea;padding:8px 16px;font-size:13px;color:#3d554d">A4 portrait · '+urls.length+' page'+(urls.length===1?'':'s')+' · '+fleetBookCount(book)+'</div><div style="flex:1;overflow-y:auto;padding:14px 12px">'+urls.map((u,i)=>'<div style="background:white;box-shadow:0 1px 5px #0002;margin:0 auto 14px;max-width:420px;aspect-ratio:210/297;padding:4%;box-sizing:border-box;overflow:hidden"><img alt="Fleet plate book page '+(i+1)+'" src="'+u+'" style="width:100%;display:block"></div>').join('')+'</div><div style="display:flex;gap:8px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#f6f2ea"><button type="button" data-fbook="print" class="save" style="flex:1">Print</button><button type="button" data-fbook="share" style="flex:1">Share</button><button type="button" data-fbook="close" style="flex:1">Close</button></div>';
+ const close=()=>o.remove();o.addEventListener('keydown',e=>{if(e.key==='Escape')close()});o.addEventListener('click',e=>{const m=e.target.closest('[data-fbook]')?.dataset.fbook;if(m==='close'){close();return}if(!m)return;if(!fleetBookAllowed(book)){close();toast('Fleet access or data changed. Reopen Share.');return}if(m==='print')cardPrint(urls);else if(m==='share')fleetBookShare(book,'card',pages)});document.body.appendChild(o);o.querySelector('[data-fbook=close]').focus();
+}
+
 function renderFleet(){
  $('#sub').textContent='Fleet';
  if(!P.fl){$('#main').innerHTML='<div class="empty">Fleet is limited to the owner, the Fleet officer and project managers.</div>';return}
  if(!FV){fvLoad();$('#main').innerHTML='<div class="empty">Loading fleet\u2026</div>';return}
- const R=fvRows('vehicle'),F=fvRows('fuelcard'),cnt={all:0,exp:0,soon:0,left:0,pool:0},ql=fvQ.trim().toLowerCase();
- const fvIn=r=>(!fvC||r.v.company===fvC)&&searchRow(r.e,ql,[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,!r.e?r.v.emp_no:'',!r.e?r.v.assigned_to:'',r.v.project,r.v.ivms_status]);
- R.filter(fvIn).forEach(r=>{cnt.all++;if(r.rexp||r.cexp)cnt.exp++;if(r.rsoon||r.csoon)cnt.soon++;if(r.left)cnt.left++;if(r.pool)cnt.pool++});
+ const {all:R,scoped,matching:L}=fleetVehicleView(),F=fvRows('fuelcard'),cnt={all:0,exp:0,soon:0,left:0,pool:0},ql=fvQ.trim().toLowerCase();
+ scoped.forEach(r=>{cnt.all++;if(r.rexp||r.cexp)cnt.exp++;if(r.rsoon||r.csoon)cnt.soon++;if(r.left)cnt.left++;if(r.pool)cnt.pool++});
  const comps=[...new Set(R.map(r=>r.v.company).filter(Boolean))].sort();
- const L=R.filter(r=>(!fvC||r.v.company===fvC)&&kAny(fvF,k=>k==='exp'?(r.rexp||r.cexp):k==='soon'?(r.rsoon||r.csoon):k==='left'?r.left:k==='pool'?r.pool:true)&&fvIn(r));
  let h=fvErr?`<div class="rban" style="cursor:default">Could not load: ${esc(fvErr)}</div>`:'';
  h+=`<div class="grid">${hfKp('Vehicles',cnt.all,'in this list','data-fvf','all')}${hfKp('Expired',cnt.exp,'registration or contract','data-fvf','exp')}${hfKp('Expiring',cnt.soon,'within 30 days','data-fvf','soon')}${hfKp('Left, still assigned',cnt.left,'check with HR','data-fvf','left')}${hfKp('Pool',cnt.pool,'no employee','data-fvf','pool')}</div>`;
  h+=`<input type="search" class="search" id="fvq" data-fvq="1" placeholder="Plate, name, Employee ID, company" value="${esc(fvQ)}" autocomplete="off">`;
