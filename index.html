@@ -357,7 +357,39 @@ main,#main{padding-bottom:150px}
 /* pass 2: cards, list rows, inputs, badges */
 .card{border-left:3px solid #e1c27e}
 .card b,.card .nm{color:var(--ink)}
-input,select,textarea{border-radius:10px;border-color:var(--line);background:#fff}
+input,select,textarea{border-radius:10px;border-color:var(--line)}
+@media screen{
+/* Match native control rendering to the selected app theme, not the device theme. */
+:root{color-scheme:light}
+html.light,html[data-th="f"]{color-scheme:light}
+html.dark,html[data-th="a"],html[data-th="d"],html[data-th="e"]{color-scheme:dark}
+input:where(:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="image"],[type="hidden"])),select,textarea{background:var(--card);color:var(--ink)}
+input:where([type="date"],[type="time"],[type="datetime-local"],[type="month"],[type="week"]){-webkit-text-fill-color:currentColor}
+input::-webkit-date-and-time-value{color:inherit;-webkit-text-fill-color:currentColor}
+input::placeholder,textarea::placeholder{color:var(--hint-ink);opacity:1}
+:root{--hint-ink:#536177;--good-ink:#12614a;--warn-ink:#784a00;--danger-ink:#a62421;--quiet-ink:#536177;--good-pill:#15704f}
+html[data-th="f"]{--hint-ink:#625950;--quiet-ink:#625950;--good-ink:#145a43;--warn-ink:#744700;--danger-ink:#a62421}
+html.dark,html[data-th="a"],html[data-th="d"],html[data-th="e"]{--hint-ink:var(--mute);--quiet-ink:var(--mute);--good-ink:var(--ok);--warn-ink:var(--warn);--danger-ink:var(--red)}
+/* Pair status text with its surface; keep the existing status hues and control roles. */
+.chips button.on b,.dvbtns .pri,.dvbulk button{color:var(--onpri)}
+select.stsel.Active{background:var(--good-pill);color:#fff}
+.lvst.Approved,.dvb.g,.badge.lvk-later{color:var(--good-ink)}
+.lvst.Pending,.dvb.a{color:var(--warn-ink)}
+.lvst.Rejected,.dverr{color:var(--danger-ink)}
+#lcve{color:var(--danger-ink)!important}
+.dvbtns .oka{background:var(--good-pill);color:#fff}
+.dvbtns .noa,.dvb.r{background:#ab2b25;color:#fff}
+.htile small,.asw .asm.bot small{color:var(--quiet-ink)}
+/* A few controls previously relied on inconsistent WebKit default button colors. */
+:where(#fteamx,#pickphoto,#clearphoto,#empqk,button[data-lk],#orgc button[data-org]){background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+#main b[style*="#c0392b"]{color:var(--danger-ink)!important}
+.htile b[style*="--ok"]{color:var(--good-ink)!important}
+.htile b[style*="--warn"]{color:var(--warn-ink)!important}
+.htile b[style*="#c2473e"]{color:var(--danger-ink)!important}
+.hbd .green{--hbd-count:var(--good-ink)}.hbd .amber{--hbd-count:var(--warn-ink)}.hbd .red{--hbd-count:var(--danger-ink)}.hbd .neutral,.hbd .blue{--hbd-count:var(--hi)}
+.hbd .hbd-card strong{color:var(--hbd-count,var(--hi))}
+}
+@media print{input,select,textarea{background:#fff}}
 input:focus,select:focus,textarea:focus{outline:2px solid #e1c27e;outline-offset:1px}
 button.save,.ub.pri,.sheet button[type=submit]{background:#0f1d33;color:#e1c27e}
 .badge{border-radius:99px}
