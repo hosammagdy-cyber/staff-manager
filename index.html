@@ -323,7 +323,7 @@ html.dark .wm svg{filter:drop-shadow(0 0 3px #7fa6ff55)}
 #dlgbg .di.er{background:#fde4e4;color:var(--red)}html.dark #dlgbg .di.er{background:#4a2020}
 #dlgbg h3{margin:0 0 6px;font-size:18px}#dlgbg p{margin:0 0 14px;color:var(--mute);line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto}
 #dlgbg button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;background:var(--pri);color:var(--onpri,#fff)}
-@media print{#dlgbg{display:none!important}}#dlgq{position:fixed;inset:0;background:rgba(10,30,50,.5);z-index:10001;display:flex;align-items:flex-end;justify-content:center}
+body.pvmode #dlgbg{z-index:100001}body.pvmode:has(#dlgbg) .toast{display:none!important}@media print{#dlgbg{display:none!important}}#dlgq{position:fixed;inset:0;background:rgba(10,30,50,.5);z-index:10001;display:flex;align-items:flex-end;justify-content:center}
 #dlgq .ds{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:12px 18px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.35)}
 #dlgq .dg{width:40px;height:4px;background:var(--line);border-radius:3px;margin:0 auto 14px}
 #dlgq .di{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-bottom:10px;background:var(--warnb);color:var(--warn)}
@@ -442,27 +442,292 @@ html[lang="ar"] .hbd-title>div{min-width:0}html[lang="ar"] .hbd-title p,html[lan
 <style id="vnext4-ui">
 #report4-scope{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px;overflow-wrap:anywhere}#report4-scope b{font-variant-numeric:tabular-nums}#report4-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}#report4-actions button{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:650}#report4-actions button,#main .filters .fmb,#main button[data-lxl],#main button[data-ofs],#fmsheet [data-fmx],#pv .ptbar button{min-block-size:44px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}#main #f9entry input,#main #f9go{min-inline-size:0}#fmsheet .fmr{min-block-size:44px}#fmsheet .fmr[hidden],#fmsheet [hidden]{display:none}#fm4-search{width:100%;margin-block:8px}#pv .ptbar{flex-wrap:wrap}#pv .ptbar b{min-inline-size:0;overflow-wrap:anywhere}html[dir=rtl] #main input[inputmode=numeric]{text-align:start;unicode-bidi:plaintext}
 @media(max-width:560px){#pv .ptbar b{order:-1;flex:0 0 100%;white-space:normal;line-height:1.25}#main .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#main .filters .fmb{min-inline-size:0;min-block-size:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}#report4-actions button{flex:1 1 auto}}@media(max-width:340px){#main .filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head>
+</style><style id="general-workspace-design">
+/* General workspace presentation; shared across existing themes and roles. */
+@media screen{
+:root{--gw-border:var(--line);--gw-surface:var(--card);--gw-muted:var(--quiet-ink,var(--mute));--gw-radius:13px;--gw-shadow:0 2px 5px rgba(16,31,55,.09)}
+body>header .ht{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0 10px;min-width:0}
+body>header .ht h1{font-size:19px;line-height:1.15;margin:0;white-space:nowrap}
+body>header #sub{color:inherit;font-size:12px;line-height:1.25;opacity:.92;max-width:100%;overflow-wrap:anywhere}
+body>header .ht #dclk{justify-self:start;font-size:11px;opacity:.9}
+body>header .hbtns>button:not(#updnew){border-radius:9px;min-height:32px}
+body>#main :is(.arow,.card,.hbd-card,.hbd-flat,.hbd-single-panel){border-radius:var(--gw-radius);box-shadow:var(--gw-shadow)}
+body>#main .arow{padding:13px;border:1px solid var(--gw-border);background:var(--gw-surface);min-width:0}
+body>#main .arow>b:first-child{display:block;margin-block-end:5px;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+body>#main .arow .klrow{gap:8px;border-block-end:1px solid var(--gw-border);padding-block:10px}
+body>#main .arow .klrow:last-child{border-block-end:0}
+body>#main :is(.htile,.kpi,.hbd-card){border-radius:11px;min-width:0}
+body>#main .htile b{font-variant-numeric:tabular-nums;font-size:clamp(16px,4.4vw,26px);line-height:1.15}
+body>#main .htile small{overflow-wrap:anywhere;line-height:1.25}
+body>#main .hmwrap>.arow:first-child{grid-column:1/-1}
+body .gw-home-search{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;text-align:start;min-height:44px;margin-block-end:10px;background:var(--gw-surface);color:var(--ink);border:1px solid var(--gw-border);border-radius:10px;padding:6px 10px;font:650 14px/1.25 system-ui;cursor:pointer}
+body .gw-home-search small{color:var(--gw-muted);font-size:11px;font-weight:650;padding:3px 7px;border-radius:20px;background:var(--soft)}
+body :is(#main,#qwrap,#pqwrap) :is(.search,[type=search]){border-radius:10px;min-height:44px;font-size:16px}
+body>#main :is(.fmb,.chips button,.hbd-filters button){min-height:38px;border-radius:999px}
+body>#main .chips{gap:6px}
+body>#main .card{border-inline-start:1px solid var(--gw-border);padding:12px;min-width:0}
+body>#main :is(.card,.hbd-bed) :is(.nm,.info){overflow-wrap:anywhere}
+body>#main :is(.card,.hbd-bed) .av{border:1px solid var(--gw-border)}
+body>#main .hbd-title h2{font-size:clamp(23px,5vw,32px);line-height:1.13;overflow-wrap:anywhere}
+body>#main .hbd-single-panel{box-shadow:0 1px 4px rgba(16,31,55,.07)}
+body #nav button:focus-visible,body .gw-home-search:focus-visible{outline:2px solid var(--pri-d);outline-offset:2px}
+@media(max-width:699px){body>#nav{background:var(--gw-surface);border-color:var(--gw-border)}body>#nav button{color:var(--gw-muted)}body>#nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--pri-d)}}
+@media(min-width:1000px){body>#main .hmwrap{gap:14px}body>#main .hmwrap>.arow{margin-block:0}}
+body .gw-home-search[hidden]{display:none}
+@media(max-width:360px){body>#main .arow{padding:10px}body .gw-home-search{font-size:13px}body .gw-home-search small{max-width:8ch;overflow-wrap:anywhere}}
+}
+@media screen{
+body>#main .gw-page-heading{display:flex;align-items:baseline;gap:5px 9px;flex-wrap:wrap;margin:0 0 11px;padding:0 0 9px;border-block-end:1px solid var(--gw-border);color:var(--ink)}
+body>#main .gw-page-heading h2{margin:0;font-size:clamp(22px,4.2vw,30px);line-height:1.15;font-weight:750;letter-spacing:-.02em}
+body>#main .gw-page-heading small{font-size:11px;font-weight:650;color:var(--gw-muted)}
+body>#main[data-gw-tab="0"] .card{padding:14px;border-inline-start:1px solid var(--gw-border)}
+body>#main[data-gw-tab="0"] .card .info b{font-size:15px;line-height:1.28}
+body>#main[data-gw-tab="0"] .card .av{width:42px;height:42px}
+body>#main[data-gw-tab="0"] .chips button b{margin-inline-start:4px}
+body>#main:is([data-gw-tab="1"],[data-gw-tab="2"],[data-gw-tab="3"],[data-gw-tab="4"]) .seg{border:1px solid var(--gw-border);border-radius:9px;padding:3px;gap:4px}
+body>#main:is([data-gw-tab="1"],[data-gw-tab="2"],[data-gw-tab="3"],[data-gw-tab="4"]) .seg>button{min-height:34px;border-radius:7px;line-height:1.2}
+body>#main:is([data-gw-tab="5"],[data-gw-tab="6"],[data-gw-tab="7"]) .arow{margin-block-end:11px}
+body>#main[data-gw-tab="12"] .hbd-alert{text-align:start}
+body>#main[data-gw-tab="12"] .hbd-alert>span:nth-child(2){justify-self:start;text-align:start}
+body>#main[data-gw-tab="12"] :is(.hbd-fields,.hbd-kpis){gap:8px}
+body>#main:is([data-gw-tab="9"],[data-gw-tab="10"],[data-gw-tab="13"],[data-gw-tab="14"]) .arow{padding:14px}
+body:not(.pvmode) #morebk .mit{border-radius:10px;border:1px solid var(--gw-border);box-shadow:var(--gw-shadow)}
+@media(max-width:360px){body>#main[data-gw-tab="0"] .card{padding:10px}body>#main[data-gw-tab="0"] .card .av{width:32px;height:32px}}
+}
+@media screen{
+#bell .gw-bell-icon{vertical-align:middle;display:inline-block}
+#hmbar>.sw{margin-block:0 8px}
+#hmbar>.sw .search{font-size:14px;min-height:38px}
+}
+@media screen{
+#main .hbd .hbd-filters{margin-block:5px 11px}
+#main .hbd .hbd-title button .gw-bell-icon{vertical-align:middle}
+#main .hbd .hbd-fields :is(select,button){border-radius:999px}
+#main .hbd .hbd-title p{color:var(--sub)}
+}
+@media screen{
+#main .gw-attention{border-inline-start:4px solid var(--danger-ink,var(--red))}
+#main .gw-attention>b:first-of-type{color:var(--danger-ink,var(--red))}
+#main .gw-attention .hgrid{display:grid;grid-template-columns:1fr!important;gap:0}
+#main .gw-attention .hgrid .htile{display:grid;grid-template-columns:38px minmax(0,1fr) 16px;align-items:center;text-align:start;gap:8px;min-height:44px;background:transparent;border:0;border-block-end:1px solid var(--gw-border);border-radius:0;padding:6px 4px;box-shadow:none}
+#main .gw-attention .hgrid .htile:last-child{border-block-end:0}
+#main .gw-attention .hgrid .htile.sel{background:var(--soft);border-radius:6px}
+#main .gw-attention .hgrid .htile small{color:var(--ink)}
+#main .gw-attention .hgrid .htile b{font-size:16px;justify-self:center}
+#main .gw-leave-attention{min-height:48px;border-radius:10px;text-align:start}
+#main[data-gw-tab="2"] .lvattn>.gw-leave-attention:nth-child(2){order:-1}
+}
+@media screen{
+#main .hbd-meta{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:2px;line-height:1.3;padding-block:6px}
+#main .hbd-meta .gw-room-stat{white-space:nowrap}
+#main .hbd-meta .hbd-single-toggle{min-height:44px}
+#main .hbd-meta .gw-room-stat+.gw-room-stat::before{content:'·';margin-inline-end:8px;color:var(--sub)}
+}
+@media screen{
+#main[data-gw-tab="1"] #dsum{border-inline-start:3px solid var(--pri-d)}
+#main[data-gw-tab="1"] #dsum .times{gap:6px}
+#main[data-gw-tab="1"] #tplbox{border-style:dashed}
+#main[data-gw-tab="4"] [data-tid].card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+#main[data-gw-tab="4"] [data-tid] .info{line-height:1.45}
+#main[data-gw-tab="4"] [data-tid] .info>small{display:block;margin-block:3px 5px;color:var(--gw-muted)}
+#main[data-gw-tab="5"] #orgc{border-inline-start:3px solid var(--pri-d)}
+#main[data-gw-tab="5"] #orgc>small{display:block;margin-block-end:6px}
+#main[data-gw-tab="13"] .grid{gap:8px}
+#main[data-gw-tab="13"] [data-fvf]{min-height:56px;text-align:start!important}
+#main[data-gw-tab="13"] [data-fvc]{min-height:42px;border-radius:999px}
+#main:is([data-gw-tab="3"],[data-gw-tab="6"],[data-gw-tab="7"],[data-gw-tab="8"],[data-gw-tab="9"],[data-gw-tab="10"],[data-gw-tab="14"],[data-gw-tab="15"]) .gw-page-heading{margin-block-end:13px}
+}
+@media screen{
+#main .gw-block{min-width:0;margin:12px 0;border:1px solid var(--gw-border);border-radius:14px;background:var(--card);overflow:hidden;box-shadow:0 2px 5px #0001}
+#main .gw-block>h3{margin:0;padding:12px 14px;font-size:15px;line-height:1.3;background:var(--bg);border-block-end:1px solid var(--gw-border)}
+#main .gw-block>.empty{margin:0;padding:20px}
+#main .gw-block>div:is(.arow,.card){margin:0;border:0;border-radius:0;box-shadow:none;border-block-end:1px solid var(--gw-border)}
+#main .gw-block>div:last-child{border-block-end:0}
+#main .gw-block>.grid,#main .gw-block>.row,#main .gw-block>details{margin:8px!important}
+#main[data-gw-tab="1"] #dsum .times .t{min-width:0;overflow-wrap:anywhere}
+#main[data-gw-tab="1"] #dsum{padding:12px}
+#main[data-gw-tab="4"] .gw-block .info{min-width:0;overflow-wrap:anywhere}
+}
+@media screen{
+#main[data-gw-tab="1"] .dnav{display:grid;grid-template-columns:42px minmax(0,1fr) 42px auto;gap:7px}
+#main[data-gw-tab="1"] .dnav input{width:100%;min-width:0;box-sizing:border-box}
+#main[data-gw-tab="1"] .dnav button{min-height:42px;width:auto;min-width:0;padding-inline:7px;font-size:14px}
+#main[data-gw-tab="4"] [data-tid].card{grid-template-columns:44px minmax(0,1fr);column-gap:10px}
+#main[data-gw-tab="4"] [data-tid] .info>small{white-space:normal;text-overflow:clip}
+#main[data-gw-tab="4"] [data-tid].card>:last-child:not(.info){grid-column:2;justify-self:start;margin-inline:0}
+}
+@media screen{
+#main .gw-async-h{font-size:clamp(22px,4.2vw,30px);line-height:1.15;letter-spacing:-.02em;border-block-end:1px solid var(--gw-border);padding-block-end:9px;margin:0 0 11px}
+#main[data-gw-tab="3"] .dnav{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#main[data-gw-tab="3"] .dnav button{width:auto;min-height:42px;padding-inline:8px}
+#main[data-gw-tab="3"] .dnav input{flex:1;min-width:110px}
+#main[data-gw-tab="3"] .sum{position:static;border-radius:12px;border:1px solid var(--gw-border);margin:8px 0;padding:12px}
+#main[data-gw-tab="6"] .gw-planning-empty{margin:0!important;padding:24px 12px!important;background:var(--card);border:1px dashed var(--gw-border);border-radius:12px}
+#main[data-gw-tab="9"] .chips{margin-block-end:8px}
+#main[data-gw-tab="10"] .gw-cash-search{align-items:center;flex-wrap:wrap}
+#main[data-gw-tab="10"] .gw-cash-search input{flex-basis:150px!important}
+#main[data-gw-tab="14"] .gw-library{padding:8px 12px}
+#main[data-gw-tab="15"] .gw-assistant-h{font-size:15px;margin:12px 0 6px}
+}
+@media screen and (max-width:560px){
+#main[data-gw-tab="3"] .dnav>[data-otprint]{font-size:13px;margin-inline-start:0!important}
+#main[data-gw-tab="3"] .dnav>button{font-size:15px}
+#main[data-gw-tab="3"] .dnav input{width:130px;flex:1 0 130px}
+#main[data-gw-tab="8"] .row:has(#invrole){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#main[data-gw-tab="8"] .row:has(#invrole)>*{width:100%;max-width:none!important;min-width:0;min-height:42px;font-size:13px}
+#main[data-gw-tab="10"] .gw-cash-search input{flex-basis:100%!important}
+}
+/* Secondary views: preserve existing control handlers and role-based rows. */
+@media screen{
+#morebk .mshd{box-sizing:border-box;max-width:min(100%,560px);max-height:calc(100dvh - 86px);overflow:auto;padding:0 14px 15px;color:var(--ink)}
+#morebk .gw-more-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;background:var(--card)}
+#morebk .gw-more-head h2,#morebk .gw-more-head p{margin:0}
+#morebk .gw-more-head p{color:var(--mute);font-size:13px;margin-top:3px}
+#morebk [data-gw-more-close]{flex:none;width:auto;min-height:40px;font-size:13px}
+#morebk .gw-more-group{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-block:0 10px}
+#morebk .gw-more-group h3{margin:0;padding:8px 11px;background:var(--soft);font-size:14px;border-block-end:1px solid var(--line)}
+#morebk .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+#morebk .mit{border:0!important;border-block-end:1px solid var(--line)!important;border-inline-end:1px solid var(--line)!important;border-radius:0!important;display:flex;min-width:0;min-height:44px;align-items:center;text-align:start;line-height:1.25;gap:6px;padding:8px!important;overflow-wrap:anywhere;font-size:13px}
+#morebk .mit .mic{flex:none;width:20px;height:20px;margin:0}
+#morebk [data-gw-more-bell]{grid-column:1/-1}
+#schov .gw-search-page,#stgov .stgs{max-width:720px;margin-inline:auto}
+#schov .gw-search-head{margin-block-end:12px;padding:12px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+#schov .gw-search-head h2,#schov .gw-search-head p{margin:0}
+#schov .gw-search-head p{margin-block-start:4px;font-size:13px;color:var(--mute)}
+#schov .gw-search-bar{display:flex;gap:7px;margin-block-end:12px;align-items:stretch}
+#schov #schi{min-width:0;min-height:44px;font-size:16px}
+#schr .gw-search-group{padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-block-end:10px}
+#schr .gw-search-group h3{margin:0;padding:9px 12px;background:var(--soft);font-size:14px;border-block-end:1px solid var(--line)}
+#schr .gw-search-group .klrow{margin:0;padding:10px 12px;gap:8px;min-height:44px;overflow-wrap:anywhere}
+#bellov .gw-alert-panel{background:var(--card)!important;color:var(--ink)!important;box-sizing:border-box;max-height:min(88dvh,780px)!important}
+#bellov .gw-alert-panel>h2{position:sticky;top:-16px;background:var(--card);padding:8px 0;z-index:1}
+#bellov .gw-alert-queue{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#bellov .gw-alert-queue h3{margin:0;padding:9px 11px;background:var(--soft);font-size:14px;border-block-end:1px solid var(--line)}
+#bellov .nitem{background:var(--card)!important;color:var(--ink)!important;border:0!important;border-block-end:1px solid var(--line)!important;margin:0!important;border-radius:0!important;overflow-wrap:anywhere}
+#bellov .nitem b,#bellov .nitem small{color:inherit!important}
+#bellov .nact textarea{background:var(--bg);color:var(--ink);font-size:16px!important}
+#bellov .row{flex-wrap:wrap;gap:6px}
+#bellov .row button{min-height:40px}
+#stgov .stgs{box-sizing:border-box;width:calc(100% - 24px);overflow:hidden;padding:0}
+#stgov .stgs h3{margin:0;padding:10px 12px;background:var(--soft);border-block-end:1px solid var(--line);text-transform:none;letter-spacing:normal;font-size:15px;color:var(--ink)}
+#stgov .stgr{box-sizing:border-box;padding:11px 12px;gap:8px;min-height:46px;text-align:start;overflow-wrap:anywhere}
+#stgov .stgr i{flex:none;max-width:40%;text-align:end}
+#thov .thc,.acard:has(#np1),#langov>:first-child{box-shadow:var(--gw-shadow);border:1px solid var(--line);box-sizing:border-box}
+#thov .tho{min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:start}
+#thov .tho b{margin-inline-start:auto;margin-inline-end:0}
+#langov [data-lg],#auth #ago,#auth #aswap{min-height:44px}
+#auth .acard,.acard:has(#np1){box-sizing:border-box;box-shadow:var(--gw-shadow);overflow:auto;max-height:calc(100dvh - 24px)}
+#auth .acard>h1,#auth .acard>.asub,.acard:has(#np1)>h1{overflow-wrap:anywhere}
+#auth .acard label[for],.acard:has(#np1)>label{display:block;font-weight:650;margin-block-start:12px}
+#auth .acard input:not([type=checkbox]),.acard:has(#np1) input{font-size:16px;min-height:44px;box-sizing:border-box}
+}
+@media screen{
+#pbody .phead{border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--card);margin-block-end:10px}
+#pbody .phead :is(h2,.pname){overflow-wrap:anywhere}
+#pbody>.kv,#pbody>.psec{box-sizing:border-box;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;margin-block:0 9px;overflow-wrap:anywhere}
+#pbody>.psec h3{margin-block:0 8px;border-block-end:1px solid var(--line);padding-block-end:7px;font-size:15px}
+#pbody .kv{grid-template-columns:minmax(88px,.85fr) minmax(0,1.5fr)}
+#pbody .pback{margin-block-end:10px;min-height:40px}
+body div:has(> #spc):has(#sp1){box-sizing:border-box;box-shadow:var(--gw-shadow);border:1px solid var(--line);overflow:auto;max-height:calc(100dvh - 32px)}
+}
+@media screen{
+#morebk button[data-gw-more-close],#schov #schx{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;font:650 13px/1.2 system-ui}
+#morebk .mgrid button.mit{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;box-shadow:none;gap:7px;text-align:start!important}
+#bellov .gw-alert-panel>h2,#stgov .stgh>b,#pbody .phead h2{font-family:system-ui,sans-serif}
+#bellov .gw-alert-queue>.nitem{padding:10px 11px!important}
+body .acard:has(> #np1){background:var(--card);color:var(--ink);padding:18px;border-radius:14px}
+body .acard:has(> #np1)>h1{font:700 22px/1.2 system-ui;margin:0 0 8px}
+body .acard:has(> #np1)>.asub{color:var(--mute);font-size:14px;margin:0 0 10px}
+body .acard:has(> #np1) button{min-height:44px;font:650 14px/1.2 system-ui;border:1px solid var(--line);border-radius:9px}
+body .acard:has(> #np1) #npg{background:var(--pri);color:var(--on-pri,#fff)}
+body .acard:has(> #np1) #npo{background:var(--soft);color:var(--ink)}
+}
+
+/* Existing secondary work flows, with no new controls or routes. */
+.gw-sheet-heading{margin:0;padding:10px 13px;font-size:clamp(18px,4.8vw,24px);line-height:1.2;border-block-end:1px solid var(--gw-border);color:var(--ink);font-weight:750}
+#lsheet>#lf{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:min(92vh,calc(100dvh - 12px));padding:0;overflow:hidden;border:1px solid var(--gw-border);box-shadow:0 8px 30px #0003}
+#lsheet>#lf>h2{margin:0;font-size:clamp(18px,4.8vw,24px)}
+#lsheet .gw-sheet-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;padding:10px 12px}
+.gw-detail-block{min-width:0;border:1px solid var(--gw-border);border-radius:13px;background:var(--card);overflow:hidden;box-shadow:var(--gw-shadow)}
+.gw-detail-block>h3{margin:0;padding:9px 12px;font-size:15px;line-height:1.3;background:var(--soft);border-block-end:1px solid var(--gw-border)}
+#lf .gw-detail-block>:not(h3){margin-inline:11px}#lf .gw-detail-block>:is(input,select){width:calc(100% - 22px)}
+.gw-leave-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:10px}
+.gw-leave-dates label{margin:0;min-width:0}.gw-leave-dates input{display:block;margin-top:4px;min-width:0;box-sizing:border-box}
+.gw-sheet-footer{padding:7px 12px calc(9px + env(safe-area-inset-bottom,0px));border-block-start:1px solid var(--gw-border);background:var(--card)}
+.gw-sheet-footer .row{margin:0}.gw-sheet-footer .err:empty{display:none}.gw-sheet-footer button{min-height:40px}
+.gw-leave-detail>.gw-sheet-heading{padding-inline:0;margin-block-end:10px}.gw-leave-kv{background:var(--card);border:1px solid var(--gw-border);border-radius:12px;padding:8px;box-shadow:var(--gw-shadow)}
+.gw-due-heading{padding:6px 0;border-block-end:1px solid var(--gw-border)}
+#main :is(.dvsum .dvt,.gw-return-card){box-shadow:var(--gw-shadow)}#main .gw-return-card{padding:0;overflow:hidden}
+.gw-return-card .dvtop{padding:10px 12px;background:var(--soft);border-block-end:1px solid var(--gw-border)}
+.gw-return-card>.dvbtns{padding-inline:12px}.gw-return-card>.dvbtns:last-child{padding-block-end:10px}.gw-return-card .dvp{padding:10px 12px;margin:0 12px 12px;border-radius:10px}
+#main :is(.gw-balance-card,.gw-punch-card,.gw-punch-review)>h3{margin:0;font-size:16px;line-height:1.4}
+#main .gw-balance-card .times{gap:8px}#main .gw-balance-card .times .t{border:1px solid var(--gw-border);border-radius:11px;background:var(--bg);padding:8px;min-width:0}
+#main .gw-punch-card .times .t{min-width:0;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--gw-border)}.gw-punch-row{margin-block-start:8px}
+#tcsheet .gw-chat-sheet{width:100%;max-width:560px;box-sizing:border-box}#tcsheet .gw-sheet-heading{padding-inline:0}
+.gw-chat-task{margin:7px 0 12px;color:var(--gw-muted);overflow-wrap:anywhere}.gw-chat-title{margin:8px 0 0!important;padding:9px 10px!important;background:var(--soft);border:1px solid var(--gw-border);border-radius:12px 12px 0 0;display:flex;justify-content:space-between;gap:6px}
+.gw-chat-title>b{font-variant-numeric:tabular-nums}.gw-chat-title+.tcbox{border-start-start-radius:0!important;border-start-end-radius:0!important;border-block-start:0!important}
+.gw-chat-message{overflow-wrap:anywhere}.gw-chat-composer{border:1px solid var(--gw-border);background:var(--card);border-radius:12px;padding:8px}.gw-chat-composer .row{flex-wrap:wrap;margin:5px 0}.gw-chat-composer .row>button{flex:1 1 auto;min-width:0}
+.gw-task-detail .gw-detail-block{margin-block:8px}.gw-task-fact{margin-inline:10px}.gw-task-fact:last-child{border-block-end:0!important}
+#apvwait{background:var(--bg)!important;overflow:auto}#apvwait .gw-pending{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--gw-border);max-height:calc(100dvh - 30px);overflow:auto;text-align:start!important}#apvwait .gw-pending>p{color:var(--gw-muted)!important}#apvwait .gw-sheet-heading{padding-inline:0}
+@media(max-width:349px){.gw-leave-dates{grid-template-columns:1fr}.gw-return-card .dvtop{flex-wrap:wrap}.gw-return-card .dvbtns{flex-wrap:wrap}}
+#tcsheet{z-index:10}
+#lf .gw-detail-block select[name=emp]{width:calc(100% - 22px)!important;box-sizing:border-box}#lf .gw-detail-block #empq{max-width:calc(100% - 22px)}
+#lf .gw-sheet-heading,#tcsheet .gw-sheet-heading,#lcard .gw-sheet-heading{font-family:system-ui,sans-serif}
+.gw-chat-title~.tcbox{border-start-start-radius:0!important;border-start-end-radius:0!important;border-block-start:0!important}
+#apvwait #apvid{background:var(--pri)!important}#apvwait #apvout{background:var(--soft)!important;color:var(--ink)!important}
+
+/* Secondary operations and preview controls; never restyle the print body. */
+@media screen{
+ #pv .gw-preview-bar{display:flex;flex-wrap:wrap;justify-content:flex-start;box-shadow:var(--gw-shadow);background:var(--pri);color:var(--onpri,#fff);gap:6px}
+ #pv .gw-preview-bar .gw-preview-title{min-width:0;text-align:start;line-height:1.25;overflow-wrap:anywhere;padding:1px 3px}
+ #pv .gw-preview-bar button{min-height:36px;border-radius:9px;padding-inline:10px}
+ #pv .gw-preview-bar button.sec{border-color:color-mix(in srgb,var(--onpri,#fff) 65%,transparent);color:var(--onpri,#fff)}
+ @media(max-width:600px){#pv .gw-preview-bar .gw-preview-title{flex:1 0 100%;order:-1;white-space:normal;font-size:14px}#pv .gw-preview-bar button{flex:1 0 auto}}
+ #prtask .gw-page-setup{box-sizing:border-box;max-height:calc(100dvh - 8px);overflow:auto;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--gw-border);box-shadow:var(--gw-shadow)}
+ #prtask .gw-page-setup select{min-width:0}#prtask #prtcancel{background:var(--card)!important;color:var(--ink)!important;border-color:var(--gw-border)!important}#prtask #prtok{background:var(--pri)!important;color:var(--onpri,#fff)!important}
+}
+.gw-operation-sheet{box-sizing:border-box;box-shadow:0 10px 34px #0003;border:1px solid var(--gw-border);max-height:min(92vh,calc(100dvh - 8px))!important}
+.gw-operation-sheet>.gw-sheet-heading,#fvedit .gw-sheet-heading{padding:0 0 10px;margin-block-end:9px!important;font-family:system-ui,sans-serif}
+.gw-vehicle-list{margin-block-end:1px;padding:8px 0;border-block-end:1px solid var(--gw-border);font-family:system-ui,sans-serif}
+.gw-operation-title{font-size:17px;margin:12px 0 7px;line-height:1.25}
+.gw-ledger-filters select{min-width:0}.gw-ledger-total{background:var(--soft)!important}.gw-ledger-total small{color:var(--ink)!important;font-weight:700}
+.gw-ledger-row{overflow-wrap:anywhere}.gw-ledger-row>div:first-child{padding-block-end:5px;border-block-end:1px solid var(--gw-border)}
+.gw-invite-panel{padding:12px;border:1px solid var(--gw-border);background:var(--card);border-radius:13px;box-shadow:var(--gw-shadow);margin-block:12px}
+.gw-invite-panel>h3{margin:0 0 5px!important;font-family:system-ui,sans-serif}.gw-invite-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gw-invite-inputs :is(input,select){min-width:0;max-width:none!important}
+.gw-invite-inputs #invnew{min-height:40px}.gw-access-role{padding:8px;border:1px solid var(--gw-border);background:var(--bg);border-radius:12px;margin-block:10px}.gw-access-role>label:first-child{margin-block-start:0}.gw-access-role .chk{overflow-wrap:anywhere}
+.gw-id-row,.gw-time-record{border:1px solid var(--gw-border);border-radius:13px;background:var(--card);box-shadow:var(--gw-shadow);min-width:0;padding:12px}.gw-id-row b{overflow-wrap:anywhere}
+.gw-time-head{gap:8px;border-block-end:1px solid var(--gw-border);padding:0 0 8px}.gw-time-head>b{font-size:18px!important}.gw-time-record{margin-block:10px}
+.gw-form-actions>form{max-height:none;padding:0}.gw-form-row .row{flex-wrap:wrap}.gw-backup-panel .row{flex-wrap:wrap}
+#kto .gw-overtime-head{background:var(--card)!important}#kto .gw-overtime-head .kx-tt b{font-family:system-ui,sans-serif;line-height:1.1}
+#kto :is(.gw-voucher-sheet,.gw-ot-export)>.gw-sheet-heading{padding:0 0 7px}
+#kto .gw-voucher-sheet .kx-vr{gap:8px;overflow-wrap:anywhere}#kto .gw-voucher-sheet .kx-vr>span:first-child{min-width:0}
+@media(max-width:360px){.gw-invite-inputs{grid-template-columns:minmax(0,1fr)}}
+#main .gw-org-card>h3{margin:0 0 4px;font:750 16px/1.3 system-ui,sans-serif}#main .gw-org-card .ocb{border-radius:12px;box-shadow:var(--gw-shadow)}
+.gw-invite-landing>p{overflow-wrap:anywhere}.gw-invite-landing .row{flex-wrap:wrap}
+@media screen{#prtask{z-index:100005!important}}
+@media screen and (max-width:600px){#pv .gw-preview-bar .gw-preview-title{flex:0 0 100%;width:100%;box-sizing:border-box}#pv .gw-preview-bar button:not(.sec){color:var(--ink)}}
+</style>
+</head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
-<header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="updnew" type="button" style="display:none" title="A new version is ready. Tap Update.">New update available</button><button id="ref" type="button" title="Update data and app">⟳<span class="rft"> Update</span></button><button id="bell" type="button" style="display:none" title="Notifications">🔔<b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
+<header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="updnew" type="button" style="display:none" title="A new version is ready. Tap Update.">New update available</button><button id="ref" type="button" title="Update data and app">⟳<span class="rft"> Update</span></button><button id="bell" type="button" style="display:none" title="Notifications"><svg class="gw-bell-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <div id="wdg"></div>
 <button class="fab" id="fab" aria-label="Add">+</button>
 <nav id="nav"></nav>
 
 <div id="schov" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 40px">
-<div style="max-width:560px;margin:auto">
-<div style="display:flex;gap:8px;margin-bottom:10px"><input id="schi" class="search" style="margin:0;flex:1" placeholder="Search employees, leaves, attendance, payroll..." autocomplete="off" readonly><button id="schx" type="button" style="flex:none;width:auto;padding:0 16px">Close</button></div>
+<div class="gw-search-page">
+<div class="gw-search-head"><h2>Search across HRMgr</h2><p>Results visible to your account</p></div><div class="gw-search-bar"><input id="schi" class="search" style="margin:0;flex:1" aria-label="Search across HRMgr" placeholder="Name, Employee ID or keyword" autocomplete="off" readonly><button id="schx" type="button" style="flex:none;width:auto;padding:0 16px">Close</button></div>
 <div id="schr"></div>
 </div></div>
 <div id="auth">
 <div class="acard">
 <h1>HRMgr</h1>
 <p class="asub">Team workspace - sign in to continue</p>
-<label>Email or employee number</label><input id="aemail" type="text" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
-<label>Password</label><input id="apass" type="password" autocomplete="current-password">
+<label for="aemail">Email or employee number</label><input id="aemail" type="text" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="apass">Password</label><input id="apass" type="password" autocomplete="current-password">
 <label class="aremb" style="display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:15px;color:var(--ink);cursor:pointer"><input id="arem" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--acc,#4fd1c5)"> Keep me signed in</label>
-<div id="aempw" style="display:none"><label>Employee ID (optional)</label><input id="aemp" type="text" autocomplete="off" placeholder="Your employee number, or leave empty"></div>
+<div id="aempw" style="display:none"><label for="aemp">Employee ID (optional)</label><input id="aemp" type="text" autocomplete="off" placeholder="Your employee number, or leave empty"></div>
 <div class="err" id="aerr"></div>
 <button class="primary" id="ago">Sign in</button>
 <button class="swap" id="aswap">New here? Create an account</button>
@@ -498,14 +763,13 @@ html[lang="ar"] .hbd-title>div{min-width:0}html[lang="ar"] .hbd-title p,html[lan
 
 <div class="sheet" id="lsheet">
 <form id="lf" autocomplete="off">
-<h2>Leave request</h2>
+<h2 class="gw-sheet-heading">Leave request</h2><div class="gw-sheet-scroll"><section class="gw-detail-block"><h3>Request details</h3>
 <label>Employee *</label><div id="empq" style="display:flex;gap:8px"><input id="empqi" type="text" inputmode="text" enterkeyhint="search" placeholder="Type employee number or name" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="empqk" aria-label="Switch keyboard" style="flex:none;padding:10px 12px">123</button></div><select name="emp" required size="5" style="width:100%;margin-top:6px"></select>
 <label>Type</label><select name="type"><option value="annual">Annual</option><option value="emergency">Emergency</option><option value="sick">Sick</option><option value="unpaid">Unpaid</option></select>
-<label>From *</label><input name="from" type="date" required>
-<label>To *</label><input name="to" type="date" required>
-<div class="err" id="lerr" role="status" aria-live="polite"></div>
+<div class="gw-leave-dates"><label>From *<input name="from" type="date" required></label><label>To *<input name="to" type="date" required></label></div></section></div>
+<div class="gw-sheet-footer"><div class="err" id="lerr" role="status" aria-live="polite"></div>
 <div class="row"><button type="button" id="lcancel">Cancel</button><button class="save">Submit</button></div>
-</form>
+</div></form>
 </div>
 
 <div class="sheet" id="tsheet">
@@ -620,8 +884,10 @@ function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuE
 function openMore(){
  const old=document.getElementById('morebk');if(old){old.remove();return}
  const rest=window.__navRest||[],w=document.createElement('div');w.id='morebk';
- w.innerHTML=`<div class="mshd"><b>More</b><div class="mgrid">${rest.map(i=>`<button type="button" class="mit${i==tab?' on':''}" data-mi="${i}"><span class="mic"><svg viewBox="0 0 24 24">${tabs[i][1]}</svg></span>${i==10&&!P.owner?'My petty cash':tabs[i][0]}${window.__navBadge(i)}</button>`).join('')}</div></div>`;
- w.onclick=ev=>{const b=ev.target.closest('[data-mi]');if(b){tab=+b.dataset.mi;resOnly=false;w.remove();render();return}if(ev.target===w)w.remove()};
+ const sys=[6,7,8],group=(label,ids)=>ids.length?`<section class="gw-more-group"><h3>${label}</h3><div class="mgrid">${ids.map(i=>`<button type="button" class="mit${i==tab?' on':''}" data-mi="${i}"><span class="mic"><svg viewBox="0 0 24 24">${tabs[i][1]}</svg></span>${i==10&&!P.owner?'My petty cash':tabs[i][0]}${window.__navBadge(i)}</button>`).join('')}</div></section>`:'';
+ const bell=$('#bell');
+ w.innerHTML=`<div class="mshd"><div class="gw-more-head"><div><h2>More</h2><p>Role-scoped directory</p></div><button type="button" data-gw-more-close>Close</button></div>${bell&&bell.style.display!=='none'?'<section class="gw-more-group"><h3>Quick access</h3><div class="mgrid"><button type="button" class="mit" data-gw-more-bell>Notifications</button></div></section>':''}${group('Operations',rest.filter(i=>!sys.includes(i)))}${group('System',rest.filter(i=>sys.includes(i)))}</div>`;
+ w.onclick=ev=>{if(ev.target.closest('[data-gw-more-close]')){w.remove();return}if(ev.target.closest('[data-gw-more-bell]')){w.remove();bell.click();return}const b=ev.target.closest('[data-mi]');if(b){tab=+b.dataset.mi;resOnly=false;w.remove();render();return}if(ev.target===w)w.remove()};
  document.body.appendChild(w)}
 {const st=document.createElement('style');st.textContent='#morebk{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35)}.mshd{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom,0px));width:100%;max-width:560px;background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px 12px;box-shadow:0 -6px 24px rgba(0,0,0,.2)}.mshd>b{display:block;margin-bottom:10px;font-size:15px}.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mit{border:0;background:none;color:var(--ink);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0;position:relative}.mit.on{color:var(--pri);font-weight:700}.mic{width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--pri)}.mic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}';document.head.appendChild(st)}
 function resAlerts(){
@@ -821,7 +1087,7 @@ function renderHome(){
  if(ar.length){const L1={gpx:gpx.map(r=>({e:r.e})),civ:civ.map(e=>({e})),overdue:overdueList().filter(x=>hmOk(x.e)),ending:endingList().filter(x=>hmOk(x.e||(x.o&&x.o.e)))};
   const CPL=(P.owner||CU_MINE)?cuPendAll().filter(z=>!hmOn()||hmOk(hfEmp(z.c.emp_no))):[];
   const rowsF=k=>k==='cash'?(CPL.length?CPL.slice(0,8).map(z=>{const e=hfEmp(z.c.emp_no);return `<div class="klrow"${e?` data-hemp="${e.id}"`:''}><span><b>${esc(e?NM(e):cuName(z.c.emp_no)+' ('+z.c.emp_no+')')}</b></span><small class="bl">Petty cash #${esc(z.c.number)} \u00b7 spent ${k3(z.s.spent)} of ${k3(z.c.amount)} KWD</small></div>`}).join(''):'<div class="empty">Nothing waiting.</div>'):L1[k]?L1[k].slice(0,8).map(x=>{const e=x.e||(x.o&&x.o.e);return e?`<div class="klrow" data-hemp="${e.id}"><span><b>${esc(NM(e))}</b></span><small class="bl">${esc(TC(e.title||''))}</small></div>`:''}).join(''):'';const rows=hsel('na').map(rowsF).join('');
-  ATT='<div style="grid-column:1/-1">'+`<div class="arow"><b>Needs attention</b><small class="bl">Important and urgent only. Tap a tile to see the names. Tap again to clear.</small><div class="hgrid" style="grid-template-columns:repeat(${Math.min(ar.length,3)},1fr)">${ar.map(a=>a[3]==='cash'?hkTile('na','cash',a[1],'Petty cash waiting','var(--warn)'):hkTile('na',a[3],a[1],a[0],a[2]==='od'?'#c2473e':'var(--warn)')).join('')}</div>${rows}${hK.na?`<div class="hmore" data-hgo="${hfirst('na')}">Open ${hfirst('na')==='cash'?'Petty cash':hfirst('na')==='gpx'?'Gate passes':hfirst('na')==='civ'?'Employees':'Leave'} \u203a</div>`:''}</div>`+'</div>'}
+  ATT='<div style="grid-column:1/-1">'+`<div class="arow gw-attention"><b>Needs attention</b><small class="bl">Tap a row to see the names. Tap it again to close.</small><div class="hgrid" style="grid-template-columns:repeat(${Math.min(ar.length,3)},1fr)">${ar.map(a=>a[3]==='cash'?hkTile('na','cash',a[1],'Petty cash waiting','var(--warn)'):hkTile('na',a[3],a[1],a[0],a[2]==='od'?'#c2473e':'var(--warn)')).join('')}</div>${rows}${hK.na?`<div class="hmore" data-hgo="${hfirst('na')}">Open ${hfirst('na')==='cash'?'Petty cash':hfirst('na')==='gpx'?'Gate passes':hfirst('na')==='civ'?'Employees':'Leave'} \u203a</div>`:''}</div>`+'</div>'}
 
  if(P.owner||CU_MINE){const CPL2=cuPendAll().filter(z=>!hmOn()||hmOk(hfEmp(z.c.emp_no)));
   const pr=hK.pc?(CPL2.length?CPL2.slice(0,8).map(z=>{const e=hfEmp(z.c.emp_no);return `<div class="klrow"${e?` data-hemp="${e.id}"`:''}><span><b>${esc(e?NM(e):cuName(z.c.emp_no)+' ('+z.c.emp_no+')')}</b></span><small class="bl">Petty cash #${esc(z.c.number)} \u00b7 spent ${k3(z.s.spent)} of ${k3(z.c.amount)} KWD</small></div>`}).join(''):'<div class="empty">Nothing waiting.</div>'):'';
@@ -1214,11 +1480,12 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
  const m=$('#main'),w=document.createElement('div');w.id='pqwrap';w.style.cssText='display:none;padding:10px 14px 0';
  w.innerHTML='<div class="sw"><input class="search" id="pq" type="search" autocomplete="off" enterkeyhint="search" readonly style="margin-bottom:0"><button type="button" class="sx" aria-label="Clear search">&#10005;</button></div>';
  m.parentNode.insertBefore(w,m);
- const C={9:{ph:'Name, Employee ID, gate pass no., authority',g:()=>gpQ,s:v=>{gpQ=v;gpEmp=''}},11:{ph:'Search name, Employee ID, title',g:()=>hmQ,s:v=>{hmQ=v}},12:{ph:'Name, Employee ID, flat, project',g:()=>hbQ,s:v=>{hbQ=v}},13:{ph:'Plate, name, Employee ID, company',g:()=>fvQ,s:v=>{fvQ=v}}};
+ const gw=document.createElement('button');gw.type='button';gw.className='gw-home-search';gw.id='gw-home-search';gw.hidden=true;gw.innerHTML='<span>Search across HRMgr</span><small>Visible records</small>';w.prepend(gw);
+ const C={9:{ph:'Name, Employee ID, permit no.',g:()=>gpQ,s:v=>{gpQ=v;gpEmp=''}},11:{ph:'Search name, Employee ID, title',g:()=>hmQ,s:v=>{hmQ=v}},12:{ph:'Name, Employee ID, flat, project',g:()=>hbQ,s:v=>{hbQ=v}},13:{ph:'Plate, name, Employee ID, company',g:()=>fvQ,s:v=>{fvQ=v}}};
  const i=w.querySelector('#pq');
  i.addEventListener('input',()=>{const c=C[tab];if(!c)return;c.s(i.value);clearTimeout(window.__pqT);window.__pqT=setTimeout(()=>{if(C[tab])render()},180)});
  const st=document.createElement('style');st.textContent='#hmq,#hbq,#gpq,#fvq{display:none!important}';document.head.appendChild(st);
- const r1=render;render=function(){const c=C[tab],focused=document.activeElement===i,a=i.selectionStart,b=i.selectionEnd;if(m.contains(w))m.before(w);const x=r1.apply(this,arguments);const slot=tab===12&&document.querySelector('.hbd-searchslot');if(slot)slot.appendChild(w);if(slot&&focused){i.focus({preventScroll:true});try{i.setSelectionRange(a,b)}catch(_e){}}w.style.display=c&&(tab!==12||slot)?'':'none';if(c){if(i.placeholder!==c.ph)i.placeholder=c.ph;const v=c.g()||'';if(i.value!==v)i.value=v}return x};
+ const r1=render;render=function(){const c=C[tab],focused=document.activeElement===i,a=i.selectionStart,b=i.selectionEnd;if(m.contains(w))m.before(w);if(i.parentNode.parentNode!==w)w.append(i.parentNode);const x=r1.apply(this,arguments);const slot=tab===12&&document.querySelector('.hbd-searchslot');if(slot)slot.appendChild(w);gw.hidden=tab!==11;const local=tab===11&&document.querySelector('#hmbar');if(local){local.prepend(i.parentNode);i.placeholder='Filter Home cards'}else if(i.parentNode.parentNode!==w)w.append(i.parentNode);if((slot||local)&&focused){i.focus({preventScroll:true});try{i.setSelectionRange(a,b)}catch(_e){}}w.style.display=c&&(tab!==12||slot)?'':'none';if(c){if(!local&&i.placeholder!==c.ph)i.placeholder=c.ph;const v=c.g()||'';if(i.value!==v)i.value=v}return x};
 })();
 
 /* In-app notice sheet: replaces the browser alert box. Same message text. Shown one at a time, never blocks the page. */
@@ -1322,13 +1589,13 @@ function apOv(inner){
  if(!document.getElementById('apcss')){const st=document.createElement('style');st.id='apcss';st.textContent='#apov .save{background:var(--pri);color:var(--onpri,#fff);border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;cursor:pointer}#apov .save:disabled{opacity:.5}@media print{#apov{display:none!important}}';document.head.appendChild(st)}
  const old=document.getElementById('apov');if(old)old.remove();
  const o=document.createElement('div');o.id='apov';o.style.cssText='position:fixed;inset:0;background:rgba(10,30,50,.55);z-index:10000;display:flex;align-items:flex-end;justify-content:center';
- o.innerHTML='<div style="background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom,0px))">'+inner+'</div>';
+ o.innerHTML='<div class="gw-operation-sheet" style="background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom,0px))">'+inner+'</div>';
  o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o);return o;
 }
 const apInp='width:100%;margin:4px 0 10px;padding:12px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px';
 function apForm(e,cur){
  const yr=cur?cur.year:(AP.rows&&AP.rows.filter(r=>apNo(r.emp_no)===apNo(e.no)).length?Math.max(...AP.rows.filter(r=>apNo(r.emp_no)===apNo(e.no)).map(r=>r.year))+1:new Date().getFullYear());
- const o=apOv(`<h3 style="margin:0 0 8px">${cur?'Edit '+cur.year+' appraisal':'Add appraisal'}</h3><div class="mini" style="margin-bottom:8px">${esc(NM(e))} \u00b7 ${esc(e.no)}</div>
+ const o=apOv(`<h3 class="gw-sheet-heading" style="margin:0 0 8px">${cur?'Edit '+cur.year+' appraisal':'Add appraisal'}</h3><div class="mini" style="margin-bottom:8px">${esc(NM(e))} \u00b7 ${esc(e.no)}</div>
  ${cur?'':`<label class="mini">Year</label><input id="apy" type="number" inputmode="numeric" value="${yr}" style="${apInp}">`}
  <label class="mini">Score %${cur?' (was '+apFmt(+cur.score)+')':''}</label><input id="aps" type="text" inputmode="decimal" autocomplete="off" value="${cur?apFmt(+cur.score):''}" style="${apInp};font-weight:700;font-size:20px">
  <label class="mini">Grade (automatic)</label><div id="apg" style="padding:12px;border-radius:10px;background:color-mix(in srgb,var(--pri) 6%,transparent);margin:4px 0 10px;min-height:22px"></div>
@@ -1477,7 +1744,7 @@ async function apExport(e,row){
  o.querySelector('#xx').onclick=()=>go('x');o.querySelector('#xp').onclick=()=>go('p');
 }
 function apScreen(){
- const o=apOv(`<h3 style="margin:0 0 6px">Import / Export</h3><div class="mini" style="margin-bottom:12px">Owner only. Drop in any file: the app reads it, finds the data type and the columns itself, and shows a preview first. Nothing is written until you tap Import.</div>
+ const o=apOv(`<h3 class="gw-sheet-heading" style="margin:0 0 6px">Import / Export</h3><div class="mini" style="margin-bottom:12px">Owner only. Drop in any file: the app reads it, finds the data type and the columns itself, and shows a preview first. Nothing is written until you tap Import.</div>
  <button type="button" class="save" id="hbulk" style="width:100%">Bulk import (many employees)</button><div class="mini" style="margin:6px 0 14px">Excel or PDF. Leave, appraisal and overtime files are recognised by their columns, not by file or sheet names.</div>
  <button type="button" class="save" id="hone" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Individual (one employee)</button><div class="mini" style="margin:6px 0 14px">Add one appraisal by employee number. Same dialog as on the employee card.</div>
  <input type="file" id="hfile" accept=".xlsx,.xls,.pdf,application/pdf" style="display:none"><button type="button" class="save" id="apclose" style="width:100%;background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent)">Close</button>`);
@@ -1488,7 +1755,7 @@ function apScreen(){
  apLoad();
 }
 function apPick(){
- const o=apOv(`<h3 style="margin:0 0 8px">Individual appraisal</h3><label class="mini">Employee number</label><input id="apn" type="text" inputmode="numeric" autocomplete="off" style="${apInp}"><div id="apnm" class="mini" style="min-height:18px;margin-bottom:8px"></div><div id="aperr" style="color:#d64545;min-height:18px"></div><button type="button" class="save" id="apgo" style="width:100%;margin-bottom:8px">Continue</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
+ const o=apOv(`<h3 class="gw-sheet-heading" style="margin:0 0 8px">Individual appraisal</h3><label class="mini">Employee number</label><input id="apn" type="text" inputmode="numeric" autocomplete="off" style="${apInp}"><div id="apnm" class="mini" style="min-height:18px;margin-bottom:8px"></div><div id="aperr" style="color:#d64545;min-height:18px"></div><button type="button" class="save" id="apgo" style="width:100%;margin-bottom:8px">Continue</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
  const n=o.querySelector('#apn'),nm=o.querySelector('#apnm'),find=()=>data.find(x=>apNo(x.no)===apNo(n.value));
  n.oninput=()=>{const e=find();nm.textContent=e?NM(e)+' \u00b7 '+(e.title||''):''};
  o.querySelector('#apcan').onclick=()=>o.remove();
@@ -1620,7 +1887,7 @@ async function enterApp(s){
  try{instantOpen(s)}catch(e){console.warn('instant',e);window.__instOn=false;document.body.classList.remove('sc')}
  try{return await enterApp0(s)}finally{instantDone()}
 }
-const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',6:'Search user, email, Employee ID\u2026',7:'Search activity, user, action\u2026'};
+const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
 (function(){
  const m=$('#main'),w=document.createElement('div');w.id='tqwrap';w.style.cssText='display:none;padding:10px 14px 0';
@@ -2266,7 +2533,7 @@ function prtAsk(key,def,okText){
   const g=prtGet(),cur=g.o[key]||'auto',b=document.createElement('div');
   b.id='prtask';b.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:grid;place-items:end center';
   const opt=(n,v,sel)=>`<option value="${v}"${sel?' selected':''}>${n}</option>`;
-  b.innerHTML='<div style="background:#fff;color:#14181d;border-radius:16px 16px 0 0;padding:18px;width:min(100vw,420px);font-size:14px"><div style="font-weight:700;font-size:16px;margin-bottom:12px">Page setup</div>'
+  b.innerHTML='<div class="gw-page-setup" style="background:#fff;color:#14181d;border-radius:16px 16px 0 0;padding:18px;width:min(100vw,420px);font-size:14px"><div style="font-weight:700;font-size:16px;margin-bottom:12px">Page setup</div>'
    +'<label style="display:block;margin-bottom:10px">Paper size<select id="prtsz" style="display:block;width:100%;padding:10px;margin-top:4px;font-size:15px">'+Object.keys(PSZ).map(k=>opt(PSZ[k][2],k,k===g.size)).join('')+'</select></label>'
    +'<label style="display:block;margin-bottom:14px">Orientation<select id="prtor" style="display:block;width:100%;padding:10px;margin-top:4px;font-size:15px">'+opt('Automatic (best for this page)','auto',cur==='auto')+opt('Portrait','portrait',cur==='portrait')+opt('Landscape','landscape',cur==='landscape')+'</select></label>'
    +'<div style="display:flex;gap:8px"><button type="button" id="prtcancel" style="flex:1;padding:12px;border-radius:10px;border:1px solid #c5ccd3;background:#fff;font-weight:600;font-size:15px">\u2039 Back</button><button type="button" id="prtok" style="flex:2;padding:12px;border-radius:10px;border:0;background:#0f6b57;color:#fff;font-weight:700;font-size:15px">'+(okText||'Continue')+'</button></div></div>';
@@ -2284,7 +2551,7 @@ function showPV(title,inner,css,kind,docTitle,orient,makePdf){
  if(kind==='card'){const g=document.createElement('style');g.id='pgs';g.textContent='@page{size:A4 portrait;margin:6mm}';document.head.appendChild(g)}
  else{const g=document.createElement('style');g.id='pgs';g.textContent=hfPrintCss(title,orient)+'';document.head.appendChild(g)}
  const pv=document.createElement('div');pv.id='pv';pv.className='pv'+kind;
- pv.innerHTML=`<div class="ptbar"><button type="button" id="pvback">\u2039 Back</button><b>${esc(title)}</b><button type="button" class="sec" id="pvpage">${kind==='card'?'A4':prtLabel(orient)}</button><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button>${canShare()?'<button type="button" id="pvshare">Share PDF</button>':''}</div><div class="pbody" data-nt dir="ltr">${inner}</div>`;
+ pv.innerHTML=`<div class="ptbar gw-preview-bar"><button type="button" id="pvback">\u2039 Back</button><b class="gw-preview-title">${esc(title)}</b><button type="button" class="sec" id="pvpage">${kind==='card'?'A4':prtLabel(orient)}</button><button type="button" class="sec" id="pvprint">Print</button><button type="button" id="pvpdf">Save PDF</button>${canShare()?'<button type="button" id="pvshare">Share PDF</button>':''}</div><div class="pbody" data-nt dir="ltr">${inner}</div>`;
  try{pvKeep=[];const es=document.getElementById('esheet');if(es&&es.classList.contains('show')){[es,...es.querySelectorAll('*')].forEach(x=>{if(x.scrollTop>0)pvKeep.push([x,x.scrollTop])})}}catch(_e){}
  document.body.appendChild(pv);document.body.classList.add('pvmode');
  document.documentElement.style.overflow='hidden';
@@ -2479,13 +2746,13 @@ function idPicker(){
  if(!src.length){toast('No employees yet');return}
  const sel=new Set(src.map(e=>e.id));
  let o=document.getElementById('idpick');if(o)o.remove();
- o=document.createElement('div');o.id='idpick';
+ o=document.createElement('div');o.id='idpick';o.className='gw-id-picker';
  o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:9;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 90px;color:var(--ink)';
  const draw=()=>{
   o.innerHTML='<div style="position:sticky;top:calc(-12px - env(safe-area-inset-top,0px));z-index:2;background:var(--bg);margin:calc(-12px - env(safe-area-inset-top,0px)) -12px 10px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)"><button type="button" id="idpx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:9px 14px;font-weight:600">\u2039 Back</button><b style="flex:1;font-size:17px">Print ID cards</b></div>'
   +'<div class="mini" style="margin-bottom:8px">'+src.length+' employee'+(src.length>1?'s':'')+' in the current list. Tick the people to print.</div>'
   +'<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" id="idpa" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">Select all</button><button type="button" id="idpn" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">Clear</button></div>'
-  +src.map(e=>'<label class="card" style="cursor:pointer"><input type="checkbox" data-pk="'+esc(e.id)+'" '+(sel.has(e.id)?'checked':'')+' style="width:20px;height:20px;flex:none"><div class="info" style="flex:1;min-width:0"><b>'+esc(NM(e))+'</b><small style="display:block">'+(e.title?esc(TC(e.title))+' \u00b7 ':'')+esc(stLabel(e))+'</small></div></label>').join('')
+  +src.map(e=>'<label class="card gw-id-row" style="cursor:pointer"><input type="checkbox" data-pk="'+esc(e.id)+'" '+(sel.has(e.id)?'checked':'')+' style="width:20px;height:20px;flex:none"><div class="info" style="flex:1;min-width:0"><b>'+esc(NM(e))+'</b><small style="display:block">'+(e.title?esc(TC(e.title))+' \u00b7 ':'')+esc(stLabel(e))+'</small></div></label>').join('')
   +'<div style="position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)"><button type="button" id="idpg" '+(sel.size?'':'disabled')+' style="width:100%;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px">Print selected ('+sel.size+')</button></div>';
   o.querySelector('#idpx').onclick=()=>o.remove();
   o.querySelector('#idpa').onclick=()=>{src.forEach(e=>sel.add(e.id));draw()};
@@ -2527,7 +2794,7 @@ function otCalc(e,sd){const c=calc(e,pMonth);if(!sd)return c;let n=0,f=0,h=0;for
 function otPick(){
  if(!P.payroll)return;const days=cycDays(pMonth),sel=new Set(days);
  const o=document.createElement('div');o.className='sheet show';o.id='otpick';
- const draw=()=>{o.innerHTML='<div class="lc" style="max-width:460px"><h3 style="margin:0 0 6px">Print overtime</h3><small class="bl">'+esc(monthLabel(pMonth))+' \u00b7 '+esc(cycLabel(pMonth))+'. Tap the days to print. Totals follow the selected days.</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">'+days.map(d=>{const on=sel.has(d),dt=toDate(d),wk=dt.toLocaleString('en-US',{weekday:'short'});return '<button type="button" data-otd="'+d+'" style="width:54px;padding:6px 0;border-radius:10px;border:1px solid var(--line);background:'+(on?'var(--pri)':'var(--card)')+';color:'+(on?'var(--onpri)':'var(--ink)')+';font-size:12px;line-height:1.25">'+wk+'<br><b style="font-size:15px">'+dt.getDate()+'</b></button>'}).join('')+'</div><div class="row"><button type="button" data-ota="all">All days</button><button type="button" data-ota="none">None</button><button type="button" data-ota="fri">Fridays and holidays</button></div><small class="bl">'+sel.size+' of '+days.length+' days selected</small><div class="row" style="margin-top:10px"><button type="button" data-ota="cancel">Cancel</button><button type="button" class="save" data-ota="go"'+(sel.size?'':' disabled')+'>Print</button></div></div>'};
+ const draw=()=>{o.innerHTML='<div class="lc gw-operation-sheet" style="max-width:460px"><h3 class="gw-sheet-heading" style="margin:0 0 6px">Print overtime</h3><small class="bl">'+esc(monthLabel(pMonth))+' \u00b7 '+esc(cycLabel(pMonth))+'. Tap the days to print. Totals follow the selected days.</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">'+days.map(d=>{const on=sel.has(d),dt=toDate(d),wk=dt.toLocaleString('en-US',{weekday:'short'});return '<button type="button" data-otd="'+d+'" style="width:54px;padding:6px 0;border-radius:10px;border:1px solid var(--line);background:'+(on?'var(--pri)':'var(--card)')+';color:'+(on?'var(--onpri)':'var(--ink)')+';font-size:12px;line-height:1.25">'+wk+'<br><b style="font-size:15px">'+dt.getDate()+'</b></button>'}).join('')+'</div><div class="row"><button type="button" data-ota="all">All days</button><button type="button" data-ota="none">None</button><button type="button" data-ota="fri">Fridays and holidays</button></div><small class="bl">'+sel.size+' of '+days.length+' days selected</small><div class="row" style="margin-top:10px"><button type="button" data-ota="cancel">Cancel</button><button type="button" class="save" data-ota="go"'+(sel.size?'':' disabled')+'>Print</button></div></div>'};
  o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o)o.remove();return}
   if(b.dataset.otd){const d=b.dataset.otd;sel.has(d)?sel.delete(d):sel.add(d);draw();return}
   const a=b.dataset.ota;if(!a)return;
@@ -2869,7 +3136,7 @@ GEO.html=function(){
    myNot.forEach(x=>{const kk=x.id+':'+x.status;if(!window.__prqT[kk]){window.__prqT[kk]=1;setTimeout(()=>{try{toast('Punch request '+(x.kind==='in'?'in':'out')+' at '+x.reqTime+' '+x.status+' by '+x.by)}catch(_){}},700)}});
   }
   if(PREQ.cov&&PREQ.cov.emp===me&&Date.now()-PREQ.cov.at<PREQ.WIN){h+='<div class="arow" style="background:#e7f6ec"><b style="color:#177245">Recorded outside the work location at '+esc(PREQ.cov.rt)+'</b><small class="bl">Covered by your approved request at '+esc(PREQ.cov.lt)+' (within 3 hours) - no new request needed. The cover is fixed: 3 hours after the approved request, a new request is required.</small></div>'}
-  h+=`<div class="arow" id="pcard"><b>My punch</b><small class="bl">${n?'Work location: '+esc(n.name)+' (within '+n.radius_m+' m).':'No work location is set for your project yet, so punching works as before.'}${al?' Punch from anywhere is allowed for you until '+esc(new Date(al.valid_until).toLocaleString('en-GB'))+'.':''}</small>
+  h+=`<div class="arow gw-punch-card" id="pcard"><h3>My punch</h3><small class="bl">${n?'Work location: '+esc(n.name)+' (within '+n.radius_m+' m).':'No work location is set for your project yet, so punching works as before.'}${al?' Punch from anywhere is allowed for you until '+esc(new Date(al.valid_until).toLocaleString('en-GB'))+'.':''}</small>
   <div class="times" style="grid-template-columns:1fr 1fr;margin-top:8px"><div class="t"><span>Today in</span><div><b>${r.in&&r.in!=='NP'?esc(r.in):'-'}</b></div></div><div class="t"><span>Today out</span><div><b>${r.out&&r.out!=='NP'?esc(r.out):'-'}</b></div></div></div>
   <div class="row lrow" style="margin-top:8px"><button data-gp="in" ${GEO.busy?'disabled':''}>Punch in</button><button data-gp="out" ${GEO.busy?'disabled':''}>Punch out</button></div>
   <small class="bl">Your position is read only when you tap, and it is saved with the punch (place, time, inside or outside). Location permission is required.</small><div id="pmsg" class="note" style="display:none"></div></div>`;
@@ -2882,10 +3149,10 @@ GEO.html=function(){
   /* approver rule: owner + the project manager of the employee's project; a punch officer approves only when the PM/owner granted it (mock store PO_GRANTS; real build = a switch on the officer's user record, set by owner/PM) */
   const pos=PREQ.pos||[];
   const grantRow=(P.owner||iAmPM)&&pos.length?'<div style="margin:6px 0 2px"><small class="bl">Punch officers - approve only with your grant:</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+pos.map(po=>{const g=!!po.g;return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#ddd);border-radius:20px;padding:2px 6px 2px 10px;font-size:12px">'+esc(po.name)+'<button type="button" data-pogrant="'+po.id+'" style="border:1px solid var(--line,#ccc);background:'+(g?'#e7f6ec':'#f4f4f4')+';color:'+(g?'#177245':'#667')+';border-radius:20px;padding:1px 8px;font-size:11px;cursor:pointer">'+(g?'granted':'grant')+'</button></span>'}).join('')+'</div></div>':'';
-  h+='<div class="arow"><b>Punch requests ('+vis.length+')</b><small class="bl">Outside-radius punches waiting for approval. The punch counts from the request time. Who can approve: the owner and the project manager.</small>'+grantRow+vis.map(r=>{
+  h+='<div class="arow gw-punch-review"><h3>Punch requests ('+vis.length+')</h3><small class="bl">Outside-radius punches waiting for approval. The punch counts from the request time. Who can approve: the owner and the project manager.</small>'+grantRow+vis.map(r=>{
    const e=data.find(x=>x.id===r.emp)||{};
    const pm=pmOf(e),pme=pm&&data.find(x=>x.id===pm);
-   return '<div style="padding:8px 0;border-top:1px solid var(--line,#eee)"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(NM(e)||r.emp)+'</b><b>'+(r.kind==='in'?'In':'Out')+' '+esc(r.reqTime)+'</b></div>'
+   return '<div class="gw-punch-row" style="padding:8px 0;border-top:1px solid var(--line,#eee)"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(NM(e)||r.emp)+'</b><b>'+(r.kind==='in'?'In':'Out')+' '+esc(r.reqTime)+'</b></div>'
    +'<small class="bl">Approvers: Owner'+(pme?' · PM '+esc(NM(pme)):' · no PM set for this project')+'</small>'
    +'<small class="bl">'+esc(r.place||'Work location')+' \u00b7 '+r.dist+' m outside \u00b7 GPS accuracy about '+r.acc+' m \u00b7 <a href="https://www.google.com/maps?q='+r.lat+','+r.lon+'" target="_blank" rel="noopener">Map</a></small>'
    +'<div class="row lrow" style="margin-top:6px"><button type="button" class="save" data-pra="'+r.id+'">Approve</button><button type="button" class="del" data-prr="'+r.id+'">Reject</button></div></div>'}).join('')+'</div>'}
@@ -3157,8 +3424,8 @@ function openLeaveCard(l){
  const row=(lab,sub,x,cls)=>{const g=seg(x.from,x.to);return `<div class="gr"><div class="gl"><b>${esc(lab)}</b><span>${esc(sub)}</span></div><div class="tr"><div class="bar ${cls}" style="left:${g.l}%;width:${g.w}%"></div></div></div>`};
  const td=ymd(new Date()),tdi=td>=ws&&td<=we?`<div class="td" style="left:${(ix(td)+.5)/D*100}%"></div>`:'';
  const w=document.createElement('div');w.id='lcard';w.className='sheet show';
- w.innerHTML=`<div class="lc"><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(TC(e.title)):''}${e.dept?' \u00b7 '+esc(TC(e.dept)):''}</small></div><span class="badge ${l.status}">${l.status}</span></div>
- <div class="kv"><div>Type<b>${TYPES[l.type]}</b></div><div>Working days<b>${n}</b></div><div>From<b>${l.from}</b></div><div>To<b>${l.to}</b></div><div>Return to work<b>${nextWork(l.to)}</b></div><div>${TYPES[l.type==='emergency'?'annual':l.type]||'Balance'} balance ${y}<b class="${left<0?'neg':''}">${left} left</b></div></div>
+ w.innerHTML=`<div class="lc gw-leave-detail"><h2 class="gw-sheet-heading">Leave details</h2><div class="ahead">${avHtml(e)}<div class="info"><b>${esc(NM(e))}</b><small>${e.title?esc(TC(e.title)):''}${e.dept?' \u00b7 '+esc(TC(e.dept)):''}</small></div><span class="badge ${l.status}">${l.status}</span></div>
+ <div class="kv gw-leave-kv"><div>Type<b>${TYPES[l.type]}</b></div><div>Working days<b>${n}</b></div><div>From<b>${l.from}</b></div><div>To<b>${l.to}</b></div><div>Return to work<b>${nextWork(l.to)}</b></div><div>${TYPES[l.type==='emergency'?'annual':l.type]||'Balance'} balance ${y}<b class="${left<0?'neg':''}">${left} left</b></div></div>
 <h3>Same job title${e.title?': '+esc(TC(e.title)):''}</h3>
  <div class="stat">${tt?`${sameHead} active ${sameHead==1?'person holds':'people hold'} this title.<br>${sameL.length} other leave${sameL.length==1?'':'s'} booked for them (${sameL.filter(x=>x.status==='Approved').length} approved, ${sameL.filter(x=>x.status==='Pending').length} pending).<br>${sameOv.length?`<b class="neg">${sameOv.length} overlap${sameOv.length==1?'s':''} with these dates.</b> At the busiest day ${peak} of ${sameHead} would be on leave.`:'<b>No overlap with these dates.</b>'}`:'No job title set for this employee.'}${allOv.length>sameOv.length?`<br>${allOv.length-sameOv.length} other leave${allOv.length-sameOv.length==1?'':'s'} (other titles) overlap too.`:''}</div>
  <h3>Timeline</h3><div class="gt">${row('This request',l.from+(l.to!==l.from?' \u2192 '+l.to:''),l,'me')}${shown.map(r=>row(nameOf(r.x.emp),r.x.from+(r.x.to!==r.x.from?' \u2192 '+r.x.to:'')+' \u00b7 '+r.x.status,r.x,r.k)).join('')}${rows.length>shown.length?`<small class="bl">+${rows.length-shown.length} more overlapping leaves not shown</small>`:''}${!rows.length?'<small class="bl">No other leave overlaps these dates.</small>':''}${bands.map(b=>{const g=seg(b.f,b.t);return `<div class="band" style="left:${g.l}%;width:${g.w}%"></div>`}).join('')}${tdi}</div>
@@ -3527,7 +3794,7 @@ function lvOverview(){
  const days=inP.reduce((s,l)=>s+lvDaysIn(l,a,b),0);
  const kp=(lab,v,sub,go)=>`<button type="button" class="kpi${go?' sk':''}" ${go?`data-lgo="${go}"`:''} style="text-align:left"><small>${lab}</small><b>${v}</b><em>${sub}</em></button>`;
  let h=lvPeriodBar()+lvFilterBar();
- h+=`<div class="lvattn"><button type="button" class="lva ${over.length?'red':'ok'}" data-lgo="overdue"><b>${uniq(over)}</b><span>Overdue returns<small>people${nNotedTxt(over.map(l=>l.emp))}</small></span></button><button type="button" class="lva ${pend.length?'amb':'ok'}" data-lgo="pending"><b>${pend.length}</b><span>Pending approval<small>${pend.length?'to approve':'nothing waiting'}</small></span></button></div>`;
+ h+=`<div class="lvattn"><button type="button" class="lva gw-leave-attention ${over.length?'red':'ok'}" data-lgo="overdue"><b>${uniq(over)}</b><span>Overdue returns<small>people${nNotedTxt(over.map(l=>l.emp))}</small></span></button><button type="button" class="lva gw-leave-attention ${pend.length?'amb':'ok'}" data-lgo="pending"><b>${pend.length}</b><span>Pending approval<small>${pend.length?'to approve':'nothing waiting'}</small></span></button></div>`;
  h+=`<div class="grid lv4">${kp('On leave now',uniq(now),'people','now')}${kp('Starting later',uniq(later),'people','later')}${kp(lov.m?'Leaves in '+LVMON[lov.m-1]:'Leaves in '+lYear,inP.length,uniq(inP)+' people','all')}${kp('Leave days',days,'working days, Sat\u2013Thu','all')}</div>`;
  const byT=Object.keys(TYPES).map(k=>({k,d:inP.filter(l=>l.type===k).reduce((s,l)=>s+lvDaysIn(l,a,b),0),n:inP.filter(l=>l.type===k).length})),mx=Math.max(1,...byT.map(x=>x.d));
  h+=`<div class="arow"><b>By type \u00b7 leave days</b>${byT.map(x=>`<div style="margin-top:8px;font-size:13px"><div style="display:flex;justify-content:space-between"><span>${TYPES[x.k]}</span><b>${x.d} days \u00b7 ${x.n}</b></div><div style="height:8px;border-radius:5px;background:var(--soft);margin-top:3px"><div style="height:8px;border-radius:5px;width:${Math.round(x.d/mx*100)}%;background:${LVCOL[x.k]||'#0f6b57'}"></div></div></div>`).join('')}</div>`;
@@ -3624,12 +3891,12 @@ function renderLeave(){
  }else{
   $('#sub').textContent='Leave balances · '+lYear;
   h+=`<div class="dnav"><button data-ly="-1" aria-label="Previous year">‹</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">›</button></div>`;
-  h+=`<div class="arow"><b>Default entitlement (days)</b><div class="times">
+  h+=`<div class="arow gw-balance-card"><h3>Default entitlement (days)</h3><div class="times">
    <div class="t"><span>Annual</span><input type="number" inputmode="decimal" min="0" step="0.5" data-def="annual" value="${bal.def.annual}" ${P.edit||P.payroll?'':'disabled'}></div>
    <div class="t"><span>Sick</span><input type="number" inputmode="decimal" min="0" step="0.5" data-def="sick" value="${bal.def.sick}" ${P.edit||P.payroll?'':'disabled'}></div></div>
    <small class="bl">Used for any employee without their own value below.</small></div>`;
   const list=staffList();
-  h+=list.length?list.map(e=>`<div class="arow" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
+  h+=list.length?list.map(e=>`<div class="arow gw-balance-card" data-id="${esc(e.id)}"><div class="ahead">${avHtml(e)}
    <div class="info"><b>${esc(NM(e))}</b><small>${esc(e.no)}</small>${lvLast(e)}</div></div><div class="times">`+
    ['annual','sick'].map(t=>{
     const ent=entitle(e.id,t),u=usedDays(e.id,t,'Approved',lYear),p=usedDays(e.id,t,'Pending',lYear),left=leftOf(e.id,t,lYear),own=bal.emp[e.id]&&bal.emp[e.id][t];
@@ -3707,7 +3974,7 @@ function eosDraft(list){
 function dueHtml(){
  const LA=dueList(),L=LA.filter(x=>dvF==='late'?x.o.days>0:dvF==='red'?x.o.wd>=EOS_WD:true);
  const late=LA.filter(x=>x.o.days>0).length,red=LA.filter(x=>x.o.wd>=EOS_WD).length;
- let h=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px"><b style="font-size:17px">Due back from leave</b><button type="button" data-lclr="1" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 11px;font:inherit;font-weight:600">\u2039 Back</button></div>
+ let h=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px" class="gw-due-heading"><b style="font-size:17px">Due back from leave</b><button type="button" data-lclr="1" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 11px;font:inherit;font-weight:600">\u2039 Back</button></div>
  <div class="dvsum">${[['all',LA.length,'Due back',''],['late',late,'Late','color:var(--red)'],['red',red,EOS_WD+'+ working days','color:var(--red)']].map(t=>`<button type="button" class="dvt${dvF===t[0]?' on':''}" data-dvf="${t[0]}" aria-pressed="${dvF===t[0]}"><b style="${t[3]}">${t[1]}</b><span>${t[2]}</span></button>`).join('')}</div>${dvF!=='all'?`<div class="note" style="margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Showing: ${dvF==='late'?'Late':EOS_WD+'+ working days'} (${L.length})</span><button type="button" data-dvf="all" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font:inherit;font-weight:600">Show all</button></div>`:''}`;
  if(!LA.length)return h+'<div class="empty">Nobody is due back. All returns are confirmed.</div>';
  if(!L.length)return h+'<div class="empty">Nobody in this group.</div>';
@@ -3722,7 +3989,7 @@ function dueHtml(){
   if(st.m==='on'||st.m==='late'){const late=st.m==='late',dv=st.d||(late?ymd(new Date()):(ymd(new Date())<o.ret?ymd(new Date()):o.ret));
    panel=`<div class="dvp">${late?'<label>Return date (after '+o.ret+')':'<label>Return date (on or before '+o.ret+')'}<input type="date" data-dvd="${esc(id)}" value="${esc(dv)}"></label>${late?`<label>Reason for the delay (required)<textarea data-dvn="${esc(id)}" placeholder="Why was the return late?">${esc(st.n||'')}</textarea></label>`:''}<div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Cancel</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Save</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
   else if(st.m==='cancel'){panel=`<div class="dvp"><label>Cancel the overdue state. Note (required)<textarea data-dvn="${esc(id)}" placeholder="Reason">${esc(st.n||'')}</textarea></label><div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Back</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Cancel the state</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
-  return `<div class="dvc${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(TC(x.e.en||'?'))}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
+  return `<div class="dvc gw-return-card${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(TC(x.e.en||'?'))}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
   <div class="dvbtns"><button type="button" class="${st.m==='on'?'oka':''}" data-dv="on" data-id="${esc(id)}">Returned on time</button><button type="button" class="${st.m==='late'?'noa':''}" data-dv="late" data-id="${esc(id)}">Returned late</button></div>
   ${true?`<div class="dvbtns"><button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button><button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
  return h+'<div style="height:24px"></div>';
@@ -4135,16 +4402,16 @@ function tcRender(){
  const el=document.getElementById('tchat');if(!el)return;
  const t=tasks.find(x=>x.id===tcCur());if(!t||!tcAllowed(t)){el.innerHTML='';return}
  const L=TCH[t.id]||[],u=session.user.id;
- el.innerHTML=`<h4>Task chat (${L.length})</h4>${P.owner?`<small class="bl" style="display:block;margin-bottom:6px">Owner access to all task chats is <b>${TCO?'ON':'OFF'}</b>. <button type="button" data-tco="1" style="padding:3px 8px">${TCO?'Turn off':'Turn on'}</button></small>`:''}
+ el.innerHTML=`<h4 class="gw-chat-title">Conversation <b>${L.length}</b></h4>${P.owner?`<small class="bl" style="display:block;margin-bottom:6px">Owner access to all task chats is <b>${TCO?'ON':'OFF'}</b>. <button type="button" data-tco="1" style="padding:3px 8px">${TCO?'Turn off':'Turn on'}</button></small>`:''}
  <div class="tcbox" style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px">${L.length?L.map(m=>{const mine=m.sender_uid===u;let b='';
   if(m.kind==='text')b=tcHi(esc(m.body||''),m);
   else if(m.kind==='image')b=`<img data-tcp="${esc(m.file_path)}" style="max-width:100%;border-radius:8px;display:block" alt="${esc(m.file_name||'photo')}">${m.body?tcHi(esc(m.body),m):''}`;
   else if(m.kind==='voice')b=`<audio controls preload="none" data-tcp="${esc(m.file_path)}" style="max-width:100%"></audio><small class="bl"> ${m.dur?m.dur+' s':''}</small>`;
   else b=`<a data-tcl="${esc(m.file_path)}" href="#" target="_blank" rel="noopener">${esc(m.file_name||'file')}</a> <small class="bl">${m.file_size?Math.round(m.file_size/1024)+' KB':''}</small>`;
-  return `<div style="margin:6px 0;text-align:${mine?'right':'left'}"><div style="display:inline-block;max-width:88%;text-align:left;padding:7px 10px;border-radius:12px;background:${mine?'#0f6b57':'var(--soft)'};color:${mine?'#fff':'inherit'}"><small style="display:block;opacity:.8">${esc(m.sender_name||'?')} \u00b7 ${esc(tcFmt(m.created_at))}</small>${b}</div></div>`}).join(''):'<small class="bl">No messages yet. Say something to the team.</small>'}</div>
- <textarea id="tcx" maxlength="4000" placeholder="Write a message... (type @ to mention someone)" style="width:100%"></textarea>
+  return `<div class="gw-chat-message" style="margin:6px 0;text-align:${mine?'right':'left'}"><div style="display:inline-block;max-width:88%;text-align:left;padding:7px 10px;border-radius:12px;background:${mine?'#0f6b57':'var(--soft)'};color:${mine?'#fff':'inherit'}"><small style="display:block;opacity:.8">${esc(m.sender_name||'?')} \u00b7 ${esc(tcFmt(m.created_at))}</small>${b}</div></div>`}).join(''):'<small class="bl">No messages yet. Say something to the team.</small>'}</div>
+ <div class="gw-chat-composer"><textarea id="tcx" maxlength="4000" placeholder="Write a message... (type @ to mention someone)" style="width:100%"></textarea>
  <div id="tcmenu" style="display:none;border:1px solid var(--line);border-radius:10px;margin:4px 0;max-height:180px;overflow:auto"></div>
- <div class="row"><button type="button" id="tcmic">\u25cf Voice note</button><button type="button" id="tcatt">Attach file or photo</button><input type="file" id="tcf" style="display:none"><button type="button" class="save" id="tcsend">Send</button></div><small class="bl" id="tcst"></small>${tcClean(t)}`;
+ <div class="row"><button type="button" id="tcmic">\u25cf Voice note</button><button type="button" id="tcatt">Attach file or photo</button><input type="file" id="tcf" style="display:none"><button type="button" class="save" id="tcsend">Send</button></div><small class="bl" id="tcst"></small></div>${tcClean(t)}`;
  const bx=el.querySelector('.tcbox');if(bx)bx.scrollTop=bx.scrollHeight;
  el.querySelectorAll('[data-tcp]').forEach(async n=>{const x=await tcUrl(n.dataset.tcp);if(x)n.src=x});
 }
@@ -4249,7 +4516,7 @@ document.addEventListener('click',e=>{
 function tcOpen(id){
  const t=tasks.find(x=>x.id===id);if(!t||!tcAllowed(t))return;tcId=id;
  const o=document.createElement('div');o.className='sheet show';o.id='tcsheet';
- o.innerHTML='<div class="lc" style="max-height:92vh;overflow:auto"><div class="row lrow" style="margin:0 0 8px"><button type="button" data-tcx="1">\u2039 Back</button></div><h3 style="margin:0 0 6px">'+esc(TC(t.title))+'</h3><div id="tchat"></div></div>';
+ o.innerHTML='<div class="lc gw-chat-sheet" style="max-height:92vh;overflow:auto"><div class="row lrow" style="margin:0 0 8px"><button type="button" data-tcx="1">\u2039 Back</button></div><h2 class="gw-sheet-heading">Task Chat</h2><p class="gw-chat-task">'+esc(TC(t.title))+'</p><div id="tchat"></div></div>';
  document.body.appendChild(o);tcRender();tcMarkRead(id).then(()=>{if(!document.querySelector('.sheet.show:not(#tcsheet)'))render()})}
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-tcc]');if(b){tcOpen(b.dataset.tcc);return}
@@ -4308,9 +4575,9 @@ function invHtml(){
   return '<div class="arow"><div class="info" style="padding:10px 14px"><b>'+esc(invRoleLbl(i.role))+'</b>'+(i.emp_no?' · Employee ID '+esc(i.emp_no):'')+' <small>created '+esc(String(i.created_at).slice(0,16).replace('T',' '))+' · <b>'+st+'</b>'+(nc?' · '+nc+' note'+(nc>1?'s':''):'')+'</small>'
   +(st==='open'?'<small style="word-break:break-all">'+esc(invLink(i.token))+'</small>':'')
   +'<div class="row lrow">'+(st==='open'?'<button type="button" data-invcopy="'+esc(i.token)+'">Copy link</button><button type="button" class="del" data-invrev="'+esc(i.id)+'">Revoke</button>':'')+'</div></div></div>'}).join('');
- return '<h3 style="margin:18px 0 8px">Invite links</h3><small class="bl">Single-use links, valid 24 hours with a countdown. Copy the link and send it yourself. The new person gets the role you pick and still waits for your approval above. The owner role can never be invited.</small>'
- +'<div class="row" style="margin:8px 0"><select id="invrole" style="max-width:150px">'+opts+'</select><input id="invemp" type="text" placeholder="Employee ID (optional)" autocomplete="off" style="max-width:180px"><input id="invmail" type="email" placeholder="Sign-up email of the invited person (required)" autocomplete="off" style="max-width:260px"><button type="button" class="save" id="invnew">Create invite link</button></div>'
- +(rows||'<small class="bl">No invites yet.</small>');
+ return '<section class="gw-invite-panel"><h3 style="margin:18px 0 8px">Invite links</h3><small class="bl">Single-use links, valid 24 hours with a countdown. Copy the link and send it yourself. The new person gets the role you pick and still waits for your approval above. The owner role can never be invited.</small>'
+ +'<div class="row gw-invite-inputs" style="margin:8px 0"><select id="invrole" style="max-width:150px">'+opts+'</select><input id="invemp" type="text" placeholder="Employee ID (optional)" autocomplete="off" style="max-width:180px"><input id="invmail" type="email" placeholder="Sign-up email of the invited person (required)" autocomplete="off" style="max-width:260px"><button type="button" class="save" id="invnew">Create invite link</button></div>'
+ +(rows||'<small class="bl">No invites yet.</small>')+'</section>';
 }
 document.addEventListener('click',async e=>{
  const g=e.target.closest&&e.target.closest('#invnew,[data-invcopy],[data-invrev]');if(!g)return;
@@ -4384,6 +4651,8 @@ function openBell(){
  const o=document.createElement('div');o.id='bellov';o.className='sheet show';
  o.innerHTML='<div style="background:#fff;color:#14181d;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px">Notifications</h2>'+nvPR().map(n=>'<div class="nitem" data-nk="pr:'+n.id+'"><b style="color:'+(n.status==='approved'?'#177245':'#b3261e')+'">Punch request '+n.status+'</b> '+(n.kind==='in'?'In':'Out')+' at '+esc(n.reqTime)+' · decided by '+esc(n.by)+(n.status==='approved'?' · counts at the request time':'')+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvCU().map(n=>'<div class="nitem" data-nk="cu:'+n.cid+'" data-cunt="'+n.cid+'"><b style="color:#4a5a8a">Petty cash</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvINV().map(n=>'<div class="nitem" data-nk="inv:'+nh(n.x)+'"><b style="color:#7c3aed">Invite</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join('')+nvAEV().map(a=>'<div class="nitem" data-nk="aev:'+esc(a.id)+'" data-aev="'+esc(a.id)+'"><b style="color:#b8860b">Assignment change</b> '+esc(a.emp_label||a.emp_id)+': '+esc([a.old_dept,a.old_team].filter(Boolean).join(' / ')||'none')+' \u2192 '+esc([a.new_dept,a.new_team].filter(Boolean).join(' / ')||'none')+', effective '+esc(a.effective||'')+(a.changed_by_email?' (by '+esc(a.changed_by_email)+')':'')+'. Payroll is costed to the new project from that date.'+(divMgrC()?'<div class="row lrow"><button type="button" class="save" data-aack="'+esc(a.id)+'">Acknowledge</button></div>':'')+'</div>').join('')+OV.map(x=>'<div class="nitem" data-nk="ov:'+esc(x.o.l.id)+':'+esc(x.e.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#d64545">'+(x.o.wd>=EOS_WD?'End-of-service reminder':'Overdue')+'</b> '+esc(NM(x.e))+' was due back '+x.o.ret+' ('+x.o.wd+' working days late) and is still On leave'+(x.o.wd>=EOS_WD?'. Start the end-of-service procedures, or enter a note or an approved extension date.':'')+'<div class="row" style="margin-top:6px"><button type="button" class="save" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.o.l.id)+'">Enter extension request</button><button type="button" data-back="'+esc(x.e.id)+'">Mark as returned</button></div></div>').join('')+EN.map(x=>'<div class="nitem" data-nk="en:'+esc(x.l.id)+'" data-ov="'+esc(x.e.id)+'"><b style="color:#b7791f">Leave ending soon</b> '+esc(NM(x.e))+': leave ends '+x.l.to+' ('+(x.left?x.left+' working day'+(x.left>1?'s':'')+' left':'ends today')+'), expected back '+x.ret+'<div class="row" style="margin-top:6px"><button type="button" data-ext="'+esc(x.e.id)+'" data-lid="'+esc(x.l.id)+'">Extend leave</button></div></div>').join('')+(L.length?L.map((n,i)=>'<div class="nitem" data-nk="nt:'+esc(n.t)+':'+nh((n.k||'')+(n.x||''))+'" data-nt="'+esc(n.t)+'"><b>'+esc(n.w||'Task')+'</b> '+esc(n.x)+(n.at?'<small>'+esc(tFmt(n.at))+'</small>':'')+'</div>').join(''):(OV.length||EN.length?'':'<div class="empty">Nothing new.</div>'))+'<div class="row" style="margin-top:10px"><button type="button" id="bellprint">Print</button><button type="button" id="bellpdf">PDF</button><button type="button" id="bellxl">Excel</button>'+(canShare()?'<button type="button" id="bellshare">Share text</button>':'')+'</div><div class="row" style="margin-top:10px"><button type="button" id="bellclose">Close</button><button type="button" class="save" id="bellread">Mark all as read</button></div></div>';
  document.body.appendChild(o);nDecorate(o);
+ const panel=o.firstElementChild;panel.classList.add('gw-alert-panel');const rows=[...panel.children].filter(el=>el.classList.contains('nitem'));
+ if(rows.length){const q=document.createElement('section');q.className='gw-alert-queue';q.innerHTML='<h3>Alert queue</h3>';rows[0].before(q);rows.forEach(row=>q.append(row));}
  o.addEventListener('click',ev=>{
   if(ev.target.closest&&ev.target.closest('.nact,.nacd')){nClick(ev,o);return}
   const bi=ev.target.id;
@@ -4468,12 +4737,12 @@ function viewTask(id){
  let o=document.getElementById('tvcard');if(o)o.remove();
  o=document.createElement('div');o.id='tvcard';
  o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;flex-direction:column;color:var(--ink)';
- const row=(k,v)=>'<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="width:92px;flex:none;opacity:.65;font-size:13px">'+k+'</span><span style="flex:1;min-width:0;word-break:break-word">'+v+'</span></div>';
+ const row=(k,v)=>'<div class="gw-task-fact" style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="width:92px;flex:none;opacity:.65;font-size:13px">'+k+'</span><span style="flex:1;min-width:0;word-break:break-word">'+v+'</span></div>';
  const it=c=>'<div class="it" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>'+esc(c.n||'?')+'</b>: '+esc(c.x||'')+'<small style="display:block;opacity:.65">'+esc(tFmt(c.t))+'</small></div>';
  o.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 10px"><button type="button" id="tvx" style="border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 12px">\u2039 Back</button><b style="flex:1;text-align:center">Task</b><span style="width:64px"></span></div>'
- +'<div style="flex:1;overflow-y:auto;padding:0 14px 14px"><h2 style="margin:6px 0 4px;font-size:20px;word-break:break-word">'+esc(TC(t.title))+'</h2>'
+ +'<div class="gw-task-detail" style="flex:1;overflow-y:auto;padding:0 14px 14px"><h2 style="margin:6px 0 4px;font-size:20px;word-break:break-word">'+esc(TC(t.title))+'</h2>'
  +'<div style="margin-bottom:8px"><span class="badge '+(od?'tover':s[1])+'">'+(od?'Overdue':s[0])+'</span> '+priChip(t)+'</div>'
- +row('Priority',canEditTask(t)?priSel(t):priChip(t))+row('Status',canEditTask(t)?stSel(t,od):esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))
+ +'<section class="gw-detail-block"><h3>Task details</h3>'+row('Priority',canEditTask(t)?priSel(t):priChip(t))+row('Status',canEditTask(t)?stSel(t,od):esc(s[0]))+row('Due',t.due?esc(t.due):'No due date')+row(tLeads(t).length>1?'Leaders':'Leader',nm(tLeads(t)))+row('Members',nm(tTeam(t)))+'</section>'
  +'<h4 style="margin:16px 0 4px">Comments ('+C.length+')</h4>'+(C.length?C.map(it).join(''):'<small>No comments yet.</small>')
  +'<h4 style="margin:16px 0 4px">Edit history ('+H.length+')</h4>'+(H.length?H.slice().reverse().map(it).join(''):'<small>No edits recorded yet.</small>')+'</div>'
  +'<div style="display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)"><button type="button" id="tvs" style="flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:13px;font-weight:700;font-size:15px;display:'+(canShare()?'':'none')+'">Share</button><button type="button" id="tvp" style="flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:13px;font-weight:700;font-size:15px">Print</button><button type="button" id="tve" style="flex:1;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:13px;font-weight:700;font-size:15px">Edit</button></div>';
@@ -5153,7 +5422,7 @@ function orgEdit(list){
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-org]');if(!b||tab!==5)return;ev.stopPropagation();const list=staffList().filter(e=>fOk(5,e));if(b.dataset.org==='edit')orgEdit(list);else if(b.dataset.org==='print')printOrg(list)},true);
 function orgCardHtml(list){
  const T=orgTree(list);
- return `<div class="arow" id="orgc"><b>Org chart</b><small class="bl">Follows the filters above \u00b7 tap a name to open the profile</small><div style="display:flex;gap:8px;margin:8px 0">${(P.owner||isEVP())?'<button type="button" data-org="edit">Edit roles</button>':'<small class="bl" style="align-self:center">Only the owner or the person the owner chose can change org roles.</small>'}<button type="button" data-org="print">Print / PDF</button></div>${orgScreenHtml(T)}</div>`;
+ return `<div class="arow gw-org-card" id="orgc"><h3>Org chart</h3><small class="bl">Follows the filters above \u00b7 tap a name to open the profile</small><div style="display:flex;gap:8px;margin:8px 0">${(P.owner||isEVP())?'<button type="button" data-org="edit">Edit roles</button>':'<small class="bl" style="align-self:center">Only the owner or the person the owner chose can change org roles.</small>'}<button type="button" data-org="print">Print / PDF</button></div>${orgScreenHtml(T)}</div>`;
 }
 
 function renderDash(){
@@ -5508,7 +5777,14 @@ function homeSecTools(){try{
    const t=new Date().toLocaleString('en-GB',{timeZone:'Asia/Kuwait',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
    let jt='';try{const e=myEmp();jt=e&&e.title?TC(e.title):''}catch(_){}let rl='';try{rl=roleText()}catch(_){}
    return '<div style="margin-top:14px;padding-top:6px;border-top:1px solid #bbb;font-size:11px;color:#555">Printed by '+esc(nm||'user')+(jt?' \u00b7 '+esc(jt):'')+(rl?' \u00b7 '+esc(rl):'')+' \u00b7 '+esc(t)+'</div>'};
-  const sh=bar.querySelector('[data-hsh]');if(sh)sh.onclick=()=>{const c=clean();shareTxt('Home \u00b7 '+ttl,c.innerText.trim())};
+  const sh=bar.querySelector('[data-hsh]');if(sh)sh.onclick=()=>{const c=clean(),title='Home \u00b7 '+ttl;
+   if(!sec.classList.contains('gw-attention')){shareTxt(title,c.innerText.trim());return}
+   const read=(row,sel)=>(row.querySelector(sel)?.textContent||'').trim();
+   const stats=[...c.querySelectorAll('.hstat')].map(row=>({n:read(row,'small'),i:read(row,'b')})).filter(row=>row.n&&row.i);
+   const detail=[...c.querySelectorAll('.klrow')].map(row=>({n:read(row,'span b'),i:read(row,'small'),sec:'Selected details'})).filter(row=>row.n);
+   const text=[...stats.map(row=>row.n+': '+row.i),...(detail.length?['','Selected details:',...detail.map(row=>'- '+row.n+(row.i?' \u00b7 '+row.i:''))]:[])].join('\n');
+   shareTxt(title,text,{chip:'Home',tone:'gry',sect:'Staff Manager',title,rows:[...stats,...detail],foot:'Shared by '+hfUser()+' \u00b7 '+hfStamp()});
+  };
   const pr=bar.querySelector('[data-hpr]');if(pr)pr.onclick=()=>{const c=clean();openPrint('HRMgr','Home \u00b7 '+ttl+' \u00b7 '+ymd(new Date()),c.outerHTML+pfoot(),'portrait')};
  });
 }catch(e){console.warn('hst',e)}}
@@ -5702,6 +5978,7 @@ async function renderAct(){
  const fmt=ts=>{const d=new Date(ts);return ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
  {const hx=data.filter(attEx).flatMap(e=>['('+String(e.no).trim()+')',String(e.en||'').trim().toLowerCase()]).filter(x=>x.length>3);if(hx.length&&rs)rs=rs.filter(r=>{const tx=((r.label||'')+' '+(r.details||'')).toLowerCase();return !hx.some(h=>tx.includes(h))})}
  $('#main').innerHTML=(rs&&rs.length?rs.map(r=>`<div class="arow${actCls(r)}"><b>${esc(actLbl(r))}</b><small class="bl">${esc(actTag(r))} \u00b7 ${esc(actEnt(r))}${r.details?' \u00b7 '+esc(actDet(r)):''}</small><small class="bl">${esc(r.actor||'')} \u00b7 ${fmt(r.ts)}</small></div>`).join(''):'<div class="empty">No activity recorded yet. Changes made from now on will appear here.</div>')+'<div class="foot">Latest 200 changes across all users. Visible to admins only.</div>';
+ gwAsyncPane(7,[['Events',[...$('#main').querySelectorAll(':scope > .arow,:scope > .empty')]]]);
 }
 /* ===== Delete all data (admin only) ===== */
 function dangerHtml(){
@@ -5752,7 +6029,7 @@ function showPending(){
  if(!o){
   o=document.createElement('div');o.id='apvwait';
   o.style.cssText='position:fixed;inset:0;background:#f1f7fd;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit';
-  o.innerHTML=`<div style="background:#fff;color:#14181d;border-radius:16px;padding:24px;max-width:380px;width:100%;box-shadow:0 8px 30px rgba(20,40,60,.15);text-align:center"><h2 style="margin:0 0 8px">Waiting for approval</h2><p style="margin:0 0 10px;font-size:15px;color:#445">Your account was created. The admin must approve it and assign your role before you can see anything. This page updates by itself.</p><button type="button" id="apvid" style="width:100%;background:#0f6b57;color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;margin-bottom:8px">Enter my Employee ID</button><button type="button" id="apvout" style="width:100%;background:#eef2f6;color:#334;border:0;border-radius:10px;padding:12px;cursor:pointer">Sign out</button></div>`;
+  o.innerHTML=`<div class="gw-pending" style="background:#fff;color:#14181d;border-radius:16px;padding:24px;max-width:380px;width:100%;box-shadow:0 8px 30px rgba(20,40,60,.15);text-align:center"><h2 class="gw-sheet-heading" style="margin:0 0 8px">Waiting for approval</h2><p style="margin:0 0 10px;font-size:15px;color:#445">Your account was created. The admin must approve it and assign your role before you can see anything. This page updates by itself.</p><button type="button" id="apvid" style="width:100%;background:#0f6b57;color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;margin-bottom:8px">Enter my Employee ID</button><button type="button" id="apvout" style="width:100%;background:#eef2f6;color:#334;border:0;border-radius:10px;padding:12px;cursor:pointer">Sign out</button></div>`;
   document.body.appendChild(o);
   pendText();
   o.querySelector('#apvid').onclick=()=>askEmpNo(true);
@@ -5994,7 +6271,7 @@ function stgPw(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#stg');if(b){e.preventDefault();stgOpen();return}const d=e.target.closest&&e.target.closest('[data-pwd]');if(d&&P.owner){(async()=>{const k=d.dataset.pwd,r=PWREQ[k]||{};const ok=await pwPut(k,{n:r.n,e:r.e,no:r.no,at:''});if(ok){render()}})()}},true);
 
-const backupCard=()=>`<div class="arow"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
+const backupCard=()=>`<div class="arow gw-backup-panel"><b>Backup</b><small class="bl">Export saves all data (employees, attendance, leave,${P.payroll?' payroll,':''} tasks) as one Excel file (.xlsx). Import replaces the current data with a backup file.</small>
  <div class="row lrow"><button class="save" data-exp="1">Export data</button><button data-imp="1">Import data</button></div>
  <input type="file" id="impf" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></div>`;
 async function renderUsers(){
@@ -6019,7 +6296,7 @@ async function renderUsers(){
   return `<div class="arow${(!self&&!own)?' lockable'+((usrUnl&&usrOpen===u.id)?' open':''):''}" data-uid="${u.id}" data-appr="${u.approved?1:0}"><div class="ahead"><span class="wmw">${ue?avHtml(ue):`<div class="av">${initials}</div>`}</span>
   <div class="info"><b>${esc(ue?NM(ue):(u.email||'(no email)'))}</b>${ue?`<small>${esc(u.email||'')}</small>`:''}<small>${self?'You - ':''}${st?st+' - ':pend?'WAITING FOR APPROVAL - ':''}${esc(rname)} · Employee ID: ${esc(u.emp_no||'-')} · joined ${String(u.created_at||'').slice(0,10)}</small>${(!self&&!own)?'<small class="ulk">Locked. Tap to edit (password needed).</small>':''}</div>${wireMark(roleKey(u),40,'wmr')}</div>
   ${own?'<small class="bl">Owner / Developer: full authority. Cannot be changed or removed.</small>':`
-  <label>Role</label><select data-ur="role" ${locked?'disabled':''}>${opt('hr','HR officer (no salaries)')}${opt('payroll','Payroll officer')}${opt('custom','Member (custom switches)')}${opt('supervisor','Supervisor (own team only)')}${opt('employee','Employee (own data only)')}${opt('permit','Gate passes Officer')}${P.owner||u.role==='admin'?opt('admin','Admin (scoped by org position)'):''}${P.owner?opt('owner','Backup owner (same authority as you)'):''}</select>
+  <div class="gw-access-role"><label>Role</label><select data-ur="role" ${locked?'disabled':''}>${opt('hr','HR officer (no salaries)')}${opt('payroll','Payroll officer')}${opt('custom','Member (custom switches)')}${opt('supervisor','Supervisor (own team only)')}${opt('employee','Employee (own data only)')}${opt('permit','Gate passes Officer')}${P.owner||u.role==='admin'?opt('admin','Admin (scoped by org position)'):''}${P.owner?opt('owner','Backup owner (same authority as you)'):''}</select>
   <label class="chk"><input type="checkbox" data-ur="approved" ${(u.approved||adm)?'checked':''} ${locked||adm?'disabled':''}> <b>Approved</b> (can see data)</label>
   <label class="chk"><input type="checkbox" data-ur="can_hr" ${u.can_hr?'checked':''} ${locked||adm?'disabled':''}> HR officer (edit employee data and submit leave for employees, no salaries, status changes need approval)</label>
   <label class="chk"><input type="checkbox" data-ur="can_attendance" ${u.can_attendance?'checked':''} ${locked||adm?'disabled':''}> Attendance officer (import, export and edit punches)</label>
@@ -6031,7 +6308,7 @@ async function renderUsers(){
   <label class="chk"><input type="checkbox" data-ur="can_approve_leave" ${u.can_approve_leave?'checked':''} ${locked||adm?'disabled':''}> Approve / reject leave</label>
   <label class="chk"><input type="checkbox" data-ur="can_payroll" ${u.can_payroll?'checked':''} ${locked||adm?'disabled':''}> Manage payroll (salaries)</label>
   <label class="chk"><input type="checkbox" data-ur="can_payslip" ${u.can_payslip?'checked':''} ${locked||adm?'disabled':''}> View own payslip only</label>
-  ${scoped?(ue?`<small class="bl">${u.role==='supervisor'?'Sees only employees in team "'+esc(TC(ue.team||'-'))+'"':'Sees only own record'}. Check that this is really ${esc(NM(ue))}.</small>`:'<small class="bl" style="color:#c0392b">Not linked to an employee yet: sees nothing until they enter a valid Employee ID.</small>'):''}`}
+  ${scoped?(ue?`<small class="bl">${u.role==='supervisor'?'Sees only employees in team "'+esc(TC(ue.team||'-'))+'"':'Sees only own record'}. Check that this is really ${esc(NM(ue))}.</small>`:'<small class="bl" style="color:#c0392b">Not linked to an employee yet: sees nothing until they enter a valid Employee ID.</small>'):''}</div>`}
   ${why}${acts}
   ${(!self&&!own&&!pend)?'<div class="row lrow"><button class="primary" data-act="savechg">Approve / Save changes</button><button data-act="cancelchg">Cancel</button></div>':''}
   ${(P.owner&&!self&&!own&&!pend)?'<div class="row lrow"><button data-act="resetpw">Reset password\u2026</button></div>':''}
@@ -6039,6 +6316,7 @@ async function renderUsers(){
  $('#sub').textContent=npend?('Team users - '+npend+' waiting for approval'):'Team users - roles and permissions';
  setTimeout(loadPresence,0);
  $('#main').innerHTML=(P.owner?'<div id="presbox"></div>':'')+pwCard()+(h||'<div class="empty">No users yet.</div>')+(P.owner?dangerHtml():'')+(P.owner?invHtml():'')+'<div class="foot">New people tap "Create an account" on the sign-in screen, or open an invite link you send them. They see nothing until you tick Approved and set their role here.</div>';
+ const gm=$('#main'),users=[...gm.querySelectorAll(':scope > [data-uid]')],pending=users.filter(u=>u.querySelector('[data-act=approve]')),other=users.filter(u=>!pending.includes(u));gwAsyncPane(8,[['Access review',pending],['User accounts',other]]);
 }
 $('#main').addEventListener('change',e=>{
  if(tab!==8)return;
@@ -6154,7 +6432,7 @@ $('#ref').onclick=async()=>{
   o.onclick=e=>{const t=e.target.closest('.tho');if(t){apply(t.dataset.k);o.remove();return}if(e.target===o||e.target.closest('.thx'))o.remove()};document.body.appendChild(o)};
  b.onclick=open;window.__applyTheme=apply}
 {const ov=$('#schov'),inp=$('#schi'),res=$('#schr');
- const grp=(t,inner)=>inner?`<div class="arow"><b>${t}</b>${inner}</div>`:'';
+ const grp=(t,inner)=>inner?`<section class="arow gw-search-group"><h3>${t}</h3>${inner}</section>`:'';
  const run=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML='';if(q.length<2)return;
   let h='';
   const dig=/^\d+$/.test(q),nn=x=>String(x||'').replace(/^0+/,''),dd=x=>String(x||'').replace(/\D/g,'');
@@ -6177,6 +6455,20 @@ $('#ref').onclick=async()=>{
   else if(D.spay){tab=3;render()}};
  $('#sch').onclick=()=>{ov.style.display='';res.innerHTML='';inp.value='';setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(e){inp.focus()}},50)};
  $('#schx').onclick=()=>{ov.style.display='none'}}
+document.addEventListener('click',e=>{if(e.target.closest?.('#gw-home-search'))document.getElementById('sch').click()});
+{const prev=render;render=function(){const result=prev.apply(this,arguments),m=$('#main');if(!m)return result;m.dataset.gwTab=String(tab);if(!session||!allow(tab)||![0,1,2,3,4,5,6,7,8,9,10,13,14,15].includes(tab)||m.querySelector(':scope > .gw-page-heading'))return result;const block=(title,nodes,before)=>{const valid=nodes.filter(Boolean);if(!valid.length)return;const group=document.createElement('section'),heading=document.createElement('h3');group.className='gw-block';heading.textContent=title;group.append(heading);m.insertBefore(group,before||valid[0]);group.append(...valid)};
+if(tab===1){const find=q=>m.querySelector(q),summary=find('#dsum'),date=find('.dnav'),shifts=find('[data-sf]')?.parentElement,day=find('[data-m=day]')?.parentElement;if(day&&shifts){day.after(shifts);if(date)shifts.after(date);if(summary)(date||shifts).after(summary)}const first=find('[data-impdf]')?.parentElement,templates=find('#tplbox');const tools=[first,templates].filter(Boolean);if(tools.length){block('Attendance files',tools);m.append(tools[0].parentElement)}if(summary){const rows=[...m.querySelectorAll(':scope > .arow[data-id]')];block('Attendance records',rows,rows[0])}}
+if(tab===4){const rows=[...m.querySelectorAll(':scope > [data-tid], :scope > .empty')];block('Task list',rows,rows[0])}
+if(tab===5){const grid=m.querySelector(':scope > .grid');if(grid)block('Operations overview',[grid],grid)}
+if(tab===3){const month=m.querySelector(':scope > .dnav'),rules=m.querySelector(':scope > .arow:has([data-r])'),rows=[...m.querySelectorAll(':scope > .arow[data-id]')];if(month)m.prepend(month);if(rules)m.append(rules);block(P.payroll?'Pay breakdown':'My payslip',rows,rows[0])}
+if(tab===6){const empty=m.querySelector(':scope > .empty');if(empty){empty.classList.add('gw-planning-empty');const duplicate=empty.firstElementChild;if(duplicate&&duplicate.textContent==='Planning')duplicate.remove()}}
+if(tab===9){const grid=m.querySelector(':scope > .grid'),filters=m.querySelector(':scope > .chips');if(grid&&filters)m.insertBefore(filters,grid);const rows=[...m.querySelectorAll(':scope > .arow[data-auth]')];block('Permit records',rows,rows[0])}
+if(tab===10){const rows=[...m.querySelectorAll(':scope > [data-cuopen]')];block('Custodies',rows,rows[0]);const search=m.querySelector('#cuq');if(search)search.parentElement.classList.add('gw-cash-search')}
+if(tab===14){const library=m.querySelector('[data-gw-library]');if(library)block('Template library',[library],library)}
+if(tab===15){const chips=m.querySelector('.aschips');if(chips){const heading=document.createElement('h3');heading.className='gw-assistant-h';heading.textContent='Suggestions';chips.before(heading)}const entry=m.querySelector('.asin'),log=m.querySelector('.aslog');if(entry&&log)log.before(entry)}
+if(tab===13){const co=m.querySelector('[data-fvc]')?.parentElement,grid=m.querySelector('[data-fvf]')?.parentElement;if(co&&grid)m.insertBefore(co,grid);const rows=[...m.querySelectorAll(':scope > .fvrel, :scope > .empty')];if(m.querySelector('[data-fvc]'))block('Vehicle list',rows,rows[0])}
+const h=document.createElement('div');h.className='gw-page-heading';const t=document.createElement('h2');t.textContent=tab===10&&!P.owner?'My petty cash':tabs[tab][0];h.append(t);m.prepend(h);return result;};}
+function gwAsyncPane(i,groups){const m=$('#main');if(!m||i!==tab||!session||!allow(i))return;const h=document.createElement('h2');h.className='gw-async-h';h.textContent=tabs[i][0];m.prepend(h);for(const [title,rows] of groups){if(!rows.length)continue;const s=document.createElement('section'),t=document.createElement('h3');s.className='gw-block';t.textContent=title;s.append(t);rows[0].before(s);s.append(...rows)}}
 $('#out').onclick=doSignOut;
 $('#undo').onclick=undo;
 function forcePwChange(){return new Promise(res=>{
@@ -6279,10 +6571,10 @@ function showInvite(tok){
  const msgs={invalid:'This invite link is not valid. Ask the sender for a new one.',used:'This invite was already used.',revoked:'This invite was revoked by the sender.',declined:'This invite was already declined.',expired:'This invite has expired. Ask the sender for a new one.',legacy:'This invite was created before email binding and cannot be used. Ask the sender for a new invite.'};
  const o=document.createElement('div');o.id='invpop';o.className='sheet show';
  if(st!=='open'){
-  o.innerHTML='<div class="lc" style="max-width:440px"><h3 style="margin:0 0 8px">HRMgr invite</h3><p>'+esc(msgs[st]||msgs.invalid)+'</p><div class="row"><button type="button" data-inv="close">Sign in instead</button></div></div>';
+  o.innerHTML='<div class="lc gw-operation-sheet gw-invite-landing" style="max-width:440px"><h3 class="gw-sheet-heading" style="margin:0 0 8px">HRMgr invite</h3><p>'+esc(msgs[st]||msgs.invalid)+'</p><div class="row"><button type="button" data-inv="close">Sign in instead</button></div></div>';
  }else{
   const left=()=>{const ms=new Date(d.expires_at).getTime()-Date.now();if(ms<=0)return 'expired';const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return (h?h+'h ':'')+m+'m '+s+'s'};
-  o.innerHTML='<div class="lc" style="max-width:440px" data-emp="'+esc(d.emp_no||'')+'"><h3 style="margin:0 0 8px">You are invited to HRMgr</h3>'
+  o.innerHTML='<div class="lc gw-operation-sheet gw-invite-landing" style="max-width:440px" data-emp="'+esc(d.emp_no||'')+'"><h3 class="gw-sheet-heading" style="margin:0 0 8px">You are invited to HRMgr</h3>'
   +'<p>Role: <b>'+esc(invRoleLbl(d.role||''))+'</b>'+(d.emp_name?' · as <b>'+esc(d.emp_name)+'</b>'+(d.emp_no?' ('+esc(d.emp_no)+')':''):'')+'</p>'
   +'<p>This link is single-use and expires in <b id="invcd">'+left()+'</b>.</p>'
   +'<div class="row"><button type="button" class="save" data-inv="accept">Accept and create your account</button></div>'
@@ -6313,7 +6605,7 @@ document.addEventListener('click',async e=>{
   else if(st)st.textContent='Could not send: '+((r.data&&r.data.status)||(r.error&&r.error.message)||'try again');return}
  if(b.dataset.inv==='decline'){if(!(await UIC('Decline this invite?')))return;
   b.disabled=true;const r=await sb.rpc('decline_invite',{tok,note});b.disabled=false;
-  if(r.data&&r.data.ok){o.innerHTML='<div class="lc" style="max-width:440px"><h3 style="margin:0 0 8px">Invite declined</h3><p>Thank you. The sender was notified'+(note?' with your note':'')+'.</p></div>'}
+  if(r.data&&r.data.ok){o.innerHTML='<div class="lc gw-operation-sheet gw-invite-landing" style="max-width:440px"><h3 class="gw-sheet-heading" style="margin:0 0 8px">Invite declined</h3><p>Thank you. The sender was notified'+(note?' with your note':'')+'.</p></div>'}
   else if(st)st.textContent='Could not decline: '+((r.data&&r.data.status)||'try again');return}
 });
 /* auto-update: the host caches the page for 10 minutes and a home-screen app can stay open for days, so check for a newer build regularly */
@@ -6423,7 +6715,7 @@ function renderGate(){
  let h=gpErr?`<div class="rban" style="cursor:default">Could not load: ${esc(gpErr)}</div>`:'';
  h+=`<div class="grid">${kp('Permits',cnt.all,'in this list','all')}${kp('Valid',cnt.valid,'gate pass','valid')}${kp('Expiring',cnt.soon,'within 30 days','soon')}${kp('Expired',cnt.expired,'renew now','expired')}${kp('No gate pass',cnt.none,'not issued','none')}${kp('Left / inactive',cnt.left,'permits to cancel','left')}</div>`;
  h+=`<div class="chips">${[['all','All'],['expired','Expired'],['soon','Expiring'],['w7','0 to 7 days'],['w30','8 to 30 days'],['none','No gate pass'],['valid','Valid'],['left','Left company']].map(x=>`<button type="button" data-gpf="${x[0]}" class="${kHas(gpF,x[0])?'on':''}">${x[1]} \u00b7 ${cnt[x[0]]}</button>`).join('')}</div>`;
- h+=`<input type="search" class="search" id="gpq" data-gpq="1" placeholder="Name, Employee ID, gate pass no., authority" value="${esc(gpQ)}" autocomplete="off">`;
+ h+=`<input type="search" class="search" id="gpq" data-gpq="1" placeholder="Name, Employee ID, permit no." value="${esc(gpQ)}" autocomplete="off">`;
  if(P.gp)h+=`<div class="row lrow" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><button type="button" class="save" data-gpadd="1">+ Add permit</button><span style="flex:1"></span><button type="button" class="sec" data-gpimp="1">Import Excel</button><button type="button" class="sec" data-gpxls="1">Export Excel</button><button type="button" class="sec" data-gpact="1">Activity</button><button type="button" class="sec" data-gppdf="1">Export PDF</button></div>`;
  const BC={valid:'#1f8a64;color:#fff',soon:'#fde8b8;color:#8a5a00',expired:'#d64545;color:#fff',none:'#e3e5e8;color:#5b6570'};
  if(ql||gpF!=='all'){const ne=new Set(L.map(r=>String(r.g.emp_no))).size,au=[...new Set(L.map(r=>r.a))];h+=`<div class="mini" style="margin:2px 2px 8px;color:var(--mute,#778)">${ne} employee${ne===1?'':'s'} \u00b7 ${L.length} permit${L.length===1?'':'s'}${au.length?' ('+au.map(esc).join(', ')+')':''}</div>`}
@@ -6468,8 +6760,8 @@ function gpEdit(no){
  const old=document.getElementById('gpedit');if(old)old.remove();
  const permit=!e;
  const o=document.createElement('div');o.id='gpedit';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998;display:flex;align-items:flex-end;justify-content:center';
- o.innerHTML=`<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto">
- <h3 style="margin:0 0 2px">${isNew?'Add permit':'Edit permit'}</h3>
+ o.innerHTML=`<div class="gw-operation-sheet" style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto">
+ <h3 class="gw-sheet-heading" style="margin:0 0 2px">${isNew?'Add permit':'Edit permit'}</h3>
  <div style="font-size:12px;color:var(--mute,#778);margin-bottom:12px">${isNew?'New gate pass, keyed by Employee ID and authority.':esc(e?NM(e):(g.sheet_name||g.emp_no))}</div>
  ${isNew?'<label>Permit authority</label><input id="gpe_auth" value="" placeholder="Type the authority name" autocomplete="off">':'<div style="font-size:13px;margin:6px 0 2px"><b>Authority: KNPC</b></div>'}
  <label>Employee ID</label><input id="gpe_no" value="${esc(g.emp_no)}" ${isNew?'':'disabled'} inputmode="numeric" autocomplete="off">
@@ -6531,7 +6823,7 @@ function gpEdit(no){
 
 /* ===== Other authorities (e.g. "Others"): extra permit tabs and vehicle form. KNPC rows stay in GP/VP; other authorities live in GPX and VP rows with authority <> KNPC. ===== */
 function gpVehSum(v){return [v.vehicle_type&&('Vehicle '+v.vehicle_type),v.gp_no&&('Gate pass no. '+v.gp_no),v.gp_expiry&&('Expiry '+v.gp_expiry),v.rb_no&&('R.B. no. '+v.rb_no),v.rb_expiry&&('R.B. expiry '+v.rb_expiry),v.notes&&('Notes '+v.notes)].filter(Boolean).join(' \u00b7 ')||'(empty)'}
-function gpVehBlock(no,auth){const vs=vpFor(no,auth);return `<div style="margin-top:12px;font-size:13px;font-weight:600">Vehicles (${esc(auth)})</div>`+vs.map((v,i)=>`<div style="border:1px solid var(--line,#ddd3bd);border-radius:10px;padding:10px;margin-top:6px;font-size:12px"><b>Vehicle ${i+1}</b> \u00b7 ${esc(gpVehSum(v))}<div style="margin-top:4px;color:#0f6b57;font-weight:600"><span data-vedit="${v.id}" style="cursor:pointer">Edit</span> \u00b7 <span data-vdel="${v.id}" style="cursor:pointer">Remove</span></div></div>`).join('')+`<button type="button" data-vadd="1" style="width:100%;margin-top:8px;padding:11px;border-radius:10px;background:transparent;color:#0f6b57;border:1px dashed #0f6b57;font-weight:600">+ Add vehicle</button>`}
+function gpVehBlock(no,auth){const vs=vpFor(no,auth);return `<h4 class="gw-vehicle-list" style="margin-top:12px;font-size:13px;font-weight:600">Vehicles (${esc(auth)})</h4>`+vs.map((v,i)=>`<div style="border:1px solid var(--line,#ddd3bd);border-radius:10px;padding:10px;margin-top:6px;font-size:12px"><b>Vehicle ${i+1}</b> \u00b7 ${esc(gpVehSum(v))}<div style="margin-top:4px;color:#0f6b57;font-weight:600"><span data-vedit="${v.id}" style="cursor:pointer">Edit</span> \u00b7 <span data-vdel="${v.id}" style="cursor:pointer">Remove</span></div></div>`).join('')+`<button type="button" data-vadd="1" style="width:100%;margin-top:8px;padding:11px;border-radius:10px;background:transparent;color:#0f6b57;border:1px dashed #0f6b57;font-weight:600">+ Add vehicle</button>`}
 function gpVehBind(o,no,auth,reopen){const nm0=()=>{const e=data.find(x=>String(x.no)===String(no));return (e?NM(e):no).replace(/\s*\(\d+\)\s*$/,'')};
  o.querySelectorAll('[data-vedit]').forEach(b=>b.onclick=()=>{o.remove();gpVeh(no,auth,+b.dataset.vedit,reopen)});
  const a=o.querySelector('[data-vadd]');if(a)a.onclick=()=>{o.remove();gpVeh(no,auth,null,reopen)};
@@ -6543,7 +6835,7 @@ function gpVeh(no,auth,id,reopen){
  const e=data.find(x=>String(x.no)===String(no)),nm=e?NM(e):no,v=id?(VP||[]).find(x=>x.id===id):null;if(id&&!v){reopen();return}
  const z=v||{vehicle_type:'',gp_no:'',gp_expiry:'',rb_no:'',rb_expiry:'',notes:''};
  const o=document.createElement('div');o.id='gpveh';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center';
- o.innerHTML=`<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto"><h3 style="margin:0 0 2px">${v?'Edit vehicle':'Add vehicle'}</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:8px">${esc(nm)} (${esc(String(no))}) \u00b7 ${esc(auth)}. All fields are optional.</div>
+ o.innerHTML=`<div class="gw-operation-sheet" style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto"><h3 class="gw-sheet-heading" style="margin:0 0 2px">${v?'Edit vehicle':'Add vehicle'}</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:8px">${esc(nm)} (${esc(String(no))}) \u00b7 ${esc(auth)}. All fields are optional.</div>
  <label>Vehicle</label><input id="gv_t" value="${esc(z.vehicle_type||'')}" autocomplete="off"><label>Gate pass no.</label><input id="gv_g" value="${esc(z.gp_no||'')}" autocomplete="off"><label>Gate pass expiry</label><input type="date" id="gv_ge" value="${esc(z.gp_expiry||'')}"><label>R.B. no.</label><input id="gv_r" value="${esc(z.rb_no||'')}" autocomplete="off"><label>R.B. expiry</label><input type="date" id="gv_re" value="${esc(z.rb_expiry||'')}"><label>Notes</label><input id="gv_n" value="${esc(z.notes||'')}" autocomplete="off">
  <div id="gv_err" style="color:#c2473e;font-size:13px;margin-top:8px"></div><div class="row lrow" style="margin-top:12px"><button type="button" class="save" id="gv_ok" style="flex:1">Save</button><button type="button" id="gv_x" style="flex:1">Cancel</button></div></div>`;
  document.body.appendChild(o);
@@ -6563,8 +6855,8 @@ function gpEditX(no,auth){
  const g=(GPX||[]).find(x=>String(x.emp_no)===no&&x.authority===auth),isNew=!g,z=g||{gp_no:'',gp_expiry:'',remarks:''};
  const old=document.getElementById('gpedit');if(old)old.remove();
  const o=document.createElement('div');o.id='gpedit';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998;display:flex;align-items:flex-end;justify-content:center';
- o.innerHTML=`<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto">
- <h3 style="margin:0 0 2px">${isNew?'Add permit':'Edit permit'}</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:4px">${esc(nm)}${e?'':' ('+esc(no)+')'}. Employee data is shared, not repeated.</div>
+ o.innerHTML=`<div class="gw-operation-sheet" style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto">
+ <h3 class="gw-sheet-heading" style="margin:0 0 2px">${isNew?'Add permit':'Edit permit'}</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:4px">${esc(nm)}${e?'':' ('+esc(no)+')'}. Employee data is shared, not repeated.</div>
 
  <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px"><b style="font-size:13px">Authority: ${esc(auth)}</b>${!isNew&&P.owner?'<span id="gx_ren" style="font-size:12px;color:#0f6b57;font-weight:600;cursor:pointer">Rename authority</span>':''}</div>
  <label>Gate pass no.</label><input id="gx_g" value="${esc(z.gp_no||'')}" autocomplete="off"><label>Gate pass expiry</label><input type="date" id="gx_e" value="${esc(z.gp_expiry||'')}"><label>Notes</label><input id="gx_n" value="${esc(z.remarks||'')}" autocomplete="off">
@@ -6684,7 +6976,7 @@ function renderCustody(){
  const projs=[...new Set(CU.map(c=>c.project).filter(Boolean))].sort(),emps=[...new Set(CU.map(c=>c.emp_no))].sort((a,b)=>cuName(a).localeCompare(cuName(b)));
  const given=L.reduce((t,c)=>t+Number(c.amount),0),spent=L.reduce((t,c)=>t+cuSpent(c),0);
  const sel=(id,v,opts)=>`<select id="${id}" style="margin-top:6px">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
- $('#main').innerHTML=cuTabsHtml()+`<div class="row lrow" style="margin:0 0 8px"><input id="cuq" type="search" placeholder="Search petty cash no, name or project" value="${esc(cuQ)}" style="flex:1;min-width:0">${P.owner?'<button type="button" data-cu="new" style="flex:none">+ New petty cash</button>':''}</div>
+ $('#main').innerHTML=cuTabsHtml()+`<div class="row lrow" style="margin:0 0 8px"><input id="cuq" type="search" placeholder="Cash no., name or project" value="${esc(cuQ)}" style="flex:1;min-width:0">${P.owner?'<button type="button" data-cu="new" style="flex:none">+ New petty cash</button>':''}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${sel('cut',cuT,[['all','All types'],['temporary','Temporary'],['permanent','Permanent']])}${sel('cus',cuS,[['all','All statuses'],['open','Open'],['settlement_requested','Settlement requested'],['closed','Closed']])}${sel('cue',cuE,[['','All people']].concat(emps.map(n=>[n,cuName(n)])))}${sel('cup',cuP,[['','All projects']].concat(projs.map(p=>[p,p])))}</div>
  <div class="arow" style="margin-top:8px"><small class="bl" style="margin:0">${L.length} petty cash entr${L.length===1?'y':'ies'} \u00b7 Given ${k3(given)} \u00b7 Spent ${k3(spent)} \u00b7 Remaining ${k3(given-spent)} KWD</small></div>`+
  (L.length?L.map(c=>`<div class="arow" data-cuopen="${c.id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>#${esc(c.number)} \u00b7 ${cuNameHtml(c.emp_no)}</b>${cuChip(c)}</div><small class="bl">${c.type==='permanent'?'Permanent':'Temporary'}${c.project?' \u00b7 '+esc(c.project):''} \u00b7 ${esc(c.cust_date)}</small><small class="bl">Given ${k3(c.amount)} \u00b7 Spent ${k3(cuSpent(c))} \u00b7 Remaining ${k3(Number(c.amount)-cuSpent(c))}</small>${cuBar(c)}</div>`).join(''):(P.owner?'<div class="empty">No petty cash yet. Tap "+ New petty cash".</div>':'<div class="empty">No petty cash yet.</div>'));
@@ -6811,10 +7103,10 @@ function renderLedger(){
  if(cuTab==='dash'){renderClDash();return}
  const L=clFilter(),tot=L.reduce((t,x)=>t+x.amount,0);
  const yrs=[...new Set(CL.map(x=>x.m.slice(0,4)))].sort().reverse(),accs=[...new Set(CL.map(x=>x.account_name).filter(Boolean))].sort(),prjs=[...new Set(CL.map(x=>x.project).filter(Boolean))].sort();
- $('#main').innerHTML=cuTabsHtml()+`<div class="row lrow" style="margin:0 0 8px"><input id="clq" type="search" placeholder="Search code, account, description, invoice, name" value="${esc(clQ)}" style="flex:1;min-width:0"></div>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${clSel('clyr',clYr,[['','All years']].concat(yrs.map(y=>[y,y])))}${clSel('clflg',clFlg,[['','All lines'],['any','Flagged lines only']].concat(Object.keys(CL_FLAGS).map(k=>[k,CL_FLAGS[k]])))}${clSel('clacc',clAcc,[['','All accounts']].concat(accs.map(a=>[a,a])))}${clSel('clprj',clPrj,[['','All projects']].concat(prjs.map(p=>[p,clShort(p)])))}</div>
- <div class="arow" style="margin-top:8px"><small class="bl" style="margin:0">${L.length} line${L.length===1?'':'s'} \u00b7 Total ${k3(tot)} KWD \u00b7 imported history, read only</small></div>`+
- L.slice(0,clLim).map(x=>`<div class="arow"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.account_name||x.account_no||'Expense')}</b><b style="color:${x.amount<0?'#b3261e':'inherit'}">${k3(x.amount)}</b></div><small class="bl">${esc(x.d)} \u00b7 Code ${esc(x.code||'\u2014')} \u00b7 Invoice ${esc(x.inv_no||'\u2014')}${x.inv_date?' ('+esc(String(x.inv_date).slice(0,10))+')':''}${x.account_no?' \u00b7 Acc '+esc(x.account_no):''}</small>${x.description?`<small class="bl">${esc(x.description)}</small>`:''}<small class="bl">${esc(clShort(x.project)||'\u2014')} \u00b7 ${esc(x.type||'')}${clStaff(x)?' \u00b7 '+clStaff(x):''}</small>${x.flags?'<div style="margin-top:4px">'+x.flags.split(',').map(f=>`<span style="background:#fff3d6;border:1px solid #d98e04;color:#7a4e00;border-radius:10px;padding:1px 7px;font-size:11px;margin-right:4px">${esc(CL_FLAGS[f]||f)}</span>`).join('')+'</div>':''}</div>`).join('')+
+ $('#main').innerHTML=cuTabsHtml()+`<h3 class="gw-operation-title">Petty cash ledger</h3><div class="row lrow" style="margin:0 0 8px"><input id="clq" type="search" aria-label="Search code, account, description, invoice, name" placeholder="Search code, invoice or name" value="${esc(clQ)}" style="flex:1;min-width:0"></div>
+ <div class="gw-ledger-filters" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${clSel('clyr',clYr,[['','All years']].concat(yrs.map(y=>[y,y])))}${clSel('clflg',clFlg,[['','All lines'],['any','Flagged lines only']].concat(Object.keys(CL_FLAGS).map(k=>[k,CL_FLAGS[k]])))}${clSel('clacc',clAcc,[['','All accounts']].concat(accs.map(a=>[a,a])))}${clSel('clprj',clPrj,[['','All projects']].concat(prjs.map(p=>[p,clShort(p)])))}</div>
+ <div class="arow gw-ledger-total" style="margin-top:8px"><small class="bl" style="margin:0">${L.length} line${L.length===1?'':'s'} \u00b7 Total ${k3(tot)} KWD \u00b7 imported history, read only</small></div>`+
+ L.slice(0,clLim).map(x=>`<div class="arow gw-ledger-row"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.account_name||x.account_no||'Expense')}</b><b style="color:${x.amount<0?'#b3261e':'inherit'}">${k3(x.amount)}</b></div><small class="bl">${esc(x.d)} \u00b7 Code ${esc(x.code||'\u2014')} \u00b7 Invoice ${esc(x.inv_no||'\u2014')}${x.inv_date?' ('+esc(String(x.inv_date).slice(0,10))+')':''}${x.account_no?' \u00b7 Acc '+esc(x.account_no):''}</small>${x.description?`<small class="bl">${esc(x.description)}</small>`:''}<small class="bl">${esc(clShort(x.project)||'\u2014')} \u00b7 ${esc(x.type||'')}${clStaff(x)?' \u00b7 '+clStaff(x):''}</small>${x.flags?'<div style="margin-top:4px">'+x.flags.split(',').map(f=>`<span style="background:#fff3d6;border:1px solid #d98e04;color:#7a4e00;border-radius:10px;padding:1px 7px;font-size:11px;margin-right:4px">${esc(CL_FLAGS[f]||f)}</span>`).join('')+'</div>':''}</div>`).join('')+
  (L.length>clLim?`<div class="row lrow"><button type="button" data-cu="clmore">Show more (${L.length-clLim} left)</button></div>`:'')}
 function dsBars(rows,fmt,max){const m=max||Math.max(1,...rows.map(r=>Math.abs(r[1])));return rows.map(r=>`<div style="margin:5px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r[0])}</span><b>${fmt(r[1])}</b></div><div style="height:8px;background:var(--line,#eee);border-radius:4px"><i style="display:block;height:8px;width:${Math.max(1,Math.abs(r[1])/m*100)}%;background:${r[1]<0?'#b3261e':'#0f6b57'};border-radius:4px"></i></div></div>`).join('')}
 function renderClDash(){
@@ -7500,7 +7792,7 @@ function renderHousing(){
  return `<div class="ahead hbr hbd-bed"><span class="hbd-slot" aria-label="Bed ${i+1}">▱ ${i+1}</span><div class="info"><b ${e?`data-pe="${esc(e.id)}"` : ''}>${esc(nm)}</b>${b.emp_no?`<small>${esc(b.emp_no)}</small>`:''}${details.length?`<small>${esc(details.join(' · '))}</small>`:''}${dates?`<small>${esc(dates)}</small>`:''}${b.remarks?`<small>${esc(b.remarks)}</small>`:''}</div><div class="hbchips"><span class="hbd-tag ${tone}">${status}</span>${P.hsEdit?`<button type="button" class="sec" data-hbed="${esc(b.id)}">Edit</button>`:''}</div></div>`};
  const section=[...tree].map(([building,floors])=>`<section class="hbd-building"><h3><small>Building</small> ${esc(building||'–')}</h3>${[...floors].map(([floor,flats])=>`<div class="hbd-floor"><h4>Floor ${esc(floor||'–')}</h4>${flats.map(g=>{const all=(occupied.get(g.key)||g.rows).filter(r=>!r.single),used=all.filter(r=>r.b.emp_no).length,free=all.filter(r=>r.empty).length,rooms=new Map();for(const r of g.rows){const room=String(r.b.room??'');if(!rooms.has(room))rooms.set(room,[]);rooms.get(room).push(r)}return `<details class="hbd-flat" open><summary><span><b>Flat ${esc(g.flat||'–')}</b><small>${used} / ${all.length} beds</small></span><span class="hbd-occ"><b>${free} free</b><progress max="${all.length||1}" value="${used}" aria-label="Bed occupancy"></progress></span></summary>${[...rooms.values()].map(rs=>`<div class="hbd-room"><h5>${esc(roomLbl(rs[0].b.room))} <span>${rs[0].indiv?'Single':'Shared'}</span></h5>${rs.map(card).join('')}</div>`).join('')}</details>`}).join('')}</div>`).join('')}</section>`).join('');
  const htop=document.querySelector('header');const ht=htop&&getComputedStyle(htop).position==='sticky'?Math.ceil(htop.getBoundingClientRect().height):0;
- $('#main').innerHTML=`<div class="hbd" style="--hbd-top:${ht}px"><div class="hbd-title"><div><h2>Accommodation</h2><p>What needs attention today?</p></div><button type="button" class="sec" data-hbalerts="1"><span aria-hidden="true" class="hbd-bell">♧</span> Alerts</button></div>${hbErr?`<div class="rban">Could not load: ${esc(hbErr)}</div>`:''}<button type="button" class="hbd-alert" data-hbalerts="1"><span aria-hidden="true">⚠</span><span><b>${stats.left} left, still have beds</b> · ${stats.late} late ${stats.late===1?'return':'returns'}</span><span aria-hidden="true">›</span></button><div class="hbd-kpis">${hbDashCard('empty','Empty beds',stats.empty,'','green','▱')}${hbDashCard('leave','On leave',stats.leave,stats.late?'incl. '+stats.late+' late':'','amber','◷')}${hbDashCard('left','Left, still has a bed',stats.left,'','red','↪')}${hbDashCard('handover','Flats to hand over',stats.handover,stats.after?'+'+stats.after+' after leavers go':'','neutral','◇')}</div><div class="hbd-meta">${stats.flats} flats · ${stats.beds} beds · <button type="button" data-hbsingle="1" class="hbd-single-toggle" aria-expanded="${hbSingleOpen}" aria-controls="hbd-single-rooms"><span><bdi>${stats.single}</bdi> <span>Single rooms</span></span><span aria-hidden="true" class="hbd-single-chevron">⌄</span></button> · <span><bdi>${stats.shared}</bdi> <span>Shared rooms</span></span></div><section id="hbd-single-rooms" class="hbd-single-panel" aria-label="Single rooms"${hbSingleOpen?'':' hidden'}><h3><span>Single rooms</span> <bdi>(${stats.single})</bdi></h3>${hbSingleDetails(stats.base)}</section><section class="hbd-filters"><div class="hbd-searchslot"></div><div class="hbd-fields"><label>Building<select data-hbb="1"><option value="">All buildings</option>${builds.map(x=>`<option value="${esc(x)}" ${hbB===x?'selected':''}>Building ${esc(x)}</option>`).join('')}</select></label><div><span>Project</span><button type="button" class="sec" data-pmb="hb">${esc(hbPLbl(hbP))} ▾</button></div></div></section><div class="hbd-listbar"><div><h3>Bed list</h3><small>${L.length} ${L.length===1?'result':'results'}</small></div>${P.hsEdit?'<button type="button" class="save" data-hbadd="1">+ Assign bed</button>':''}</div><div class="hbd-scope"><span>${esc(labels)}${filtered?'':' · No filter'}</span><button type="button" class="sec" data-hbclear="1" ${filtered?'':'disabled'}>Clear filter</button></div><div class="hbd-tools"><button type="button" class="sec" data-hbreport="1" ${hbErr||hbLoading?'disabled':''}>Print / PDF</button><button type="button" class="sec" data-hbxls="1">Export Excel</button>${P.hsEdit?'<button type="button" class="sec" data-hbimp="1">Import Excel</button>':''}</div><details class="hbd-extra"><summary>More filters</summary><div>${[['indiv','Single rooms'],['shared','Shared rooms'],['miss','Other Projects'],['occ','Occupied beds']].map(([k,v])=>`<button type="button" class="sec" data-hbf="${k}" aria-pressed="${kHas(hbF,k)}">${v}${k==='miss'?' ('+stats.miss+')':''}</button>`).join('')}</div></details>${section||'<div class="empty">No beds match.</div>'}<div class="foot">Name, title, project and status come from the app (the staff list is the source of truth). Accommodation stores only building, floor, flat, room, dates and remarks. Linked by Employee ID.${P.hsEdit?' Owner and Accommodation officer can edit; project managers see their own project only.':''}</div></div>`;
+ $('#main').innerHTML=`<div class="hbd" style="--hbd-top:${ht}px"><div class="hbd-title"><div><h2>Accommodation</h2><p>Building, floor, flat and room</p></div><button type="button" class="sec" data-hbalerts="1"><svg class="hbd-bell gw-bell-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg> Alerts</button></div>${hbErr?`<div class="rban">Could not load: ${esc(hbErr)}</div>`:''}<section class="hbd-filters"><div class="hbd-searchslot"></div><div class="hbd-fields"><label>Building<select data-hbb="1"><option value="">All buildings</option>${builds.map(x=>`<option value="${esc(x)}" ${hbB===x?'selected':''}>Building ${esc(x)}</option>`).join('')}</select></label><div><span>Project</span><button type="button" class="sec" data-pmb="hb">${esc(hbPLbl(hbP))} ▾</button></div></div></section><button type="button" class="hbd-alert" data-hbalerts="1"><span aria-hidden="true">⚠</span><span><b>${stats.left} left, still have beds</b> · ${stats.late} late ${stats.late===1?'return':'returns'}</span><span aria-hidden="true">›</span></button><div class="hbd-kpis">${hbDashCard('empty','Empty beds',stats.empty,'','green','▱')}${hbDashCard('leave','On leave',stats.leave,stats.late?'incl. '+stats.late+' late':'','amber','◷')}${hbDashCard('left','Left, still has a bed',stats.left,'','red','↪')}${hbDashCard('handover','Flats to hand over',stats.handover,stats.after?'+'+stats.after+' after leavers go':'','neutral','◇')}</div><div class="hbd-meta"><span class="gw-room-stat"><bdi>${stats.flats}</bdi> <span>${stats.flats===1?'Flat':'Flats'}</span></span><span class="gw-room-stat"><bdi>${stats.beds}</bdi> <span>${stats.beds===1?'Bed':'Beds'}</span></span><button type="button" data-hbsingle="1" class="hbd-single-toggle" aria-expanded="${hbSingleOpen}" aria-controls="hbd-single-rooms"><span><bdi>${stats.single}</bdi> <span>${stats.single===1?'Single room':'Single rooms'}</span></span><span aria-hidden="true" class="hbd-single-chevron">⌄</span></button><span class="gw-room-stat"><bdi>${stats.shared}</bdi> <span>${stats.shared===1?'Shared room':'Shared rooms'}</span></span></div><section id="hbd-single-rooms" class="hbd-single-panel" aria-label="Single rooms"${hbSingleOpen?'':' hidden'}><h3><span>Single rooms</span> <bdi>(${stats.single})</bdi></h3>${hbSingleDetails(stats.base)}</section><div class="hbd-listbar"><div><h3>Bed list</h3><small>${L.length} ${L.length===1?'result':'results'}</small></div>${P.hsEdit?'<button type="button" class="save" data-hbadd="1">+ Assign bed</button>':''}</div><div class="hbd-scope"><span>${esc(labels)}${filtered?'':' · No filter'}</span><button type="button" class="sec" data-hbclear="1" ${filtered?'':'disabled'}>Clear filter</button></div><div class="hbd-tools"><button type="button" class="sec" data-hbreport="1" ${hbErr||hbLoading?'disabled':''}>Print / PDF</button><button type="button" class="sec" data-hbxls="1">Export Excel</button>${P.hsEdit?'<button type="button" class="sec" data-hbimp="1">Import Excel</button>':''}</div><details class="hbd-extra"><summary>More filters</summary><div>${[['indiv','Single rooms'],['shared','Shared rooms'],['miss','Other Projects'],['occ','Occupied beds']].map(([k,v])=>`<button type="button" class="sec" data-hbf="${k}" aria-pressed="${kHas(hbF,k)}">${v}${k==='miss'?' ('+stats.miss+')':''}</button>`).join('')}</div></details>${section||'<div class="empty">No beds match.</div>'}<div class="foot">Name, title, project and status come from the app (the staff list is the source of truth). Accommodation stores only building, floor, flat, room, dates and remarks. Linked by Employee ID.${P.hsEdit?' Owner and Accommodation officer can edit; project managers see their own project only.':''}</div></div>`;
 }
 function hbEdit(id){if(!P.hsEdit)return;const isNew=id==null,b=isNew?{building:'',floor:'',flat:'',room:'',emp_no:'',out_date:'',in_date:'',remarks:''}:(HB||[]).find(x=>String(x.id)===String(id));if(!b)return;
  const o=hfModal('hbedit',`<h3 style="margin:0 0 2px">${isNew?'Assign bed':'Edit bed'}</h3><div style="font-size:12px;color:var(--mute,#778);margin-bottom:10px">Building, floor, flat and room. Leave Employee ID empty for a free bed.</div>
@@ -7713,7 +8005,7 @@ function renderFleet(){
  $('#main').innerHTML=h}
 function fvEdit(id){if(!P.flEdit)return;const isNew=id==null,v=isNew?{kind:'vehicle',kt_no:'',sticker_no:'',alfa_tap:'',fuel_card:'',vehicle_type:'',vehicle_year:'',reg_expiry:'',company:'',received_date:'',monthly_rental:'',contract_expiry:'',assigned_to:'',emp_no:'',project:'',ivms_status:''}:(FV||[]).find(x=>String(x.id)===String(id));if(!v)return;
  const F=[['kt_no','Vehicle KT#'],['sticker_no','Sticker#'],['alfa_tap','Alfa Tap#'],['fuel_card','Fuel card amount (Ltr.)'],['vehicle_type','Vehicle type'],['vehicle_year','Vehicle year'],['reg_expiry','Registration expiry (yyyy-mm-dd)'],['company','Company'],['received_date','Received date (yyyy-mm-dd)'],['monthly_rental','Monthly rental'],['contract_expiry','Rental contract expiry (yyyy-mm-dd)'],['project','Project / Dept'],['ivms_status','IVMS status']];
- const o=hfModal('fvedit',`<h3 style="margin:0 0 2px">${isNew?'Add vehicle':(v.kind==='fuelcard'?'Edit fuel card':'Edit vehicle')}</h3><div style="margin-bottom:8px"></div>`+F.map(f=>`<label>${f[1]}</label><input data-f="${f[0]}" value="${esc(v[f[0]]||'')}" autocomplete="off">`).join('')+`<label>Employee ID (empty = pool vehicle)</label><input id="fve_n" value="${esc(v.emp_no||'')}" inputmode="numeric" autocomplete="off"><div id="fve_nm" style="font-size:12px;color:var(--mute,#778);min-height:16px"></div><label>Assigned to (name, only if not in the app)</label><input id="fve_a" value="${esc(v.assigned_to||'')}" autocomplete="off"><div class="row lrow" style="margin-top:12px;gap:8px"><button type="button" class="sec" id="fve_c">Cancel</button>${isNew?'':'<button type="button" class="del" id="fve_d">Delete</button>'}<span style="flex:1"></span><button type="button" class="save" id="fve_s">Save</button></div>`);
+ const o=hfModal('fvedit',`<h3 class="gw-sheet-heading" style="margin:0 0 2px">${isNew?'Add vehicle':(v.kind==='fuelcard'?'Edit fuel card':'Edit vehicle')}</h3><div style="margin-bottom:8px"></div>`+F.map(f=>`<label>${f[1]}</label><input data-f="${f[0]}" value="${esc(v[f[0]]||'')}" autocomplete="off">`).join('')+`<label>Employee ID (empty = pool vehicle)</label><input id="fve_n" value="${esc(v.emp_no||'')}" inputmode="numeric" autocomplete="off"><div id="fve_nm" style="font-size:12px;color:var(--mute,#778);min-height:16px"></div><label>Assigned to (name, only if not in the app)</label><input id="fve_a" value="${esc(v.assigned_to||'')}" autocomplete="off"><div class="row lrow" style="margin-top:12px;gap:8px"><button type="button" class="sec" id="fve_c">Cancel</button>${isNew?'':'<button type="button" class="del" id="fve_d">Delete</button>'}<span style="flex:1"></span><button type="button" class="save" id="fve_s">Save</button></div>`);
  const nm=()=>{const n=o.querySelector('#fve_n').value.trim(),e=hfEmp(n);o.querySelector('#fve_nm').textContent=n?(e?NM(e)+' \u00b7 '+stTxt(e):'Not in the staff list'):''};nm();o.querySelector('#fve_n').oninput=nm;o.querySelector('#fve_c').onclick=()=>o.remove();
  o.querySelector('#fve_s').onclick=async()=>{const n=o.querySelector('#fve_n').value.trim(),e=n?hfEmp(n):null;if(n&&!e&&!(await UIC('Employee ID '+n+' is not in the staff list. Save anyway?')))return;
   const rec={emp_no:n?(e?e.no:hfNo(n)):null,assigned_to:o.querySelector('#fve_a').value.trim(),updated_at:new Date().toISOString()};o.querySelectorAll('[data-f]').forEach(i=>rec[i.dataset.f]=i.value.trim());
@@ -7795,12 +8087,12 @@ hrs(p){return Math.max(0,this.f(p.to)-this.f(p.from))},
  remaining(p){const m=p.date.slice(0,7);const used=this.list.filter(x=>x.emp===p.emp&&x.date.slice(0,7)===m&&x.status==='Approved'&&(x.id===p.id||x.date<p.date||x.date===p.date)).reduce((s,x)=>s+this.hrs(x),0);return this.ALLOW-used},
  exc(p){return Math.max(0,-this.remaining(p))},
  open(){this.load().then(()=>this._open())},
- _open(){this.init();const old=document.getElementById('prm');if(old)old.remove();const o=document.createElement('div');o.id='prm';o.style.cssText='position:fixed;inset:0;background:var(--bg,#fff);color:var(--ink,#222);z-index:99990;overflow:auto;padding:12px';
+ _open(){this.init();const old=document.getElementById('prm');if(old)old.remove();const o=document.createElement('div');o.id='prm';o.className='gw-time-view';o.style.cssText='position:fixed;inset:0;background:var(--bg,#fff);color:var(--ink,#222);z-index:99990;overflow:auto;padding:12px';
   const mk=(c)=>`padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700;color:#fff;background:${c}`;const col={Approved:'#0f6b57',Pending:'#6b4aa0',Rejected:'#c2473e'};
-  const draw=(form)=>{o.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button type="button" id="pback" class="sec">\u2039 Back</button><b style="font-size:16px">Time permissions</b><span style="flex:1"></span>${PRM.canCreate()?'<button type="button" id="pnew" class="save" style="width:auto;padding:8px 14px">+ New permission</button>':''}</div>
+  const draw=(form)=>{o.innerHTML=`<div class="gw-time-head" style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button type="button" id="pback" class="sec">\u2039 Back</button><b style="font-size:16px">Time permissions</b><span style="flex:1"></span>${PRM.canCreate()?'<button type="button" id="pnew" class="save" style="width:auto;padding:8px 14px">+ New permission</button>':''}</div>
   <small class="bl">A few hours off during a working day. Up to ${this.ALLOW} hours per month, in one go or split over several days. Nothing is deducted. If the month total goes over ${this.ALLOW} hours, the excess is only recorded. Owner only for now.</small>
-  ${form?`<div class="arow"><b>New permission request</b><div style="display:grid;gap:8px;margin-top:8px"><select id="pe">${data.map(e=>`<option value="${e.id}">${esc(e.en)} (${esc(e.no)})</option>`).join('')}</select><input type="date" id="pd" value="${ymd(new Date())}"><div style="display:flex;gap:8px"><input type="time" id="pf" value="08:00" style="flex:1"><input type="time" id="pt" value="10:00" style="flex:1"></div><input id="pr" placeholder="Reason"><div style="display:flex;gap:8px"><button type="button" id="psave" class="save">Save request</button><button type="button" id="pcan" class="sec">Cancel</button></div></div></div>`:''}
-  ${this.list.filter(p=>this.canSee(p)).map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b><span style="${mk(col[p.status])}">${p.status}</span></div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${this.fh(this.hrs(p))} \u00b7 ${esc(p.reason)}</small><small class="bl">Month balance after this: ${this.fh(Math.max(0,this.remaining(p)))} left of ${this.ALLOW} h${this.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${this.fh(this.exc(p))} (recorded only, not deducted)</b>`:''}</small><div class="row lrow" style="margin-top:6px">${p.status==='Pending'&&PRM.canAppr(p)?`<button type="button" class="save" data-pa="${p.id}|Approved">Approve</button><button type="button" data-pa="${p.id}|Rejected">Reject</button>`:''}${p.status==='Approved'?`<button type="button" data-pp="${p.id}">Print permission form (F-17)</button>`:''}</div></div>`}).join('')}`;
+  ${form?`<div class="arow gw-time-record"><b>New permission request</b><div style="display:grid;gap:8px;margin-top:8px"><select id="pe">${data.map(e=>`<option value="${e.id}">${esc(e.en)} (${esc(e.no)})</option>`).join('')}</select><input type="date" id="pd" value="${ymd(new Date())}"><div style="display:flex;gap:8px"><input type="time" id="pf" value="08:00" style="flex:1"><input type="time" id="pt" value="10:00" style="flex:1"></div><input id="pr" placeholder="Reason"><div style="display:flex;gap:8px"><button type="button" id="psave" class="save">Save request</button><button type="button" id="pcan" class="sec">Cancel</button></div></div></div>`:''}
+  ${this.list.filter(p=>this.canSee(p)).map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow gw-time-record" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b><span style="${mk(col[p.status])}">${p.status}</span></div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${this.fh(this.hrs(p))} \u00b7 ${esc(p.reason)}</small><small class="bl">Month balance after this: ${this.fh(Math.max(0,this.remaining(p)))} left of ${this.ALLOW} h${this.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${this.fh(this.exc(p))} (recorded only, not deducted)</b>`:''}</small><div class="row lrow" style="margin-top:6px">${p.status==='Pending'&&PRM.canAppr(p)?`<button type="button" class="save" data-pa="${p.id}|Approved">Approve</button><button type="button" data-pa="${p.id}|Rejected">Reject</button>`:''}${p.status==='Approved'?`<button type="button" data-pp="${p.id}">Print permission form (F-17)</button>`:''}</div></div>`}).join('')}`;
    o.querySelector('#pback').onclick=()=>o.remove();if(o.querySelector('#pnew'))o.querySelector('#pnew').onclick=()=>draw(true);
    const c=o.querySelector('#pcan');if(c)c.onclick=()=>draw(false);
    const s=o.querySelector('#psave');if(s)s.onclick=async()=>{const row={emp_id:o.querySelector('#pe').value,perm_date:o.querySelector('#pd').value,from_time:o.querySelector('#pf').value,to_time:o.querySelector('#pt').value,reason:o.querySelector('#pr').value||'-',status:'Pending'};if(!row.emp_id||!row.perm_date||!row.from_time||!row.to_time||this.f(row.to_time)<=this.f(row.from_time)){alert('Please enter the employee, the date and a start time before the end time.');return}s.disabled=true;const r=await sb.from('time_permissions').insert(row).select().single();if(r.error){alert('Could not save: '+r.error.message);s.disabled=false;return}this.list.unshift({id:r.data.id,emp:row.emp_id,date:row.perm_date,reason:row.reason,from:row.from_time,to:row.to_time,status:'Pending'});try{const e=data.find(x=>x.id===row.emp_id);logAct('add','permission',e?NM(e):row.emp_id,'time permission '+row.perm_date+' '+row.from_time+'-'+row.to_time)}catch(_){}draw(false)};
@@ -7842,7 +8134,8 @@ function i18nTpl(t,x,L){const d=I18N.dict[L],MN=d['@months']||[];return t.replac
 function i18nLoad(){document.querySelectorAll('script[id^="i18n-"]').forEach(s=>{const k=s.id.slice(5);try{const d=JSON.parse(s.textContent),m={};for(const a in d){if(a==='@patterns'||a==='@months')continue;m[a.replace(/\\n/g,'\n')]=String(d[a]).replace(/\\n/g,'\n')}
  m['@months']=d['@months']||[];I18N.dict[k]=m;I18N.pre[k]=Object.keys(m).filter(x=>x.length>=4&&/(: |:|\(|")$/.test(x)).sort((a,b)=>b.length-a.length);
  I18N.pat[k]=(d['@patterns']||[]).map(p=>[new RegExp(p[0]),p[1]]);if(!I18N.langs[k])I18N.langs[k]={name:k,dir:'ltr'}}catch(e){console.warn('i18n',k,e)}})}
-function trs(s,dp){const L=I18N.cur;if(L==='en'||typeof s!=='string')return s;const d=I18N.dict[L];if(!d||!s)return s;
+const GW_AR={"Tap a row to see the names. Tap it again to close.":"اضغط على صف لعرض الأسماء، واضغط عليه مرة أخرى لإغلاقه.","Flat":"شقة","Flats":"شقق","Bed":"سرير","Beds":"أسرّة","Single room":"غرفة فردية","Shared room":"غرفة مشتركة","Attendance files":"ملفات الحضور","Attendance records":"سجلات الحضور","Task list":"قائمة المهام","Operations overview":"ملخص العمليات","Vehicle list":"قائمة المركبات","Filter Home cards":"تصفية بطاقات الصفحة الرئيسية","Search across HRMgr":"البحث في HRMgr","Visible records":"السجلات المتاحة","Pay breakdown":"تفاصيل الأجور","Permit records":"سجلات التصاريح","Custodies":"العُهد النقدية","Template library":"مكتبة النماذج","Suggestions":"اقتراحات","Events":"الأحداث","Access review":"مراجعة الوصول","User accounts":"حسابات المستخدمين","Name, Employee ID, permit no.":"الاسم أو رقم الموظف أو التصريح","Cash no., name or project":"رقم العهدة أو الاسم أو المشروع","Role-scoped directory":"دليل حسب صلاحيات الحساب","Quick access":"وصول سريع","Operations":"العمليات","System":"النظام","Results visible to your account":"النتائج المتاحة لحسابك","Name, Employee ID or keyword":"الاسم أو رقم الموظف أو كلمة بحث","Alert queue":"قائمة التنبيهات","Request details":"تفاصيل الطلب","Leave details":"تفاصيل الإجازة","Task Chat":"محادثة المهمة","Conversation":"المحادثة","Task details":"تفاصيل المهمة","Petty cash ledger":"سجل العهد النقدية","Search code, invoice or name":"البحث بالرمز أو الفاتورة أو الاسم"};
+function trs(s,dp){const L=I18N.cur;if(L==='en'||typeof s!=='string')return s;const d=I18N.dict[L];if(!d||!s)return s;if(L==='ar'){const trimmed=s.trim();if(Object.hasOwn(GW_AR,trimmed))return s.replace(trimmed,GW_AR[trimmed]);}
  if(d[s]!==undefined)return d[s];
  const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);const c=m[2];if(!c||!/[A-Za-z]{2}/.test(c))return s;
  if(d[c]!==undefined)return m[1]+d[c]+m[3];
@@ -7895,16 +8188,16 @@ function renderForms(){
  const groups={};REG.forEach(f=>{((groups[f.dept]=groups[f.dept]||{})[f.use]=groups[f.dept][f.use]||[]).push(f)});
  const seg=Object.keys(groups).map(d=>`<div style="font-weight:800;margin:6px 0 4px">Department: ${d}</div>`+Object.keys(groups[d]).map(u=>`<div style="font-size:12px;color:#777;margin:4px 0 2px">${u}</div><div class="row" style="gap:8px;margin:0 0 6px;flex-wrap:wrap">${groups[d][u].map(f=>f.live?`<button type="button" data-ofs="${f.k}" class="${ofSeg===f.k?'save':'sec'}" style="width:auto;padding:8px 12px">${f.code} ${f.name}</button>`:`<button type="button" class="sec" disabled style="width:auto;padding:8px 12px;opacity:.55">${f.code} ${f.name} (soon)</button>`).join('')}</div>`).join('')).join('')+`<input id="ofq" placeholder="Search name or employee number" value="${esc(ofQ)}" style="margin:6px 0 10px">`;
  const col={Approved:'#0f6b57',Pending:'#6b4aa0',Rejected:'#c2473e'},chip=s=>`<span style="padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700;color:#fff;background:${col[s]||'#666'}">${s}</span>`;
- let h=seg;
+ let h=`<div class="gw-library" data-gw-library>${seg}</div>`;
  if(ofSeg==='f09'){
   const L=leaves.filter(l=>['annual','emergency','unpaid'].includes(l.type)).filter(l=>{const e=data.find(x=>x.id===l.emp);return ms(e,TYPES[l.type]||l.type)}).sort((a,b)=>b.from.localeCompare(a.from));
-  h+=`<div class="arow" style="margin-top:8px"><b>Blank form or by employee number</b><small class="bl">Print the whole F-09 blank, or type an employee number to fill only the employee details (name, number, job title, project, phone). Dates, leave type and the HR part stay empty.</small><form id="f9entry" class="row lrow" style="margin-top:6px;gap:8px"><input id="f9no" inputmode="numeric" enterkeyhint="go" aria-label="Employee number" placeholder="Employee number" style="flex:1;min-width:0"><button type="submit" id="f9go" class="save" style="width:auto">Print</button></form><div id="f9msg" role="status" class="bl" style="color:#c2473e;margin-top:4px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="f9bl" class="sec">Print blank F-09</button></div></div>`;
+  h+=`<div class="arow gw-form-actions" style="margin-top:8px"><b>Blank form or by employee number</b><small class="bl">Print the whole F-09 blank, or type an employee number to fill only the employee details (name, number, job title, project, phone). Dates, leave type and the HR part stay empty.</small><form id="f9entry" class="row lrow" style="margin-top:6px;gap:8px"><input id="f9no" inputmode="numeric" enterkeyhint="go" aria-label="Employee number" placeholder="Employee number" style="flex:1;min-width:0"><button type="submit" id="f9go" class="save" style="width:auto">Print</button></form><div id="f9msg" role="status" class="bl" style="color:#c2473e;margin-top:4px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="f9bl" class="sec">Print blank F-09</button></div></div>`;
   h+=`<small class="bl">Annual, Emergency and Unpaid leave requests. Print gives the exact original SPETCO F-09 with the values filled in. You can print the same form again at any time. Sick leave uses the Ministry certificate, so it is not listed.</small>`;
-  h+=L.length?L.map(l=>{const e=data.find(x=>x.id===l.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(l.status)}</div><small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${FRM.dm(l.from)} to ${FRM.dm(l.to)}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-f09="${l.id}">Print leave form (F-09)</button></div>${lfHtml(l)}</div>`}).join(''):'<div class="empty">No leave requests found.</div>';
+  h+=L.length?L.map(l=>{const e=data.find(x=>x.id===l.emp)||{};return `<div class="arow gw-form-row" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(l.status)}</div><small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${FRM.dm(l.from)} to ${FRM.dm(l.to)}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-f09="${l.id}">Print leave form (F-09)</button></div>${lfHtml(l)}</div>`}).join(''):'<div class="empty">No leave requests found.</div>';
  }else{
   const L=PRM.list.filter(p=>{const e=data.find(x=>x.id===p.emp);return ms(e,p.reason)});
   h+=`<small class="bl">Time permission requests (up to ${PRM.ALLOW} h per month, excess is only recorded). Print gives the exact original F-17. Create and approve requests in Time permissions.</small><div class="row lrow" style="margin:8px 0"><button type="button" data-perm="1" class="sec">Time permissions: new / approve</button></div>`;
-  h+=L.length?L.map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(p.status)}</div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${PRM.fh(PRM.hrs(p))}${PRM.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${PRM.fh(PRM.exc(p))}</b>`:''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-ofp="${p.id}">Print permission form (F-17)</button></div></div>`}).join(''):'<div class="empty">No permission requests found.</div>';
+  h+=L.length?L.map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow gw-form-row" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(p.status)}</div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${PRM.fh(PRM.hrs(p))}${PRM.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${PRM.fh(PRM.exc(p))}</b>`:''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-ofp="${p.id}">Print permission form (F-17)</button></div></div>`}).join(''):'<div class="empty">No permission requests found.</div>';
  }
  $('#main').innerHTML=h;
 if($('#f9go')){$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09blank(null));$('#f9entry').onsubmit=ev=>{ev.preventDefault();const n=($('#f9no').value||'').trim().replace(/^0+/,'');const e=n&&data.find(x=>String(x.no||'').replace(/^0+/,'')===n);if(!e){$('#f9msg').textContent=n?'No employee with number '+n+'.':'Type an employee number, or use Print blank.';return}$('#f9msg').textContent='';FRM.show('Leave form F-09 - '+e.en+' ('+e.no+')',FRM.f09blank(e))}}
@@ -8085,7 +8378,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
     const f=d=>d.split('-').reverse().join('/');
     const unkN=[...UNK.values()].reduce((a,b)=>a+b,0);
     const dayRows=days.map(d=>{const v=DAYS[d];return `<tr><td>${f(d)}${toDate(d).getDay()===5?' <span style="color:var(--pri-d)">Fri</span>':''}</td><td>${v.n}</td><td>${this.n2(v.tot)}</td><td>${v.nw} / ${v.up}</td><td>${v.sh===v.n?'Sheet':v.sh?'Mixed':'Formula'}</td></tr>`}).join('');
-    sheet(`<h3>Import preview</h3><div class="kx-ph">${esc(fl.name)} \u00b7 ${nsh} sheets \u00b7 ${days.length} days (${f(days[0])} to ${f(days[days.length-1])})</div>
+    sheet(`<h3 class="gw-sheet-heading">Import preview</h3><div class="kx-ph">${esc(fl.name)} \u00b7 ${nsh} sheets \u00b7 ${days.length} days (${f(days[0])} to ${f(days[days.length-1])})</div>
      <div class="kx-tiles"><div class="kx-t g"><small>Rows to import</small><b>${R.length}</b></div><div class="kx-t"><small>People</small><b>${ppl}</b></div><div class="kx-t"><small>Supplier rows</small><b>${sup}</b></div><div class="kx-t"><small>New rows</small><b>${nNew}</b></div><div class="kx-t"><small>Will update</small><b>${nUp}</b></div><div class="kx-t"><small>Sheet overtime (to 28/11)</small><b>${nSh}</b></div><div class="kx-t"><small>App formula (from 29/11)</small><b>${R.length-nSh}</b></div><div class="kx-t ${NOUT.length?'w':''}"><small>No time out</small><b>${NOUT.length}</b></div><div class="kx-t ${unkN?'r':''}"><small>Skipped, number not in app</small><b>${unkN}</b></div><div class="kx-t ${ZR.length?'w':''}"><small>Skipped, zero OT</small><b>${ZR.length}</b></div><div class="kx-t ${DUP.length?'w':''}"><small>Same person twice</small><b>${DUP.length}</b></div></div>
      ${unkN?`<div class="kx-warn">Not in the app (skipped): ${[...UNK.keys()].slice(0,30).join(', ')}${UNK.size>30?' \u2026':''}</div>`:''}${DUP.slice(0,6).map(x=>`<div class="kx-warn">${esc(x)}</div>`).join('')}${NOUT.length?'<div class="kx-warn">Rows with no Time Out have zero overtime, so they are skipped.</div>':''}${SK.length?'<div class="kx-warn">Skipped sheets: '+esc(SK.join('; '))+'</div>':''}
      <div style="max-height:34vh;overflow:auto;margin-top:8px" class="kx-card"><table class="ktot" style="width:100%;text-align:center"><tr><th>Date</th><th>Rows</th><th>Total OT h</th><th>New / update</th><th>Basis</th></tr>${dayRows}</table></div>
@@ -8171,7 +8464,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    const vs=(ins.data||[]).slice().sort((a,b)=>a.seq-b.seq);try{logAct('add','kto voucher',vs.map(v=>v.number).join(', '),vs.length+' voucher(s)')}catch(_){}
    showDocs(vs,false,'Cash receipt vouchers '+vs[0].number+(vs.length>1?' to '+vs[vs.length-1].number:''))};
   const render=()=>{const n=sel.size,pk=base.filter(x=>sel.has(x.r.key)),tot=pk.reduce((a,x)=>a+x.m.P,0),cnt=kind==='combined'?(n?1:0):n;
-   w.innerHTML=`<div class="kx-sheet"><h3>Cash voucher</h3><div class="kx-ph"><b>${this.scopeLabel()}</b> \u00b7 ${sc.length} day${sc.length===1?'':'s'} \u00b7 amounts include the salary rates</div>
+   w.innerHTML=`<div class="kx-sheet gw-voucher-sheet"><h3 class="gw-sheet-heading">Cash voucher</h3><div class="kx-ph"><b>${this.scopeLabel()}</b> \u00b7 ${sc.length} day${sc.length===1?'':'s'} \u00b7 amounts include the salary rates</div>
     <div class="kx-bar"><div class="kx-seg"><button type="button" data-vk="separate" class="${kind==='separate'?'on':''}">Separate</button><button type="button" data-vk="combined" class="${kind==='combined'?'on':''}">Combined</button></div><span class="kx-sp"></span><button type="button" class="kx-btn" id="kvall">${n===base.length?'None':'All'}</button></div>
     <div class="kx-card" style="max-height:44vh;overflow:auto;margin-top:8px">${base.length?base.map(x=>{const ok=x.m.P>0;return `<label class="kx-vr"><span><input type="checkbox" data-vc="${esc(x.r.key)}" ${sel.has(x.r.key)?'checked':''} ${ok?'':'disabled'}> <b>${esc(x.r.no||'Supplier')}</b> ${esc(x.r.name)}</span><span>${this.n2(x.m.T)} h \u00b7 ${ok?x.m.P.toFixed(3):'no basic salary'}</span></label>`}).join(''):'<div class="kx-ph">No overtime in the selected days.</div>'}</div>
     <div class="kx-note" style="margin-top:8px">${n} selected \u00b7 KWD ${tot.toFixed(3)} \u00b7 numbers are reserved when you press Print and are never reused or repeated.</div>
@@ -8182,7 +8475,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    w.querySelector('#kvc').onclick=close;w.querySelector('#kvh').onclick=hist;w.querySelector('#kvgo').onclick=go};
   render()},
  xdlg(o){const sc=this.scope().filter(d=>this.has(d));const w=document.createElement('div');w.className='kx-wiz';o.appendChild(w);const close=()=>w.remove();
-  const render=()=>{w.innerHTML=`<div class="kx-sheet"><h3>Export to Excel</h3><div class="kx-ph"><b>${this.scopeLabel()}</b> \u00b7 ${sc.length} day${sc.length===1?'':'s'} with records</div>
+  const render=()=>{w.innerHTML=`<div class="kx-sheet gw-ot-export"><h3 class="gw-sheet-heading">Export to Excel</h3><div class="kx-ph"><b>${this.scopeLabel()}</b> \u00b7 ${sc.length} day${sc.length===1?'':'s'} with records</div>
    <p class="kx-note" style="margin:6px 0 10px">One sheet per day in the same layout as the KNPC timesheet (S.No, Emp ID, Name, Designation, Time In, Time Out, Total HRS, Actual, Extra and Total Overtime), a Summary sheet first, plus extra columns for the overtime calculation.</p>
    <div class="kx-bar"><div class="kx-seg"><button type="button" data-es="1" class="${this.sal?'on':''}">With salaries</button><button type="button" data-es="0" class="${this.sal?'':'on'}">Without salaries</button></div></div>
    <div class="kx-bar" style="margin-top:12px"><button type="button" class="kx-gold" id="kxxg"${sc.length?'':' disabled'}>Export</button><span class="kx-sp"></span><button type="button" class="kx-btn" id="kxxc">Cancel</button></div></div>`;
@@ -8261,7 +8554,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
    const SCD=this.scope().filter(d=>this.has(d)),AG=this.agg(SCD),K={ot:AG.reduce((p,x)=>p+x.tot,0),am:AG.reduce((p,x)=>p+(x.am||0),0),ppl:AG.filter(x=>x.tot>0||x.h>0).length};
    const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
    const rail=D.map(d=>{const w=toDate(d).getDay(),h=dt[d]?Math.max(.18,dt[d]/mx):.12;return `<button type="button" class="kx-d${this.sel.includes(d)?' on':''}${w===5?' fri':''}" data-kd="${d}"><span>${WD[w]}</span><b>${+d.slice(8)}</b><i style="opacity:${h.toFixed(2)}"></i></button>`}).join('');
-   const H=`<style>${KTO_CSS}${KTO_CSS2}${KTO_CSS3}${KTO_CSS4}${KTO_CSS5}</style><div class="kx-top"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
+   const H=`<style>${KTO_CSS}${KTO_CSS2}${KTO_CSS3}${KTO_CSS4}${KTO_CSS5}</style><div class="kx-top gw-overtime-head"><button type="button" id="ktoback" class="kx-ic">\u2039</button><div class="kx-tt"><small>FAB/KGOC \u00b7 KNPC Shutdown</small><b>Overtime ledger</b></div><div class="kx-act" style="display:flex;gap:8px;align-items:center"><button type="button" id="ktoi" class="kx-gold">Import sheet</button><button type="button" id="ktoprint" class="kx-btn">Print</button><button type="button" id="ktoshare" class="kx-btn">Share</button></div></div>
   <div class="kx-body"><div class="kx-cyc"><button type="button" class="kx-ic" data-kc="-1">\u2039</button><div><b>${monthLabel(this.cy)}</b><small>Calendar month ${f(a)} to ${f(b)}</small></div><button type="button" class="kx-ic" data-kc="1">\u203a</button><input type="month" id="ktoc" value="${this.cy}" style="display:none"></div>
   <div class="kx-kpi"><div class="kx-k"><small>Total overtime</small><b>${this.n2(K.ot)} h</b></div><div class="kx-k"><small>Amount (KWD)</small><b>${K.am.toFixed(3)}</b></div><div class="kx-k"><small>People</small><b>${K.ppl}</b></div><div class="kx-k"><small>Days recorded</small><b>${SCD.length}</b></div></div>
   <div class="kx-sr"><input id="ktoq" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by employee number or name" value="${esc(this.q)}">${this.q?'<button type="button" id="ktoqx" aria-label="Clear search">\u00d7</button>':''}</div>
@@ -8309,5 +8602,141 @@ document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.clos
  const b=ev.target.closest&&ev.target.closest('[data-f09]');if(b){ev.stopPropagation();const l=leaves.find(x=>x.id===b.dataset.f09);if(l)FRM.show('Leave form F-09',FRM.f09(l))}},true);
 const __ptL=pullTable;pullTable=async function(){const r=await __ptL.apply(this,arguments);window.__lp=new Date();return r};
 </script>
+<style id="owner-home-switcher-css">
+@media screen{
+html[data-owner-home-preview="1"]{--bg:#ebf1f7;--card:#fff;--ink:#14213a;--mute:#4d5a72;--line:#ccd6e4;--soft:#eaf0f8;--pri:#2b4c82;--pri-d:#2b4c82;--quiet-ink:#4d5a72;--gw-shadow:none;background:#ebf1f7}
+html[data-owner-home-preview="1"] body{background:#ebf1f7;color:#14213a}
+html[data-owner-home-preview="1"] body>header{background:#fff;color:#14213a;border-bottom:1px solid #cdd7e6}
+html[data-owner-home-preview="1"] body>header :is(h1,.ht){color:#14213a}
+html[data-owner-home-preview="1"] body>header .hbtns>button:not(#updnew){background:#edf2f9;color:#172748;border:1px solid #d2dceb;box-shadow:none}
+html[data-owner-home-preview="1"] body>header .hbtns svg{color:#172748}
+html[data-owner-home-preview="1"] #own-preview-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;margin:2px 0 12px;padding:20px 19px 19px;min-height:155px;background:linear-gradient(118deg,#111b33 0%,#19294b 53%,#253b66 100%);color:#fff;border-radius:19px;isolation:isolate}
+html[data-owner-home-preview="1"] #own-preview-hero .oph-kicker{display:block;margin:0 0 8px;color:#f4ce79;font:700 10px/1.2 system-ui;letter-spacing:.14em}
+html[data-owner-home-preview="1"] #own-preview-hero h2{margin:0;font:400 clamp(29px,9.3vw,45px)/.99 Georgia,serif;letter-spacing:-.035em;color:#fff}
+html[data-owner-home-preview="1"] #own-preview-hero p{margin:9px 0 0;font:500 12px/1.35 system-ui;color:#eff2f8}
+html[data-owner-home-preview="1"] #own-preview-hero .oph-mark{display:grid;place-items:center;flex:0 0 clamp(49px,16vw,76px);aspect-ratio:1;border:1px solid #f3cd78;border-radius:50%;box-shadow:0 0 0 5px #b5c9ee22;background:#20345b;color:#f2ca73;font:400 clamp(21px,6.8vw,31px) Georgia,serif}
+html[data-owner-home-preview="1"][dir=rtl] #own-preview-hero .oph-kicker{letter-spacing:normal}
+html[data-owner-home-preview="1"] body .gw-home-search{min-height:44px;border-radius:12px;padding-inline:12px}
+html[data-owner-home-preview="1"] body .gw-home-search small{background:#e9eff7;color:#24395e}
+html[data-owner-home-preview="1"] body>#main .arow{border:1px solid #cad5e4;border-radius:14px}
+html[data-owner-home-preview="1"] #main .hmwrap .htile{background:#edf3fa;color:#172748;border:1px solid #ced9e7}
+html[data-owner-home-preview="1"] body>#nav{background:#fff;border-color:#cdd7e6}
+html[data-owner-home-preview="1"] body>#nav button.on{color:#2b4c82;box-shadow:inset 0 3px 0 #2b4c82}
+@media(max-width:360px){html[data-owner-home-preview="1"] #own-preview-hero{padding:17px 14px;gap:10px}}
+}
+
+@media screen{
+html[data-owner-home-preview="2"]{--bg:#edf5f0;--card:#fff;--ink:#153b32;--mute:#45635b;--line:#c5d9d0;--soft:#e1efe7;--pri:#236556;--pri-d:#236556;--quiet-ink:#45635b;--gw-shadow:none;background:#edf5f0}
+html[data-owner-home-preview="2"] body{background:#edf5f0;color:#153b32}
+html[data-owner-home-preview="2"] body>header{background:#fff;color:#153b32;border-bottom:1px solid #c6d8d0}
+html[data-owner-home-preview="2"] body>header :is(h1,.ht){color:#153b32}
+html[data-owner-home-preview="2"] body>header .hbtns>button:not(#updnew){background:#edf5f0;color:#153b32;border:1px solid #d2dceb;box-shadow:none}
+html[data-owner-home-preview="2"] body>header .hbtns svg{color:#153b32}
+html[data-owner-home-preview="2"] #own-preview-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;margin:2px 0 12px;padding:20px 19px 19px;min-height:155px;background:linear-gradient(118deg,#111b33 0%,#19294b 53%,#253b66 100%);color:#fff;border-radius:19px;isolation:isolate}
+html[data-owner-home-preview="2"] #own-preview-hero .oph-kicker{display:block;margin:0 0 8px;color:#f1d396;font:700 10px/1.2 system-ui;letter-spacing:.14em}
+html[data-owner-home-preview="2"] #own-preview-hero h2{margin:0;font:400 clamp(29px,9.3vw,45px)/.99 Georgia,serif;letter-spacing:-.035em;color:#fff}
+html[data-owner-home-preview="2"] #own-preview-hero p{margin:9px 0 0;font:500 12px/1.35 system-ui;color:#eff2f8}
+html[data-owner-home-preview="2"] #own-preview-hero .oph-mark{display:grid;place-items:center;flex:0 0 clamp(49px,16vw,76px);aspect-ratio:1;border:1px solid #f1d396;border-radius:50%;box-shadow:0 0 0 5px #b5c9ee22;background:#20345b;color:#f1d396;font:400 clamp(21px,6.8vw,31px) Georgia,serif}
+html[data-owner-home-preview="2"][dir=rtl] #own-preview-hero .oph-kicker{letter-spacing:normal}
+html[data-owner-home-preview="2"] body .gw-home-search{min-height:44px;border-radius:12px;padding-inline:12px}
+html[data-owner-home-preview="2"] body .gw-home-search small{background:#e3efe9;color:#24395e}
+html[data-owner-home-preview="2"] body>#main .arow{border:1px solid #c4d9d1;border-radius:14px}
+html[data-owner-home-preview="2"] #main .hmwrap .htile{background:#edf5f0;color:#153b32;border:1px solid #cedfd6}
+html[data-owner-home-preview="2"] body>#nav{background:#fff;border-color:#c6d8d0}
+html[data-owner-home-preview="2"] body>#nav button.on{color:#236556;box-shadow:inset 0 3px 0 #236556}
+@media(max-width:360px){html[data-owner-home-preview="2"] #own-preview-hero{padding:17px 14px;gap:10px}}
+html[data-owner-home-preview="2"] body>header h1::before{background:#143d33;color:#f1d396;border-color:#205c4c}html[data-owner-home-preview="2"] #own-preview-hero{flex-direction:column-reverse;text-align:center;gap:8px;padding:14px 15px 18px;border-radius:72px 72px 15px 15px;background:radial-gradient(ellipse at 20% 0,#2d6a59 0%,#1b483d 44%,#102f2a 83%)}html[data-owner-home-preview="2"] #own-preview-hero .oph-mark{flex:none;inline-size:34px;box-shadow:none;background:transparent;font-size:14px}html[data-owner-home-preview="2"] #own-preview-hero h2{font-size:clamp(29px,9.4vw,45px)}html[data-owner-home-preview="2"] #main .hmwrap .htile{border-top:3px solid #256e5f}
+}
+
+@media screen{
+html[data-owner-home-preview="3"]{--bg:#f8eeed;--card:#fff;--ink:#482631;--mute:#6f5059;--line:#e1ced0;--soft:#f2e2e5;--pri:#813854;--pri-d:#813854;--quiet-ink:#6f5059;--gw-shadow:none;background:#f8eeed}
+html[data-owner-home-preview="3"] body{background:#f8eeed;color:#482631}
+html[data-owner-home-preview="3"] body>header{background:#fff;color:#482631;border-bottom:1px solid #dfcfd3}
+html[data-owner-home-preview="3"] body>header :is(h1,.ht){color:#482631}
+html[data-owner-home-preview="3"] body>header .hbtns>button:not(#updnew){background:#f7e9e9;color:#482631;border:1px solid #d2dceb;box-shadow:none}
+html[data-owner-home-preview="3"] body>header .hbtns svg{color:#482631}
+html[data-owner-home-preview="3"] #own-preview-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;margin:2px 0 12px;padding:20px 19px 19px;min-height:155px;background:linear-gradient(118deg,#111b33 0%,#19294b 53%,#253b66 100%);color:#fff;border-radius:19px;isolation:isolate}
+html[data-owner-home-preview="3"] #own-preview-hero .oph-kicker{display:block;margin:0 0 8px;color:#f5c8a7;font:700 10px/1.2 system-ui;letter-spacing:.14em}
+html[data-owner-home-preview="3"] #own-preview-hero h2{margin:0;font:400 clamp(29px,9.3vw,45px)/.99 Georgia,serif;letter-spacing:-.035em;color:#fff}
+html[data-owner-home-preview="3"] #own-preview-hero p{margin:9px 0 0;font:500 12px/1.35 system-ui;color:#eff2f8}
+html[data-owner-home-preview="3"] #own-preview-hero .oph-mark{display:grid;place-items:center;flex:0 0 clamp(49px,16vw,76px);aspect-ratio:1;border:1px solid #f5c8a7;border-radius:50%;box-shadow:0 0 0 5px #b5c9ee22;background:#20345b;color:#f5c8a7;font:400 clamp(21px,6.8vw,31px) Georgia,serif}
+html[data-owner-home-preview="3"][dir=rtl] #own-preview-hero .oph-kicker{letter-spacing:normal}
+html[data-owner-home-preview="3"] body .gw-home-search{min-height:44px;border-radius:12px;padding-inline:12px}
+html[data-owner-home-preview="3"] body .gw-home-search small{background:#f5e6e6;color:#24395e}
+html[data-owner-home-preview="3"] body>#main .arow{border:1px solid #dfcacc;border-radius:14px}
+html[data-owner-home-preview="3"] #main .hmwrap .htile{background:#fbf2f1;color:#482631;border:1px solid #e3cfd3}
+html[data-owner-home-preview="3"] body>#nav{background:#fff;border-color:#dfcfd3}
+html[data-owner-home-preview="3"] body>#nav button.on{color:#813854;box-shadow:inset 0 3px 0 #813854}
+@media(max-width:360px){html[data-owner-home-preview="3"] #own-preview-hero{padding:17px 14px;gap:10px}}
+html[data-owner-home-preview="3"] body>header h1::before{background:#4b2435;color:#f5c8a7;border-color:#703650}html[data-owner-home-preview="3"] #own-preview-hero{border-top:4px solid #f5c8a7;border-radius:10px 10px 18px 18px;background:linear-gradient(116deg,#391d2c,#663044 82%,#793849)}html[data-owner-home-preview="3"] #own-preview-hero h2 em{color:#f5c8a7}html[data-owner-home-preview="3"] #own-preview-hero .oph-mark{flex-basis:58px;border-radius:10px;background:#6e3448;transform:rotate(8deg);box-shadow:0 0 0 5px #f9afc31f}html[data-owner-home-preview="3"] #main .hmwrap .htile{border-radius:6px;border-bottom:3px solid #8a3c57}
+}
+
+@media screen{
+html[data-owner-home-preview="4"]{--bg:#f0edff;--card:#fff;--ink:#332370;--mute:#5e5087;--line:#ccbef5;--soft:#e8e0ff;--pri:#5130bd;--pri-d:#5130bd;--quiet-ink:#5e5087;--gw-shadow:none;background:#f0edff}
+html[data-owner-home-preview="4"] body{background:#f0edff;color:#332370}
+html[data-owner-home-preview="4"] body>header{background:#fff;color:#332370;border-bottom:1px solid #c8b9f2}
+html[data-owner-home-preview="4"] body>header :is(h1,.ht){color:#332370}
+html[data-owner-home-preview="4"] body>header .hbtns>button:not(#updnew){background:#eee8ff;color:#34247e;border:1px solid #d2dceb;box-shadow:none}
+html[data-owner-home-preview="4"] body>header .hbtns svg{color:#34247e}
+html[data-owner-home-preview="4"] #own-preview-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;margin:2px 0 12px;padding:20px 19px 19px;min-height:155px;background:linear-gradient(118deg,#111b33 0%,#19294b 53%,#253b66 100%);color:#fff;border-radius:19px;isolation:isolate}
+html[data-owner-home-preview="4"] #own-preview-hero .oph-kicker{display:block;margin:0 0 8px;color:#eee9ff;font:700 10px/1.2 system-ui;letter-spacing:.14em}
+html[data-owner-home-preview="4"] #own-preview-hero h2{margin:0;font:400 clamp(29px,9.3vw,45px)/.99 Georgia,serif;letter-spacing:-.035em;color:#fff}
+html[data-owner-home-preview="4"] #own-preview-hero p{margin:9px 0 0;font:500 12px/1.35 system-ui;color:#eff2f8}
+html[data-owner-home-preview="4"] #own-preview-hero .oph-mark{display:grid;place-items:center;flex:0 0 clamp(49px,16vw,76px);aspect-ratio:1;border:1px solid #d6c8ff;border-radius:50%;box-shadow:0 0 0 5px #b5c9ee22;background:#20345b;color:#eae3ff;font:400 clamp(21px,6.8vw,31px) Georgia,serif}
+html[data-owner-home-preview="4"][dir=rtl] #own-preview-hero .oph-kicker{letter-spacing:normal}
+html[data-owner-home-preview="4"] body .gw-home-search{min-height:44px;border-radius:12px;padding-inline:12px}
+html[data-owner-home-preview="4"] body .gw-home-search small{background:#ebe4ff;color:#24395e}
+html[data-owner-home-preview="4"] body>#main .arow{border:1px solid #cbbaef;border-radius:14px}
+html[data-owner-home-preview="4"] #main .hmwrap .htile{background:#ede6ff;color:#34247e;border:1px solid #d5c7fb}
+html[data-owner-home-preview="4"] body>#nav{background:#fff;border-color:#c8b9f2}
+html[data-owner-home-preview="4"] body>#nav button.on{color:#5130bd;box-shadow:inset 0 3px 0 #5130bd}
+@media(max-width:360px){html[data-owner-home-preview="4"] #own-preview-hero{padding:17px 14px;gap:10px}}
+html[data-owner-home-preview="4"] body>header{background:#efebff}html[data-owner-home-preview="4"] body>header h1::before{background:#ebe5ff;color:#4c2bc4;border-color:#5c3adc;border-radius:6px}html[data-owner-home-preview="4"] #own-preview-hero{position:relative;overflow:hidden;background:linear-gradient(110deg,#3920a6,#4f30cd);border-radius:15px 15px 36px 15px}html[data-owner-home-preview="4"] #own-preview-hero>div{position:relative;z-index:1}html[data-owner-home-preview="4"] #own-preview-hero .oph-mark{position:absolute;inset-inline-end:-10px;inline-size:138px;background:transparent;border-color:#d4c9ff;box-shadow:0 0 0 12px #e7dcff24,0 0 0 25px #dfd3ff22;font-size:38px}html[data-owner-home-preview="4"] #own-preview-hero .oph-kicker{color:#fff}html[data-owner-home-preview="4"] #main .hmwrap .htile{border-radius:20px}html[data-owner-home-preview="4"] body .gw-home-search{margin-block-end:12px}
+}
+
+@media screen{
+#owner-theme-control{position:relative;margin:1px 0 10px;color:var(--ink);font:600 14px/1.25 system-ui;z-index:5}
+#owner-theme-control summary{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;list-style:none}
+#owner-theme-control summary::-webkit-details-marker{display:none}
+#owner-theme-control summary:focus-visible,#owner-theme-control button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+#owner-theme-control .ot-current{color:var(--pri);text-align:end}
+#owner-theme-control .ot-options{display:grid;gap:4px;position:absolute;z-index:1;inset-inline:0;top:calc(100% + 5px);padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 22px #13233a33}
+#owner-theme-control:not([open]) .ot-options{display:none}
+#owner-theme-control button{background:#fff;color:var(--ink);border:1px solid transparent;border-radius:8px;display:grid;grid-template-columns:20px minmax(0,1fr) 18px;align-items:center;gap:9px;min-height:44px;width:100%;padding:5px 8px;cursor:pointer;text-align:start;font:inherit}
+#owner-theme-control button[aria-pressed=true]{border-color:var(--line);background:var(--soft)}
+#owner-theme-control .ot-swatch{width:17px;height:17px;border-radius:50%;border:1px solid #0003}
+#owner-theme-control small{font-size:11px;color:var(--mute);padding-inline-end:5px}
+#owner-theme-control .ot-check{color:var(--pri);font-size:18px;font-weight:800}
+}
+@media print{#owner-theme-control,#own-preview-hero{display:none!important}}
+</style><script>
+(function(){
+const names=['Regal Navy','Emerald Court','Burgundy Signature','Iris Observatory'];
+const colors=['#1a2b50','#1a5040','#653348','#4c2bbd'];
+const arNames=['الكحلي الملكي','الأخضر الزمردي','العنابي','البنفسجي'];
+const key='hrmgr.ui.ownerHomeTheme.v1';let selected=1;try{const saved=Number(localStorage.getItem(key));if(saved>=1&&saved<=4&&Number.isInteger(saved))selected=saved}catch(_){}
+const content=[["<div><small class=\"oph-kicker\">المطور / المالك</small><h2 id=\"owner-preview-heading\">نظرة عامة</h2><p>الموظفون والموافقات والعمليات.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">HM</span>", "<div><small class=\"oph-kicker\">DEVELOPER / OWNER</small><h2 id=\"owner-preview-heading\">Command<br>overview</h2><p>Your people, approvals and operations.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">HM</span>"], ["<div><small class=\"oph-kicker\">المطور / المالك</small><h2 id=\"owner-preview-heading\">مكتب المراجعة</h2><p>ابدأ بالقرارات التي تحتاج إلى متابعتك.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">HM</span>", "<div><small class=\"oph-kicker\">DEVELOPER / OWNER</small><h2 id=\"owner-preview-heading\">Review desk</h2><p>Start with the decisions that need you.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">HM</span>"], ["<div><small class=\"oph-kicker\">المطور / المالك</small><h2 id=\"owner-preview-heading\">الموجز اليومي</h2><p>القرارات والأولويات في مكان واحد.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">HM</span>", "<div><small class=\"oph-kicker\">DEVELOPER / OWNER</small><h2 id=\"owner-preview-heading\">Daily<br><em>brief</em></h2><p>Decisions and priorities, in one place.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">HM</span>"], ["<div><small class=\"oph-kicker\">المطور / المالك</small><h2 id=\"owner-preview-heading\">نظرة على العمليات</h2><p>تابع قرارات اليوم في مكان واحد.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">✦</span>", "<div><small class=\"oph-kicker\">DEVELOPER / OWNER</small><h2 id=\"owner-preview-heading\">Operations<br>in view</h2><p>Keep today’s decisions in sight.</p></div><span class=\"oph-mark\" aria-hidden=\"true\">✦</span>"]];
+const sync=(focus=false)=>{
+ const html=document.documentElement, anchor=document.getElementById('gw-home-search');
+ const active=!!(session&&P.owner&&me&&me.role==='owner'&&tab===11&&allow(11)&&anchor&&!anchor.hidden);
+ const old=document.getElementById('own-preview-hero'), ctrl=document.getElementById('owner-theme-control');
+ if(!active){html.removeAttribute('data-owner-home-preview');old?.remove();ctrl?.remove();return;}
+ html.dataset.ownerHomePreview=String(selected);
+ const ar=html.dir==='rtl';const tag=String(ar)+selected;
+ if(old&&ctrl&&old.dataset.tag===tag)return;
+ old?.remove();ctrl?.remove();
+ const details=document.createElement('details');details.id='owner-theme-control';details.setAttribute('data-nt','');
+ const summary=document.createElement('summary');summary.innerHTML='<span>'+(ar?'ثيم المالك':'Owner theme')+'</span><span class="ot-current">'+(ar?arNames:names)[selected-1]+' <span aria-hidden="true">▾</span></span>';
+ const group=document.createElement('div');group.className='ot-options';group.setAttribute('role','group');group.setAttribute('aria-label',ar?'اختيار ثيم المالك':'Choose an Owner theme');
+ names.forEach((n,j)=>{const b=document.createElement('button');b.type='button';b.dataset.concept=String(j+1);b.setAttribute('aria-pressed',String(j+1===selected));b.innerHTML='<span class="ot-swatch" style="background:'+colors[j]+'" aria-hidden="true"></span><span><small>'+String(j+1).padStart(2,'0')+'</small> '+(ar?arNames[j]:n)+'</span>'+(j+1===selected?'<span class="ot-check" aria-hidden="true">✓</span>':'');b.onclick=()=>{selected=j+1;details.open=false;try{localStorage.setItem(key,String(selected))}catch(_){}sync(true)};group.appendChild(b)});
+ details.append(summary,group);details.addEventListener('keydown',e=>{if(e.key==='Escape'&&details.open){e.stopPropagation();details.open=false;summary.focus()}});
+ const hero=document.createElement('section');hero.id='own-preview-hero';hero.dataset.tag=tag;hero.setAttribute('data-nt','');hero.setAttribute('aria-labelledby','owner-preview-heading');hero.innerHTML=content[selected-1][ar?0:1];
+ if(selected===4){anchor.before(details);anchor.after(hero)}else{anchor.before(details,hero)}
+ if(focus)summary.focus({preventScroll:true});
+};
+const before=render;render=function(){const result=before.apply(this,arguments);sync();return result};addEventListener('load',()=>sync());
+})();
+</script>
+
 </body>
 </html>
