@@ -8116,7 +8116,7 @@ async function fleetBookShare(book,mode,canvases){
   if(pages.length===1)blob=await new Promise(resolve=>pages[0].toBlob(resolve,'image/png'));
   else {if(!window.jspdf)await loadPdfLibs();doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});pages.forEach((p,i)=>{if(i)doc.addPage();doc.addImage(p.toDataURL('image/png'),'PNG',10,10,190,p.height/p.width*190)});blob=doc.output('blob')}
   if(!blob)throw Error('Image not created');
-  const ext=doc?'pdf':'png',file=new File([blob],'HRMgr-Fleet-Plate-Book.'+ext,{type:blob.type}),payload={title:'Fleet plate book',files:[file]};if(mode==='both')payload.text=fleetBookText(book);
+  const ext=doc?'pdf':'png',file=new File([blob],'HRMgr-Fleet-Plate-Book.'+ext,{type:blob.type}),payload={title:'Fleet plate book',files:[file]};if(mode==='both')payload.text=doc?'Fleet plate book: '+fleetBookCount(book)+'. Full list in the PDF.':fleetBookText(book);
   const download=()=>{if(!fleetBookAllowed(book)){toast('Fleet access or data changed. Reopen Share.');return}const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(mode==='both'?'File saved. Use Copy text to send the companion text.':'Fleet file saved.')};
   if(!fleetBookAllowed(book)){toast('Fleet access or data changed. Reopen Share.');return}
   if(!navigator.canShare?.(payload)||!navigator.share){download();return}
