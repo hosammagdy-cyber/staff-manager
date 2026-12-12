@@ -1925,6 +1925,49 @@ document.addEventListener('change',async ev=>{const s=ev.target;if(!s||(s.id!=='
  if(![...s.options].some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;o.value=n;s.insertBefore(o,s.querySelector('option[value="__new__"]'))}
  s.value=n;s.dataset.prev=n});
 document.addEventListener('click',ev=>{if(ev.target&&ev.target.id==='fteamx'){const s=$('#fteam');if(s){s.value='';s.dataset.prev=''}}});
+let employeeOpenDraft=null;
+const employeeSubmittedDrafts=new Map(),employeeConflictDrafts=new Map();
+const employeeDraftKeys=['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','hire','noticeEnd','termDate','notes','shift','basic'];
+const employeeOrdinaryDraftKeys=new Set(['ar','en','title','phone','email','civil','civilExp','nat','hire','notes','shift']);
+const employeeDraftAccount=()=>session?.user?.id||'';
+function employeeDraftValues(){const f=$('#f');return Object.fromEntries(employeeDraftKeys.map(k=>[k,f.elements[k].value]));}
+function employeeDraftTrack(id){
+ const acct=employeeDraftAccount();if(!id||!acct)return;
+ const old=employeeOpenDraft;if(!old||old.id!==id||old.acct!==acct)return;
+ const now=employeeDraftValues(),changes=Object.fromEntries(Object.entries(now).filter(([k,v])=>v!==old.values[k]));
+ const photo=formPhoto!==old.photo?formPhoto:null;if(!Object.keys(changes).length&&photo===null)return;
+ employeeSubmittedDrafts.set(id,{id,acct,changes,photo,reviewable:false,initialVersion:old.version});
+}
+function employeeMarkConflict(id){const d=employeeSubmittedDrafts.get(id);if(d?.acct!==employeeDraftAccount())return false;employeeConflictDrafts.set(id,d);employeeSubmittedDrafts.delete(id);return true;}
+function employeeClearDraftAfterSave(id){employeeSubmittedDrafts.delete(id);employeeConflictDrafts.delete(id);}
+function employeeConflictReview(){
+ const recent=[...employeeConflictDrafts.values()].filter(d=>d.acct===employeeDraftAccount()).at(-1);if(!recent||$('#employee-conflict-review')||!P.emp)return;
+ const now=data.find(e=>e.id===recent.id),v=getVer('employees')?.[recent.id];
+ if(!recent.reviewable)return;
+ const overlay=document.createElement('div');overlay.id='employee-conflict-review';overlay.className='sheet show';overlay.style.zIndex='99000';overlay.dataset.nt='1';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Review employee edit conflict');
+ const form=document.createElement('form');form.style.maxWidth='540px';form.onsubmit=e=>e.preventDefault();overlay.appendChild(form);
+ function text(tag,msg,parent=form){const el=document.createElement(tag);el.textContent=msg;parent.appendChild(el);return el}
+ text('h2','Your draft was kept');text('p','Someone saved a newer version first. Nothing will be retried automatically. Review your changes before trying again.');
+ const fields=Object.entries(recent.changes);const eligible=!!now&&!!v;const chosen=new Map();
+ for(const [k,value] of fields){const row=text('section','');row.style.cssText='border-top:1px solid #dfdcd7;padding:8px 0;overflow-wrap:anywhere';
+  const caption={no:'Employee ID',ar:'Arabic name',en:'English name',title:'Job title',status:'Status',dept:'Department / project',team:'Team',phone:'Phone',email:'Email',civil:'Civil ID',civilExp:'Civil ID expiry',nat:'Nationality',hire:'Date of employment',noticeEnd:'Notice period end',termDate:'Termination date',notes:'Notes',shift:'Shift',basic:'Basic salary'}[k];
+  const label=text('label',caption,row);text('div','Saved: '+String(k==='basic'?(pay.emp[recent.id]?.basic??''):(now?.[k]??'')),row);text('div','Your draft: '+(value||'(blank)'),row);
+  if(eligible&&employeeOrdinaryDraftKeys.has(k)){const c=document.createElement('input');c.type='checkbox';c.style.width='auto';label.prepend(c);chosen.set(k,c)}
+ }
+ if(recent.photo!==null){const im=document.createElement('img');im.alt='Unsaved photo';im.src=recent.photo;im.style.cssText='display:block;max-width:100px;max-height:80px';if(recent.photo)form.appendChild(im);else text('p','Draft: remove photo');}
+ if(!eligible||fields.some(([k])=>!employeeOrdinaryDraftKeys.has(k))||recent.photo!==null)text('p','Other draft changes are shown for reference. Use their existing edit or approval workflow to reapply them.');
+ const btns=text('div','');btns.className='row';const done=()=>overlay.remove();
+ const edit=text('button','Continue editing',btns);edit.type='button';edit.disabled=!eligible||!chosen.size;edit.onclick=()=>{
+  if(recent.acct!==employeeDraftAccount()||!P.emp||getVer('employees')?.[recent.id]!==v||employeeDraftOpen()){done();employeeConflictReview();return}
+  const selected=[...chosen].filter(([,box])=>box.checked);if(!selected.length){toast('Select the draft fields you want to use.');return}done();openEmp(recent.id);const f=$('#f');selected.forEach(([k])=>{f.elements[k].value=recent.changes[k];f.elements[k].dispatchEvent(new Event('input',{bubbles:true}));});$('#err').textContent='Review the latest record with your selected draft changes. Save only when ready.';
+ };
+ const keep=text('button','Close',btns);keep.type='button';keep.onclick=done;const drop=text('button','Discard draft',btns);drop.type='button';drop.onclick=()=>{employeeConflictDrafts.delete(recent.id);done();employeeDraftReminder()};document.body.appendChild(overlay);keep.focus();
+}
+function employeeDraftReminder(){const old=$('#employee-draft-reminder');if(old)old.remove();
+ const d=[...employeeConflictDrafts.values()].find(x=>x.acct===employeeDraftAccount()&&x.reviewable);if(!d||!P.emp)return;
+ const btn=document.createElement('button');btn.type='button';btn.id='employee-draft-reminder';btn.textContent='Review saved draft';btn.style.cssText='position:fixed;right:14px;bottom:84px;z-index:24;padding:9px 13px';btn.onclick=employeeConflictReview;document.body.appendChild(btn);
+}
+
 function openEmp(id){
  if($('#sheet').classList.contains('show')&&editId===id)return;
  editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};fillTeams(f,e.team||'');
@@ -1933,6 +1976,7 @@ function openEmp(id){
  formPhoto=e.photo||'';formPhoto0=formPhoto;showFormPhoto();
  $('#fsal').style.display=P.payroll?'':'none';{const b=(pay.emp[id]||{}).basic;f.elements.basic.value=b==null?'':b}
  $('#del').style.display=id?'':'none';$('#err').textContent='';
+ employeeOpenDraft=id?{id,acct:employeeDraftAccount(),values:employeeDraftValues(),photo:formPhoto,version:getVer('employees')?.[id]}:null;
  $('#sheet').classList.add('show');
 }
 const close=()=>$('#sheet').classList.remove('show');
@@ -1985,6 +2029,7 @@ $('#f').onsubmit=ev=>{
   o.noticeEnd=add90(o.termDate);if(!cur||cur.status!==o.status||cur.termDate!==o.termDate){o.erState='';o.erDate=''}
  }else if(o.status==='Active'||o.status==='On leave'){o.termDate='';o.noticeEnd='';o.erState='';o.erDate=''}
  let nid=editId;
+ if(editId)employeeDraftTrack(editId);
  if(editId)Object.assign(data.find(x=>x.id===editId),o);
  else{nid='e'+Date.now();data.unshift({id:nid,...o})}
  if(P.payroll){const bv=f.elements.basic.value.trim(),bn=parseFloat(bv);if(bv===''){if(pay.emp[nid]){delete pay.emp[nid].basic;savePay();histSnap(nid,'basic cleared')}}else if(bn>=0){pay.emp[nid]=pay.emp[nid]||{};pay.emp[nid].basic=bn;savePay();histSnap(nid,'basic = '+bv)}}
@@ -2284,7 +2329,8 @@ function mpUndo(){
  window.__mpUndo=null;pcalSel=u.d;openProf(u.id);toast('Punch change undone')}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mpunch],[data-mpundo]');if(!b)return;ev.preventDefault();ev.stopPropagation();
  if(b.dataset.mpundo){mpUndo();return}const[id,d]=b.dataset.mpunch.split('|');mpOpen(id,d)},true);
-function openProf(id){try{recAdd(id)}catch(_e){}
+let employeeCardRendered=null;
+function openProf(id,refresh=false){if(!refresh)try{recAdd(id)}catch(_e){}
  const e=data.find(x=>x.id===id);if(!e)return;if(profId!==id){pcalYm='';pcalSel=''}profId=id;
  const today=ymd(new Date()),ym=today.slice(0,7);
  let p=0,a=0,missing=0;{const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate();
@@ -2316,6 +2362,7 @@ function openProf(id){try{recAdd(id)}catch(_e){}
  {const od=overdueOf(e);if(od){h+=`<div class="psec"><h3 style="color:#d64545">Overdue return</h3><div>Leave ended ${od.l.to}. Expected back <b>${od.ret}</b>, ${od.days} day(s) ago, and still marked On leave.</div>${P.edit?`<div class="row lrow" style="margin-top:6px"><button type="button" data-ov="ext">Extend leave</button><button type="button" class="save" data-ov="back">Mark as returned</button></div>`:''}</div>`}}
  if(inNotice(e)&&P.edit){h+=`<div class="psec"><h3>Early release</h3><div class="mini">${e.erState==='requested'?'Early release requested, waiting for approval.':'No early release request.'}</div><div class="row lrow" style="margin-top:6px">${e.erState==='requested'?'<button type="button" data-er="cancel">Withdraw request</button>':'<button type="button" data-er="req">Record request</button>'}${P.approve?'<button type="button" class="save" data-er="grant">Grant early release</button>':''}</div></div>`}
  if(canShare())h+=`<div style="margin-top:14px"><button type="button" class="ub" data-sh="emp|${esc(e.id)}">Share profile summary</button></div>`;
+ employeeCardRendered={id,content:JSON.stringify(e)};
  $('#pbody').innerHTML=h;try{apProf(e)}catch(_e){console.warn(_e)}
  profLinks(e);
  try{profSecShare(e)}catch(_e){console.warn(_e)}
@@ -5849,20 +5896,20 @@ async function syncTableRun(table,force){
   const prev=lastPushed[table]||{},nextSnap=Object.assign({},prev);
   for(const r of toUpdate){const k=keyOf[table](r),js=JSON.stringify(r);if(prev[k]===js)continue;
    const base=V&&V[k]?V[k]:'',srv=curMap[k]&&curMap[k].updated_at;
-   if(base&&srv&&String(srv)!==String(base)){conflicts++;continue}
+   if(base&&srv&&String(srv)!==String(base)){if(table==='employees')employeeMarkConflict(k);conflicts++;continue}
    let q=sb.from(table).update(r).match(pkMatch[table](r));if(base)q=q.eq('updated_at',base);
    const{data:ud,error:e3}=await q.select();
    if(e3){console.warn('sync upd',table,e3);errs.push(e3.message)}
-   else if(base&&(!ud||!ud.length)){conflicts++}
+   else if(base&&(!ud||!ud.length)){if(table==='employees')employeeMarkConflict(k);conflicts++}
    else if(table==='employees'&&(!ud||!ud.length)){errs.push('not allowed to change employee data')}
-   else{nextSnap[k]=js;if(V&&ud&&ud[0]&&ud[0].updated_at)V[k]=ud[0].updated_at}}
+   else{if(table==='employees')employeeClearDraftAfterSave(k);nextSnap[k]=js;if(V&&ud&&ud[0]&&ud[0].updated_at)V[k]=ud[0].updated_at}}
   if(conflicts)errs.push(conflicts+' record(s) in '+table+' were changed by someone else first, so your edit to '+(conflicts>1?'them':'it')+' was not saved. The latest version is now shown, please redo your edit if it is still needed');
   if(toInsert.length){const{error:e4}=await sb.from(table).insert(toInsert);if(e4){console.warn('sync ins',table,e4);errs.push(e4.message)}else toInsert.forEach(r=>{nextSnap[keyOf[table](r)]=JSON.stringify(r);if(V&&!(keyOf[table](r) in V))V[keyOf[table](r)]=''})}
   if(V)saveVer(table);
   if(!errs.length)lastPushed[table]=nextSnap;
  }catch(e){console.warn('sync',table,e);errs.push(String(e&&e.message||e))}
  pushing[table]--;
- if(errs.length){needPull[table]=1;if(Date.now()-syncAlertAt>20000){syncAlertAt=Date.now();try{alert('Could not save your change to the server ('+errs[0]+'). The screen will reload the saved data.')}catch(e){}}}
+ if(errs.length){needPull[table]=1;if(Date.now()-syncAlertAt>20000){syncAlertAt=Date.now();try{if(table!=='employees'||!Array.from(employeeConflictDrafts.values()).some(d=>d.acct===employeeDraftAccount()&&!d.reviewable))alert('Could not save your change to the server ('+errs[0]+'). The screen will reload the saved data.')}catch(e){}}}
  if(needPull[table]&&!pushing[table]&&!timers[table]){needPull[table]=0;pullTable(table).then(()=>{if(!document.querySelector('.sheet.show'))render()}).catch(()=>{})}
 }
 async function syncSettings(){
@@ -5890,7 +5937,7 @@ function queuePush(name){
   else if(name==='payroll'){await syncTable('payroll');await syncSettings()}
   else if(name==='shifts'){await syncSettings()}
   else if(name==='tasks'){await syncTable('tasks');await flushTaskLogs()}
-  else await syncTable(name);
+  else {await syncTable(name);if(name==='employees'&&$('#esheet').classList.contains('show')&&!pushing.employees&&!timers.employees)await pullTable('employees')}
  },600);
 }
 async function pushAll(force){
@@ -5898,12 +5945,36 @@ async function pushAll(force){
  await syncTable('leave_balances',force);await syncTable('payroll',force);await syncTable('tasks',force);
  await syncSettings();
 }
+let employeePullDeferred=false,employeePullSerial=0,employeePaintPending=null;
+function employeeDraftOpen(){return !!document.querySelector('#sheet.show,#asgsheet.show')}
+function employeeProfileCanRefresh(){const o=$('#esheet');return o.classList.contains('show')&&!o.dataset.dirty&&!document.querySelector('.sheet.show:not(#esheet),#dlgq,#lvpop,#tmpop,#expop,#pv,#apov')&&!$('#pbody').contains(document.activeElement)}
+function employeeProfileRefresh(){
+ if(!employeePaintPending||!profId||timers.employees||pushing.employees||!employeeProfileCanRefresh())return;
+ const confirmed=employeePaintPending;employeePaintPending=null;
+ const e=data.find(x=>x.id===profId);if(!e){if(confirmed.id===profId&&confirmed.content===null)closeProf();return}
+ const content=JSON.stringify(e);if(confirmed.id!==profId||confirmed.content!==content)return;if(employeeCardRendered?.id===profId&&employeeCardRendered.content===content)return;
+ const form=$('#pf'),sheet=$('#esheet'),wTop=form.scrollTop,sTop=sheet.scrollTop;
+ openProf(profId,true);form.scrollTop=wTop;sheet.scrollTop=sTop;
+}
+function employeeProfileResume(){
+ if(!session||document.hidden||employeeDraftOpen()||timers.employees||pushing.employees)return;
+ if(employeePullDeferred){employeePullDeferred=false;pullTable('employees').then(()=>{if(!document.querySelector('.sheet.show'))render()})}
+ else if(!needPull.employees)employeeProfileRefresh();
+}
+const employeeDraftObserver=new MutationObserver(employeeProfileResume);
+for(const el of [$('#sheet'),$('#esheet')])employeeDraftObserver.observe(el,{attributes:true,attributeFilter:['class']});
+$('#pbody').addEventListener('focusout',()=>setTimeout(employeeProfileResume,0));
 async function pullTable(table){
  const tn=table==='leave_balances'?'leavebal':table;
+ if(table==='employees'&&employeeDraftOpen()){employeePullDeferred=true;return}
  if(timers[tn]||pushing[table]){needPull[table]=1;return}
  try{
  if(table==='employees'){
-  const{data:r}=await sb.from('employees').select('*').order('no');noteVer('employees',r);
+  const seq=++employeePullSerial,account=session?.user?.id;
+  const{data:r,error}=await sb.from('employees').select('*').order('no');
+  if(seq!==employeePullSerial||!account||session?.user?.id!==account||error||!Array.isArray(r))return;
+  if(employeeDraftOpen()||timers.employees||pushing.employees){employeePullDeferred=true;return}
+  employeePullDeferred=false;noteVer('employees',r);
   if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:String(e.photo||'').startsWith('ph:')?(PHC[String(e.photo).slice(3)]||''):(e.photo||''),phPath:String(e.photo||'').startsWith('ph:')?String(e.photo).slice(3):'',civil:e.civil||'',civilExp:fixD(e.civil_exp),nat:e.nat||'',hire:e.hire_date||'',noticeEnd:e.notice_end||'',termDate:e.term_date||'',erState:e.er_state||'',erDate:e.er_date||'',shift:e.shift||'',notes:e.notes||'',costDept:e.cost_dept||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}try{setTimeout(phLoad,30)}catch(e){}}
  }else if(table==='attendance'){
   const{data:r}=await fetchAll('attendance',['day','emp_id']);noteVer('attendance',r);
@@ -5944,6 +6015,7 @@ async function pullTable(table){
   });try{localStorage.setItem(BKEY,JSON.stringify(bal));localStorage.setItem(PKEY,JSON.stringify(pay));localStorage.setItem(SHKEY,JSON.stringify(SR))}catch(e){}}
  }
  if(enc[table]){const m=rowSnap(table);if(m)lastPushed[table]=m}
+ if(table==='employees'){const confirmed=data.find(e=>e.id===profId);employeePaintPending=profId?{id:profId,content:confirmed?JSON.stringify(confirmed):null}:null;employeeProfileRefresh();const pending=[...employeeConflictDrafts.values()].filter(d=>d.acct===employeeDraftAccount()&&!d.reviewable);for(const d of pending)d.reviewable=true;employeeDraftReminder();if(pending.length&&!document.querySelector('.sheet.show'))employeeConflictReview()}
  }catch(e){console.warn('pull',table,e)}
 }
 document.addEventListener('click',async e=>{
@@ -6521,7 +6593,8 @@ async function enterApp0(s){
  checkPending();
  subscribe();
  setInterval(async()=>{
-  if(!session||document.hidden||document.querySelector('.sheet.show'))return;
+  if(!session||document.hidden)return;
+  if(document.querySelector('.sheet.show')){if(employeeProfileCanRefresh())await pullTable('employees');return}
   try{
    await pullTable('employees');await pullTable('attendance');await pullTable('leaves');
    await pullTable('settings');await pullTable('leave_balances');await pullTable('payroll');await pullTable('tasks');await pullHist();await tcLoad();await pullAev();await invLoad();
