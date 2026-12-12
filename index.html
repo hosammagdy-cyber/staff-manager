@@ -375,6 +375,7 @@ html[lang="ar"] .hbd-title>div{min-width:0}html[lang="ar"] .hbd-title p,html[lan
 .hbd .hbd-single-toggle{display:inline-flex;align-items:center;gap:4px;min-height:44px;border:0;background:none;color:var(--pri-d);padding:0 4px;font:inherit;font-weight:750;white-space:nowrap}
 .hbd-single-toggle>span:first-child{text-decoration:underline;text-underline-offset:3px}.hbd-single-toggle[aria-expanded="true"] .hbd-single-chevron{transform:rotate(180deg)}.hbd-single-toggle:focus-visible{outline:2px solid var(--pri-d);outline-offset:1px;border-radius:4px}
 .hbd-single-panel{background:var(--surface);color:var(--hi);border:1px solid var(--border);border-radius:11px;padding:10px 12px;margin-block-end:10px}.hbd-single-panel[hidden]{display:none}.hbd .hbd-single-panel h3{font-size:14px;margin-block-end:6px}.hbd-single-panel ul{list-style:none;padding:0;margin:0}.hbd-single-panel li{border-block-start:1px solid var(--border);padding:7px 0;overflow-wrap:anywhere}.hbd-single-panel li small{display:block;color:var(--sub)}
+.hbd .hbd-single-panel li{padding-block:9px}.hbd-single-room{display:block;font-size:15px;line-height:1.3}.hbd-single-person{display:block;font-size:14px;line-height:1.4;margin-block:4px 1px;font-weight:650}.hbd-single-id{color:var(--sub);font-weight:500;white-space:nowrap}.hbd .hbd-single-location{font-size:12px;line-height:1.5}
 </style>
 <style id="hmui2">/* iPad portrait + Split View tier (UI-only). 700-999px: sidebar like desktop, narrower. <700px: phone bottom nav. */
 @media(min-width:700px) and (max-width:999px){
@@ -7435,16 +7436,20 @@ function hbDashboardStats(R){
 }
 function hbSingleDetails(base){
  const rooms=new Map();
- for(const {b,indiv} of base){
+ for(const {b,e,indiv} of base){
   if(!indiv)continue;
   const key=hbRoomKey(b);
-  if(!rooms.has(key))rooms.set(key,{b,floors:new Set()});
-  if(b.floor!=null&&String(b.floor).trim())rooms.get(key).floors.add(String(b.floor));
+  if(!rooms.has(key))rooms.set(key,{b,floors:new Set(),people:new Map()});
+  const room=rooms.get(key);
+  if(b.floor!=null&&String(b.floor).trim())room.floors.add(String(b.floor));
+  // Use only employee matches already present in the scoped, filtered housing rows.
+  const no=String(e?.no??'').trim(),name=TC(String(e?.en??'').trim()),match=hfNo(b.emp_no);
+  if(P.hs&&e&&!attEx(e)&&match&&match===hfNo(no)&&name&&!room.people.has(match))room.people.set(match,{no,name});
  }
  const label=(l,v)=>`<span>${l}</span> <bdi>${esc(String(v??'').trim()||'–')}</bdi>`;
  const loc=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
  const sorted=[...rooms.values()].sort((a,b)=>loc(String(a.b.building??''),String(b.b.building??''))||loc(String(a.b.flat??''),String(b.b.flat??''))||loc(String(a.b.room??''),String(b.b.room??'')));
- return sorted.length?`<ul>${sorted.map(({b,floors})=>`<li><b>${label('Building',b.building)} · ${label('Flat',b.flat)}</b><small>${label('Floor',[...floors].sort(loc).join(' / '))} · ${label('Room',b.room)}</small></li>`).join('')}</ul>`:`<p>${I18N.cur==='ar'?'لا توجد غرف فردية ضمن عوامل التصفية الحالية.':'No single rooms match the current filters.'}</p>`;
+ return sorted.length?`<ul>${sorted.map(({b,floors,people})=>`<li><b class="hbd-single-room">${label('Room',String(b.room??'').trim().replace(/^(?:room(?:\s+|$))+/i,''))}</b>${[...people.values()].map(({name,no})=>`<span class="hbd-single-person"><bdi>${esc(name)}</bdi> <bdi class="hbd-single-id">(${esc(no)})</bdi></span>`).join('')}<small class="hbd-single-location">${label('Building',b.building)} · ${label('Floor',[...floors].sort(loc).join(' / '))} · ${label('Flat',b.flat)}</small></li>`).join('')}</ul>`:`<p>${I18N.cur==='ar'?'لا توجد غرف فردية ضمن عوامل التصفية الحالية.':'No single rooms match the current filters.'}</p>`;
 }
 function hbDashCard(k,label,count,detail,tone,icon){return `<button type="button" data-hbf="${k}" class="hbd-card ${tone}${kHas(hbF,k)?' sel':''}" ${k==='handover'?'aria-haspopup="dialog"':`aria-pressed="${kHas(hbF,k)}"`}><span class="hbd-kicon" aria-hidden="true">${icon}</span><strong>${count}</strong><span>${label}</span>${detail?`<small>${detail}</small>`:''}</button>`}
 function hbAlertPanel(){
