@@ -1237,18 +1237,17 @@ function render(){try{carryLoad()}catch(_c){}
  if(tab==14){renderForms();return}
  if(tab==15){renderAssistant();return}
  const k=nrm(q),words=searchTokens(k);
- const empSearchMatch=e=>!words.length||empWords(e,words,'employees');
  const esPool=data.filter(e=>empSearchVisible(e));
  const esN=[...new Set(esPool.map(e=>e.nat).filter(Boolean))].sort(),esJ=[...new Set(esPool.map(e=>e.title).filter(Boolean))].sort();
  if(esNationality&&!esN.includes(esNationality))esNationality='';if(esJob&&!esJ.includes(esJob))esJob='';
  const esFacets=(esN.length||esJ.length)?'<div class="filters" style="display:flex;gap:8px;padding-block:0 8px">'+[[esN,'es-nat','All nationalities',esNationality],[esJ,'es-job','All professions',esJob]].map(([L,key,label,chosen])=>L.length?`<select id="${key}" aria-label="${label}"><option value="">${label}</option>${L.map(x=>`<option value="${esc(x)}" ${x===chosen?'selected':''}>${esc(x)}</option>`).join('')}</select>`:'').join('')+'</div>':'';
- const base=data.filter(e=>(P.owner||!attEx(e))&&(!resOnly||resAlertOf(e))&&empSearchMatch(e)&&(!esNationality||(empSearchVisible(e)&&e.nat===esNationality))&&(!esJob||(empSearchVisible(e)&&e.title===esJob)));
+ const base=employeesMatchRows(words);
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x&&(x!=='On leave'||!isLate(e))).length);cnt['Late from leave']=base.filter(e=>isLate(e)).length;
  const apRes=e=>{const rs=(AP.rows||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year);return rs.length?apGrade(+rs[rs.length-1].score):'Under process'};
  const apOn=(()=>{try{return apView()&&AP.rows}catch(_){return false}})();if(apView()&&!AP.rows&&!AP.loading)apLoad().then(()=>{if(tab===0)render()});if(!apOn)window.apFilt='';
  const apList=['Outstanding','Meets Requirement','Needs Improvement','Unacceptable','Under process'],apCnt={};if(apOn)apList.forEach(g=>apCnt[g]=base.filter(e=>apRes(e)===g).length);
- const list0=stFilter?base.filter(e=>kAny(stFilter,x=>x==='Late from leave'?isLate(e):(e.status===x&&(x!=='On leave'||!isLate(e))))):base;const list=rankEmp((apOn&&window.apFilt)?list0.filter(e=>apRes(e)===window.apFilt):list0,k);window.__elist=list;
+ const list0=base.filter(employeesStatusMatch);const list=rankEmp((apOn&&window.apFilt)?list0.filter(e=>apRes(e)===window.apFilt):list0,k);window.__elist=list;
  $('#sub').textContent=stFilter||resOnly||k||window.apFilt||esNationality||esJob?list.length+' of '+esPool.length+' employees':data.length+' employees';
  const chipsH=recentH()+esFacets+`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${kHas(stFilter,x)?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${kHas(stFilter,'Late from leave')?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`+(apOn?`<div style="margin:6px 0"><select id="apfsel" class="ub" style="height:40px;width:auto;min-width:260px;padding:0 10px;${window.apFilt?`background:${apCol(window.apFilt)[0]};color:${apCol(window.apFilt)[1]};border-color:${apCol(window.apFilt)[1]}`:'background:var(--card)'}"><option value="">Appraisal result: All</option>${apList.map(g=>`<option value="${g}" style="background:${apCol(g)[0]};color:${apCol(g)[1]};font-weight:700"${window.apFilt===g?' selected':''}>\u25cf ${g} (${apCnt[g]})</option>`).join('')}</select></div>`:'');
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
@@ -2272,10 +2271,12 @@ function cardAtt(){if(aMode!=='day'||!DSL)return undefined;
  return {chip:DSL.ab.length?'Absences':'Attendance',tone:DSL.ab.length?'amb':'grn',sect:'Attendance \u00b7 daily',title:'Attendance \u00b7 '+cardDate(aDate),sub:DSL.st.length+' staff'+(aShift.length?' \u00b7 shift filter on':''),kv:[['Present',String(DSL.pr.length)],['Absent',String(DSL.ab.length)],['On leave',String(DSL.lv.length)],[isT?'Not in yet':'No check-out',String(noc.length)]],rows:DSL.pr.map(x=>({n:cardNm(x[0]),i:x[0].no+' \u00b7 '+x[1]})),foot:'Shared by '+hfUser()+' \u00b7 '+hfStamp()}}
 function cardForTab(w){try{if(tab===1)return cardAtt();if(tab===2)return cardLeaveList();if(tab===3)return cardPay();if(tab===4)return cardTaskList();if(tab===5)return cardDash(w)}catch(e){console.warn('card',e)}return undefined}
 function rosterShareBy(){const e=myEmp();return e&&empSearchVisible(e)?'Shared by '+(e.en||e.ar)+' ('+e.no+') · '+hfStamp():'HRMgr · '+hfStamp()}
+function employeesMatchRows(words){return data.filter(e=>(P.owner||!attEx(e))&&(!resOnly||resAlertOf(e))&&(!words.length||empWords(e,words,'employees'))&&(!esNationality||(empSearchVisible(e)&&e.nat===esNationality))&&(!esJob||(empSearchVisible(e)&&e.title===esJob)))}
+function employeesStatusMatch(e){return !stFilter||kAny(stFilter,x=>x==='Late from leave'?isLate(e):(e.status===x&&(x!=='On leave'||!isLate(e))))}
 function crewExport(){
- if(tab!==0||!canShare()||resOnly||window.apFilt||!Array.isArray(window.__elist))return null;
- const source=new Set(data),clean=v=>String(v??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').trim();
- const entries=window.__elist.filter(e=>source.has(e)&&empSearchVisible(e)&&clean(e.no)).map(e=>({name:clean(e.en||e.ar)||'Name not recorded',number:clean(e.no),title:clean(e.title),team:clean(e.team)||'No team recorded'}));
+ if(tab!==0||!canShare()||resOnly||window.apFilt)return null;
+ const query=nrm(q),clean=v=>String(v??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').trim();
+ const entries=rankEmp(employeesMatchRows(searchTokens(query)).filter(e=>employeesStatusMatch(e)&&empSearchVisible(e)&&clean(e.no)),query).map(e=>({name:clean(e.en||e.ar)||'Name not recorded',number:clean(e.no),title:clean(e.title),team:clean(e.team)||'No team recorded'}));
  const groups=new Map();for(const item of entries){if(!groups.has(item.team))groups.set(item.team,[]);groups.get(item.team).push(item)}
  const labels=[stFilter?stFilter.split(',').join(' + '):'',esJob||'',q?'Search applied':'',esNationality?'Nationality filter applied':'',resOnly||window.apFilt?'Additional filters applied':''].filter(Boolean);return {crewBook:true,entries,groups:[...groups],scope:labels.join(' · ')||'Current Employees list',owner:session.user.id,role:me.role};
 }
