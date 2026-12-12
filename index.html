@@ -717,7 +717,7 @@ body .acard:has(> #np1) #npo{background:var(--soft);color:var(--ink)}
 
 <div id="schov" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 40px">
 <div class="gw-search-page">
-<div class="gw-search-head"><h2>Search across HRMgr</h2><p>Results visible to your account</p></div><div class="gw-search-bar"><input id="schi" class="search" style="margin:0;flex:1" aria-label="Search across HRMgr" placeholder="Name, Employee ID or keyword" autocomplete="off" readonly><button id="schx" type="button" style="flex:none;width:auto;padding:0 16px">Close</button></div>
+<div class="gw-search-head"><h2>Search across HRMgr</h2><p>Results visible to your account</p></div><div class="gw-search-bar"><input id="schi" class="search" style="margin:0;flex:1" aria-label="Search across HRMgr" placeholder="Name, employee number or keyword" autocomplete="off" readonly><button id="schx" type="button" style="flex:none;width:auto;padding:0 16px">Close</button></div>
 <div id="schr"></div>
 </div></div>
 <div id="auth">
@@ -860,7 +860,7 @@ const tabs=[['Employees','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 
 ['Tasks','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'],
 ['Reports','<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>'],['Planning','<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M8 2v3.5M16 2v3.5M7.5 13.5h5M7.5 17h8"/>'],
 ['Activity','<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],['Users','<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>'],['Gate pass','<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.6-2 2-3 4-3s3.4 1 4 3"/>'],['Petty cash','<rect x="3" y="7" width="18" height="12" rx="2.5"/><path d="M8 7V5.5A1.5 1.5 0 019.5 4h5A1.5 1.5 0 0116 5.5V7M3 12.5h18"/>']];
-let tab=0,q='',editId=null,resOnly=false,stFilter='';
+let tab=0,q='',editId=null,resOnly=false,stFilter='',esNationality='',esJob='';
 let usrUnl=false,usrOpen=null,lastScr='',lastBeat=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -945,8 +945,7 @@ const hmBldOf=e=>{if(!e||!Array.isArray(HB))return '';const b=HB.find(x=>hfNo(x.
 function hmOk(e){if(!hmOn())return true;if(!e)return false;
  if(hmP&&!hbPhas(hmP,projNorm(e.dept||'')))return false;
  if(hmB&&hmBldOf(e)!==hmB)return false;
- const q=hmQ.trim().toLowerCase();
- return !q||[e.en,e.ar||'',e.no,e.title||'',e.dept||''].join(' ').toLowerCase().includes(q)}
+ return !hmQ.trim()||empMatch(e,hmQ)}
 function homeSets(raw){
  const today=ymd(new Date()),st=staffList().filter(e=>raw||hmOk(e)),S={present:[],short:[],leave:[],notin:[],noout:[],staff:st};
  st.forEach(e=>{const r=rec(today,e.id);
@@ -1237,17 +1236,21 @@ function render(){try{carryLoad()}catch(_c){}
  if(tab==13){renderFleet();return}
  if(tab==14){renderForms();return}
  if(tab==15){renderAssistant();return}
- const k=q.trim().toLowerCase(),words=k.split(/\s+/).filter(Boolean);
- const empSearchMatch=e=>{if(!words.length)return true;const extra=(EXTRA[e.id]||[]).map(a=>[a.dept,a.team].join(' '));const text=[e.no,e.ar,e.en,e.title,e.dept,e.team,e.phone,P.owner?e.email:'',e.status,...extra].join(' ').toLowerCase();return words.every(w=>text.includes(w))};
- const base=data.filter(e=>(P.owner||!attEx(e))&&(!resOnly||resAlertOf(e))&&empSearchMatch(e));
+ const k=nrm(q),words=searchTokens(k);
+ const empSearchMatch=e=>!words.length||empWords(e,words,'employees');
+ const esPool=data.filter(e=>empSearchVisible(e));
+ const esN=[...new Set(esPool.map(e=>e.nat).filter(Boolean))].sort(),esJ=[...new Set(esPool.map(e=>e.title).filter(Boolean))].sort();
+ if(esNationality&&!esN.includes(esNationality))esNationality='';if(esJob&&!esJ.includes(esJob))esJob='';
+ const esFacets=(esN.length||esJ.length)?'<div class="filters" style="display:flex;gap:8px;padding-block:0 8px">'+[[esN,'es-nat','All nationalities',esNationality],[esJ,'es-job','All professions',esJob]].map(([L,key,label,chosen])=>L.length?`<select id="${key}" aria-label="${label}"><option value="">${label}</option>${L.map(x=>`<option value="${esc(x)}" ${x===chosen?'selected':''}>${esc(x)}</option>`).join('')}</select>`:'').join('')+'</div>':'';
+ const base=data.filter(e=>(P.owner||!attEx(e))&&(!resOnly||resAlertOf(e))&&empSearchMatch(e)&&(!esNationality||(empSearchVisible(e)&&e.nat===esNationality))&&(!esJob||(empSearchVisible(e)&&e.title===esJob)));
  const STS=['Active','On leave','Terminated','Resigned','Inactive'];
  const cnt={};STS.forEach(x=>cnt[x]=base.filter(e=>e.status===x&&(x!=='On leave'||!isLate(e))).length);cnt['Late from leave']=base.filter(e=>isLate(e)).length;
  const apRes=e=>{const rs=(AP.rows||[]).filter(r=>apNo(r.emp_no)===apNo(e.no)).sort((a,b)=>a.year-b.year);return rs.length?apGrade(+rs[rs.length-1].score):'Under process'};
  const apOn=(()=>{try{return apView()&&AP.rows}catch(_){return false}})();if(apView()&&!AP.rows&&!AP.loading)apLoad().then(()=>{if(tab===0)render()});if(!apOn)window.apFilt='';
  const apList=['Outstanding','Meets Requirement','Needs Improvement','Unacceptable','Under process'],apCnt={};if(apOn)apList.forEach(g=>apCnt[g]=base.filter(e=>apRes(e)===g).length);
- const list0=stFilter?base.filter(e=>kAny(stFilter,x=>x==='Late from leave'?isLate(e):(e.status===x&&(x!=='On leave'||!isLate(e))))):base;const list=(apOn&&window.apFilt)?list0.filter(e=>apRes(e)===window.apFilt):list0;window.__elist=list;
- $('#sub').textContent=stFilter||resOnly||k||window.apFilt?list.length+' of '+data.length+' employees':data.length+' employees';
- const chipsH=recentH()+`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${kHas(stFilter,x)?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${kHas(stFilter,'Late from leave')?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`+(apOn?`<div style="margin:6px 0"><select id="apfsel" class="ub" style="height:40px;width:auto;min-width:260px;padding:0 10px;${window.apFilt?`background:${apCol(window.apFilt)[0]};color:${apCol(window.apFilt)[1]};border-color:${apCol(window.apFilt)[1]}`:'background:var(--card)'}"><option value="">Appraisal result: All</option>${apList.map(g=>`<option value="${g}" style="background:${apCol(g)[0]};color:${apCol(g)[1]};font-weight:700"${window.apFilt===g?' selected':''}>\u25cf ${g} (${apCnt[g]})</option>`).join('')}</select></div>`:'');
+ const list0=stFilter?base.filter(e=>kAny(stFilter,x=>x==='Late from leave'?isLate(e):(e.status===x&&(x!=='On leave'||!isLate(e))))):base;const list=rankEmp((apOn&&window.apFilt)?list0.filter(e=>apRes(e)===window.apFilt):list0,k);window.__elist=list;
+ $('#sub').textContent=stFilter||resOnly||k||window.apFilt||esNationality||esJob?list.length+' of '+esPool.length+' employees':data.length+' employees';
+ const chipsH=recentH()+esFacets+`<div class="chips" id="stchips"><button data-sf="" class="${stFilter?'':'on'}">All<b>${base.length}</b></button>${STS.map(x=>`<button data-sf="${x}" class="${kHas(stFilter,x)?'on':''}">${x}<b>${cnt[x]}</b></button>`).join('')}${cnt['Late from leave']?`<button data-sf="Late from leave" class="${kHas(stFilter,'Late from leave')?'on':''}">Late from leave<b>${cnt['Late from leave']}</b></button>`:''}${gOnly()?'':'<button type="button" id="idall" style="white-space:nowrap;flex:none">Print IDs</button>'}</div>`+(apOn?`<div style="margin:6px 0"><select id="apfsel" class="ub" style="height:40px;width:auto;min-width:260px;padding:0 10px;${window.apFilt?`background:${apCol(window.apFilt)[0]};color:${apCol(window.apFilt)[1]};border-color:${apCol(window.apFilt)[1]}`:'background:var(--card)'}"><option value="">Appraisal result: All</option>${apList.map(g=>`<option value="${g}" style="background:${apCol(g)[0]};color:${apCol(g)[1]};font-weight:700"${window.apFilt===g?' selected':''}>\u25cf ${g} (${apCnt[g]})</option>`).join('')}</select></div>`:'');
  const ntdL=P.edit?data.filter(e=>(e.status==='Terminated'||e.status==='Resigned')&&!e.noticeEnd):[];window.__ntdL=ntdL;const ntd=ntdL.length;
  $('#main').innerHTML=myBanner()+(!k&&!resOnly&&!stFilter?todayHtml():'')+(ntd?`<div class="rban" style="cursor:default">\u26a0 ${ntd} Terminated / Resigned employee${ntd>1?'s have':' has'} no termination date. Open the card, edit, and enter the date so the 90-day notice and automatic Inactive work.<div style="margin-top:8px">${ntdL.map(e=>`<button type="button" class="ntdb" onclick="openProf('${esc(e.id)}')" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600">${esc(NM(e))} <span style="font-weight:400;color:var(--mute)">\u00b7 ${esc(e.status)} \u203a</span></button>`).join('')}<button type="button" onclick="ntdCopy()" style="margin-top:6px;padding:10px 12px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-size:14px;font-weight:600">Copy message for the team</button></div></div>`:'')+(resOnly?`<div class="rban" id="resall" style="cursor:pointer">Showing only Civil ID expiry alerts (30 days or expired) \u2014 tap to show all employees</div>`:'')+chipsH+
  (list.length?list.slice(0,elLim).map(e=>`<div class="card" data-id="${e.id}">${avHtml(e)}
@@ -1260,6 +1263,7 @@ function render(){try{carryLoad()}catch(_c){}
  $('#stchips').onclick=ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;stFilter=kTog(stFilter,b.dataset.sf,'');elLim=60;const sc=$('#stchips').scrollLeft;render();const n=$('#stchips');if(n)n.scrollLeft=sc};
  const _as=$('#apfsel');if(_as)_as.onchange=()=>{window.apFilt=_as.value;elLim=60;render()};const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();const _em=$('#elmore');if(_em)_em.onclick=()=>{elLim+=60;render()};
 }
+document.getElementById('main').addEventListener('change',e=>{if(tab!==0)return;if(e.target.id==='es-nat'){esNationality=e.target.value;render()}if(e.target.id==='es-job'){esJob=e.target.value;render()}});
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.more){openMore();return}if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
 $('#main').onclick=e=>{
  const wb=e.target.closest('[data-wipe]');if(wb){openWipe();return}
@@ -1467,7 +1471,7 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
 /* Employees search: one input that is never re-created, so the iPhone keyboard (letters or number pad) stays as the user set it while typing */
 (function(){
  const m=$('#main'),w=document.createElement('div');w.id='qwrap';w.style.cssText='display:none;padding:10px 14px 0';
- w.innerHTML='<div class="sw"><input class="search" id="q" type="search" placeholder="Search name, Employee ID, department\u2026" autocomplete="off" enterkeyhint="search" readonly style="margin-bottom:0"><button type="button" class="sx" aria-label="Clear search">&#10005;</button></div>';
+ w.innerHTML='<div class="sw"><input class="search" id="q" type="search" placeholder="Search name, nationality, job, status\u2026" autocomplete="off" enterkeyhint="search" readonly style="margin-bottom:0"><button type="button" class="sx" aria-label="Clear search">&#10005;</button></div>';
  m.parentNode.insertBefore(w,m);
  const i=w.querySelector('#q');i.addEventListener('input',()=>{q=i.value;elLim=60;clearTimeout(window.__qT);window.__qT=setTimeout(()=>{if(tab===0)render()},180)});
  let qTab=-1;
@@ -1755,9 +1759,9 @@ function apScreen(){
  apLoad();
 }
 function apPick(){
- const o=apOv(`<h3 class="gw-sheet-heading" style="margin:0 0 8px">Individual appraisal</h3><label class="mini">Employee number</label><input id="apn" type="text" inputmode="numeric" autocomplete="off" style="${apInp}"><div id="apnm" class="mini" style="min-height:18px;margin-bottom:8px"></div><div id="aperr" style="color:#d64545;min-height:18px"></div><button type="button" class="save" id="apgo" style="width:100%;margin-bottom:8px">Continue</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
- const n=o.querySelector('#apn'),nm=o.querySelector('#apnm'),find=()=>data.find(x=>apNo(x.no)===apNo(n.value));
- n.oninput=()=>{const e=find();nm.textContent=e?NM(e)+' \u00b7 '+(e.title||''):''};
+ const o=apOv(`<h3 class="gw-sheet-heading" style="margin:0 0 8px">Individual appraisal</h3><label class="mini">Employee number</label><input id="apn" type="text" inputmode="numeric" autocomplete="off" style="${apInp}"><button type="button" id="ap-emp-pick" class="sec">Find employee</button><div id="apnm" class="mini" style="min-height:18px;margin-bottom:8px"></div><div id="aperr" style="color:#d64545;min-height:18px"></div><button type="button" class="save" id="apgo" style="width:100%;margin-bottom:8px">Continue</button><button type="button" class="save" id="apcan" style="width:100%;background:transparent;color:var(--pri);border:1.5px solid var(--pri)">Cancel</button>`);
+ const n=o.querySelector('#apn'),nm=o.querySelector('#apnm'),find=()=>{const k=apNo(nrm(n.value)),found=k?data.filter(x=>empSearchVisible(x)&&apNo(x.no)===k):[];return found.length===1?found[0]:null};
+ n.oninput=()=>{const e=find();nm.textContent=e?NM(e)+' \u00b7 '+(e.title||''):''};bindEmpPick(o,'#ap-emp-pick','#apn',data);
  o.querySelector('#apcan').onclick=()=>o.remove();
  o.querySelector('#apgo').onclick=async()=>{const e=find();if(!e){o.querySelector('#aperr').textContent='No employee has that number.';return}await apLoad();o.remove();apForm(e,null)};
  setTimeout(()=>n.focus(),60);
@@ -1887,18 +1891,18 @@ async function enterApp(s){
  try{instantOpen(s)}catch(e){console.warn('instant',e);window.__instOn=false;document.body.classList.remove('sc')}
  try{return await enterApp0(s)}finally{instantDone()}
 }
-const TQ={},TQP={1:'Search employee, Employee ID\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee, Employee ID\u2026',4:'Search task, leader, member, due date\u2026',7:'Search activity, user, action\u2026'};
+const TQ={},TQP={1:'Search employee details\u2026',2:'Search employee, type, date, status\u2026',3:'Search employee details\u2026',4:'Search task, leader, member, due date\u2026',7:'Search activity, user, action\u2026'};
 let tqLast=-1;
 (function(){
  const m=$('#main'),w=document.createElement('div');w.id='tqwrap';w.style.cssText='display:none;padding:10px 14px 0';
  w.innerHTML='<div class="sw"><input class="search" id="tq" type="search" autocomplete="off" enterkeyhint="search" readonly style="margin-bottom:0"><button type="button" class="sx" aria-label="Clear search">&#10005;</button></div><small id="tqn" class="bl" style="display:none;padding:6px 2px 0">No matches.</small>';
  m.parentNode.insertBefore(w,m);
  const apply=()=>{
-  const q=(TQ[tab]||'').trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+  const q=TQ[tab]||'',words=searchTokens(q);
   const sel=tab==7?'.arow':tab==1&&aMode==='month'?'.tbl tr:nth-child(n+2)':'.arow[data-id],.arow[data-uid],.card[data-tid]';
   let shown=0,total=0;
   m.querySelectorAll(sel).forEach(el=>{
-   total++;const t=(el.innerText||'').toLowerCase(),ok=!words.length||words.every(x=>t.includes(x));
+   total++;const ids=[];if(tab===1||tab===3)ids.push(el.dataset.id);if(tab===2)ids.push(el.classList.contains('gw-balance-card')?el.dataset.id:leaves.find(l=>String(l.id)===el.dataset.id)?.emp);if(tab===4){const t=tasks.find(t=>String(t.id)===el.dataset.tid);if(t)ids.push(...tLeads(t),...tTeam(t));}const staff=ids.map(id=>data.find(e=>String(e.id)===String(id))).filter(Boolean);const visible=el.style.display;if(visible==='none'&&words.length)el.style.display='';const copy=el.cloneNode(true);copy.querySelectorAll('script,style,input,textarea,select,[hidden],[aria-hidden=true],.av').forEach(x=>x.remove());const t=tab===7?(el.innerText||''):(copy.textContent||'');const ok=!words.length||(!staff.some(e=>!empSearchVisible(e))&&(staff.length?staff.some(e=>searchRow(e,words,[t])):searchRow(null,words,[t])));
    el.style.display=ok?'':'none';if(ok)shown++});
   $('#tqn').style.display=(words.length&&total&&!shown)?'block':'none';
  };
@@ -2785,8 +2789,8 @@ function printProfile(){
  {const h0=pbHtml();askSal(w=>openPrint(NM(e),'Employee profile \u00b7 '+ymd(new Date()),w?h0:stripSalHtml(h0)))}
 }
 const tqW=()=>(TQ[tab]||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
-const tqKeep=r=>{const w=tqW();if(!w.length)return true;const t=String(r).replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').toLowerCase();return w.every(x=>t.includes(x))};
-const tqNote=()=>tqW().length?' \u00b7 Search: "'+(TQ[tab]||'').trim()+'"':'';
+const tqKeep=(row,e=null)=>searchRow(e,TQ[tab]||'',[String(row).replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')]);
+const tqNote=()=>tqW().length?' · Search applied':'';
 const rowCnt=h=>(String(h).match(/<tr>/g)||[]).length;
 const shiftTxt=()=>aShift.length?' \u00b7 '+aShift.map(x=>shiftName({shift:x})).join(' + ')+' shift':'';
 function otCalc(e,sd){const c=calc(e,pMonth);if(!sd)return c;let n=0,f=0,h=0;for(const d of sd){const x=otMin(rec(d,e.id),d);if(isWeekend(d))f+=x;else if(HOLIDAYS[d])h+=x;else n+=x}
@@ -2807,7 +2811,7 @@ function otPick(){
 function printOt(sd){
  if(!P.payroll)return;
  const cur=esc(pay.rules.cur);let tn=0,tf=0,th=0,ta=0;
- const rows=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep(e.no+' '+e.en+' '+(e.ar||''))).map(e=>({e,c:otCalc(e,sd)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
+ const rows=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep('',e)).map(e=>({e,c:otCalc(e,sd)})).filter(x=>x.c.otN||x.c.otF||x.c.otHol).map(({e,c})=>{tn+=c.otN;tf+=c.otF;th+=c.otHol;ta+=c.otAmt;
   const h=n=>n?(+n.toFixed(2)):'\u2014';
   return `<tr><td>${esc(e.no)}</td><td><b>${esc(TC(e.en))}</b></td><td class="r">${h(c.otN)}</td><td class="r">${h(c.otF)}</td><td class="r">${h(c.otHol)}</td><td class="r">${h(c.otN+c.otF+c.otHol)}</td><td class="r"><b>${money(c.otAmt)}</b></td></tr>`}).join('');
  const f=n=>+n.toFixed(2);
@@ -2825,37 +2829,37 @@ function printTab(){
  }else if(tab===1){
   if(aMode==='day'){
    const ATL=()=>(aMode==='day'?data.filter(e=>!hideInact(e,aDate)&&!attEx(e)):data.filter(e=>(!isOut(e)||monthHas(e,aMonth))&&!attEx(e))).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e)&&!attEx(e));
-   const rows=ATL().map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
-    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).filter(tqKeep).join('');
+   const rows=ATL().filter(e=>{const r=rec(aDate,e.id);return tqKeep([status(aDate,e,today)[0],r.in||'',r.out||''].join(' '),e)}).map(e=>{const r=rec(aDate,e.id),st=status(aDate,e,today)[0];
+    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${r.in==='NP'?'No punch':r.in||'\u2014'}</td><td>${r.out==='NP'?'No punch':r.out||'\u2014'}</td><td>${st||'\u2014'}</td></tr>`}).join('');
    openPrint('Attendance \u00b7 '+aDate,(HOLIDAYS[aDate]?holName(aDate)+' (public holiday)':isWeekend(aDate)?'Friday (weekend)':today)+' \u00b7 '+rowCnt(rows)+' employees'+fScope(1)+shiftTxt()+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>${rows}</table>`);
   }else{
    const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
    const ATL=()=>(aMode==='day'?data.filter(e=>!hideInact(e,aDate)&&!attEx(e)):data.filter(e=>(!isOut(e)||monthHas(e,aMonth))&&!attEx(e))).filter(e=>!aShift.length||aShift.includes(shiftOf(e))).filter(e=>fOk(1,e)&&!attEx(e));
-   const rows=ATL().map(e=>{let p=0,l=0,a=0,o=0;
+   const rows=ATL().filter(e=>tqKeep('',e)).map(e=>{let p=0,l=0,a=0,o=0;
     for(let i=1;i<=dim;i++){const d=aMonth+'-'+pad(i),r=rec(d,e.id);
      if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++}
-    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).filter(tqKeep).join('');
+    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${p}</td><td>${a}</td><td>${o?hm(o):'\u2014'}</td></tr>`}).join('');
    openPrint('Attendance \u00b7 '+monthLabel(aMonth),shiftNote()+'; Fridays and public holidays are off \u00b7 '+rowCnt(rows)+' employees'+fScope(1)+shiftTxt()+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Present</th><th>Absent</th><th>Overtime</th></tr>${rows}</table>`);
   }
  }else if(tab===2){
   if(lMode!=='balance'){
-   const list=lvFiltered().map(l=>`<tr><td><b>${esc(nm(l.emp))}</b></td><td>${TYPES[l.type]||l.type}</td><td>${l.from}</td><td>${l.to}</td><td>${leaveDays(l.from,l.to)}</td><td>${l.status}</td></tr>`).filter(tqKeep);
+   const list=lvFiltered().filter(l=>tqKeep([TYPES[l.type]||l.type,l.from,l.to,l.status].join(' '),data.find(e=>e.id===l.emp))).map(l=>`<tr><td><b>${esc(nm(l.emp))}</b></td><td>${TYPES[l.type]||l.type}</td><td>${l.from}</td><td>${l.to}</td><td>${leaveDays(l.from,l.to)}</td><td>${l.status}</td></tr>`);
    openPrint(lvLabel(),list.length+' record'+(list.length==1?'':'s')+tqNote()+' \u00b7 '+today,`<table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr>${rows}</table>`);
   }else{
-   const rows=staffList().map(e=>{const A=entitle(e.id,'annual'),S=entitle(e.id,'sick'),au=usedDays(e.id,'annual','Approved',lYear),su=usedDays(e.id,'sick','Approved',lYear);
-    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${CARRY[e.id]?'-':A}</td><td>${au}</td><td>${leftOf(e.id,'annual',lYear)}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).filter(tqKeep).join('');
+   const rows=staffList().filter(e=>tqKeep('',e)).map(e=>{const A=entitle(e.id,'annual'),S=entitle(e.id,'sick'),au=usedDays(e.id,'annual','Approved',lYear),su=usedDays(e.id,'sick','Approved',lYear);
+    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td>${CARRY[e.id]?'-':A}</td><td>${au}</td><td>${leftOf(e.id,'annual',lYear)}</td><td>${S}</td><td>${su}</td><td>${S-su}</td></tr>`}).join('');
    openPrint('Leave balances \u00b7 '+lYear,'Approved working days (Sat\u2013Thu) \u00b7 '+rowCnt(rows)+' employees'+tqNote(),`<table><tr><th>Employee</th><th>Employee ID</th><th>Annual ent.</th><th>Used</th><th>Left</th><th>Sick ent.</th><th>Used</th><th>Left</th></tr>${rows}</table>`);
   }
  }else if(tab===3){
   const rowP=e=>{const c=calc(e,pMonth);
    return `<tr><td><b>${esc(TC(e.en))}</b></td><td>${esc(e.no)}</td><td class="r">${money(c.basic)}</td><td class="r">${money(c.allow)}</td><td class="r">${money(c.ded)}</td><td class="r">\u2212${money(c.unpAmt)}</td><td class="r">\u2212${money(c.absAmt)}</td><td class="r"><b>${money(c.net)}</b></td></tr>`};
-  const PL=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep(rowP(e)));
+  const PL=payList().filter(e=>fOk(3,e)).filter(e=>tqKeep(rowP(e),e));
   const rows=PL.map(rowP).join('');
   const tot=PL.reduce((s,e)=>s+calc(e,pMonth).net,0);
   openPrint('Payroll \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+esc(pay.rules.cur)+' \u00b7 '+PL.length+' employees'+esc(fScope(3)+tqNote()),`<table><tr><th>Employee</th><th>Employee ID</th><th class="r">Basic</th><th class="r">Allow.</th><th class="r">Ded.</th><th class="r">Unpaid</th><th class="r">Absent</th><th class="r">Net</th></tr>${rows}<tr class="tot"><td colspan="7">Total net salaries</td><td class="r">${money(tot)} ${esc(pay.rules.cur)}</td></tr></table>`);
  }else if(tab===4){
   const list=tasks.filter(t=>tFilter==='all'||(tFilter==='done')===(t.status==='done')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
-  const rows=list.map(t=>`<tr><td><b>${esc(TC(t.title))}</b></td><td>${tLeads(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).filter(tqKeep).join('');
+  const rows=list.filter(t=>{const ids=[...tLeads(t),...tTeam(t)],extras=[t.title,t.due,t.status,(TS[t.status]||[])[0]];return !tqW().length||tqKeep(extras.join(' '))||ids.some(id=>tqKeep(extras.join(' '),data.find(e=>e.id===id)))}).map(t=>`<tr><td><b>${esc(TC(t.title))}</b></td><td>${tLeads(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${tTeam(t).map(id=>esc(nm(id))).filter(Boolean).join(', ')||'\u2014'}</td><td>${(TS[t.status]||[t.status])[0]}</td><td>${t.due||'\u2014'}</td></tr>`).join('');
   openPrint('Tasks',rowCnt(rows)+' task'+(rowCnt(rows)==1?'':'s')+' \u00b7 '+({open:'Open',done:'Done',all:'All'}[tFilter]||'')+tqNote()+' \u00b7 '+today,`<table><tr><th>Title</th><th>Leaders</th><th>Members</th><th>Status</th><th>Due</th></tr>${rows}</table>`);
  }else if(tab===5){
   const ym=today.slice(0,7);
@@ -3015,9 +3019,18 @@ const restSat=(e,d)=>REST_SAT.includes(String(e.no||'').trim())&&toDate(d).getDa
 const hasAttIn=(e,ym)=>cycDays(ym).some(d=>{const x=xlOf(e.id,d);if(x)return x!=='A';const r=rec(d,e.id);return !!(r&&r.in&&r.in!=='NP')});
 const payList=()=>data.filter(e=>!attEx(e)&&(!isOut(e)||hasAttIn(e,pMonth)));
 /* Shared employee search: every typed word must match somewhere in number, English name, Arabic name, title, department or team (any order, partial words, Arabic letter variants) */
-const nrm=x=>String(x==null?'':x).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u0622\u0623\u0625]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim();
-const empHay=e=>nrm([e.no,e.en,e.ar,e.title,e.dept,e.team].join(' '));
-const empMatch=(e,q)=>{const t=nrm(q).split(' ').filter(Boolean);if(!t.length)return true;const h=empHay(e);return t.every(w=>h.includes(w))};
+const nrm=x=>String(x==null?'':x).normalize('NFKC').toLowerCase().replace(/[٠-٩۰-۹]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.includes(d)?'٠١٢٣٤٥٦٧٨٩'.indexOf(d):'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u0622\u0623\u0625]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim();
+const empSearchVisible=e=>!!(session&&me&&!window.__instOn&&!window.__instP&&(P.admin||me.approved===true)&&e&&nxOk(e)&&!attEx(e)&&(!P.self||String(myEmp()?.id)===String(e.id)));
+ const [empAliases,empAliasReverse]=(()=>{const a={egyptian:'مصري مصر',egypt:'مصر مصري',kuwaiti:'كويتي الكويت',indian:'هندي الهند',pakistani:'باكستاني باكستان',filipino:'فلبيني الفلبين',bangladeshi:'بنغلاديشي بنغلاديش',welder:'لحام',electrician:'كهربائي',mechanic:'ميكانيكي',driver:'سائق',active:'نشط',inactive:'غيرنشط',terminated:'منتهي الخدمة',resigned:'مستقيل','on leave':'في إجازة','late from leave':'متأخر عن العودة'};return [a,Object.fromEntries(Object.entries(a).flatMap(([k,v])=>[...new Set([nrm(v),...nrm(v).split(' ')])].filter(w=>!['في','عن','من','الخدمه','العوده'].includes(w)).map(w=>[w,k])))]})();
+const searchTokens=q=>nrm(q).replace(/غير نشط/g,'غيرنشط').split(' ').filter(Boolean);
+const searchableValue=x=>{const raw=String(x??'').trim(),k=nrm(raw).replace(/غير نشط/g,'غيرنشط');if(!k)return '';const exact=empAliases[k]||empAliasReverse[k]||'';let translated='';try{translated=I18N.dict.ar?.[raw]||I18N.dict.ar?.[TC(raw)]||''}catch(_){}return nrm([raw,exact,translated].join(' ')).replace(/غير نشط/g,'غيرنشط')};
+const empHay=(e,mode='list')=>{if(!empSearchVisible(e))return '';const placement=asgList(e).flatMap(a=>[a.dept,a.team]);const values=[e.no,e.en,e.ar,e.title,e.nat,stTxt(e),...placement,shiftName(e)];if((mode==='global'||mode==='employees')&&P.owner)values.push(e.email,e.phone,e.civil,e.civilExp,e.hire,e.termDate,e.noticeEnd);return values.map(searchableValue).filter(Boolean).join(' ')};
+const searchMatches=(hay,t)=>t.every(w=>['active','inactive','نشط','غيرنشط'].includes(w)||w.includes('@')?hay.split(' ').includes(w):hay.includes(w));
+const empWords=(e,t,mode)=>empSearchVisible(e)&&searchMatches(empHay(e,mode),t);
+const searchRow=(e,q,extra=[],mode)=>{const t=Array.isArray(q)?q:searchTokens(q);if(!t.length)return true;if(e&&!empSearchVisible(e))return false;return searchMatches([e?empHay(e,mode):'',...extra.map(searchableValue)].join(' '),t)};
+const rankEmp=(list,query)=>{const k=nrm(query);return /^[a-z0-9-]+$/.test(k)?list.sort((a,b)=>Number(nrm(b.no)===k)-Number(nrm(a.no)===k)):list};
+const empByVisibleNo=no=>{const k=nrm(no);if(!k)return null;const a=data.filter(e=>nrm(e.no)===k);return a.length===1&&empSearchVisible(a[0])?a[0]:null};
+const empMatch=(e,q)=>empWords(e,searchTokens(q));
 
 /* department / team / job title filters for Attendance (tab 1) and Payroll (tab 3), same options as Reports */
 const fil={1:{d:[],t:[],j:[]},3:{d:[],t:[],j:[]},5:{d:[],t:[],j:[]}};
@@ -3303,7 +3316,7 @@ function renderAtt(){
     else if(r.in&&r.in!=='NP'){p++;o+=otMin(r,d)}
     else if(!isOff(d)&&d<today&&!onLeaveOn(e,d))a++;
    }
-   return `<tr><td><b>${esc(TC(e.en))}</b><small>${shiftName(e)}</small></td><td>${p}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
+   return `<tr data-id="${esc(e.id)}"><td><b>${esc(NM(e))}</b><small>${shiftName(e)}</small></td><td>${p}</td><td>${a}</td><td>${o?hm(o):'—'}</td></tr>`}).join('');
   h+=`<div class="dnav"><button data-mstep="-1" aria-label="Previous month">‹</button><input type="month" id="am" value="${aMonth}"><button data-mstep="1" aria-label="Next month">›</button></div>`;
   h+=list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Absent</th><th>OT</th></tr>${rows}</table>
   <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend. The "No punch" option explicitly marks that there is no check-in or check-out punch: a no-punch check-in counts as absent and gives no worked hours or overtime; a no-punch check-out counts as No check-out and is not nagged about in the missing check-out banner.</div>`:'<div class="empty">No active employees.</div>';
@@ -3767,7 +3780,7 @@ function lvEmpOk(e){if(!e)return false;const F=lov,asg=lvAsg(e);
  if(F.proj&&!asg.some(a=>a.d===F.proj))return false;
  if(F.team&&!asg.some(a=>a.t===F.team))return false;
  if(F.title&&(e.title||'')!==F.title)return false;
- if(F.q){const k=F.q.toLowerCase();if(![e.no,e.ar,e.en,e.title].join(' ').toLowerCase().includes(k))return false}
+ if(F.q&&!empMatch(e,F.q))return false;
  return true}
 function lvScope(){const H=hidIds(),em=Object.fromEntries(data.map(e=>[e.id,e]));return leaves.filter(l=>!H.has(l.emp)&&lvEmpOk(em[l.emp]))}
 function lvKindMap(){const t=ymd(new Date()),od=new Set(overdueList().map(x=>x.o.l.id));return l=>l.status==='Pending'?'pending':l.status==='Rejected'?'rejected':od.has(l.id)?'overdue':(l.from<=t&&l.to>=t)?'now':l.from>t?'later':'ended'}
@@ -3781,7 +3794,7 @@ function lvFilterBar(){
  const em=data.filter(e=>!hidIds().has(e.id));
  const pr=new Set(),tm=new Set(),ti=new Set();em.forEach(e=>{lvAsg(e).forEach(a=>{if(a.d)pr.add(a.d);if(a.t)tm.add(a.t)});if(e.title)ti.add(e.title)});
  const sel=(k,lab,set)=>`<select data-lflt="${k}" aria-label="${lab}"><option value="">${lab}: all</option>${[...set].sort((x,y)=>x.localeCompare(y)).map(v=>`<option${lov[k]===v?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
- return `<div class="lvflt"><input type="search" data-lflt="q" placeholder="Name or number" value="${esc(lov.q)}">${sel('proj','Project',pr)}${sel('team','Team',tm)}${sel('title','Title',ti)}</div>`}
+ return `<div class="lvflt"><input type="search" data-lflt="q" placeholder="Search employee details" value="${esc(lov.q)}">${sel('proj','Project',pr)}${sel('team','Team',tm)}${sel('title','Title',ti)}</div>`}
 function lvPeriodBar(){
  const canNew=!!(P.edit||myEmp()),canXl=!!(P.edit||P.approve);
  const items=(P.owner?`<button type="button" data-limp="1">Import leave (Excel)</button>`:'')+(LFC&&LFC.owner&&LFC.up&&P.owner?`<button type="button" data-lfb="1">Bulk attach signed forms</button>`:'')+(P.owner?`<button type="button" data-perm="1">Time permissions</button>`:'');
@@ -3912,7 +3925,7 @@ function openLeave(){
  const f=$('#lf'),m0=myEmp(),list=P.edit?staffList():(m0?[m0]:[]);
  if(!list.length){alert(P.edit?'Add an active employee first.':'Link your Employee ID first (My employee card).');return}
  const es=f.elements.emp,qi=$('#empqi'),qk=$('#empqk'),qb=$('#empq');
- const fill=q=>{q=(q||'').trim();const selected=es.value,m=list.filter(e=>empMatch(e,q));
+ const fill=q=>{q=(q||'').trim();const selected=es.value,m=rankEmp(list.filter(e=>empMatch(e,q)),q);
   es.innerHTML=m.map(e=>`<option value="${esc(e.id)}">${esc(TC(e.en))} (${esc(e.no)})</option>`).join('');
   if(m.length){const ex=m.find(e=>String(e.no).toLowerCase()===q.toLowerCase());es.value=(ex||m.find(e=>e.id===selected)||m[0]).id}
   es.size=Math.min(5,Math.max(2,m.length))};
@@ -4713,7 +4726,7 @@ function openTask(id){
  if(!t&&!P.att)return;
  {const L=new Set(t?tLeads(t):[]),M=new Set(t?tTeam(t):[]),pool=staffList().slice();
   [...L,...M].forEach(id=>{const c=data.find(x=>x.id===id);if(c&&!pool.includes(c))pool.push(c)});
-  const box=(set,dis)=>pool.map(e=>`<label data-s="${esc(empHay(e))}"><input type="checkbox" value="${esc(e.id)}" ${set.has(e.id)?'checked':''} ${dis&&L.has(e.id)?'disabled':''}> ${esc(TC(e.en))} (${esc(e.no)})</label>`).join('')||'<small>No employees.</small>';
+  const box=(set,dis)=>pool.map(e=>`<label data-esi="${esc(e.id)}"><input type="checkbox" value="${esc(e.id)}" ${set.has(e.id)?'checked':''} ${dis&&L.has(e.id)?'disabled':''}> ${esc(TC(e.en))} (${esc(e.no)})</label>`).join('')||'<small>No employees.</small>';
   $('#tlead').innerHTML=box(L,false);$('#tmem').innerHTML=box(M,true);$('#tlsr').value='';$('#tmsr').value='';}
  f.elements.title.value=t?t.title:'';
  f.elements.due.value=t?t.due:addDays(7);
@@ -4757,7 +4770,7 @@ function viewTask(id){
  };
 }
 $('#tlead').addEventListener('change',()=>{const L=new Set([...document.querySelectorAll('#tlead input:checked')].map(x=>x.value));document.querySelectorAll('#tmem input').forEach(x=>{x.disabled=L.has(x.value);if(x.disabled)x.checked=false})});
-[['tlsr','tlead'],['tmsr','tmem']].forEach(([i,b])=>$('#'+i).addEventListener('input',()=>{const t=nrm($('#'+i).value).split(' ').filter(Boolean);document.querySelectorAll('#'+b+' label').forEach(l=>{l.style.display=t.every(w=>(l.dataset.s||'').includes(w))?'':'none'})}));
+[['tlsr','tlead'],['tmsr','tmem']].forEach(([i,b])=>$('#'+i).addEventListener('input',()=>{const t=searchTokens($('#'+i).value);document.querySelectorAll('#'+b+' label').forEach(l=>{l.style.display=!t.length||empWords(data.find(e=>String(e.id)===l.dataset.esi),t)?'':'none'})}));
 $('#tcancel').onclick=closeTask;
 $('#tsheet').onclick=e=>{if(e.target.id=='tsheet')closeTask()};
 document.addEventListener('change',async e=>{
@@ -5389,20 +5402,21 @@ function printOrg(list){
  openPrint('Org chart',fScopeTxt(5)+' \u00b7 '+ymd(new Date()),ORG_CSS+orgTreeHtml(T),'landscape');
  orgFit();
 }
-function pickEmp(title,cb){
+function pickEmp(title,cb,scope=null){
  const old=document.getElementById('pickov');if(old)old.remove();
- const L=staffListAll().slice().sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+ const L=(scope||staffListAll()).filter(empSearchVisible).slice().sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
  const o=document.createElement('div');o.id='pickov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:flex-end;justify-content:center;padding:12px';
- o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:440px;border-radius:16px;padding:14px;max-height:80vh;display:flex;flex-direction:column"><div style="font-weight:700;margin-bottom:8px">'+esc(title)+'</div><div style="display:flex;gap:8px"><input id="pkq" type="text" inputmode="text" placeholder="Type name or employee number" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="pkk" style="flex:none;padding:10px 12px">ABC</button></div><div id="pkl" style="overflow:auto;margin:8px 0;flex:1"></div><button type="button" id="pkx" style="padding:12px;border-radius:10px">Cancel</button></div>';
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:440px;border-radius:16px;padding:14px;max-height:80vh;display:flex;flex-direction:column"><div style="font-weight:700;margin-bottom:8px">'+esc(title)+'</div><div style="display:flex;gap:8px"><input id="pkq" type="text" inputmode="text" placeholder="Search employee details" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="pkk" style="flex:none;padding:10px 12px">ABC</button></div><div id="pkl" style="overflow:auto;margin:8px 0;flex:1"></div><button type="button" id="pkx" style="padding:12px;border-radius:10px">Cancel</button></div>';
  document.body.appendChild(o);
  const q=o.querySelector('#pkq'),lst=o.querySelector('#pkl'),cnt=document.createElement('small');cnt.className='bl';cnt.style.cssText='margin:6px 0 2px';lst.parentNode.insertBefore(cnt,lst);
- const fill=()=>{const m=L.filter(e=>empMatch(e,q.value)).slice(0,300);
+ const fill=()=>{const m=rankEmp(L.filter(e=>empMatch(e,q.value)),q.value).slice(0,300);
   lst.innerHTML=m.length?m.map(e=>`<div class="klrow" data-pk="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(TC(e.title||''))}</small></span></div>`).join(''):'<div class="empty">No match.</div>';cnt.textContent=m.length+' of '+L.length+' employees'};
  q.oninput=fill;fill();
  o.querySelector('#pkk').onclick=()=>{const n=q.inputMode==='numeric';q.inputMode=n?'text':'numeric';o.querySelector('#pkk').textContent=n?'123':'ABC';q.blur();q.focus()};
  o.querySelector('#pkx').onclick=()=>o.remove();
  o.onclick=ev=>{const r=ev.target.closest('[data-pk]');if(r){o.remove();cb(r.dataset.pk)}else if(ev.target===o)o.remove()};
 }
+function bindEmpPick(host,button,input,scope=null){const b=host.querySelector(button),f=host.querySelector(input);if(!b||!f)return;b.onclick=()=>pickEmp('Find employee',id=>{const e=data.find(x=>x.id===id);if(!f.isConnected||!empSearchVisible(e))return;f.value=e.no;f.dispatchEvent(new Event('input',{bubbles:true}));f.focus()},scope);}
 function orgEdit(list){
  if(!(P.owner||isEVP()))return;
  const T=orgTree(list);
@@ -5703,7 +5717,7 @@ $('#main').addEventListener('click',e=>{
  else if(b.dataset.imp){if(!P.owner)return;const f=$('#impf');if(f)f.click()}
 });
 $('#main').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pmode]');if(b&&b.closest('.pmode')){rPay=b.dataset.pmode==='day'?'day':'month';try{localStorage.setItem('staffmanager.paymode',rPay)}catch(x){}render()}});
-$('#main').addEventListener('click',e=>{if(tab!==5)return;const quick=e.target.closest&&e.target.closest('[data-dq]');if(quick){const k=quick.dataset.dq;if(k==='pdf'){printTab()}else if(k==='find'){tab=0;q='';resOnly=false;render();const search=$('#q');if(search)search.focus()}else if(k==='tasks'){if(!kHas(rList,'tasks')){rList=kTog(rList,'tasks','');render()}const panel=$('#dash-open-tasks');if(panel){panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'})}}else if(k==='reset'){fil[5].d=[];fil[5].t=[];fil[5].j=[];render()}return}const b=e.target.closest&&e.target.closest('[data-klist]');if(!b||e.target.closest('[data-pmode]'))return;rList=kTog(rList,b.dataset.klist,'');render()});
+$('#main').addEventListener('click',e=>{if(tab!==5)return;const quick=e.target.closest&&e.target.closest('[data-dq]');if(quick){const k=quick.dataset.dq;if(k==='pdf'){printTab()}else if(k==='find'){pickEmp('Find employee',id=>{if(staffList().filter(e=>fOk(5,e)).some(e=>e.id===id&&empSearchVisible(e)))openProf(id)},staffList().filter(e=>fOk(5,e)))}else if(k==='tasks'){if(!kHas(rList,'tasks')){rList=kTog(rList,'tasks','');render()}const panel=$('#dash-open-tasks');if(panel){panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'})}}else if(k==='reset'){fil[5].d=[];fil[5].t=[];fil[5].j=[];render()}return}const b=e.target.closest&&e.target.closest('[data-klist]');if(!b||e.target.closest('[data-pmode]'))return;rList=kTog(rList,b.dataset.klist,'');render()});
 $('#main').addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-filclr]');if(c&&fil[tab]){fil[tab]={d:[],t:[],j:[]};render()}});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-klemp]');if(b)openProf(b.dataset.klemp)});
 $('#main').addEventListener('click',e=>{if(tab!==5)return;const b=e.target.closest&&e.target.closest('[data-kltask]');if(!b)return;tab=4;render();viewTask(b.dataset.kltask)});
@@ -6433,18 +6447,18 @@ $('#ref').onclick=async()=>{
  b.onclick=open;window.__applyTheme=apply}
 {const ov=$('#schov'),inp=$('#schi'),res=$('#schr');
  const grp=(t,inner)=>inner?`<section class="arow gw-search-group"><h3>${t}</h3>${inner}</section>`:'';
- const run=()=>{const q=inp.value.trim().toLowerCase();res.innerHTML='';if(q.length<2)return;
+ const run=()=>{const q=nrm(inp.value),words=searchTokens(q);res.innerHTML='';if(q.length<2)return;
   let h='';
   const dig=/^\d+$/.test(q),nn=x=>String(x||'').replace(/^0+/,''),dd=x=>String(x||'').replace(/\D/g,'');
-  const em=(dig?data.filter(e=>!attEx(e)&&((nn(e.no)&&nn(e.no).startsWith(nn(q)))||(q.length>=8&&(dd(e.phone).includes(q)||dd(e.civil).includes(q))))).sort((a,b)=>(nn(a.no)===nn(q)?0:1)-(nn(b.no)===nn(q)?0:1)||nn(a.no).length-nn(b.no).length):data.filter(e=>!attEx(e)&&(empMatch(e,q)||[e.phone,e.civil].join(' ').toLowerCase().includes(q)))).slice(0,12);
+  const em=rankEmp(data.filter(e=>empSearchVisible(e)&&(dig?((nn(e.no)&&nn(e.no).startsWith(nn(q)))||(P.owner&&q.length>=8&&[e.phone,e.civil].some(x=>dd(x).includes(q)))):empWords(e,words,'global'))),q).slice(0,12);
   h+=grp('Employees',em.map(e=>`<div class="klrow" data-semp="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}${e.title?' \u00b7 '+esc(TC(e.title)):''}</small></span><small class="bl">${esc(e.status||'')}</small></div>`).join(''));
   const emps=Object.fromEntries(data.map(e=>[e.id,e]));
-  const lv=leaves.filter(l=>{const e=emps[l.emp];if(e&&attEx(e))return false;return (((e?e.en+' '+e.no:'')+' '+(TYPES[l.type]||l.type)+' '+l.from+' '+l.to+' '+l.status).toLowerCase()).includes(q)}).slice(0,6);
+  const lv=allow(2)?leaves.filter(l=>{const e=emps[l.emp];return empSearchVisible(e)&&(P.edit||P.approve||e.id===myEmp()?.id)&&searchRow(e,words,[TYPES[l.type]||l.type,l.from,l.to,l.status])}).slice(0,6):[];
   h+=grp('Leaves',lv.map(l=>{const e=emps[l.emp]||{en:'?',no:''};return `<div class="klrow" data-slv="${l.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${l.from} \u2192 ${l.to}</small></span><small class="bl">${esc(l.status)}</small></div>`}).join(''));
-  if(/[\d-]/.test(q)){const days=Object.keys(att).filter(d=>d.includes(q)).sort().slice(-6);
+  if(allow(1)&&/[\d-]/.test(q)){const days=Object.keys(att).filter(d=>d.includes(q)).sort().slice(-6);
    h+=grp('Attendance',days.map(d=>{const n=Object.values(att[d]).filter(r=>r.in&&r.in!=='NP').length;return `<div class="klrow" data-satt="${d}"><span><b>${d}</b> <small class="bl">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][toDate(d).getDay()]}</small></span><small class="bl">${n} present</small></div>`}).join(''));}
   if(P.payroll){const ym=ymd(new Date()).slice(0,7),cur=esc(pay.rules.cur);
-   const pl=data.filter(e=>!attEx(e)&&pay.emp[e.id]&&[e.en,e.no].join(' ').toLowerCase().includes(q)).slice(0,6);
+   const pl=data.filter(e=>pay.emp[e.id]&&empWords(e,words)).slice(0,6);
    h+=grp('Payroll \u00b7 '+monthLabel(ym),pl.map(e=>`<div class="klrow" data-spay="${e.id}"><span><b>${esc(NM(e))}</b> <small class="bl">${esc(e.no)}</small></span><small class="bl">net ${money(calc(e,ym).net)} ${cur}</small></div>`).join(''));}
   res.innerHTML=h||'<div class="arow"><small class="bl">No matches.</small></div>'};
  inp.oninput=run;
@@ -6707,9 +6721,9 @@ function renderGate(){
  if(!VP)vpLoad();
  if(gpAct){renderGpAct();return}
  const R=gpRows(),isLeft=r=>r.e&&/^(Resigned|Terminated|Inactive)$/.test(r.e.status)&&!inNotice(r.e),cnt={all:0,valid:0,soon:0,expired:0,none:0,left:0},ql=gpQ.trim().toLowerCase();
- const gpIn=r=>gpEmp?String(r.g.emp_no)===gpEmp:(!ql||((r.e?r.e.en+' '+(r.e.ar||'')+' '+r.e.no+' '+(r.e.title||''):r.nm+' '+r.g.emp_no)+' '+(r.g.gp_no||'')+' '+r.a).toLowerCase().includes(ql));
+ const gpIn=r=>gpEmp?String(r.g.emp_no)===gpEmp:searchRow(r.e,ql,[r.g.gp_no,r.a,!r.e?r.nm:'',!r.e?r.g.emp_no:'']);
  const gpD=r=>r.g.gp_expiry?Math.round((toDate(r.g.gp_expiry)-toDate(ymd(new Date())))/864e5):9999;cnt.w7=0;cnt.w30=0;R.filter(gpIn).forEach(r=>{cnt.all++;cnt[r.st]++;if(isLeft(r))cnt.left++;if(r.st==='soon'&&!isLeft(r)){const d=gpD(r);if(d>=0&&d<=7)cnt.w7++;else if(d>7&&d<=30)cnt.w30++}});
- const L=R.filter(r=>kAny(gpF,k=>k==='left'?isLeft(r):k==='w7'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>=0&&gpD(r)<=7):k==='w30'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>7&&gpD(r)<=30):r.st===k)&&(gpEmp?String(r.g.emp_no)===gpEmp:(!ql||((r.e?r.e.en+' '+(r.e.ar||'')+' '+r.e.no+' '+(r.e.title||''):r.nm+' '+r.g.emp_no)+' '+(r.g.gp_no||'')+' '+r.a).toLowerCase().includes(ql))));
+ const L=R.filter(r=>kAny(gpF,k=>k==='left'?isLeft(r):k==='w7'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>=0&&gpD(r)<=7):k==='w30'?(r.st==='soon'&&!isLeft(r)&&gpD(r)>7&&gpD(r)<=30):r.st===k)&&gpIn(r));
  L.sort((a,b)=>({expired:0,soon:1,none:2,valid:3}[a.st]-{expired:0,soon:1,none:2,valid:3}[b.st])||String(a.g.gp_expiry||'9').localeCompare(String(b.g.gp_expiry||'9')));window.__gpL=L;
  const kp=(lab,v,sub,go)=>`<button type="button" class="kpi sk${kHas(gpF,go)?' sel':''}" data-gpf="${go}" style="text-align:left"><small>${lab}</small><b>${v}</b><em>${sub}</em></button>`;
  let h=gpErr?`<div class="rban" style="cursor:default">Could not load: ${esc(gpErr)}</div>`:'';
@@ -6972,7 +6986,7 @@ function renderCustody(){
  if(cuView){renderCuDetail();return}
  if(P.owner&&cuTab!=='list'){renderLedger();return}
  const ql=cuQ.trim().toLowerCase();
- const L=CU.filter(c=>(cuT==='all'||c.type===cuT)&&(cuS==='all'||c.status===cuS)&&(!cuP||c.project===cuP)&&(!cuE||c.emp_no===cuE)&&(!ql||(c.number+' '+cuName(c.emp_no)+' '+c.project).toLowerCase().includes(ql)));
+ const L=CU.filter(c=>(cuT==='all'||c.type===cuT)&&(cuS==='all'||c.status===cuS)&&(!cuP||c.project===cuP)&&(!cuE||c.emp_no===cuE)&&searchRow(cuEmp(c.emp_no),ql,[c.number,!cuEmp(c.emp_no)?cuName(c.emp_no):'',c.project]));
  const projs=[...new Set(CU.map(c=>c.project).filter(Boolean))].sort(),emps=[...new Set(CU.map(c=>c.emp_no))].sort((a,b)=>cuName(a).localeCompare(cuName(b)));
  const given=L.reduce((t,c)=>t+Number(c.amount),0),spent=L.reduce((t,c)=>t+cuSpent(c),0);
  const sel=(id,v,opts)=>`<select id="${id}" style="margin-top:6px">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
@@ -7093,7 +7107,7 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const clMon=m=>MON[+m.slice(5,7)-1]+' '+m.slice(0,4);
 function cuTabsHtml(){if(!P.owner)return '';const t=(k,l)=>`<button type="button" data-cu="t_${k}" style="flex:1;min-width:0;${cuTab===k?'background:#0f6b57;color:#fff;border-color:#0f6b57':''}">${l}</button>`;return `<div class="row lrow" style="margin:0 0 8px">${t('list','Petty cash')}${t('ledger','Ledger')}${t('dash','Dashboard')}</div>`}
 function clStaff(x){if(!x.staff_name&&!x.file_no)return '';const e=x.emp_id?data.find(z=>z.id===x.emp_id):null;if(e)return `<span data-pe="${esc(e.id)}" style="text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(e))}</span>`;return esc((x.staff_name||'').trim())+(x.file_no?' ('+esc(String(x.file_no).replace(/^0+/,''))+')':'')}
-function clFilter(){const q=clQ.trim().toLowerCase();return CL.filter(x=>(!clYr||x.m.slice(0,4)===clYr)&&(!clAcc||x.account_name===clAcc)&&(!clPrj||x.project===clPrj)&&(!clFlg||(clFlg==='any'?!!x.flags:(x.flags||'').includes(clFlg)))&&(!q||((x.code||'')+' '+(x.account_name||'')+' '+(x.description||'')+' '+(x.inv_no||'')+' '+(x.staff_name||'')+' '+(x.file_no||'')).toLowerCase().includes(q)))}
+function clFilter(){const q=clQ.trim();return CL.filter(x=>(!clYr||x.m.slice(0,4)===clYr)&&(!clAcc||x.account_name===clAcc)&&(!clPrj||x.project===clPrj)&&(!clFlg||(clFlg==='any'?!!x.flags:(x.flags||'').includes(clFlg)))&&searchRow(x.emp_id?data.find(e=>String(e.id)===String(x.emp_id)):empByVisibleNo(x.file_no),q,[x.code,x.account_name,x.description,x.inv_no,x.staff_name,x.file_no]))}
 const clSel=(id,v,opts)=>`<select id="${id}" style="margin-top:6px">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
 const clShort=p=>String(p||'').replace(/^FAB - /,'').replace(/ Contract SE\/\d+\/\d+$/,'').slice(0,34);
 function renderLedger(){
@@ -7696,7 +7710,7 @@ function hbHandover(R){
   if(tgt)used.add(hbRoomKey(tgt.b));
   out.moves.push({fk,t:lbl(fk),p,ind,tgt:tgt?tgt.b:null})});
  return out}
-const hbSearchOk=r=>{const q=hbQ.trim().toLowerCase();return !q||[r.b.building,r.b.floor,r.b.flat,r.b.room,r.b.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')+' '+(r.e.title||'')+' '+(r.e.dept||'')):r.b.sheet_name,r.b.remarks,r.b.sheet_project].join(' ').toLowerCase().includes(q)};
+const hbSearchOk=r=>searchRow(r.e,hbQ,[r.b.building,r.b.floor,r.b.flat,r.b.room,!r.e?r.b.emp_no:'',!r.e?r.b.sheet_name:'',r.b.remarks,r.b.sheet_project]);
 const hbInB=r=>(!hbB||r.b.building===hbB)&&hbPhas(hbP,hbProj(r))&&hbSearchOk(r);
 function hbExtraKpis(R){
  const RR=R.filter(hbInB),rm=new Map();
@@ -7802,7 +7816,7 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
  <label>Out date</label><input id="hbe_o" value="${esc(b.out_date)}" autocomplete="off"><label>In date</label><input id="hbe_i" value="${esc(b.in_date)}" autocomplete="off"><label>Remarks</label><input id="hbe_m" value="${esc(b.remarks)}" autocomplete="off">
  ${isNew?'':`<label>Accommodation project</label><select id="hbe_p"><option value="">Follow the employee</option>${hbProjOpts().map(p=>`<option value="${esc(p)}"${(hbOv(b,b.emp_no?hfEmp(b.emp_no):null)&&hbPM(b.proj_override)===p)?' selected':''}>${esc(p)}</option>`).join('')}</select><div style="font-size:12px;color:var(--mute,#778);margin-top:4px">Changes the bed only. The employee record is not changed. If the employee's project changes later, the bed follows the employee again.</div><button type="button" class="sec" id="hbe_pf" style="margin-top:6px">Apply to whole flat</button>`}
  <div class="row lrow" style="margin-top:12px;gap:8px"><button type="button" class="sec" id="hbe_c">Cancel</button>${isNew?'':(b.emp_no?'<button type="button" class="sec" id="hbe_rm">Remove person</button>':'')+'<button type="button" class="del" id="hbe_d" style="font-size:11px;padding:6px 8px">Delete bed slot</button>'}<span style="flex:1"></span><button type="button" class="save" id="hbe_s">Save</button></div>`);
- const g=i=>o.querySelector('#'+i).value.trim(),nm=()=>{const e=hfEmp(g('hbe_n'));o.querySelector('#hbe_nm').textContent=g('hbe_n')?(e?NM(e)+' \u00b7 '+stTxt(e):'Not in the staff list'):''};nm();o.querySelector('#hbe_n').oninput=nm;
+ const g=i=>o.querySelector('#'+i).value.trim(),nm=()=>{const e=hfEmp(g('hbe_n'));o.querySelector('#hbe_nm').textContent=g('hbe_n')?(e?NM(e)+' \u00b7 '+stTxt(e):'Not in the staff list'):''};nm();o.querySelector('#hbe_n').oninput=nm;const hbPick=document.createElement('button');hbPick.type='button';hbPick.className='sec';hbPick.id='hbe-pick';hbPick.textContent='Find employee';o.querySelector('#hbe_n').after(hbPick);bindEmpPick(o,'#hbe-pick','#hbe_n',data);
  let BT=null;const btBox=o.querySelector('#hbe_bt');
  if(btBox){const wasSingle=hbIsSingle(b);BT=wasSingle?'SINGLE':(b.emp_no?'SHARED':'EMPTY');
   const paint=()=>btBox.querySelectorAll('[data-bt]').forEach(x=>{const on=x.dataset.bt===BT;x.style.background=on?'#0f6b57':'#fff';x.style.color=on?'#fff':'#0f6b57'});
@@ -7975,10 +7989,10 @@ function renderFleet(){
  if(!P.fl){$('#main').innerHTML='<div class="empty">Fleet is limited to the owner, the Fleet officer and project managers.</div>';return}
  if(!FV){fvLoad();$('#main').innerHTML='<div class="empty">Loading fleet\u2026</div>';return}
  const R=fvRows('vehicle'),F=fvRows('fuelcard'),cnt={all:0,exp:0,soon:0,left:0,pool:0},ql=fvQ.trim().toLowerCase();
- const fvIn=r=>(!fvC||r.v.company===fvC)&&(!ql||[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,r.v.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')):r.v.assigned_to,r.v.project,r.v.ivms_status].join(' ').toLowerCase().includes(ql));
+ const fvIn=r=>(!fvC||r.v.company===fvC)&&searchRow(r.e,ql,[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,!r.e?r.v.emp_no:'',!r.e?r.v.assigned_to:'',r.v.project,r.v.ivms_status]);
  R.filter(fvIn).forEach(r=>{cnt.all++;if(r.rexp||r.cexp)cnt.exp++;if(r.rsoon||r.csoon)cnt.soon++;if(r.left)cnt.left++;if(r.pool)cnt.pool++});
  const comps=[...new Set(R.map(r=>r.v.company).filter(Boolean))].sort();
- const L=R.filter(r=>(!fvC||r.v.company===fvC)&&kAny(fvF,k=>k==='exp'?(r.rexp||r.cexp):k==='soon'?(r.rsoon||r.csoon):k==='left'?r.left:k==='pool'?r.pool:true)&&(!ql||[r.v.kt_no,r.v.vehicle_type,r.v.company,r.v.sticker_no,r.v.alfa_tap,r.v.emp_no,r.e?(r.e.en+' '+(r.e.ar||'')):r.v.assigned_to,r.v.project,r.v.ivms_status].join(' ').toLowerCase().includes(ql)));
+ const L=R.filter(r=>(!fvC||r.v.company===fvC)&&kAny(fvF,k=>k==='exp'?(r.rexp||r.cexp):k==='soon'?(r.rsoon||r.csoon):k==='left'?r.left:k==='pool'?r.pool:true)&&fvIn(r));
  let h=fvErr?`<div class="rban" style="cursor:default">Could not load: ${esc(fvErr)}</div>`:'';
  h+=`<div class="grid">${hfKp('Vehicles',cnt.all,'in this list','data-fvf','all')}${hfKp('Expired',cnt.exp,'registration or contract','data-fvf','exp')}${hfKp('Expiring',cnt.soon,'within 30 days','data-fvf','soon')}${hfKp('Left, still assigned',cnt.left,'check with HR','data-fvf','left')}${hfKp('Pool',cnt.pool,'no employee','data-fvf','pool')}</div>`;
  h+=`<input type="search" class="search" id="fvq" data-fvq="1" placeholder="Plate, name, Employee ID, company" value="${esc(fvQ)}" autocomplete="off">`;
@@ -8006,7 +8020,7 @@ function renderFleet(){
 function fvEdit(id){if(!P.flEdit)return;const isNew=id==null,v=isNew?{kind:'vehicle',kt_no:'',sticker_no:'',alfa_tap:'',fuel_card:'',vehicle_type:'',vehicle_year:'',reg_expiry:'',company:'',received_date:'',monthly_rental:'',contract_expiry:'',assigned_to:'',emp_no:'',project:'',ivms_status:''}:(FV||[]).find(x=>String(x.id)===String(id));if(!v)return;
  const F=[['kt_no','Vehicle KT#'],['sticker_no','Sticker#'],['alfa_tap','Alfa Tap#'],['fuel_card','Fuel card amount (Ltr.)'],['vehicle_type','Vehicle type'],['vehicle_year','Vehicle year'],['reg_expiry','Registration expiry (yyyy-mm-dd)'],['company','Company'],['received_date','Received date (yyyy-mm-dd)'],['monthly_rental','Monthly rental'],['contract_expiry','Rental contract expiry (yyyy-mm-dd)'],['project','Project / Dept'],['ivms_status','IVMS status']];
  const o=hfModal('fvedit',`<h3 class="gw-sheet-heading" style="margin:0 0 2px">${isNew?'Add vehicle':(v.kind==='fuelcard'?'Edit fuel card':'Edit vehicle')}</h3><div style="margin-bottom:8px"></div>`+F.map(f=>`<label>${f[1]}</label><input data-f="${f[0]}" value="${esc(v[f[0]]||'')}" autocomplete="off">`).join('')+`<label>Employee ID (empty = pool vehicle)</label><input id="fve_n" value="${esc(v.emp_no||'')}" inputmode="numeric" autocomplete="off"><div id="fve_nm" style="font-size:12px;color:var(--mute,#778);min-height:16px"></div><label>Assigned to (name, only if not in the app)</label><input id="fve_a" value="${esc(v.assigned_to||'')}" autocomplete="off"><div class="row lrow" style="margin-top:12px;gap:8px"><button type="button" class="sec" id="fve_c">Cancel</button>${isNew?'':'<button type="button" class="del" id="fve_d">Delete</button>'}<span style="flex:1"></span><button type="button" class="save" id="fve_s">Save</button></div>`);
- const nm=()=>{const n=o.querySelector('#fve_n').value.trim(),e=hfEmp(n);o.querySelector('#fve_nm').textContent=n?(e?NM(e)+' \u00b7 '+stTxt(e):'Not in the staff list'):''};nm();o.querySelector('#fve_n').oninput=nm;o.querySelector('#fve_c').onclick=()=>o.remove();
+ const nm=()=>{const n=o.querySelector('#fve_n').value.trim(),e=hfEmp(n);o.querySelector('#fve_nm').textContent=n?(e?NM(e)+' \u00b7 '+stTxt(e):'Not in the staff list'):''};nm();o.querySelector('#fve_n').oninput=nm;const fvPick=document.createElement('button');fvPick.type='button';fvPick.className='sec';fvPick.id='fve-pick';fvPick.textContent='Find employee';o.querySelector('#fve_n').after(fvPick);bindEmpPick(o,'#fve-pick','#fve_n',data);o.querySelector('#fve_c').onclick=()=>o.remove();
  o.querySelector('#fve_s').onclick=async()=>{const n=o.querySelector('#fve_n').value.trim(),e=n?hfEmp(n):null;if(n&&!e&&!(await UIC('Employee ID '+n+' is not in the staff list. Save anyway?')))return;
   const rec={emp_no:n?(e?e.no:hfNo(n)):null,assigned_to:o.querySelector('#fve_a').value.trim(),updated_at:new Date().toISOString()};o.querySelectorAll('[data-f]').forEach(i=>rec[i.dataset.f]=i.value.trim());
   const bt=o.querySelector('#fve_s');bt.disabled=true;if(isNew){rec.kind='vehicle';rec.seq=Math.max(0,...(FV||[]).filter(x=>x.kind==='vehicle').map(x=>x.seq||0))+1}
@@ -8134,7 +8148,7 @@ function i18nTpl(t,x,L){const d=I18N.dict[L],MN=d['@months']||[];return t.replac
 function i18nLoad(){document.querySelectorAll('script[id^="i18n-"]').forEach(s=>{const k=s.id.slice(5);try{const d=JSON.parse(s.textContent),m={};for(const a in d){if(a==='@patterns'||a==='@months')continue;m[a.replace(/\\n/g,'\n')]=String(d[a]).replace(/\\n/g,'\n')}
  m['@months']=d['@months']||[];I18N.dict[k]=m;I18N.pre[k]=Object.keys(m).filter(x=>x.length>=4&&/(: |:|\(|")$/.test(x)).sort((a,b)=>b.length-a.length);
  I18N.pat[k]=(d['@patterns']||[]).map(p=>[new RegExp(p[0]),p[1]]);if(!I18N.langs[k])I18N.langs[k]={name:k,dir:'ltr'}}catch(e){console.warn('i18n',k,e)}})}
-const GW_AR={"Tap a row to see the names. Tap it again to close.":"اضغط على صف لعرض الأسماء، واضغط عليه مرة أخرى لإغلاقه.","Flat":"شقة","Flats":"شقق","Bed":"سرير","Beds":"أسرّة","Single room":"غرفة فردية","Shared room":"غرفة مشتركة","Attendance files":"ملفات الحضور","Attendance records":"سجلات الحضور","Task list":"قائمة المهام","Operations overview":"ملخص العمليات","Vehicle list":"قائمة المركبات","Filter Home cards":"تصفية بطاقات الصفحة الرئيسية","Search across HRMgr":"البحث في HRMgr","Visible records":"السجلات المتاحة","Pay breakdown":"تفاصيل الأجور","Permit records":"سجلات التصاريح","Custodies":"العُهد النقدية","Template library":"مكتبة النماذج","Suggestions":"اقتراحات","Events":"الأحداث","Access review":"مراجعة الوصول","User accounts":"حسابات المستخدمين","Name, Employee ID, permit no.":"الاسم أو رقم الموظف أو التصريح","Cash no., name or project":"رقم العهدة أو الاسم أو المشروع","Role-scoped directory":"دليل حسب صلاحيات الحساب","Quick access":"وصول سريع","Operations":"العمليات","System":"النظام","Results visible to your account":"النتائج المتاحة لحسابك","Name, Employee ID or keyword":"الاسم أو رقم الموظف أو كلمة بحث","Alert queue":"قائمة التنبيهات","Request details":"تفاصيل الطلب","Leave details":"تفاصيل الإجازة","Task Chat":"محادثة المهمة","Conversation":"المحادثة","Task details":"تفاصيل المهمة","Petty cash ledger":"سجل العهد النقدية","Search code, invoice or name":"البحث بالرمز أو الفاتورة أو الاسم"};
+const GW_AR={"All nationalities":"كل الجنسيات","All professions":"كل المهن","Name, employee number or keyword":"الاسم أو الرقم الوظيفي أو كلمة بحث","Search name, nationality, job, status…":"ابحث بالاسم أو الجنسية أو المهنة أو الحالة…","Search employee details":"ابحث في بيانات الموظف","Search employee details…":"ابحث في بيانات الموظف…","Tap a row to see the names. Tap it again to close.":"اضغط على صف لعرض الأسماء، واضغط عليه مرة أخرى لإغلاقه.","Flat":"شقة","Flats":"شقق","Bed":"سرير","Beds":"أسرّة","Single room":"غرفة فردية","Shared room":"غرفة مشتركة","Attendance files":"ملفات الحضور","Attendance records":"سجلات الحضور","Task list":"قائمة المهام","Operations overview":"ملخص العمليات","Vehicle list":"قائمة المركبات","Filter Home cards":"تصفية بطاقات الصفحة الرئيسية","Search across HRMgr":"البحث في HRMgr","Visible records":"السجلات المتاحة","Pay breakdown":"تفاصيل الأجور","Permit records":"سجلات التصاريح","Custodies":"العُهد النقدية","Template library":"مكتبة النماذج","Suggestions":"اقتراحات","Events":"الأحداث","Access review":"مراجعة الوصول","User accounts":"حسابات المستخدمين","Name, Employee ID, permit no.":"الاسم أو رقم الموظف أو التصريح","Cash no., name or project":"رقم العهدة أو الاسم أو المشروع","Role-scoped directory":"دليل حسب صلاحيات الحساب","Quick access":"وصول سريع","Operations":"العمليات","System":"النظام","Results visible to your account":"النتائج المتاحة لحسابك","Name, Employee ID or keyword":"الاسم أو رقم الموظف أو كلمة بحث","Alert queue":"قائمة التنبيهات","Request details":"تفاصيل الطلب","Leave details":"تفاصيل الإجازة","Task Chat":"محادثة المهمة","Conversation":"المحادثة","Task details":"تفاصيل المهمة","Petty cash ledger":"سجل العهد النقدية","Search code, invoice or name":"البحث بالرمز أو الفاتورة أو الاسم"};
 function trs(s,dp){const L=I18N.cur;if(L==='en'||typeof s!=='string')return s;const d=I18N.dict[L];if(!d||!s)return s;if(L==='ar'){const trimmed=s.trim();if(Object.hasOwn(GW_AR,trimmed))return s.replace(trimmed,GW_AR[trimmed]);}
  if(d[s]!==undefined)return d[s];
  const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);const c=m[2];if(!c||!/[A-Za-z]{2}/.test(c))return s;
@@ -8183,7 +8197,7 @@ function renderForms(){
  if(!P.owner){$('#main').innerHTML='<div class="empty">Official Forms is limited to the owner.</div>';return}
  lfLoad();
  if(PRM.list===null){PRM.load().then(()=>{if(tab==14)render()});$('#main').innerHTML='<div class="empty">Loading\u2026</div>';return}
- const ql=ofQ.trim().toLowerCase(),ms=(e,x)=>!ql||((e?e.en+' '+(e.no||''):'')+' '+x).toLowerCase().includes(ql);
+ const ql=ofQ.trim(),ms=(e,x)=>searchRow(e,ql,[x]);
  const REG=[{k:'f09',code:'F-09',name:'Leave Request & Return Advice',dept:'HR',use:'Leave',live:1},{k:'f17',code:'F-17',name:'Time Permission',dept:'HR',use:'Leave',live:1},{k:'f20',code:'F-20',name:'Salary Certificate Request',dept:'HR',use:'Certificates'},{k:'f26',code:'F-26',name:'End of Employment Checklist',dept:'HR',use:'Employment end'},{k:'l02',code:'LFD/F-02',name:'Vehicle Receipt',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l06',code:'LFD/F-06',name:'Vehicle Return',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l07',code:'LFD/F-07',name:'Declaration of Acceptance',dept:'Logistics & Facilities',use:'Vehicles'}];
  const groups={};REG.forEach(f=>{((groups[f.dept]=groups[f.dept]||{})[f.use]=groups[f.dept][f.use]||[]).push(f)});
  const seg=Object.keys(groups).map(d=>`<div style="font-weight:800;margin:6px 0 4px">Department: ${d}</div>`+Object.keys(groups[d]).map(u=>`<div style="font-size:12px;color:#777;margin:4px 0 2px">${u}</div><div class="row" style="gap:8px;margin:0 0 6px;flex-wrap:wrap">${groups[d][u].map(f=>f.live?`<button type="button" data-ofs="${f.k}" class="${ofSeg===f.k?'save':'sec'}" style="width:auto;padding:8px 12px">${f.code} ${f.name}</button>`:`<button type="button" class="sec" disabled style="width:auto;padding:8px 12px;opacity:.55">${f.code} ${f.name} (soon)</button>`).join('')}</div>`).join('')).join('')+`<input id="ofq" placeholder="Search name or employee number" value="${esc(ofQ)}" style="margin:6px 0 10px">`;
@@ -8191,7 +8205,7 @@ function renderForms(){
  let h=`<div class="gw-library" data-gw-library>${seg}</div>`;
  if(ofSeg==='f09'){
   const L=leaves.filter(l=>['annual','emergency','unpaid'].includes(l.type)).filter(l=>{const e=data.find(x=>x.id===l.emp);return ms(e,TYPES[l.type]||l.type)}).sort((a,b)=>b.from.localeCompare(a.from));
-  h+=`<div class="arow gw-form-actions" style="margin-top:8px"><b>Blank form or by employee number</b><small class="bl">Print the whole F-09 blank, or type an employee number to fill only the employee details (name, number, job title, project, phone). Dates, leave type and the HR part stay empty.</small><form id="f9entry" class="row lrow" style="margin-top:6px;gap:8px"><input id="f9no" inputmode="numeric" enterkeyhint="go" aria-label="Employee number" placeholder="Employee number" style="flex:1;min-width:0"><button type="submit" id="f9go" class="save" style="width:auto">Print</button></form><div id="f9msg" role="status" class="bl" style="color:#c2473e;margin-top:4px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="f9bl" class="sec">Print blank F-09</button></div></div>`;
+  h+=`<div class="arow gw-form-actions" style="margin-top:8px"><b>Blank form or by employee number</b><small class="bl">Print the whole F-09 blank, or type an employee number to fill only the employee details (name, number, job title, project, phone). Dates, leave type and the HR part stay empty.</small><form id="f9entry" class="row lrow" style="margin-top:6px;gap:8px"><input id="f9no" inputmode="numeric" enterkeyhint="go" aria-label="Employee number" placeholder="Employee number" style="flex:1;min-width:0"><button type="submit" id="f9go" class="save" style="width:auto">Print</button></form><button type="button" class="sec" id="f9pick">Find employee</button><div id="f9msg" role="status" class="bl" style="color:#c2473e;margin-top:4px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="f9bl" class="sec">Print blank F-09</button></div></div>`;
   h+=`<small class="bl">Annual, Emergency and Unpaid leave requests. Print gives the exact original SPETCO F-09 with the values filled in. You can print the same form again at any time. Sick leave uses the Ministry certificate, so it is not listed.</small>`;
   h+=L.length?L.map(l=>{const e=data.find(x=>x.id===l.emp)||{};return `<div class="arow gw-form-row" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(l.status)}</div><small class="bl">${esc(TYPES[l.type]||l.type)} \u00b7 ${FRM.dm(l.from)} to ${FRM.dm(l.to)}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-f09="${l.id}">Print leave form (F-09)</button></div>${lfHtml(l)}</div>`}).join(''):'<div class="empty">No leave requests found.</div>';
  }else{
@@ -8200,7 +8214,7 @@ function renderForms(){
   h+=L.length?L.map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow gw-form-row" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(p.status)}</div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${PRM.fh(PRM.hrs(p))}${PRM.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${PRM.fh(PRM.exc(p))}</b>`:''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-ofp="${p.id}">Print permission form (F-17)</button></div></div>`}).join(''):'<div class="empty">No permission requests found.</div>';
  }
  $('#main').innerHTML=h;
-if($('#f9go')){$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09blank(null));$('#f9entry').onsubmit=ev=>{ev.preventDefault();const n=($('#f9no').value||'').trim().replace(/^0+/,'');const e=n&&data.find(x=>String(x.no||'').replace(/^0+/,'')===n);if(!e){$('#f9msg').textContent=n?'No employee with number '+n+'.':'Type an employee number, or use Print blank.';return}$('#f9msg').textContent='';FRM.show('Leave form F-09 - '+e.en+' ('+e.no+')',FRM.f09blank(e))}}
+if($('#f9go')){$('#f9pick').onclick=()=>pickEmp('Find employee',id=>{const e=data.find(e=>String(e.id)===String(id));if(empSearchVisible(e)){const f=$('#f9no');f.value=e.no;f.focus()}});$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09blank(null));$('#f9entry').onsubmit=ev=>{ev.preventDefault();const n=nrm($('#f9no').value).replace(/^0+/,'');const matches=n?data.filter(x=>empSearchVisible(x)&&nrm(x.no).replace(/^0+/,'')===n):[];const e=matches.length===1?matches[0]:null;if(!e){$('#f9msg').textContent=n?'No employee with number '+n+'.':'Type an employee number, or use Print blank.';return}$('#f9msg').textContent='';FRM.show('Leave form F-09 - '+e.en+' ('+e.no+')',FRM.f09blank(e))}}
  document.querySelectorAll('[data-ofs]').forEach(b=>b.onclick=()=>{ofSeg=b.dataset.ofs;render()});
  document.querySelectorAll('[data-ofp]').forEach(b=>b.onclick=()=>{const p=PRM.list.find(x=>String(x.id)===b.dataset.ofp);FRM.show('Permission form F-17',FRM.f17(p))});
  const i=$('#ofq');i.oninput=()=>{ofQ=i.value;const p=i.selectionStart;render();const n=$('#ofq');n.focus();try{n.setSelectionRange(p,p)}catch(_){}};
@@ -8298,7 +8312,7 @@ const KTO={sort:'no',sortOpen:false,keep:new Set(),mode:'day',cy:null,sel:[],ms:
   const s=await sb.from('kto_suppliers').select('*');this.sup={};(s.data||[]).forEach(x=>{this.sup[String(x.name).trim().toLowerCase()]=+x.monthly});
   this.rows={};this.D={};(r.data||[]).forEach(x=>{const d=String(x.day).slice(0,10);if(!this.rows[x.rowkey])this.rows[x.rowkey]={key:x.rowkey,no:x.emp_no||'',name:x.name||'',des:x.des||'',supplier:!x.emp_no};(this.D[d]=this.D[d]||{})[x.rowkey]={tin:x.tin||'',tout:x.tout||'',y:!!x.yellow,x:+x.extra||0,os:x.ot_sheet==null?undefined:+x.ot_sheet}});
   this.loaded=true},
- qm(r){const q=String(this.q||'').trim().toLowerCase();if(!q)return true;const e=(typeof data!=='undefined'&&r.no)?data.find(x=>this.nn(x.no)===this.nn(r.no)):null,hay=[String(r.no||''),r.name||'',r.des||'',e&&e.ar||'',e&&e.en||''].join(' ').toLowerCase();return q.split(/\s+/).every(t=>hay.includes(t))},
+ qm(r){const q=this.q||'';const e=empByVisibleNo(r.no);return searchRow(e,q,[r.no,r.name,r.des])},
  nz(r,d){const c=this.cellOf(d,r.key);if(c.os!=null)return +c.os>0;const h=this.hrs(c);return (h&&(this.off(d)?h>0:h>this.BASE))||(+c.x||0)>0},
  cmpNo(p,q){return (p.supplier-q.supplier)||(this.nn(p.no)-this.nn(q.no))||p.name.localeCompare(q.name)},
  list(nof){const ds=new Set([...this.days(),...this.scope()]);const arr=Object.values(this.rows).filter(r=>{if(!nof&&!this.qm(r))return false;for(const d of ds){if(this.D[d]&&this.D[d][r.key]&&(this.nz(r,d)||this.keep.has(r.key)))return true}return false});
