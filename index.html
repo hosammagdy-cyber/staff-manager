@@ -1220,7 +1220,7 @@ function render(){try{carryLoad()}catch(_c){}
  if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
  try{beatIf()}catch(_e){}
- nav();updUndoBtn();resBanner();[['prn','Print current report'],['shr','Share current report']].forEach(([id,label])=>{const b=$('#'+id);if(!b)return;if(tab===5)b.setAttribute('aria-label',label);else b.removeAttribute('aria-label')});const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6&&tab!==8&&tab!==10&&tab!==11)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&tab!==10&&tab!==11&&canShare())?'':'none';
+ nav();updUndoBtn();resBanner();[['prn','Print current report'],['shr','Share current report']].forEach(([id,label])=>{const b=$('#'+id);if(!b)return;if(tab===5)b.setAttribute('aria-label',label);else b.removeAttribute('aria-label')});const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6&&tab!==8&&tab!==10&&tab!==11&&tab!==15)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&tab!==10&&tab!==11&&tab!==15&&canShare())?'':'none';
  $('#fab').style.display=((tab==0&&P.emp)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp())&&!(lMode==='requests'&&lFilt==='overdue')&&lMode!=='overview'&&lMode!=='list')?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
@@ -1899,6 +1899,7 @@ function instantDone(){window.__instOn=false;window.__instP=false;document.body.
 document.addEventListener('click',e=>{if(!window.__instOn)return;if(e.target.closest&&e.target.closest('#auth'))return;e.preventDefault();e.stopPropagation();try{toast('Updating, one moment')}catch(x){}},true);
 document.addEventListener('submit',e=>{if(window.__instOn){e.preventDefault();e.stopPropagation()}},true);
 async function enterApp(s){
+ asResetSession();
  await new Promise(r=>setTimeout(r,0));
  try{instantOpen(s)}catch(e){console.warn('instant',e);window.__instOn=false;document.body.classList.remove('sc')}
  try{return await enterApp0(s)}finally{instantDone()}
@@ -2485,8 +2486,8 @@ function openFive(s,id=''){
  if((s===3||s===5)&&P.payroll){const btn=document.createElement('button');btn.id='five-salary';btn.type='button';btn.className='sec';btn.setAttribute('aria-pressed','false');btn.textContent='Include salary details: OFF';bar.append(btn);btn.onclick=()=>{if(!valid())return;const next=fiveBook(s,id,!show);if(!next)return;show=!show;b=next;signature=JSON.stringify(b);btn.textContent='Include salary details: '+(show?'ON':'OFF');btn.setAttribute('aria-pressed',String(show));view.innerHTML=form(b);pv.scrollTop=0}}
  const check=()=>{if(!pv.isConnected)return;if(!valid()){closePV();toast('The view or permissions changed. Reopen Share.');return}watch=setTimeout(check,1300)};watch=setTimeout(check,1300);
 }
-function shareScreen(){if(!canShare())return;if([1,3,4,5,9].includes(tab)){openFive(tab);return}if(tab===2&&lMode!=='balance'){leaveShareMenu();return}if(tab===0){const book=crewExport();if(book)shareSheet('Orbit of Teams',crewText(book),book);else toast('This Employees view is not available for sharing.');return}if(tab===13){const book=fleetPlateBook();if(book)shareSheet('Fleet plate book',fleetBookText(book),book);return}if(tab===12){hbOpenReport(true);return}const m=$('#main');if(!m)return;if(tab===9){shareTxt('Gate pass \u00b7 '+ymd(new Date()),gpListText(),cardGateList());return}if(P.payroll&&tab!==3){askSal(w=>shareScreen2(w));return}shareScreen2(true)}
-function shareScreen2(w){const m=$('#main');if(!m)return;const hid=[];if(!w){m.querySelectorAll('[data-klist="pay"],.arow,[data-report-salary]').forEach(x=>{const b=x.querySelector('b');const t=x.matches('[data-klist]')?(x.querySelector('small')||{}).textContent:(b?b.textContent:'');if(x.hasAttribute('data-report-salary')||salSec(t||'')){hid.push([x,x.style.display]);x.style.display='none'}})}
+function shareScreen(){if(!canShare())return;if([1,3,4,5,9].includes(tab)){openFive(tab);return}if(tab===2&&lMode!=='balance'){leaveShareMenu();return}if(tab===0){const book=crewExport();if(book)shareSheet('Orbit of Teams',crewText(book),book);else toast('This Employees view is not available for sharing.');return}if(tab===13){const book=fleetPlateBook();if(book)shareSheet('Fleet plate book',fleetBookText(book),book);return}if(tab===12){hbOpenReport(true);return}if(tab===15){toast('Assistant answers are not shared.');return}const m=$('#main');if(!m)return;if(tab===9){shareTxt('Gate pass \u00b7 '+ymd(new Date()),gpListText(),cardGateList());return}if(P.payroll&&tab!==3){askSal(w=>shareScreen2(w));return}shareScreen2(true)}
+function shareScreen2(w){if(tab===15)return;const m=$('#main');if(!m)return;const hid=[];if(!w){m.querySelectorAll('[data-klist="pay"],.arow,[data-report-salary]').forEach(x=>{const b=x.querySelector('b');const t=x.matches('[data-klist]')?(x.querySelector('small')||{}).textContent:(b?b.textContent:'');if(x.hasAttribute('data-report-salary')||salSec(t||'')){hid.push([x,x.style.display]);x.style.display='none'}})}
  const ui=tab===5?[...m.querySelectorAll('#report4-scope,#report4-actions')]:[];ui.forEach(x=>{hid.push([x,x.style.display]);x.style.display='none'});const lines=m.innerText.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^(Tap |Search )/.test(x.trim()));const nm0=(typeof tabs!=='undefined'&&tabs[tab])?tabs[tab][0]:'Report';const full=lines.join('\n');hid.forEach(([x,d])=>x.style.display=d);shareTxt('HRMgr \u00b7 '+nm0+' \u00b7 '+ymd(new Date()),full.length>6000?full.slice(0,6000)+'\n\n(List continues. For the full list use Print, then Share PDF.)':full,cardForTab(w),tab===2?hrScopedShareCheck():null)}
 function shareEmp(id){if(!canShare())return;const e=data.find(x=>x.id===id);if(!e||!empSearchVisible(e))return;const today=ymd(new Date());const o=[NM(e)+(e.title?' \u00b7 '+e.title:'')+(e.dept?' \u00b7 '+e.dept:''),'Status: '+stLabel(e)];if(e.team)o.push('Team: '+e.team);if(e.phone&&P.edit)o.push('Phone: '+e.phone);const cur=leaves.find(x=>x.emp===e.id&&x.status==='Approved'&&x.from<=today&&today<=x.to);if(cur)o.push('On '+(TYPES[cur.type]||cur.type)+' leave until '+cur.to+', returns '+nextWork(cur.to));const od=overdueOf(e);if(od)o.push('OVERDUE: expected back '+od.ret+' ('+od.days+' day(s) ago), still marked On leave');if(e.noticeEnd)o.push('Notice ends: '+e.noticeEnd);if(P.edit&&e.civilExp)o.push('Civil ID expiry: '+e.civilExp);shareTxt('Employee \u00b7 '+NM(e),o.join('\n'),cardEmp(e),((check,sig)=>()=>check()&&empSearchVisible(data.find(x=>x.id===id))&&JSON.stringify(data.find(x=>x.id===id))===sig)(hrScopedShareCheck(),JSON.stringify(e)))}
 function shareLeave(id){if(!canShare())return;const l=leaves.find(x=>x.id===id);if(!l)return;const e=data.find(x=>x.id===l.emp);if(!e||!empSearchVisible(e))return;shareTxt('Leave \u00b7 '+NM(e),[NM(e)+(e&&e.title?' \u00b7 '+e.title:''),(TYPES[l.type]||l.type)+' leave: '+l.from+(l.to!==l.from?' to '+l.to:''),'Status: '+l.status,'Return to work: '+nextWork(l.to)].join('\n'),cardLeave(l,e),((check,sig)=>()=>check()&&empSearchVisible(data.find(x=>x.id===l.emp))&&JSON.stringify([leaves.find(x=>x.id===id),data.find(x=>x.id===l.emp)])===sig)(hrScopedShareCheck(),JSON.stringify([l,e])))}
@@ -3079,7 +3080,7 @@ function printOt(sd){
  openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208'+(sd?' \u00b7 Selected days only ('+sd.length+'): '+sd.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')+' \u00b7 hours from attendance':''),((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
 function printTab(){
- if(tab===6)return;
+ if(tab===6||tab===15)return;
  if(tab===2&&lMode!=='balance'){const book=leaveShareBook();if(book)leavePDFPreview(book);else toast('This Leave view is not available for sharing.');return}
  if(tab===13){const book=fleetPlateBook();if(book)fleetBookPreview(book);return}
  if(tab===12){hbOpenReport(false);return}
@@ -3626,7 +3627,7 @@ const avHtml=(e,cls)=>`<div class="av${cls?' '+cls:''}">${e&&e.photo&&String(e.n
 
 /* opening leave balances (as of 30 Nov 2026) from the leave_carry table */
 let CARRY={},carryT=0;
-async function carryLoad(){if(!(typeof sb!=='undefined'&&sb&&session)||Date.now()-carryT<30000)return;carryT=Date.now();try{const r=await sb.from('leave_carry').select('emp_id,balance,as_of');if(r.error)return;const m={};(r.data||[]).forEach(x=>{m[x.emp_id]={b:+x.balance,asOf:x.as_of}});const ch=JSON.stringify(m)!==JSON.stringify(CARRY);CARRY=m;if(ch&&(tab===2||tab===0))render()}catch(e){}}
+async function carryLoad(){if(!(typeof sb!=='undefined'&&sb&&session)||Date.now()-carryT<30000)return;carryT=Date.now();const token=asPullStart('leave_carry');try{const r=await sb.from('leave_carry').select('emp_id,balance,as_of',{count:'exact'});if(r.error||token.epoch!==AS.epoch||token.account!==session?.user?.id||AS.pulls.leave_carry!==token)return;const m={};(r.data||[]).forEach(x=>{m[x.emp_id]={b:+x.balance,asOf:x.as_of}});const ch=JSON.stringify(m)!==JSON.stringify(CARRY);CARRY=m;if(Array.isArray(r.data)&&r.data.length===r.count)asPullDone('leave_carry',token);if(ch&&(tab===2||tab===0))render()}catch(e){}}
 /* 274: opening balance (30 Nov) + 2.5 days per working month (Fridays only are off), accrual stops on annual/emergency leave days;
    only annual/emergency leave that STARTS after the opening date is deducted, days up to today; later days are shown as booked */
 const annLv=id=>leaves.filter(l=>l.emp===id&&l.status==='Approved'&&(l.type==='annual'||l.type==='emergency'));
@@ -6121,7 +6122,7 @@ $('#main').addEventListener('change',e=>{
 /* ===== Cloud sync + sign-in ===== */
 const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
-function wipeLocal(){try{Object.keys(localStorage).forEach(k=>{if((k.indexOf('staffmanager.')===0&&k!=='staffmanager.theme'&&k!=='staffmanager.th')||k.indexOf('sm.notif.')===0||k.indexOf('ovnotif:')===0||k.indexOf('resnotif:')===0)localStorage.removeItem(k)})}catch(e){}}
+function wipeLocal(){asResetSession();try{Object.keys(localStorage).forEach(k=>{if((k.indexOf('staffmanager.')===0&&k!=='staffmanager.theme'&&k!=='staffmanager.th')||k.indexOf('sm.notif.')===0||k.indexOf('ovnotif:')===0||k.indexOf('resnotif:')===0)localStorage.removeItem(k)})}catch(e){}}
 
 /* Biometric unlock (trial): Face ID / fingerprint as a lock on this device for the saved session. Nothing biometric leaves the phone; the app only learns pass or fail. Falls back to the password. */
 const BIO_K='hrmgr.bio',BIO_NO='hrmgr.bio.no';
@@ -6162,7 +6163,7 @@ function bioLock(){
   o.querySelector('#bio_p').onclick=async()=>{localStorage.removeItem(BIO_K);try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(BIO_K)}catch(e){}wipeLocal();location.reload()};
  });
 }
-async function doSignOut(){for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
+async function doSignOut(){asResetSession();for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
 const isAdm=r=>r==='admin'||r==='owner';
 /* ===== Home section Share/Print: every Home card gets a title bar with Share + Print, permission-gated; print/share contain only that section with the standard header/footer ===== */
 function homeSecTools(){try{
@@ -6218,7 +6219,7 @@ function getVer(t){if(!verMap[t]){try{verMap[t]=JSON.parse(localStorage.getItem(
 function saveVer(t){try{localStorage.setItem('staffmanager.ver.'+t,JSON.stringify(verMap[t]||{}))}catch(e){}}
 function noteVer(t,r){if(!Array.isArray(r)||!keyOf[t])return;const m={};r.forEach(x=>{try{m[keyOf[t](x)]=x.updated_at||''}catch(e){}});verMap[t]=m;saveVer(t)}
 /* The server returns at most 1000 rows per request, so read every table in pages. A short read made existing attendance rows look new (duplicate key) and hid rows on screen. */
-async function fetchAll(table,ord){let out=[],from=0;for(;;){let q=sb.from(table).select('*');(ord||[]).forEach(o=>{q=q.order(o)});const{data,error}=await q.range(from,from+999);if(error)return{data:null,error};if(!data||!data.length)break;out=out.concat(data);from+=data.length;if(from>500000)break}return{data:out,error:null}}
+async function fetchAll(table,ord){let out=[],from=0;for(;;){let q=sb.from(table).select('*');(ord||[]).forEach(o=>{q=q.order(o)});const{data,error}=await q.range(from,from+999);if(error)return{data:null,error};if(!Array.isArray(data))return{data:out,error:null,complete:false};if(!data.length)return{data:out,error:null,complete:true};out=out.concat(data);from+=data.length;if(from>500000)return{data:out,error:null,complete:false}}}
 const ORDK={attendance:['day','emp_id'],leave_balances:['emp_id'],payroll:['emp_id']};
 const syncChain={};
 function syncTable(table,force){const run=()=>syncTableRun(table,force);const p=(syncChain[table]||Promise.resolve()).then(run,run);syncChain[table]=p;return p}
@@ -6310,25 +6311,28 @@ const employeeDraftObserver=new MutationObserver(employeeProfileResume);
 for(const el of [$('#sheet'),$('#esheet')])employeeDraftObserver.observe(el,{attributes:true,attributeFilter:['class']});
 $('#pbody').addEventListener('focusout',()=>setTimeout(employeeProfileResume,0));
 async function pullTable(table){
+ const token=asPullStart(table);let assistantComplete=false,verifiedSettings=[];
+ if(table==='settings'){AS.pulls.leave_defaults=token;delete AS.sources.leave_defaults}
  const tn=table==='leave_balances'?'leavebal':table;
  if(table==='employees'&&employeeDraftOpen()){employeePullDeferred=true;return}
  if(timers[tn]||pushing[table]){needPull[table]=1;return}
  try{
  if(table==='employees'){
   const seq=++employeePullSerial,account=session?.user?.id;
-  const{data:r,error}=await sb.from('employees').select('*').order('no');
+  const{data:r,error,count}=await sb.from('employees').select('*',{count:'exact'}).order('no');
+  assistantComplete=Array.isArray(r)&&r.length===count;
   if(seq!==employeePullSerial||!account||session?.user?.id!==account||error||!Array.isArray(r))return;
   if(employeeDraftOpen()||timers.employees||pushing.employees){employeePullDeferred=true;return}
   employeePullDeferred=false;noteVer('employees',r);
   if(r){data=r.map(e=>({id:e.id,no:e.no,ar:e.ar,en:e.en,title:e.title,dept:e.dept,team:e.team||'',status:e.status,phone:e.phone,email:e.email,photo:String(e.photo||'').startsWith('ph:')?(PHC[String(e.photo).slice(3)]||''):(e.photo||''),phPath:String(e.photo||'').startsWith('ph:')?String(e.photo).slice(3):'',civil:e.civil||'',civilExp:fixD(e.civil_exp),nat:e.nat||'',hire:e.hire_date||'',noticeEnd:e.notice_end||'',termDate:e.term_date||'',erState:e.er_state||'',erDate:e.er_date||'',shift:e.shift||'',notes:e.notes||'',costDept:e.cost_dept||''}));try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}try{setTimeout(phLoad,30)}catch(e){}}
  }else if(table==='attendance'){
-  const{data:r}=await fetchAll('attendance',['day','emp_id']);noteVer('attendance',r);
+  const{data:r,complete}=await fetchAll('attendance',['day','emp_id']);if(token.epoch!==AS.epoch||token.account!==session?.user?.id||AS.pulls[table]!==token)return;assistantComplete=complete;noteVer('attendance',r);
   if(r){att={};r.forEach(x=>{if(x.check_in||x.check_out){att[x.day]=att[x.day]||{};const o={};if(x.check_in)o.in=x.check_in;if(x.check_out){o.out=x.check_out;if(x.out_next)o.on=true}att[x.day][x.emp_id]=o}});try{localStorage.setItem(AKEY,JSON.stringify(att))}catch(e){}}
  }else if(table==='leaves'){
-  const{data:r}=await fetchAll('leaves',['id']);noteVer('leaves',r);
+  const{data:r,complete}=await fetchAll('leaves',['id']);if(token.epoch!==AS.epoch||token.account!==session?.user?.id||AS.pulls[table]!==token)return;assistantComplete=complete;noteVer('leaves',r);
   if(r){leaves=r.map(l=>({id:l.id,emp:l.emp_id,type:l.type,from:l.from_date,to:l.to_date,status:l.status,rt:l.ret_type||'',rd:l.ret_date||'',rn:l.ret_note||'',rb:l.ret_by||''}));try{localStorage.setItem(LKEY,JSON.stringify(leaves))}catch(e){}}
  }else if(table==='leave_balances'){
-  const{data:r}=await sb.from('leave_balances').select('*');noteVer('leave_balances',r);
+  const{data:r,error,count}=await sb.from('leave_balances').select('*',{count:'exact'});if(token.epoch!==AS.epoch||token.account!==session?.user?.id||AS.pulls[table]!==token)return;assistantComplete=!error&&Array.isArray(r)&&r.length===count;noteVer('leave_balances',r);
   if(r){bal.emp={};r.forEach(x=>{const o={};if(x.annual!=null)o.annual=+x.annual;if(x.sick!=null)o.sick=+x.sick;if(Object.keys(o).length)bal.emp[x.emp_id]=o});try{localStorage.setItem(BKEY,JSON.stringify(bal))}catch(e){}}
  }else if(table==='payroll'){
   const{data:r,error}=await sb.from('payroll').select('*');noteVer('payroll',r);
@@ -6338,7 +6342,8 @@ async function pullTable(table){
   const{data:r}=await sb.from('tasks').select('*');noteVer('tasks',r);
   if(r){tasks=r.map(t=>({id:t.id,title:t.title,emp:t.emp_id,leaders:(Array.isArray(t.leaders)&&t.leaders.length)?t.leaders:(t.emp_id?[t.emp_id]:[]),status:t.status,due:t.due||'',priority:PRI[t.priority]?t.priority:'medium',team:Array.isArray(t.members)?t.members:[],comments:Array.isArray(t.comments)?t.comments:[],hist:Array.isArray(t.history)?t.history:[],appr:(t.approval&&t.approval.st)?t.approval:undefined}));try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
  }else if(table==='settings'){
-  const{data:r}=await sb.from('settings').select('*');
+  const{data:r,error,count}=await sb.from('settings').select('*',{count:'exact'});verifiedSettings=r;
+  if(token.epoch!==AS.epoch||token.account!==session?.user?.id||AS.pulls[table]!==token)return;assistantComplete=!error&&Array.isArray(r)&&r.length===count;
   if(r){r.forEach(x=>{
    if(x.key==='leave.default.annual')bal.def.annual=+x.value;
    else if(x.key==='leave.default.sick')bal.def.sick=+x.value;
@@ -6361,6 +6366,8 @@ async function pullTable(table){
  }
  if(enc[table]){const m=rowSnap(table);if(m)lastPushed[table]=m}
  if(table==='employees'){const confirmed=data.find(e=>e.id===profId);employeePaintPending=profId?{id:profId,content:confirmed?JSON.stringify(confirmed):null}:null;employeeProfileRefresh();const pending=[...employeeConflictDrafts.values()].filter(d=>d.acct===employeeDraftAccount()&&!d.reviewable);for(const d of pending)d.reviewable=true;employeeDraftReminder();if(pending.length&&!document.querySelector('.sheet.show'))employeeConflictReview()}
+ if(assistantComplete)asPullDone(table,token);
+ if(table==='settings'&&assistantComplete&&['leave.default.annual','leave.default.sick'].every(k=>verifiedSettings.some(x=>x.key===k&&x.value!=null&&x.value!==''&&Number.isFinite(Number(x.value)))))asPullDone('leave_defaults',token);
  }catch(e){console.warn('pull',table,e)}
 }
 document.addEventListener('click',async e=>{
@@ -6385,8 +6392,12 @@ let AEV=[];
 const divMgrC=()=>!!P.owner||Object.values((ORG&&ORG.div)||{}).includes(myId());
 async function pullAev(){try{const{data:r,error}=await sb.from('assignment_events').select('*').is('ack_at',null).order('created_at',{ascending:false}).limit(50);if(!error)AEV=r||[]}catch(x){}try{updBell()}catch(x){}}
 async function pullMe(){
- const{data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
- me=p||null;setP();
+ const account=session?.user?.id, epoch=AS.epoch, rev=++AS.profileRev;asClear();AS.profile=null;
+ const{data:p,error}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+ if(epoch!==AS.epoch||rev!==AS.profileRev||account!==session?.user?.id)return;
+ const before=asScope();me=p||null;setP();
+ if(before!==asScope()){AS.sources={};AS.pulls={};carryT=0;}
+ if(!error&&p&&p.id===account)AS.profile=account;
 }
 let chan=null;
 function subscribe(){
@@ -8613,16 +8624,32 @@ tabs[14]=[FORMS_LABEL,'<path d="M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12h6M9 15.5h6"
 let ofSeg='f09',ofQ='';
 
 /* ===== Assistant UI shell (no AI provider, no staff data connected) ===== */
-const AS={msgs:[]};
+const AS={msgs:[],scope:null,epoch:0,profile:null,profileRev:0,sources:{},pulls:{}};
+function asClear(){AS.msgs=[];const i=$('#asq');if(i)i.value='';if($('#aslog'))asLog()}
+function asResetSession(){AS.epoch++;AS.profile=null;AS.sources={};AS.pulls={};carryT=0;asClear()}
+addEventListener('pagehide',asResetSession);
+addEventListener('pageshow',e=>{if(e.persisted)asResetSession()});
+function asScope(){return JSON.stringify([session?.user?.id,me,P,!!window.__instP,!!window.__instOn,ORG,EXTRA,ATX,
+ data.map(e=>[e.id,e.no,e.dept,e.team])])}
+function asCheckScope(){const next=asScope();if(AS.scope!==next){AS.scope=next;asClear()}}
+function asPullStart(table){const token={epoch:AS.epoch,account:session?.user?.id};AS.pulls[table]=token;delete AS.sources[table];return token}
+function asPullDone(table,token){if(token.account&&token.account===session?.user?.id&&token.epoch===AS.epoch&&AS.pulls[table]===token){AS.sources[table]={...token,loadedAt:Date.now()};asCheckScope()}}
+function asReady(...tables){return tables.every(t=>AS.sources[t]?.account===session.user.id&&AS.sources[t]?.epoch===AS.epoch&&Date.now()-AS.sources[t].loadedAt<=90000)}
 const AS_MAP=[[/leave|vacation|holiday/i,2,'Leave'],[/attend|present|absent|punch/i,1,'Attendance'],[/employee|staff|worker|people/i,0,'Employees'],[/accommodation|housing|bed|room|camp/i,12,'Accommodation'],[/payroll|salary|payslip/i,3,'Payroll'],[/task/i,4,'Tasks'],[/report|dashboard|chart/i,5,'Reports'],[/planning|plan\b/i,6,'Planning'],[/gate|permit|pass/i,9,'Gate pass'],[/form/i,14,'Official Forms'],[/fleet|vehicle|car\b/i,13,'Fleet'],[/petty|cash|custody/i,10,'Petty cash'],[/user|permission|access/i,8,'Users']];
-function asHints(){const h=[['Open my leave',2],['Open attendance',1],['Open accommodation',12],['Open employees',0],['Open official forms',14],['Open payroll',3],['Open reports',5]];return h.filter(x=>allow(x[1])).slice(0,4)}
-function asGreet(){return P.owner?'You can ask me to open any screen you have access to.':(P.edit||P.admin||P.approve)?'You can ask me to open the screens your role allows.':'You can ask me to open your own screens, like leave or attendance.'}
-function asReply(txt){const m=AS_MAP.find(x=>x[0].test(txt));
- if(m){if(allow(m[1]))return {t:'The AI assistant is not connected yet, so I cannot answer questions about data. I can open this screen for you:',go:m[1],lab:m[2]};return {t:'The AI assistant is not connected yet. That screen is not available for your role.'}}
- return {t:'The AI assistant is not connected yet, so I cannot answer that. For now I can only open a screen. Try: leave, attendance, accommodation or employees.'}}
+function asHints(){const h=[];
+ if(asOwner())h.push(['Who is on leave today?',-1],['How many are in today?',-1]);
+ if(allow(2))h.push(['My leave balance',-1]);
+ if(asOwner())h.push(['Pending leave requests',-1]);
+ h.push(['Open my leave',2],['Open attendance',1],['Open accommodation',12],['Open employees',0],['Open official forms',14],['Open payroll',3],['Open reports',5]);
+ return h.filter(x=>x[1]<0||allow(x[1])).slice(0,6)}
+function asGreet(){return asOwner()?'Ask me about leave, attendance, balances or requests from the data on this device, or to open any screen.':'Ask me about your own leave, balance or requests, or to open your screens.'}
+function asReply(txt){const la=asLocalAnswer(txt);if(la)return la;const m=AS_MAP.find(x=>x[0].test(txt));
+ if(m){if(allow(m[1]))return {t:'I cannot answer that from the data on this device, but I can open this screen for you:',go:m[1],lab:m[2]};return {t:'That screen is not available for your role.'}}
+ return {t:'I cannot answer that from the data on this device. Try: "who is on leave today", "my leave balance", "pending requests" - or ask me to open a screen: leave, attendance, accommodation or employees.'}}
 function asLog(){const l=$('#aslog');if(!l)return;l.innerHTML=`<div class="asm bot">How can I help you?<br><small>${esc(asGreet())}</small></div>`+AS.msgs.map(m=>m.u?`<div class="asm me">${esc(m.u)}</div>`:`<div class="asm bot">${esc(m.t)}${m.go!=null?`<br><button type="button" class="asgo" data-asgo="${m.go}">Open ${esc(m.lab)}</button>`:''}</div>`).join('');l.scrollTop=l.scrollHeight}
-function asSend(){const i=$('#asq');if(!i)return;const v=i.value.trim();if(!v)return;AS.msgs.push({u:v});AS.msgs.push(asReply(v));i.value='';asLog()}
+function asSend(){asCheckScope();const i=$('#asq');if(!i)return;const v=i.value.trim();if(!v)return;AS.msgs.push({u:v});AS.msgs.push(asReply(v));i.value='';asLog()}
 function renderAssistant(){
+ asCheckScope();
  $('#sub').textContent='Assistant';
  $('#main').innerHTML=`<div class="asw"><div class="aspill">Construction in process</div><div id="aslog" class="aslog"></div><div class="aschips">${asHints().map(h=>`<button type="button" data-ashint="${esc(h[0])}">${esc(h[0])}</button>`).join('')}</div><div class="asin"><input id="asq" type="text" placeholder="Type a request" autocomplete="off" maxlength="200"><button type="button" id="assend">Send</button></div></div>`;
  asLog();
@@ -8633,8 +8660,97 @@ function asBubble(){let b=document.getElementById('asb2');const on=!!session&&al
  if(!on){if(b)b.style.display='none';return}
  if(!b){b=document.createElement('button');b.id='asb2';b.type='button';b.title='Assistant';b.setAttribute('aria-label','Assistant');b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px">'+tabs[15][1]+'</svg>';b.onclick=()=>{tab=15;resOnly=false;render()};const h=document.getElementById('sch');if(h&&h.parentNode)h.parentNode.insertBefore(b,h.nextSibling);else return}
  b.style.display=''}
-{const st=document.createElement('style');st.textContent='#asb{position:fixed;left:max(14px,calc(50% - 266px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:7px;border:0;border-radius:99px;padding:11px 15px;background:var(--pri);color:var(--onpri,#fff);font:600 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer}.asw{display:flex;flex-direction:column;gap:10px}.aspill{align-self:flex-start;background:#fde8c8;color:#7a4b00;border-radius:99px;padding:3px 11px;font:600 12px system-ui}.aslog{display:flex;flex-direction:column;gap:8px;min-height:240px;max-height:50vh;overflow:auto}.asm{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.4}.asm.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line)}.asm.me{align-self:flex-end;background:var(--pri);color:var(--onpri,#fff)}.asm small{color:var(--mut,#667)}.asgo{margin-top:7px;border:1px solid var(--pri);background:none;color:var(--pri);border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.aschips{display:flex;gap:6px;flex-wrap:wrap}.aschips button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:6px 11px;font-size:13px;cursor:pointer}.asin{display:flex;gap:8px}.asin input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--card);color:inherit}.asin button{border:0;background:var(--pri);color:var(--onpri,#fff);border-radius:10px;padding:0 16px;font-weight:600}@media print{#asb{display:none!important}}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='#asb{position:fixed;left:max(14px,calc(50% - 266px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:7px;border:0;border-radius:99px;padding:11px 15px;background:var(--pri);color:var(--onpri,#fff);font:600 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer}.asw{display:flex;flex-direction:column;gap:10px}.aspill{align-self:flex-start;background:#fde8c8;color:#7a4b00;border-radius:99px;padding:3px 11px;font:600 12px system-ui}.aslog{display:flex;flex-direction:column;gap:8px;min-height:240px;max-height:50vh;overflow:auto}.asm{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.4}.asm.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line)}.asm.me{align-self:flex-end;background:var(--pri);color:var(--onpri,#fff)}.asm small{color:var(--mut,#667)}.asgo{margin-top:7px;border:1px solid var(--pri);background:none;color:var(--pri);border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.aschips{display:flex;gap:6px;flex-wrap:wrap}.aschips button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:6px 11px;font-size:13px;cursor:pointer}.asin{display:flex;gap:8px}.asin input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--card);color:inherit}.asin button{border:0;background:var(--pri);color:var(--onpri,#fff);border-radius:10px;padding:0 16px;font-weight:600}@media print{#asb,#asb2,.asw{display:none!important}}';document.head.appendChild(st)}
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{asBubble()}catch(e){}return r}}
+
+/* ===== On-device answers: common questions answered from the data already loaded on this device. No network, no AI provider: every answer is limited to what the signed-in role can already see; anything else falls back to screen navigation. ===== */
+const AS_STOP=/^(who|whos|is|are|was|were|what|whats|when|whens|how|many|much|does|do|did|the|an|of|for|to|on|in|at|today|tomorrow|yesterday|now|currently|leave|vacation|holiday|annual|sick|emergency|unpaid|balance|left|remaining|request|requests|status|state|pending|approved|rejected|back|return|returns|returning|due|employee|employees|staff|person|people|count|number|total|present|absent|attendance|punch|punched|check|checked|out|working|off|day|days|date|this|week|month|year|please|tell|show|give|know|list|from|till|until|am|will|be|been|their|his|her|he|she|they|them|us|we|you|your|it|its|have|has|got|any|still|yet|already|just|also|too|very|really|some|more|most|all|each|every|both|other|another|same|كم|عدد|مين|اليوم|بكره|امس|اجازه|رصيد|حاله|طلب|طلبات|موظف|موظفين|حاضر|حاضرين|غائب|غايب|موجود|الان|هل|متى|يرجع|رجوع|عوده|عنده|عندها|بتاع|بتوع|ده|دي|ايه|فين|في|ال|اللي|من|عن|مع|و|يا|انا|عايز|عاوز|ممكن|لو|سمحت)$/;
+const AS_SELFISH=/\b(my|me|i|mine|myself)\b|لي |^لي|عندي|لدي|طلبي|رصيدي|اجازتي|بتاعي|حقي/;
+const AS_VIS=()=>data.filter(e=>empSearchVisible(e));
+const asOwner=()=>!!(P.owner&&me?.role==='owner');
+const asSync=()=> ' Based on data loaded on this device, not a live check.';
+function asFindEmp(q){const t=searchTokens(q);if(!t.length)return[];const v=AS_VIS();let m=v.filter(e=>empWords(e,t,'list'));if(!m.length&&t.length===1){const k=t[0];m=v.filter(e=>nrm(e.no)===k||nrm(e.en).includes(k)||(e.ar||'').includes(k))}return m}
+function asDate(q,def){if(/tomorrow|بكره/.test(q))return addDays(1);if(/yesterday|امس/.test(q))return addDays(-1);let m=q.match(/\b(\d{4}-\d{1,2}-\d{1,2})\b/);if(m)return fixD(m[1]);m=q.match(/\b(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?\b/);if(m){const y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):String(new Date().getFullYear());return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return def||ymd(new Date())}
+function asDayLab(d){const t=ymd(new Date());return d===t?'today':d===addDays(1)?'tomorrow':d===addDays(-1)?'yesterday':fmtDMY(d)}
+function asNames(a){return a.slice(0,8).map(e=>NM(e)).join(', ')+(a.length>8?' +'+(a.length-8)+' more':'')}
+const asLv=(e,d)=>leaves.find(l=>l.emp===e.id&&l.status==='Approved'&&l.from<=d&&d<=l.to);
+function asBalTxt(e){const y=new Date().getFullYear();return NM(e)+' \u00b7 '+['annual','sick'].map(t=>{const lf=leftOf(e.id,t,y),u=usedDays(e.id,t,'Approved',y),en=entitle(e.id,t),bk=t==='annual'?bookedDays(e.id):0;return TYPES[t]+': '+lf+' left ('+en+' entitled, '+u+' used in '+y+')'+(bk?', '+bk+' booked':'')}).join('. ')+'. As of '+fmtDMY(ymd(new Date()))+'.'}
+function asReqTxt(l,withName){const e=data.find(x=>x.id===l.emp),n=leaveDays(l.from,l.to);return (withName?NM(e||{en:'?',no:''})+' \u00b7 ':'')+(TYPES[l.type]||l.type)+' '+fmtDMY(l.from)+(l.to!==l.from?' to '+fmtDMY(l.to):'')+' ('+n+' working day'+(n===1?'':'s')+') \u00b7 '+l.status+(l.status==='Approved'?', back '+fmtDMY(nextWork(l.to)):'')}
+function asEmpState(e){const t=ymd(new Date());if(onLeaveOn(e,t)){const l=asLv(e,t);return NM(e)+' is on '+(l?(TYPES[l.type]||'')+' ':'')+'leave until '+fmtDMY(l?l.to:t)+(l?', back '+fmtDMY(nextWork(l.to))+'.':'.')}
+ const nx=leaves.filter(l=>l.emp===e.id&&l.status==='Approved'&&l.from>t).sort((a,b)=>a.from.localeCompare(b.from))[0];
+ return NM(e)+' is '+(e.status||'Active')+'.'+(nx?' Next approved leave: '+(TYPES[nx.type]||'')+' '+fmtDMY(nx.from)+(nx.to!==nx.from?' to '+fmtDMY(nx.to):'')+', back '+fmtDMY(nextWork(nx.to))+'.':'')}
+function asLocalAnswer(txt){
+ if(!session?.user?.id||!me||(!asOwner()&&me.approved!==true)||me.disabled||me.rejected||me.suspended||me.must_change_pw||!allow(15)||window.__instOn||window.__instP||AS.profile!==session.user.id||document.getElementById('hr-role-preview'))return null;
+ const q=nrm(txt),today=ymd(new Date());
+ if(!/\b(leave|vacation|balance|request|requests|back|return|status|staff|attendance|present|absent|check-out|check-in|count|total|how many)\b|اجاز|رصيد|طلب|حاضر|غائب|غايب|عوده|رجوع|يرجع|كم|عدد/.test(q))return null;
+ if(/^(open|go to|take me to|show screen)\b/.test(q))return null;
+ if(/salary|salaries|payroll|payslip|wage|راتب|مرتب|فلوس/.test(q))return null;
+ const selfish=AS_SELFISH.test(q),owner=asOwner();
+ if(!owner&&!selfish)return P.self?{t:'I can answer about your own leave. Try "my leave balance" or "status of my leave request".'}:null;
+ if(!asReady('employees','leaves','settings'))return {t:'The required data has not finished loading for this account. Try again after the app updates.'};
+ const refQ=q.split(/[^\p{L}\p{N}\-.\/]+/u).filter(Boolean).filter(w=>!AS_STOP.test(w)).join(' ');
+ const ref=selfish?[]:asFindEmp(refQ);
+ const self=(()=>{const rows=data.filter(e=>me.emp_no&&normNo(e.no)===normNo(me.emp_no));return rows.length===1&&empSearchVisible(rows[0])?rows[0]:null})();
+ const noSelf='Your account is not linked to an employee record yet, so I cannot answer about you.';
+ const selfOnly='Your role sees your own record only. Ask me: "my leave balance" or "status of my leave request".';
+ const pickWho=ref.length>1?{t:'Several employees match "'+refQ+'": '+asNames(ref)+'. Which one?'}:null;
+ const tgt=selfish||!refQ?self:(ref.length===1?ref[0]:null);
+ const has=(...re)=>re.some(r=>r.test(q));
+ /* pending leave requests */
+ if(has(/pending|awaiting approval|معلق/)&&has(/leave|request|اجاز|اجازه|طلب/)){
+  if(selfish||P.self){if(!self)return {t:noSelf};const pl=leaves.filter(l=>l.emp===self.id&&l.status==='Pending');return {t:(pl.length?'You have '+pl.length+' pending request'+(pl.length===1?'':'s')+': '+pl.slice(0,5).map(l=>asReqTxt(l)).join(' \u00b7 ')+(pl.length>5?' and more in Leave.':''):'You have no pending leave requests.')+asSync(),go:2,lab:'Leave'}}
+  if(!P.approve)return {t:'No leave requests wait for your approval in your role. '+(self?'Ask me: "my leave balance".':'')};
+  const pl=leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)&&empSearchVisible(data.find(x=>x.id===l.emp)||null)).sort((a,b)=>a.from.localeCompare(b.from));
+  return {t:(pl.length?pl.length+' leave request'+(pl.length===1?'':'s')+' pending approval: '+pl.slice(0,5).map(l=>asReqTxt(l,true)).join(' \u00b7 ')+(pl.length>5?' +'+(pl.length-5)+' more':''):'No pending leave requests.')+asSync(),go:2,lab:'Leave'}}
+ /* leave balance */
+ if(has(/balance|رصيد/)||(has(/left|remaining|متبقي/)&&has(/leave|annual|sick|اجاز|اجازه|ايام|أيام/))){
+  if(P.self&&refQ&&!selfish&&!(ref.length===1&&self&&ref[0].id===self.id))return {t:selfOnly};
+  if(pickWho)return pickWho;
+  if(!tgt)return {t:selfish||!refQ?noSelf:'I could not find a visible employee matching "'+refQ+'".'};
+  if(P.self&&(!self||tgt.id!==self.id))return {t:selfOnly};
+  if(!asReady('leave_balances','leave_carry','leave_defaults'))return {t:'Leave balances have not finished loading for this account.',go:2,lab:'Leave'};
+  return {t:asBalTxt(tgt)+asSync(),go:2,lab:'Leave'}}
+ /* status of leave requests */
+ if(has(/status|request|حاله|طلب/)&&has(/leave|request|اجاز|اجازه|طلب|status/)){
+  if(selfish||P.self){if(!self)return {t:noSelf};const L=leaves.filter(l=>l.emp===self.id).sort((a,b)=>b.from.localeCompare(a.from));return {t:L.length?'Your leave requests: '+L.slice(0,3).map(l=>asReqTxt(l)).join(' \u00b7 ')+(L.length>3?' +'+(L.length-3)+' older':'')+'.':'You have no leave requests on record.',go:2,lab:'Leave'}}
+  if(ref.length===1){const e=ref[0],L=leaves.filter(l=>l.emp===e.id).sort((a,b)=>b.from.localeCompare(a.from));return {t:L.length?asEmpState(e)+' Latest requests: '+L.slice(0,3).map(l=>asReqTxt(l)).join(' \u00b7 ')+'.':NM(e)+' has no leave requests on record. '+asEmpState(e),go:2,lab:'Leave'}}
+  if(pickWho)return pickWho;
+  if(P.approve){const pl=leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)&&empSearchVisible(data.find(x=>x.id===l.emp)||null));return {t:pl.length?pl.length+' leave request'+(pl.length===1?'':'s')+' pending approval. Ask "pending requests" for the list.':'No pending leave requests.',go:2,lab:'Leave'}}
+  return {t:selfOnly}}
+ /* due back from leave */
+ if(has(/when.*(back|return)|due back|back from|يرجع|رجوع|عوده|متى/)){
+  if(P.self&&refQ&&!selfish&&!(ref.length===1&&self&&ref[0].id===self.id))return {t:selfOnly};
+  if(pickWho)return pickWho;
+  if(!tgt)return {t:selfish?noSelf:'Which employee? Ask for example: "when is Ahmed back from leave".'};
+  if(P.self&&(!self||tgt.id!==self.id))return {t:selfOnly};
+  const l=asLv(tgt,today);if(l)return {t:NM(tgt)+' is on leave until '+fmtDMY(l.to)+', due back '+fmtDMY(nextWork(l.to))+'.',go:2,lab:'Leave'};
+  const nx=leaves.filter(x=>x.emp===tgt.id&&x.status==='Approved'&&x.from>today).sort((a,b)=>a.from.localeCompare(b.from))[0];
+  if(nx)return {t:NM(tgt)+' has no approved leave covering today. Next approved leave '+(TYPES[nx.type]||'')+' '+fmtDMY(nx.from)+(nx.to!==nx.from?' to '+fmtDMY(nx.to):'')+', due back '+fmtDMY(nextWork(nx.to))+'.',go:2,lab:'Leave'};
+  const last=leaves.filter(x=>x.emp===tgt.id&&x.status==='Approved'&&x.to<today).sort((a,b)=>b.to.localeCompare(a.to))[0];
+  return {t:NM(tgt)+' has no approved leave covering today'+(last?'; the last approved leave ended '+fmtDMY(last.to):'; no approved leave on record')+'.',go:2,lab:'Leave'}}
+ /* who is on leave */
+ if(!has(/how many|count|total|كم|عدد/)&&has(/who.*(leave|off|vacation)|on leave|مين.*اجاز|اجاز.*اليوم|في اجاز/)){
+  if(selfish){if(!self)return {t:noSelf};return {t:asEmpState(self)+asSync(),go:2,lab:'Leave'}}
+  if(P.self)return {t:selfOnly};
+  if(ref.length===1){return {t:asEmpState(ref[0]),go:2,lab:'Leave'}}
+  if(pickWho)return pickWho;
+  if(!owner)return null;
+  const d=asDate(q),L=staffList().filter(e=>empSearchVisible(e)&&onLeaveOn(e,d));
+  return {t:(L.length?L.length+' on leave '+asDayLab(d)+' ('+fmtDMY(d)+'): '+L.slice(0,8).map(e=>{const l=asLv(e,d);return NM(e)+(l?' \u00b7 '+(TYPES[l.type]||''):'')}).join(', ')+(L.length>8?' +'+(L.length-8)+' more':''):'Nobody is on leave '+asDayLab(d)+' ('+fmtDMY(d)+').')+asSync(),go:allow(11)?11:2,lab:allow(11)?'Home':'Leave'}}
+ /* counts (Home) */
+ if(has(/how many|count|total|كم|عدد/)){
+  if(!owner)return null;
+  if(!asReady('attendance'))return {t:'Attendance has not finished loading for this account.',go:11,lab:'Home'};
+  const {S}=homeSets();for(const key of Object.keys(S))S[key]=S[key].filter(empSearchVisible);const off=isOff(today),ns=S.staff.length;
+  if(has(/present|in today|checked in|حاضر|موجود/))return {t:S.present.length+' of '+ns+' present today ('+fmtDMY(today)+').'+asSync(),go:allow(11)?11:1,lab:allow(11)?'Home':'Attendance'};
+  if(has(/leave|اجاز|اجازه/))return {t:S.leave.length+' on leave today ('+fmtDMY(today)+').'+asSync(),go:allow(11)?11:2,lab:allow(11)?'Home':'Leave'};
+  if(has(/absent|not in|missing|غائب|غايب/))return {t:(off?'Today is a day off, so attendance is not expected.':S.notin.length+' not in today (no check-in recorded yet), '+S.present.length+' present.')+asSync(),go:allow(11)?11:1,lab:allow(11)?'Home':'Attendance'};
+  if(has(/without check-out|no check-out|لم يسجل خروج/))return {t:S.noout.length+' without check-out today ('+fmtDMY(today)+').'+asSync(),go:allow(11)?11:1,lab:allow(11)?'Home':'Attendance'};
+  if(has(/employee|staff|موظف/))return {t:ns+' staff in the Home view.'+asSync(),go:11,lab:'Home'};
+  return {t:'Today ('+fmtDMY(today)+'): '+S.present.length+' present, '+S.leave.length+' on leave, '+(off?'day off':S.notin.length+' not in (no check-in yet)')+', '+S.noout.length+' without check-out, of '+ns+' staff.'+asSync(),go:allow(11)?11:1,lab:allow(11)?'Home':'Attendance'}}
+ /* "is <employee> on leave?" and plain employee status */
+ if(ref.length===1&&has(/^is\b|^are\b|هل|status|حاله|اجاز|اجازه/)){if(P.self&&!(self&&ref[0].id===self.id))return {t:selfOnly};return {t:asEmpState(ref[0]),go:0,lab:'Employees'}}
+ return null}
 
 /* ===== Language switch (screens, buttons and labels only; data, exports, reports and PDFs stay as they are) ===== */
 const I18N={langs:{en:{name:'English',dir:'ltr'},ar:{name:'\u0627\u0644\u0639\u0631\u0628\u064a\u0629',dir:'rtl'}},cur:'en',dict:{},pre:{},pat:{},orig:new WeakMap(),hold:false};
