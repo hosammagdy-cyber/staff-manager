@@ -323,7 +323,7 @@ html.dark .wm svg{filter:drop-shadow(0 0 3px #7fa6ff55)}
 #dlgbg .di.er{background:#fde4e4;color:var(--red)}html.dark #dlgbg .di.er{background:#4a2020}
 #dlgbg h3{margin:0 0 6px;font-size:18px}#dlgbg p{margin:0 0 14px;color:var(--mute);line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto}
 #dlgbg button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;background:var(--pri);color:var(--onpri,#fff)}
-body.pvmode #dlgbg{z-index:100001}body.pvmode:has(#dlgbg) .toast{display:none!important}@media print{#dlgbg{display:none!important}}#dlgq{position:fixed;inset:0;background:rgba(10,30,50,.5);z-index:10001;display:flex;align-items:flex-end;justify-content:center}
+body.pvmode #dlgbg{z-index:100001}body.pvmode:has(#dlgbg) .toast{display:none!important}@media print{#dlgbg{display:none!important}}#dlgq{position:fixed;inset:0;background:rgba(10,30,50,.5);z-index:100006;display:flex;align-items:flex-end;justify-content:center}
 #dlgq .ds{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:12px 18px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.35)}
 #dlgq .dg{width:40px;height:4px;background:var(--line);border-radius:3px;margin:0 auto 14px}
 #dlgq .di{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-bottom:10px;background:var(--warnb);color:var(--warn)}
@@ -1219,7 +1219,7 @@ function render(){try{carryLoad()}catch(_c){}
  if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
  try{beatIf()}catch(_e){}
- nav();updUndoBtn();resBanner();[['prn','Print current report'],['shr','Share current report']].forEach(([id,label])=>{const b=$('#'+id);if(!b)return;if(tab===5)b.setAttribute('aria-label',label);else b.removeAttribute('aria-label')});const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==8&&tab!==10&&tab!==11)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&tab!==10&&tab!==11&&canShare())?'':'none';
+ nav();updUndoBtn();resBanner();[['prn','Print current report'],['shr','Share current report']].forEach(([id,label])=>{const b=$('#'+id);if(!b)return;if(tab===5)b.setAttribute('aria-label',label);else b.removeAttribute('aria-label')});const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6&&tab!==8&&tab!==10&&tab!==11)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&tab!==10&&tab!==11&&canShare())?'':'none';
  $('#fab').style.display=((tab==0&&P.emp)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp())&&!(lMode==='requests'&&lFilt==='overdue')&&lMode!=='overview'&&lMode!=='list')?'':'none';
  if(tab==1){renderAtt();return}
  if(tab==2){renderLeave();return}
@@ -1364,6 +1364,13 @@ function recordLeave(o){
 async function stChange(emp,nv){
  const old=emp.status;
  if(!P.edit||nv===old){render();return}
+ if(!P.admin){
+  const who=session?.user?.id;render();
+  if(!(await UIC('Request status change for '+NM(emp)+' ('+emp.no+') from '+old+' to '+nv+'?')))return;
+  const route=extra=>{const live=data.find(e=>e.id===emp.id);if(!who||session?.user?.id!==who||!P.edit||P.admin||!live||live.status!==old)return;return requestStatus(live,{status:nv,...extra})};
+  if(nv==='Terminated'||nv==='Resigned'){askTerm(emp,nv,d=>route({termDate:d,noticeEnd:add90(d)}),()=>render());return}
+  await route({});return;
+ }
  if(nv==='On leave'){
   if(!P.approve){alert('Setting On leave records an approved leave, which needs leave-approval permission.');render();return}
   {const t0=ymd(new Date());if(leaves.some(l=>l.emp===emp.id&&l.status==='Approved'&&l.from<=t0&&t0<=l.to)){emp.status='On leave';emp.termDate='';emp.noticeEnd='';emp.erState='';emp.erDate='';logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+old+' \u2192 On leave (approved leave already covers today)');save();render();toast(NM(emp)+': On leave');return}}
@@ -1463,7 +1470,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.readOnly&&t.matches('input.search,input.tsr'))t.readOnly=false});
 document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('input.search,input.tsr');if(t&&t.readOnly)t.readOnly=false},true);
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.matches||!t.matches('input.search,input.tsr'))return;const em=(me&&me.email)||'';if(em&&t.value.trim().toLowerCase()===em.toLowerCase())t.value=''},true);
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target||!['q','tq'].includes(e.target.id))return;e.preventDefault();const input=e.target,n=input.value.trim();if(input.id==='q'&&tab===0&&/^\d+$/.test(n)){const globalMatches=data.filter(row=>String(row.no||'').trim()===n);if(globalMatches.length===1){clearTimeout(window.__qT);q=input.value;render();const row=globalMatches[0];if((window.__elist||[]).some(e=>e.id===row.id)){input.blur();openProf(row.id);return}}}input.blur()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target||!['q','tq'].includes(e.target.id))return;e.preventDefault();const input=e.target,n=input.value.trim();if(input.id==='q'&&tab===0&&!gOnly()&&/^\d+$/.test(n)){const globalMatches=data.filter(row=>String(row.no||'').trim()===n);if(globalMatches.length===1){clearTimeout(window.__qT);q=input.value;render();const row=globalMatches[0];if((window.__elist||[]).some(e=>e.id===row.id)){input.blur();openProf(row.id);return}}}input.blur()});
 document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(a&&(a.id==='q'||a.id==='tq')&&!(e.target.closest&&e.target.closest('.sw')))a.blur()},true);
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.sx');if(!x)return;const i=x.parentNode.querySelector('input');if(!i)return;i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus()});
 
@@ -1472,9 +1479,9 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
  const m=$('#main'),w=document.createElement('div');w.id='qwrap';w.style.cssText='display:none;padding:10px 14px 0';
  w.innerHTML='<div class="sw"><input class="search" id="q" type="search" placeholder="Search name, nationality, job, status\u2026" autocomplete="off" enterkeyhint="search" readonly style="margin-bottom:0"><button type="button" class="sx" aria-label="Clear search">&#10005;</button></div>';
  m.parentNode.insertBefore(w,m);
- const i=w.querySelector('#q');i.addEventListener('input',()=>{q=i.value;elLim=60;clearTimeout(window.__qT);window.__qT=setTimeout(()=>{if(tab===0)render()},180)});
+ const i=w.querySelector('#q');i.addEventListener('input',()=>{if(gOnly()){i.value='';return}q=i.value;elLim=60;clearTimeout(window.__qT);window.__qT=setTimeout(()=>{if(tab===0)render()},180)});
  let qTab=-1;
- const r1=render;render=function(){const x=r1.apply(this,arguments);if(tab!==qTab){if(tab===0){q='';i.value=''}qTab=tab}w.style.display=tab===0?'':'none';if(tab===0&&i.value!==q)i.value=q;return x};
+ const r1=render;render=function(){if(gOnly())q='';const x=r1.apply(this,arguments);if(tab!==qTab){if(tab===0){q='';i.value=''}qTab=tab}w.style.display=tab===0?'':'none';if(tab===0&&i.value!==q)i.value=q;return x};
 })();
 
 
@@ -1510,21 +1517,26 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
 
 /* In-app confirm and prompt sheets (replace the browser boxes). Same message text. UIC resolves true or false, UIP resolves text or null. */
 (function(){
- function sheet(msg,kind,def,lab){return new Promise(res=>{
+ function sheet(msg,kind,def,requiredMax=0){return new Promise(res=>{
   const bg=document.createElement('div');bg.id='dlgq';bg.setAttribute('role','dialog');
   const ds=document.createElement('div');ds.className='ds';const dang=/delete|remove|void|permanent|reset|revoke|clear/i.test(msg);
   ds.innerHTML='<div class="dg"></div><div class="di">'+(kind==='p'?'\u270e':'?')+'</div><h3></h3><p></p>'+(kind==='p'?'<input class="dp" type="text" autocomplete="off" enterkeyhint="done">':'')+'<div class="dr"><button type="button" class="dc">Cancel</button><button type="button" class="dok'+(dang&&kind==='c'?' dd':'')+'"></button></div>';
   ds.querySelector('h3').textContent=kind==='p'?'Enter a value':'Please confirm';ds.querySelector('p').textContent=msg;
   ds.querySelector('.dok').textContent=kind==='p'?'OK':(/delete/i.test(msg)?'Delete':/remove/i.test(msg)?'Remove':/void/i.test(msg)?'Void':'Confirm');
   bg.appendChild(ds);document.body.appendChild(bg);
-  const inp=ds.querySelector('input');if(inp){inp.value=def==null?'':String(def);setTimeout(()=>inp.focus(),50)}
+  bg.setAttribute('aria-modal','true');bg.setAttribute('aria-label',msg);
+  const inp=ds.querySelector('input'),submit=ds.querySelector('.dok');
+  if(inp){inp.value=def==null?'':String(def);inp.setAttribute('aria-label',msg);
+   if(requiredMax){inp.maxLength=requiredMax;inp.required=true;const onInput=()=>{submit.disabled=!inp.value.trim()};inp.addEventListener('input',onInput);onInput()}
+   setTimeout(()=>inp.focus(),50)}
   let done=false;const fin=v=>{if(done)return;done=true;bg.remove();res(v)};
   ds.querySelector('.dc').addEventListener('click',()=>fin(kind==='p'?null:false));
-  ds.querySelector('.dok').addEventListener('click',()=>fin(kind==='p'?inp.value:true));
-  if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(inp.value)}});
+  const accept=()=>{if(requiredMax&&!inp.value.trim())return;fin(kind==='p'?(requiredMax?inp.value.trim():inp.value):true)};
+  submit.addEventListener('click',accept);
+  if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();accept()}});
   bg.addEventListener('click',e=>{if(e.target===bg)fin(kind==='p'?null:false)});
  })}
- window.UIC=m=>sheet(String(m==null?'':m),'c');window.UIP=(m,d)=>sheet(String(m==null?'':m),'p',d);
+ window.UIC=m=>sheet(String(m==null?'':m),'c');window.UIP=(m,d)=>sheet(String(m==null?'':m),'p',d);window.UIR=(m,n)=>sheet(String(m),'p','',n);
 })();
 
 /* ===== Performance appraisals (owner only). Data lives in owner-only tables appraisals and appraisal_history; kept in memory only, never in the saved copy. ===== */
@@ -1971,6 +1983,7 @@ function openEmp(id){
  if($('#sheet').classList.contains('show')&&editId===id)return;
  editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};fillTeams(f,e.team||'');
  $('#ft').textContent=id?'Edit employee':'Add employee';
+ f.elements.no.readOnly=!!id;
  for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','hire','noticeEnd','termDate','notes','shift'])f.elements[k].value=e[k]||'';
  formPhoto=e.photo||'';formPhoto0=formPhoto;showFormPhoto();
  $('#fsal').style.display=P.payroll?'':'none';{const b=(pay.emp[id]||{}).basic;f.elements.basic.value=b==null?'':b}
@@ -2011,6 +2024,7 @@ $('#f').onsubmit=ev=>{
  if(!P.emp)return;
  const f=ev.target,o={};
  for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','hire','noticeEnd','termDate','notes','shift'])o[k]=f.elements[k].value.trim();
+ if(editId){const current=data.find(x=>x.id===editId);if(!current){$('#err').textContent='This employee is no longer available.';return}o.no=current.no;f.elements.no.value=current.no}
  o.photo=formPhoto;const phChg=!!editId&&formPhoto!==formPhoto0,phEid=editId;if(phChg)setTimeout(()=>phAfter(phEid),80);
  if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee ID '+o.no+' is already used.';return}
  if(editId&&!P.admin){const c0=data.find(x=>x.id===editId);if(c0){const ch={};for(const k of ['status','termDate','noticeEnd']){if((o[k]||'')!==(c0[k]||''))ch[k]=o[k]||''}if(Object.keys(ch).length){requestStatus(c0,ch);for(const k in ch)o[k]=c0[k]||''}}}
@@ -3064,6 +3078,7 @@ function printOt(sd){
  openPrint('Overtime \u00b7 '+monthLabel(pMonth)+' \u00b7 '+cycLabel(pMonth),'Amounts in '+cur+' \u00b7 normal days \u00d71.25, Fridays \u00d71.5, holidays \u00d72 \u00b7 hourly rate = basic / 208'+(sd?' \u00b7 Selected days only ('+sd.length+'): '+sd.map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')+' \u00b7 hours from attendance':''),((fOn(3)||tqW().length)?`<div style="font-weight:700;font-size:13px;margin:0 0 10px">Filter: ${esc((fScope(3)+tqNote()).replace(/^ \u00b7 /,''))}</div>`:'')+(rows?`<table><tr><th>Employee ID</th><th>Employee</th><th class="r">Normal OT h</th><th class="r">Friday OT h</th><th class="r">Holiday OT h</th><th class="r">Total h</th><th class="r">OT amount</th></tr>${rows}<tr class="tot"><td colspan="2">Total</td><td class="r">${f(tn)}</td><td class="r">${f(tf)}</td><td class="r">${f(th)}</td><td class="r">${f(tn+tf+th)}</td><td class="r">${money(ta)} ${cur}</td></tr></table>`:'<p>No overtime recorded for this month'+(fOn(3)?' with these filters':'')+'.</p>'));
 }
 function printTab(){
+ if(tab===6)return;
  if(tab===2&&lMode!=='balance'){const book=leaveShareBook();if(book)leavePDFPreview(book);else toast('This Leave view is not available for sharing.');return}
  if(tab===13){const book=fleetPlateBook();if(book)fleetBookPreview(book);return}
  if(tab===12){hbOpenReport(false);return}
@@ -3972,7 +3987,7 @@ function lcvHtml(l){
  const id=esc(l.id),rec=l.rt==='on_time'?'Recorded: returned on time'+(l.rd?' on '+esc(l.rd):''):l.rt==='late'?'Recorded: returned late'+(l.rd?' on '+esc(l.rd):''):l.rt==='cancelled'?'Recorded: overdue state cancelled':'';
  if(st.off)return`<div class="note" style="margin:8px 0 0;font-size:12px">${esc(st.why)}${rec?' '+rec+'.':''}</div>`;
  const dis=st.run?' disabled':'';
- return`<div class="dvbtns"><button type="button" class="${l.rt==='on_time'?'oka':''}" data-lcv="on" data-lid="${id}"${dis}>Returned on time</button><button type="button" class="${l.rt==='late'?'noa':''}" data-lcv="late" data-lid="${id}"${dis}>Returned late</button></div><div class="dvbtns"><button type="button" data-lcv="cancel" data-lid="${id}"${dis}>Cancel state</button><button type="button" data-lcv="ext" data-lid="${id}">Approved extension</button></div>${st.run?`<div class="note" style="margin:8px 0 0;font-size:12px">${esc(st.why)}</div>`:''}${rec?`<div class="note" style="margin:8px 0 0;font-size:12px">${rec}.</div>`:''}`;
+ return`<div class="dvbtns"><button type="button" class="${l.rt==='on_time'?'oka':''}" data-lcv="on" data-lid="${id}"${dis}>Returned on time</button><button type="button" class="${l.rt==='late'?'noa':''}" data-lcv="late" data-lid="${id}"${dis}>Returned late</button></div><div class="dvbtns">${P.owner&&!l.rt&&data.some(e=>e.id===l.emp&&overdueOf(e)?.l===l)?`<button type="button" data-lcv="cancel" data-lid="${id}"${dis}>Cancel state</button>`:''}<button type="button" data-lcv="ext" data-lid="${id}">Approved extension</button></div>${st.run?`<div class="note" style="margin:8px 0 0;font-size:12px">${esc(st.why)}</div>`:''}${rec?`<div class="note" style="margin:8px 0 0;font-size:12px">${rec}.</div>`:''}`;
 }
 function lcvBack(l,e,type,d,note){
  const t0=ymd(new Date()),late=type==='late',canc=type==='cancelled';
@@ -3987,7 +4002,15 @@ function lcvSheet(l,mode){
  const t0=ymd(new Date()),ret=nextWork(l.to);
  if(mode!=='ext'&&st.run)return;
  if(mode==='on'){lcvBack(l,e,'on_time',t0<ret?t0:ret,'');return}
- if(mode==='cancel'){lcvBack(l,e,'cancelled','','');return}
+ if(mode==='cancel'){
+  if(!P.owner||l.rt||!overdueOf(e)||overdueOf(e).l!==l)return;
+  const version=JSON.stringify(l),who=session?.user?.id;
+  UIR('Cancel the overdue state. Note (required)',120).then(note=>{
+   if(!note||!P.owner||!who||session?.user?.id!==who||!leaves.includes(l)||JSON.stringify(l)!==version)return;
+   const current=lcvState(l),live=data.find(x=>x.id===e.id);if(!current||current.off||current.run||!live||overdueOf(live)?.l!==l)return;
+   lcvBack(l,live,'cancelled','',note);
+  });return;
+ }
  const late=mode==='late',nx=(()=>{const d=toDate(l.to);d.setDate(d.getDate()+1);return ymd(d)})();
  const old=document.getElementById('lcvsheet');if(old)old.remove();
  const w=document.createElement('div');w.className='sheet show';w.id='lcvsheet';
@@ -4080,7 +4103,7 @@ function lvCard(l,em,k){
  if(canF09){if(!main)main+=f09(B);else menu+=f09(I)}
  if(canEd)menu+=I('','data-act="edit"','Edit');
  if(st&&!st.off)menu+=I('','data-lcv="ext" data-lid="'+id+'"','Approved extension');
- if(retOpen)menu+=I('','data-lcv="cancel" data-lid="'+id+'"','Cancel state');
+ if(retOpen&&P.owner&&!l.rt&&e.id&&overdueOf(e)?.l===l)menu+=I('','data-lcv="cancel" data-lid="'+id+'"','Cancel state');
  let danger='';
  if(canRj&&l.status==='Approved')danger+=I('d','data-act="reject"','Cancel leave');
  if(P.edit)danger+=I('d','data-act="del"','Delete');else if(mine)danger+=I('d','data-act="cancel"','Cancel request');
@@ -4252,7 +4275,7 @@ function dueHtml(){
   else if(st.m==='cancel'){panel=`<div class="dvp"><label>Cancel the overdue state. Note (required)<textarea data-dvn="${esc(id)}" placeholder="Reason">${esc(st.n||'')}</textarea></label><div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Back</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Cancel the state</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
   return `<div class="dvc gw-return-card${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(TC(x.e.en||'?'))}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
   <div class="dvbtns"><button type="button" class="${st.m==='on'?'oka':''}" data-dv="on" data-id="${esc(id)}">Returned on time</button><button type="button" class="${st.m==='late'?'noa':''}" data-dv="late" data-id="${esc(id)}">Returned late</button></div>
-  ${true?`<div class="dvbtns"><button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button><button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
+  ${true?`<div class="dvbtns">${P.owner&&o.days>0?`<button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button>`:''}<button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
  return h+'<div style="height:24px"></div>';
 }
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dvd){(dvSt[t.dataset.dvd]=dvSt[t.dataset.dvd]||{}).d=t.value}if(t.dataset.dvn){(dvSt[t.dataset.dvn]=dvSt[t.dataset.dvn]||{}).n=t.value}});
@@ -4271,12 +4294,13 @@ $('#main').addEventListener('click',async e=>{
   if(!(await UIC('Confirm '+L.length+' employee'+(L.length>1?'s':'')+' as returned on time (status Active)?')))return;
   L.forEach(y=>dvApply(y.e,y.o.l,'on_time',y.o.ret,''));dvSel.clear();render();updBell();toast(L.length+' confirmed: returned on time');return}
  if(!x)return;
+ if(k==='cancel'&&(!P.owner||x.o.days<=0))return;
  if(k==='on'||k==='late'||k==='cancel'){dvSt[id]={m:k==='on'?'on':k,d:'',n:''};render();return}
  if(k==='x'){delete dvSt[id];render();return}
  if(k==='ext'){extendLeave(x.e,x.o.l);return}
  if(k==='save'){if(!P.edit)return;const st=dvSt[id]||{},t0=ymd(new Date());
   const note=(st.n||'').trim();
-  if(st.m==='cancel'){if(!note){st.err='A note is required.';render();return}dvApply(x.e,x.o.l,'cancelled','',note);delete dvSt[id];render();updBell();toast(NM(x.e)+': state cancelled');return}
+  if(st.m==='cancel'){if(!P.owner||x.o.days<=0)return;if(!note){st.err='A note is required.';render();return}dvApply(x.e,x.o.l,'cancelled','',note);delete dvSt[id];render();updBell();toast(NM(x.e)+': state cancelled');return}
   const d=st.d||(st.m==='late'?t0:(t0<x.o.ret?t0:x.o.ret));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){st.err='Pick a return date.';render();return}
   if(d>t0){st.err='The return date cannot be in the future.';render();return}
@@ -6528,8 +6552,8 @@ function myBanner(){
  if(!me)return'';
  if(!me.emp_no)return `<div class="arow"><b>My employee card</b><small class="bl">Enter your Employee ID to link your account to your employee record.</small><div class="row"><button type="button" class="save" data-mynum="1">Enter my Employee ID</button></div></div>`;
  const m=myEmp();
- if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your Employee ID: ${esc(me.emp_no)} \u00b7 Role: ${esc(roleText())}</small><small class="bl">No employee with this Employee ID was found yet. Check it or ask an admin.</small><div class="row"></div></div>`;
- return `<div class="arow"><div class="ahead"><span class="wmw">${avHtml(m)}${wireMark(roleKey(me,1),22,'wmb')}</span><div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(TC(m.title||''))}${m.dept?' \u00b7 '+esc(TC(m.dept)):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl">Account role: ${wireMark(roleKey(me,1),18,'wmi')}${esc(roleText())}</small><div class="row" style="gap:10px"><button type="button" class="ub" style="flex:1;max-width:180px" data-mycard="1">My ID card</button><button type="button" class="ub pri" style="flex:1;max-width:180px" data-myinfo="1">My information</button></div></div>`;
+ if(!m)return `<div class="arow"><b>My employee card</b><small class="bl">Your Employee ID: ${esc(me.emp_no)} \u00b7 <span>Role:</span> <span data-role-label>${esc(roleText())}</span></small><small class="bl">No employee with this Employee ID was found yet. Check it or ask an admin.</small><div class="row"></div></div>`;
+ return `<div class="arow"><div class="ahead"><span class="wmw">${avHtml(m)}${wireMark(roleKey(me,1),22,'wmb')}</span><div class="info"><b>My employee card \u00b7 ${esc(NM(m))}</b></div></div><small class="bl">${esc(m.no)} \u00b7 ${esc(TC(m.title||''))}${m.dept?' \u00b7 '+esc(TC(m.dept)):''} \u00b7 <span class="badge ${stCls(m)}">${esc(stTxt(m))}</span></small><small class="bl"><span>Account role:</span> ${wireMark(roleKey(me,1),18,'wmi')}<span data-role-label>${esc(roleText())}</span></small><div class="row" style="gap:10px"><button type="button" class="ub" style="flex:1;max-width:180px" data-mycard="1">My ID card</button><button type="button" class="ub pri" style="flex:1;max-width:180px" data-myinfo="1">My information</button></div></div>`;
 }
 function myInfoSheet(m){
  const old=document.getElementById('myinfo');if(old)old.remove();
@@ -6627,7 +6651,7 @@ function stgOpen(){
  });
 }
 const gOnly=()=>!!(P&&P.permit&&!P.admin&&!P.payroll&&!P.edit);
-{const st=document.createElement('style');st.textContent='body.gonly #pcard,body.gonly #pprint2,body.gonly #ppdf2,body.gonly #ppshare2,body.gonly #passign,body.gonly #pedit,body.gonly #sch,body.gonly #idall{display:none!important}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='body.gonly #pcard,body.gonly #pprint2,body.gonly #ppdf2,body.gonly #ppshare2,body.gonly #passign,body.gonly #pedit,body.gonly #sch,body.gonly #qwrap,body.gonly #idall{display:none!important}';document.head.appendChild(st)}
 function gonlyApply(){if(!gOnly())return;['prn','shr'].forEach(i=>{const x=document.getElementById(i);if(x&&tab!==9)x.style.display='none'});
  const pb=document.getElementById('pbody');if(pb&&!pb.dataset.go){pb.dataset.go='1'}}
 {const _r0=render;render=function(){const r=_r0.apply(this,arguments);try{gonlyApply()}catch(e){}return r}}
@@ -8010,15 +8034,15 @@ function lvImpPreview(d,res,fname){
 /* iOS can swallow the click of a tap (keyboard closing, scroll bounce), so taps on tiles did nothing.
    Fire the tap on pointerup with a small-movement check, then swallow the real click so nothing fires twice. */
 (()=>{const SEL='[data-lgo],[data-lst],[data-lsty],[data-lmo],[data-lmore],[data-lclr],[data-lper],[data-lty],[data-lm],[data-ly],[data-lxl],[data-klist],[data-today],[data-jump],[data-pmode]';
- let pd=null,sEl=null,sT=0;
- document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const t=e.target.closest&&e.target.closest(SEL);pd=t?{t,x:e.clientX,y:e.clientY}:null},true);
+ let pd=null,sEl=null,sT=0,sId=null,sX=0,sY=0;
+ document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;sEl=null;const t=e.target.closest&&e.target.closest(SEL);pd=t?{t,x:e.clientX,y:e.clientY}:null},true);
  document.addEventListener('pointermove',e=>{if(pd&&(Math.abs(e.clientX-pd.x)>14||Math.abs(e.clientY-pd.y)>14))pd=null},true);
  document.addEventListener('pointercancel',()=>{pd=null},true);
  document.addEventListener('pointerup',e=>{if(!pd)return;const p=pd;pd=null;
   const up=e.target.closest&&e.target.closest(SEL),ae=document.activeElement,kb=ae&&(ae.id==='q'||ae.id==='tq');
-  if(up===p.t||kb){sEl=null;p.t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));sEl=p.t;sT=Date.now()}
+  if(up===p.t||kb){sEl=null;p.t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));sEl=p.t;sT=Date.now();sId=e.pointerId;sX=e.clientX;sY=e.clientY}
  },true);
- document.addEventListener('click',e=>{if(!sEl)return;if(Date.now()-sT>650){sEl=null;return}const c=e.target.closest&&e.target.closest(SEL),mine=!c||c===sEl;sEl=null;if(mine){e.stopPropagation();e.preventDefault()}},true);
+ document.addEventListener('click',e=>{if(!sEl||e.detail===0)return;if(Date.now()-sT>650){sEl=null;return}const c=e.target.closest&&e.target.closest(SEL),mine=c===sEl||(!c&&(typeof e.pointerId!=='number'||e.pointerId===sId)&&Math.abs(e.clientX-sX)<15&&Math.abs(e.clientY-sY)<15);sEl=null;if(mine){e.stopPropagation();e.preventDefault()}},true);
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
@@ -8302,8 +8326,10 @@ function accHandover(R,bld){const rs=R.filter(r=>String(r.b.building).trim()===b
  const flats=F.size,free=[...F.values()].filter(x=>x===0).length,er=[...RM.values()].filter(x=>x).length,mx=Math.max(free,flats-Math.ceil(ppl/4));
  return [eb,er,free,mx,mx*2,mx-free]}
 async function hbExpXls(){
- try{await hbLoad(true);const EJ=await tsLoadEJ(),wb=new EJ.Workbook();await wb.xlsx.load(accB64(ACC_TPL));
+ try{await hbLoad(true);if(hbErr){alert('Could not verify Accommodation data. No Excel file was downloaded.');return}const EJ=await tsLoadEJ(),wb=new EJ.Workbook();await wb.xlsx.load(accB64(ACC_TPL));
  const R=hbRows().filter(r=>(!hbB||r.b.building===hbB)&&hbPhas(hbP,hbProj(r))).slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq||9e9));let nb=0;
+ const supported=new Set(wb.worksheets.map(ws=>accBld(ws.name)).filter(Boolean)),missing=R.filter(r=>!supported.has(String(r.b.building||'').trim()));
+ if(missing.length){const labels=[...new Set(missing.map(r=>String(r.b.building||'').trim()||'(blank)'))];alert(I18N.cur==='ar'?'لا يشمل قالب السكن الرسمي '+missing.length+' من الأسرّة المحددة. لم يُنزّل ملف Excel.\nالمباني غير الموجودة في القالب: '+labels.join(', ')+'\nاختر مبنى موجوداً في القالب أو حدّث القالب الرسمي.':'The official Accommodation template cannot include '+missing.length+' selected bed(s). No Excel file was downloaded.\nBuilding(s) not in the template: '+labels.join(', ')+'\nSelect a supported building or update the official template.');return}
  const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null};
  const put=(ws,rn,c,v,df)=>{const cl=ws.getCell(rn,c);if(cl.isMerged&&cl.master!==cl)return;cl.value=(v===''||v==null)?null:v;if(df&&v instanceof Date&&(!cl.numFmt||cl.numFmt==='General'))cl.style=Object.assign({},cl.style,{numFmt:'dd-mmm-yy'})};
  wb.worksheets.forEach(ws=>{const bld=accBld(ws.name);if(!bld)return;const bs0=R.filter(r=>String(r.b.building).trim()===bld),fr=new Map(),rr=new Map(),sq=r=>r.b.seq==null?9e9:r.b.seq;bs0.forEach(r=>{if(r.single)return;const fk=r.b.floor+'|'+r.b.flat,rk=hbRoomKey(r.b);fr.set(fk,Math.min(fr.has(fk)?fr.get(fk):9e9,sq(r)));rr.set(rk,Math.min(rr.has(rk)?rr.get(rk):9e9,sq(r)))});const rk0=(m,k)=>m.has(k)?m.get(k):9e9,bs=bs0.slice().sort((a,c)=>(rk0(fr,a.b.floor+'|'+a.b.flat)-rk0(fr,c.b.floor+'|'+c.b.flat))||(rk0(rr,hbRoomKey(a.b))-rk0(rr,hbRoomKey(c.b)))||((a.single?1:0)-(c.single?1:0))||(sq(a)-sq(c))),meta=ACC_META[ws.name]||[];
@@ -8614,7 +8640,7 @@ function i18nTpl(t,x,L){const d=I18N.dict[L],MN=d['@months']||[];return t.replac
 function i18nLoad(){document.querySelectorAll('script[id^="i18n-"]').forEach(s=>{const k=s.id.slice(5);try{const d=JSON.parse(s.textContent),m={};for(const a in d){if(a==='@patterns'||a==='@months')continue;m[a.replace(/\\n/g,'\n')]=String(d[a]).replace(/\\n/g,'\n')}
  m['@months']=d['@months']||[];I18N.dict[k]=m;I18N.pre[k]=Object.keys(m).filter(x=>x.length>=4&&/(: |:|\(|")$/.test(x)).sort((a,b)=>b.length-a.length);
  I18N.pat[k]=(d['@patterns']||[]).map(p=>[new RegExp(p[0]),p[1]]);if(!I18N.langs[k])I18N.langs[k]={name:k,dir:'ltr'}}catch(e){console.warn('i18n',k,e)}})}
-const GW_AR={"All nationalities":"كل الجنسيات","All professions":"كل المهن","Name, employee number or keyword":"الاسم أو الرقم الوظيفي أو كلمة بحث","Search name, nationality, job, status…":"ابحث بالاسم أو الجنسية أو المهنة أو الحالة…","Search employee details":"ابحث في بيانات الموظف","Search employee details…":"ابحث في بيانات الموظف…","Tap a row to see the names. Tap it again to close.":"اضغط على صف لعرض الأسماء، واضغط عليه مرة أخرى لإغلاقه.","Flat":"شقة","Flats":"شقق","Bed":"سرير","Beds":"أسرّة","Single room":"غرفة فردية","Shared room":"غرفة مشتركة","Attendance files":"ملفات الحضور","Attendance records":"سجلات الحضور","Task list":"قائمة المهام","Operations overview":"ملخص العمليات","Vehicle list":"قائمة المركبات","Filter Home cards":"تصفية بطاقات الصفحة الرئيسية","Search across HRMgr":"البحث في HRMgr","Visible records":"السجلات المتاحة","Pay breakdown":"تفاصيل الأجور","Permit records":"سجلات التصاريح","Custodies":"العُهد النقدية","Template library":"مكتبة النماذج","Suggestions":"اقتراحات","Events":"الأحداث","Access review":"مراجعة الوصول","User accounts":"حسابات المستخدمين","Name, Employee ID, permit no.":"الاسم أو رقم الموظف أو التصريح","Cash no., name or project":"رقم العهدة أو الاسم أو المشروع","Role-scoped directory":"دليل حسب صلاحيات الحساب","Quick access":"وصول سريع","Operations":"العمليات","System":"النظام","Results visible to your account":"النتائج المتاحة لحسابك","Name, Employee ID or keyword":"الاسم أو رقم الموظف أو كلمة بحث","Alert queue":"قائمة التنبيهات","Request details":"تفاصيل الطلب","Leave details":"تفاصيل الإجازة","Task Chat":"محادثة المهمة","Conversation":"المحادثة","Task details":"تفاصيل المهمة","Petty cash ledger":"سجل العهد النقدية","Search code, invoice or name":"البحث بالرمز أو الفاتورة أو الاسم"};
+const GW_AR={"Employee (own data only)":"موظف (بياناته فقط)","Account role:":"دور الحساب:","Cancel the overdue state. Note (required)":"إلغاء حالة التأخر في العودة. الملاحظة مطلوبة.","This employee is no longer available.":"لم يعد سجل الموظف متاحاً.","Could not verify Accommodation data. No Excel file was downloaded.":"تعذّر التحقق من بيانات السكن. لم يُنزّل ملف Excel.","All nationalities":"كل الجنسيات","All professions":"كل المهن","Name, employee number or keyword":"الاسم أو الرقم الوظيفي أو كلمة بحث","Search name, nationality, job, status…":"ابحث بالاسم أو الجنسية أو المهنة أو الحالة…","Search employee details":"ابحث في بيانات الموظف","Search employee details…":"ابحث في بيانات الموظف…","Tap a row to see the names. Tap it again to close.":"اضغط على صف لعرض الأسماء، واضغط عليه مرة أخرى لإغلاقه.","Flat":"شقة","Flats":"شقق","Bed":"سرير","Beds":"أسرّة","Single room":"غرفة فردية","Shared room":"غرفة مشتركة","Attendance files":"ملفات الحضور","Attendance records":"سجلات الحضور","Task list":"قائمة المهام","Operations overview":"ملخص العمليات","Vehicle list":"قائمة المركبات","Filter Home cards":"تصفية بطاقات الصفحة الرئيسية","Search across HRMgr":"البحث في HRMgr","Visible records":"السجلات المتاحة","Pay breakdown":"تفاصيل الأجور","Permit records":"سجلات التصاريح","Custodies":"العُهد النقدية","Template library":"مكتبة النماذج","Suggestions":"اقتراحات","Events":"الأحداث","Access review":"مراجعة الوصول","User accounts":"حسابات المستخدمين","Name, Employee ID, permit no.":"الاسم أو رقم الموظف أو التصريح","Cash no., name or project":"رقم العهدة أو الاسم أو المشروع","Role-scoped directory":"دليل حسب صلاحيات الحساب","Quick access":"وصول سريع","Operations":"العمليات","System":"النظام","Results visible to your account":"النتائج المتاحة لحسابك","Name, Employee ID or keyword":"الاسم أو رقم الموظف أو كلمة بحث","Alert queue":"قائمة التنبيهات","Request details":"تفاصيل الطلب","Leave details":"تفاصيل الإجازة","Task Chat":"محادثة المهمة","Conversation":"المحادثة","Task details":"تفاصيل المهمة","Petty cash ledger":"سجل العهد النقدية","Search code, invoice or name":"البحث بالرمز أو الفاتورة أو الاسم"};
 function trs(s,dp){const L=I18N.cur;if(L==='en'||typeof s!=='string')return s;const d=I18N.dict[L];if(!d||!s)return s;if(L==='ar'){const trimmed=s.trim();if(Object.hasOwn(GW_AR,trimmed))return s.replace(trimmed,GW_AR[trimmed]);}
  if(d[s]!==undefined)return d[s];
  const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);const c=m[2];if(!c||!/[A-Za-z]{2}/.test(c))return s;
@@ -8646,6 +8672,7 @@ function i18nWalk(root){if(!root)return;const r=root.nodeType===1||root.nodeType
 let _i18nQ=new Set(),_i18nT=0;
 function i18nQueue(n){_i18nQ.add(n);if(_i18nT)return;_i18nT=requestAnimationFrame(()=>{_i18nT=0;const q=[..._i18nQ];_i18nQ.clear();for(const n of q){if(n.isConnected!==false)i18nWalk(n)}})}
 function setLang(l,keep){if(!I18N.langs[l])l='en';I18N.cur=l;if(!keep){try{localStorage.setItem('hrmgr.lang',l)}catch(e){}}
+ for(const [id,txt] of [['es-nat','All nationalities'],['es-job','All professions']]){const el=document.getElementById(id);if(el){el.setAttribute('aria-label',txt);el.options[0].textContent=txt}}
  const de=document.documentElement;de.lang=l;de.dir=I18N.langs[l].dir||'ltr';i18nWalk(document.body);i18nWalk(document.head.querySelector('title')||document.body);try{checkPending()}catch(e){}}
 function langPick(){const old=document.getElementById('langov');if(old){old.remove();return}
  const o=document.createElement('div');o.id='langov';o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center';
