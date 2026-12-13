@@ -5,8 +5,40 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HRMgr</title>
 <!-- build: team-354 -->
+<!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
+<meta name="hrmgr-release" content="1">
+<style>
+/* Team Pulse: inline first paint, no extra network request or wait for the animation. */
+#hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
+#hrpulse[hidden]{display:none!important}html.hrp-start body>:not(#hrpulse){visibility:hidden}#hrpulse.hrp-done{background:transparent;pointer-events:none;isolation:auto}#hrpulse.hrp-done>:not(.hrp-mark){display:none}
+.hrp-graphic{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.hrp-graphic svg{width:min(94vw,430px);height:auto;max-height:68dvh;overflow:visible}.hrp-pipe{stroke-dasharray:1;stroke-dashoffset:1;animation:hrp-pipe .40s .04s ease-out forwards}.hrp-node{opacity:.25;animation:hrp-node .38s .04s ease-out forwards}@keyframes hrp-pipe{to{stroke-dashoffset:0}}@keyframes hrp-node{to{opacity:1}}
+.hrp-mark{position:absolute;top:50%;left:50%;transition:none;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:17px;box-shadow:0 0 34px #e7b55436}.hrp-brand{position:absolute;top:max(22px,env(safe-area-inset-top));inset-inline:20px;text-align:end;color:#ddc69c;font-weight:700;font-size:10px;letter-spacing:.16em}.hrp-copy{position:absolute;top:calc(50% + 112px);inset-inline:18px;display:grid;gap:9px;justify-items:center;line-height:1.4}.hrp-copy strong{font-size:16px}.hrp-copy [data-hrpulse-detail]{font-size:12px;color:#c7d2e6}.hrp-copy button{background:#f0d18b;color:#1d2131;border:0;border-radius:10px;padding:10px 17px;min-height:44px;font-weight:700}.hrp-copy button[hidden]{display:none!important}
+@media(max-height:410px){.hrp-copy{top:calc(50% + 72px)}.hrp-graphic svg{max-height:51dvh}}
+@media(prefers-reduced-motion:reduce){.hrp-pipe{animation:none;stroke-dashoffset:0}.hrp-node{animation:none;opacity:1}}
+@media print{#hrpulse{display:none!important}}
+</style>
+<script>
+(() => {
+ document.documentElement.classList.add('hrp-start');
+ const copy={en:['Opening HRMgr','One workspace for the whole team.','Connection is taking longer','Still opening HRMgr.','Could not open HRMgr','Check the connection and try again.','Try again','An app update is ready.','Close other HRMgr tabs and finish editing or saving before opening the update.','Could not open the new version. Try again later.'],ar:['جارٍ فتح مساحة العمل','كل شغل الفريق، في مكان واحد.','الاتصال بطيء','لسه بنفتح مساحة العمل.','تعذّر فتح التطبيق','اتأكد من الاتصال وجرب تاني.','إعادة المحاولة','إصدار جديد جاهز','اقفل تبويبات التطبيق التانية وخلّص التعديل أو الحفظ قبل فتح الإصدار الجديد.','تعذّر فتح الإصدار الجديد. جرّب تاني بعد شوية.']};
+ let ar=false,state='opening';try{ar=localStorage.getItem('hrmgr.lang')==='ar'}catch(_){}
+ const lang=()=>document.documentElement.lang==='ar'||(state!=='done'&&ar)?copy.ar:copy.en;
+ const paint=()=>{const el=document.getElementById('hrpulse');if(!el||state==='done')return;const t=lang(),i=state==='failed'?4:state==='slow'?2:0;el.dir=t===copy.ar?'rtl':'ltr';el.lang=t===copy.ar?'ar':'en';el.querySelector('[data-hrpulse-status]').textContent=t[i];el.querySelector('[data-hrpulse-detail]').textContent=t[i+1];const b=el.querySelector('button');b.textContent=t[6];b.hidden=state!=='failed'};
+ const slow=setTimeout(()=>{if(state==='opening'){state='slow';paint()}},1300);
+ const deadline=setTimeout(()=>{if(state!=='done'){state='failed';paint()}},12000);
+ window.hrPulse={phase:()=>state,paint,copy:lang,fail(){if(state==='done')return;state='failed';paint()},finish(target){
+  if(state==='done')return;state='done';clearTimeout(slow);clearTimeout(deadline);const el=document.getElementById('hrpulse');document.documentElement.classList.remove('hrp-start');if(!el)return;
+  el.setAttribute('aria-hidden','true');el.inert=true;el.classList.add('hrp-done');const im=el.querySelector('.hrp-mark');
+  if(!target||!im.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){el.hidden=true;return}
+  const a=im.getBoundingClientRect(),b=target.getBoundingClientRect(),r=getComputedStyle(target).direction==='rtl'?b.right-30:b.left;
+  if(!b.width||!b.height){el.hidden=true;return}
+  const anim=im.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:`translate(calc(-50% + ${r+15-a.left-a.width/2}px),calc(-50% + ${b.top+b.height/2-a.top-a.height/2}px)) scale(.395)`,opacity:.18}],{duration:170,easing:'cubic-bezier(.18,.70,.32,1)'});
+  anim.onfinish=anim.oncancel=()=>{el.hidden=true};setTimeout(()=>{el.hidden=true},230);
+ }};
+})();
+</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://grwptanungnqllvpqeag.supabase.co" crossorigin>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <meta name="theme-color" content="#0f6b57">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -709,8 +741,18 @@ body .acard:has(> #np1) #npo{background:var(--soft);color:var(--ink)}
 @media screen and (max-width:600px){#pv .gw-preview-bar .gw-preview-title{flex:0 0 100%;width:100%;box-sizing:border-box}#pv .gw-preview-bar button:not(.sec){color:var(--ink)}}
 </style>
 </head>
-<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
-<header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="updnew" type="button" style="display:none" title="A new version is ready. Tap Update.">New update available</button><button id="ref" type="button" title="Update data and app">⟳<span class="rft"> Update</span></button><button id="bell" type="button" style="display:none" title="Notifications"><svg class="gw-bell-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
+<body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
+ <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
+ <div class="hrp-graphic" aria-hidden="true"><svg viewBox="0 0 400 250" fill="none"><defs><pattern id="hrp-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#7592cd" opacity=".35"/></pattern></defs><rect x="16" y="8" width="368" height="234" fill="url(#hrp-grid)"/><circle cx="200" cy="125" r="71" stroke="#967b4f" opacity=".70"/><circle cx="200" cy="125" r="92" stroke="#6279a3" stroke-dasharray="2 7" opacity=".65"/><circle cx="200" cy="125" r="109" stroke="#6279a3" opacity=".23"/>
+ <path class="hrp-pipe" d="M51 70h36l18 18h28l29 23" stroke="#e8b75a" stroke-width="1.6" pathLength="1"/><path class="hrp-pipe" d="M349 71h-42l-17 17h-20l-32 23" stroke="#96d2bf" stroke-width="1.6" pathLength="1"/><path class="hrp-pipe" d="M343 187h-48l-15-14h-16l-26-17" stroke="#a2baf2" stroke-width="1.6" pathLength="1"/>
+ <g class="hrp-node"><rect x="31" y="53" width="33" height="33" rx="10" fill="#212b42" stroke="#977a4d"/><path d="M38 70h5l3-6 4 11 3-5h4" stroke="#efbe65" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><rect x="334" y="54" width="33" height="33" rx="10" fill="#192e38" stroke="#5c8d82"/><path d="M342 66h17v13h-17z M342 70h17 M346 63v6 M355 63v6" stroke="#96d2bf" stroke-width="1.3"/><rect x="326" y="171" width="33" height="33" rx="10" fill="#222c49" stroke="#6379ae"/><path d="M334 187l5 5 11-11" stroke="#a2baf2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
+ <img class="hrp-mark" alt="" width="76" height="76" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAVbElEQVR42u1de5QU1Zn/vlu33j0PhuewgqAC8lAjCCIPUR4awbi6iY+YYFyXjTG+skk2qx417+Ro1px4sud4kjVrBFRO1JwIxgcQSDCKAipBiEDkYeQxvIae6Ud1V9W93/5RMDZOz9DT00N3T+7v1PFwyumqW1W/+t3v993v3sL+wy8EBYV8YOoWKChyKChyKChyKChyKJQTHIDUXVBQyqGgyKFQsm5F9SoKSjkUVECqoJRD4RQoh9INBaUcCoocCoocCqfErZCKOhSUcigocigocigocigocihUpFtRYysKSjkUFDkUStetqByYglIOBRWQKijlUFDkUFDkUFDkUFDkUOg1bkUlOhSUcigocigocigociiUMyBV4ahCx25Fja0oqG5FQZFDoYTdiupVFJRyKKiAVEEph4Iih4Iih4Iih4Iih4JyKwq9nRyqEExBdSsKihwKihyVBsQSHUcFpL0MRCAkcA2p2xGcJJAEGqsUcpQMGoOWtLxiov3QgrqkR4x1djdNHXftD295pDkUwLBrDGUIaZ9GD+GPf72BTvbYNAaeTzc/3LyvWRgcO3p8iBCENLCP9uv/bIhZGMpCxSC6ljt+fvTNrX7MQknFa4aQ4Nq48FsNA+o1P6RCGyDBMfGux+KvbcrWOChkRZIDAISEWgfPHq6nU9QJ/SWBbSBn3XpZTQPHDtM7f1eJQNMgnSG9Y1rk/jHXYPRQvdbBUBRKDiHAqWVfusx9bXMWEYsWYk2DeEp+7mJ31iQrnaTCxUNKsG2M2cXz8hSRAwFCCUGW0tmTkIMIPL9bV0ME6SwVRI5soXofHZNrUDg5iCA4KuZOskadpv/9UGjqWFzfIiTYJs6f7foeednOdLc9ORgDKaHkYEBQ2g0JGBa6dfNcXTgRlP6Y0aYxCAUMbNA+N91Oe6QVdVEaQjJNU8eYk0cbqQxxrcvNKPlzBFJupSRvGINMlq67xOlXx4Kw6B6Z5s92jWKFp4esbA9QriudQ4WdqKibiJDO0pjT9csvsBKe0LSuXQVD8rJyzFD+6YlmMi2LtSqlf45KOUoGSfTF2Y7BkWSXhScdCU+95oeVpIhlFA2oSIEq2sYn0zR9nDlxlJHMEGNdOF02gIEN2rUzHC9DRWc4ekL/lXKU0sY7FvvCLNcPqfBEJ9Mg4cl5F1ojT9O9LGElpUgVOUqZA0x68jOT7bMG655fqBOWEmwTvzjbDcPKYoYiR0lzPAjZABr7aZ+dbqcyBcWVEZ+mjjUnjzajzqjSyFG9UUcPnai7nvaGS5yGGgzCgk4nJM2f7ZhdD2NPiVtREWnJuHHM044brs8ZbyfSsvOEGAPwMjRmiH7FRDvhSaZVGjdUt9KNZ9EJ5s9xuYZUgIO9/hK3X70WhPkH68ubEFPkKD787Gh/wqMZ55oXjDRSHrEOYkwE8AMYdNzBdhRtaJoiR7VphsZg3Va/o8E5ISBmH/O0HT11xiIHa48convZPBwiAoPj29v9VDeSHxUYkFJXCpqqL+iQElybvfxWevNu3zbzDJRHHuSqi5zhg3jGJ8Q8Z5FEkYMVIr+D1RgkPLloRVLXCu9cVPq87MpBgBo0J+WS1SndwPZj5ZGnPW2Ads00J+nl8bQag6RHU8eak8eYeauihISYw1ZvzLzzgR+zmewCOVS3UgFdi2vh82vSB48IU8/zZjMGWZ8+P9Otj7FQ5E2n0vzZrqljR3UYRLBwRVLKcpaVlpkcXa1ayN3KmU8ksA12aF+wdK0Xs1n7yjyGkMrQp840Zo23EicOtB4bwh2qXzHJTqTzOFhJ4Fq4aYe/+p1MzEYhy+ZYSjmpiejYVlhCESRBKkPF1ZB6WcpkqYi2ddK8LjQeQBKBhotXJj9/qdtJwDh/duyF173cIyMDL0PXXeL2q9eOtEiu5YlpTAOfXpXyElIr+NYUcoFdJke5BCMIaHBfbekPBhABdrG3RABBELNYGdMAUgLauG5rds2mzGUXWC3tamajsPTST1njRxgbP/BdCyUBIvgBDGzQrpvh5h2DJQJTh48Ohr/9c0qzsSeK/7pEjtLe4EJNhCRwTJxxrlXcaRBBSPC6IB6FNKxrDgiRwhAWrUhcPtHO+8NQQN86duNMd937mRqHSQEag3hSXjujZuQQ/WgiT6wqJNTXsF8vT+7aH5gGEnT1Aqm05Cjfy0eQSBMVFXJFvyrvSJWUUF+Dr27wNu/yR56me/4n0xUag5RHV091fvpcy5FWqXMQEmwD58+OhSL/sD7XIJmWT61MVkK9YLkDUgYaA9b1LfpV2T0L17C5VT6zOmWZ+T1txqfTB/FrpjkpT+ockx5NHWdNHtuxg7XZ6o2Zt7dnXYuVt09RVrYE4udY+Nya1P7DHXpaP6AbZ8ZqXRYKkJJumhMz9U7GYGnhiqSQUAm1HYoc3TRoZJn4wd5g2ZvpDj2tR+ePMGaeb7XExdhhxhWT7GRaavlMimvhph3Byne8mMOkJEWOXsAP0DksXpnoaB4XAWgMb768Rmbl9Ze6HVURSwLTwKdXJ+MJoWsVMYO57MU+pzBAKHH7j4+SSIpZuO797JpNmRonj3hEnnb6OdbUSfaVFzpZv0MHu+dQ+PyapGtFia8i21PZxT7UtdeuO1sFcAOAAAH8kBatSHQUKEgJOofH7u43dEA0FJcvFHXY0tfTu/aHloEkyzEHqN1WTiuLCAbH7uh5ICpCqISEGpu9uj69Zbc/4p/yeNooK3PmYD0I8zeYa5BM0+KVCYOjrBjx5WVkRiigqTksmhk6h761WoXcR53DkRa5ZFXyhwsaUhlqP2KCAH6Qf3ReSKhz2cvr0hu2+7FyZ0XLT45oCYZdTcHce/YXN7aSytJ5Zxgv/mhQhcwsFRJsC59dk7rzmjrXRiHzZPY6d6eLViSEIKyktX04lS6EJAAquJ9EACJIZWTR5Ej7sqtt67xxUSRT8AEpd6iOCGwT/rbHX7Y29e/zao+05hlR6+g9cS3ctDO7fIMXjcHSCQ3uQhBU6nG3cltZTevGVmFTgCQB13DRymTna5O0j1VNA59ZlYwnBK+wr9+UmRzdciuVli2VELPxrfczr72XyZsQy6tnpo57D4XPrUnZdilXbFJJsIoDIvgBLVrRWuC4jxAQc/CFN9K79ge2gZW2YHBJhazoSU2n4FyFZDKKPmZuusJmL6/z/rrbPyufp23fqyY9uXhFQtdQyhPP3p0cmFKOSgSBwaE5LpasTuYdp22fHfnTRm/DtoxbSQ42lxxlTJFW7MTLkx4q9x+fnPtqW/CbPyWamoWp40mPtXBFIhSEFbFMkpqa0PMhtmXi3z4KXlybitkoRccO1sT3dvnLN6QLjF5VQNpL+ME1XLQi0cmKkVKCaeIzqxLxVqnzCr0QRY4e87R/zfx5s2db6AcUik9swDXYdyh87k9J28LKlA0obw1pr/e0C5cn5kyL9dXwE/ohBGi1bMmS+M69QUNd/llPFUKOklef9+jfd9N3lvCYncWMUoLr4PIN6UcWHqmxWXjiUEu0XPovlsVNEzqt+CquPUo5Kt3SRjOv5DcfO5z/eRHYDlpGBQ3Q5yFHaWe8QRdHftoS4V0WAdnlx0WylDPe2i62k58gQJ8areM8B3WS2+jqMFrvmfH2j6Mfoajiz9kot6KgyKFQGW6lq/FDlboV6PmC+zK7FaUcCoocCoocCiWNOUpd7BOtjMA6nwVPwFjOx6eKOxcAY3DSb7wdOxEUVuwTrUTFgFGHxeKMABgg9nDIQTnXeNJXnAH2QNSBNf3OKtmxAISkOlc7bQAX8iSflUDEbEC79wfFXUs0uWHYoILyNESwc38QhCeZHBDNhRneqHdevhXNfW1qDo+0CI1hz4WjhV8jQ/z7wSCRlqVtD9b0O7O0lyQk+IU9cUSwDOzOvcsW+H1JBEvHQhY1IIJsUNCnJHUOvOfr3wu/RlPHki9YUnpyIACyAsQNAQhktxeiL/wul/KYWOopIt1vjyx9/1b69HmhAx9UmherJ17WU9P4ym8PV1+yV1BWVqGYbkVph8Kpijl6AlqvEzgpq+Cl5JXfRgJoSUjAXkQNAsdimgZEFU6OygYiiJC+eUPDjPOcTir9q0YwCEwdt3/k//ipI9mATprhVeToOFpmkM7Q2GHGT+4ceIoNZE8SBKCWrdvqPbsqUVejiQpmR0WTI6rS/rApWPhi/KKx9knnJVdBf0Kgc/zwQLD+/YxloazsfgVjfYdXeLcSCghDqnUZVb9yRFXpSU8CQCWsbl7dMQcRcA24hl6WeklMSmDoCACVz/UqsLLRTew9bpZBtUggr573rff42OqhsYJCR8pBKnuu0HG3otihoLoVhd4akH4CbUV/uTV97Xe2rw3MWwOY92jtj0D/YH1wVZKDiIQQ0ZNjOcMtQojo+THGoofatudjqWSMcy6lbNvfdrTcH7YhDMM2ljDGFDkqnRmcc9txAECEoed5bf/LdV2NcwDIeF4QBIjoui7nPJcHaS/d2tJimKZhGERERIZhWJYliRhiOp0OwzCXH3V1dREzgiDwPA8R/6HIUU1SyRhLpdIXTZnywIPfQcbeffedB+6917RMRPS8zP0PfnvChAmS6Aff++7aN17XNH7f/Q9MuvDCVCoVSUIQBKlkcuvWrU8tXrh3zx7HcVrj8blXXn/b7XfGjx6tq6tb8eqrDz/041isBhFaW1qvuubqu7/29ZZ4vLau7o+rV/3o+99zYzEpZUQXRCQCItnW+xAdy2Oc2E8hYx//pVKOHleOuvp6ZMx13dxVQV3Xrauvl0S6HqkFua5bX1/POUdEIrIdR0o5dty4c8899/bbbs1kMgRgGEZ9fT0CcM5nz5mzZMnT+/ftM03Tsq2r/vnqWCwW6YfjOG0KxBgLw9D3fcaYZVlSyiAIov1R1xOGIREhgq4bQoh0OssYMwyj2twKQdVtJCkMwzAMpZAa09o2KWW0n+Sx5YKEEL7vc85//rOffeG6a//rm9840NTU3Nw8/IwzJlwwMZ1OI7K2owVBUN+nz5zLLvezfibtjZ9wwejRY1KpVHRYIcWxKX2IyUTSdd1x484ZOmRoKpliyPo29G1oaLAsKzp1TU1NQ5+GPvUNXtrTmDZmzNhhw4ZHklNF97mK3QpjTAiRSRzNZGxABD8thGCM5S6mhHjsLw8dPrRv3759H+6cfvHF8678TBiGMTfWVvYf/c2+fft0XZ8z5/LfPvts85Ej8+ZdaVrWrp07G/o2aJqGhJE2JBKJK6+6asGXb62rq9N1fdnSF7a9v/W2O+7gnD/+y188s3ixZdv33Hv/+Asm7Nmz54lfPT7/pi+NO+fct95c+x933mFaFlVPP17F5AiCYMCAAZ+98Sau6wAYBP6AgQODIIhi0k9ASglBtn5A49ChpyMiAezY8QHXdd/3AUAKYdv2mj+unjpt+vkTJpw/fvyWLVumTp/eEj/6yksv3Th/fvQ8maalUqmLpky9/8FvRz880NQ0d96VM2fO0hirr6+PglwAcGNOrKamf//+D37nu67r+n7WME2otmC2isnhZ7OnDxv27e//IIoDETEej2cymZiun/iHmM1mb/rSzXOvmDvk9NOHDR/e0tLy2+ee3bJ5s+M4fiYTKb1hGAeaDqxe9YeLpkydPeeyESNH9R8w4JXf//4vG99d8JWvkJSAQESaxq674YbIIT+1aOHiJ389qHHwDx96eOCggUHw8URKKUU2k3Fc98Pdux595JFEIlFbV9dGHeVWeioebWuwpmmJRGLb1q2ICAgkafDgwZZtn/iXhIhhGE6YONG2ndaWuO/7m99774lfPc65lruOoSQyTGP5K6/864IFkyZPPn/CBC+dfvnllzLZDENGAAAow6BP//6nDRlCko42N/9myRIh5Y73tyx74Xd33v01yvkAF9ExM/M/jz664Y3XjJo6EYaWZRFUU1EKq8J4FAhASmla1t+2b791wS133n7bXbd/9csLbtm+fVvkHXLXIiAi0zQXPvHEPV+/a8vmzYA4bfr0+x54MJvNnpD9lNKy7f0fbn9r7Vrbtg3D2L179+uvrXEcV0rRZky5ruucI8NUKiWksGxbs+zWRGtkWdvYAUCc89bW1r1791h1fQzDsB0nzzcWKnur+pQf5qAT67tu3ZtLn194/333Hm1uTqfTl3/6islTpiSTydwiIgRAgBeXLTNNc1Bj4x9WLPdaDvOPOykCxpKpZDKVklL269+/b9++8QMHRCY1atTZ+U8tJRHJ4/+tuntbleSI7nVuCryj/dEOIYRt23qscf/ePc8/96ztOEEQXHf9DYgI8uNfCSFIczb9ZeN/P/zQoz99ZNnSpUx3pBTyGIhx3hqPv71hvW3bnOvfuue+2XPn3Xr3N66+5l+SyaSWw7PjP5FV/eJVYUBKwDXuujHUmGVZuV/GsSzLjcWIiGs8UkbLtKM9jLHAzzqx2O+XLf3s565tbGy8eMYlM2fNXr70N6ZpubEYAkQiIaV8ZvEiENKprQXOGTDXdR3HMU1TSmlb9uInn5w4cdLIUaMmTrrw0lmzWuItb7z+5/POO49yWmjbdiwWS6VSVZ1u51BdI42SGGMtLfEN698CZNu3bUUWrZUBjOH2bds0jRNRSzwe5cu3b9+mGwYRxY8eZci4xpsPHX7yif+bO2+elHT22aNXvmQeaNq/4a03I1/KNAaSamprAZCIGGIqlXx7w3rDNHfu2MEAuc4PHz5064Jbbr7l30aMHOWl008+8fgZZ46YMm2aCIWfzQIRIm7buhUQ40ePBr5/LK9ehSO66NQPqbpG56ar9RzjGgRBpOS6rkdp7PZ7Ig8cTRjhnGucizCMhl4555qmte/CAt8nAE3TdF0XQjiOM2z48HfWr4fQBwicuv4/f+wXZ40YyTm/66u3vfvO247rZrNZKSUi6rpeveJRlXmOaESj7eG17W8bvGjb2X4PERmm+fFOIs45P543y1vPYR4/VyQBiPjDHz/Ummj965YtjLFx55zT2DjYcdylL/zuLxvfjYZv2p9XkeOUxqSF7Czkz076/HJLhxjDIAh27NgxcdKks88ewxgmk8mDBw+uWvn0r/73l23WpneUBVVlt1J2XnKuNw5ubOjbl2s8lUrt3fPRwaYm23GYpvWmajFFjiL54fu+EAKIkDHDMHTDoHbWutqhqs+LzLzZtnU8c0ZEJEXY+y5TfYynSO2Qsve/VGpSk0LHrlDdAgVFDgVFDgXlVhSUcigocigocigocij0moBUZcEUlHIoKHIoKHIonIKYQ0UcCko5FIpwKyp9rqCUQ0GRQ6GE3YrqVRSUcigocigot6KglENBkUNBkUNBkUOhd+D/AU+tVGceO547AAAAAElFTkSuQmCC">
+ <div class="hrp-copy"><strong data-hrpulse-status role="status">Opening HRMgr</strong><span data-hrpulse-detail>One workspace for the whole team.</span><button id="hrpulse-retry" type="button" hidden>Try again</button></div>
+</div>
+<noscript><style>#hrpulse{display:none!important}</style><p role="alert" style="padding:16px">Enable JavaScript to open HRMgr.</p></noscript>
+<script>window.hrPulse.paint();document.getElementById('hrpulse-retry').onclick=()=>location.reload();</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
+<header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="updnew" type="button" style="display:none" title="Open the new app version after saving">New update available</button><button id="ref" type="button" title="Refresh data">⟳<span class="rft"> Update</span></button><button id="bell" type="button" style="display:none" title="Notifications"><svg class="gw-bell-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
 <div id="wdg"></div>
 <button class="fab" id="fab" aria-label="Add">+</button>
@@ -6189,7 +6231,7 @@ function bioLock(){
   const o=bioOverlay('<h2 style="margin:0 0 6px;font-size:18px">HRMgr is locked</h2><p style="margin:0;font-size:13px;color:var(--mute,#777)">Tap Unlock, then use Face ID or your fingerprint.</p><button type="button" id="bio_u" style="'+bioBtn+'background:var(--pri,#0f6b57);color:#fff;border:0">Unlock</button><button type="button" id="bio_p" style="'+bioBtn+'background:transparent;color:inherit;border:1px solid var(--line,#ccc)">Use password instead</button><div id="bio_e" style="color:#b3261e;font-size:12px;margin-top:8px;min-height:14px"></div>');
   const er=o.querySelector('#bio_e');
   const go=async()=>{er.textContent='';try{const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:[{type:'public-key',id:unb64(b.id)}],userVerification:'required',timeout:60000}});if(a){o.remove();res(true)}else er.textContent=bioErr(null)}catch(e){er.textContent=bioErr(e)}};
-  o.querySelector('#bio_u').onclick=go;
+  hrPulse.finish();o.querySelector('#bio_u').onclick=go;
   o.querySelector('#bio_p').onclick=async()=>{localStorage.removeItem(BIO_K);try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(BIO_K)}catch(e){}wipeLocal();location.reload()};
  });
 }
@@ -6553,7 +6595,7 @@ function showPending(){
   o.querySelector('#apvid').onclick=()=>askEmpNo(true);
   o.querySelector('#apvout').onclick=doSignOut;
  }
- pendText();setTimeout(()=>askEmpNo(false),500);
+ pendText();hrPulse.finish();setTimeout(()=>askEmpNo(false),500);
  if(!window.__apvT)window.__apvT=setInterval(async()=>{try{await pullMe();if(me&&(me.approved||isAdm(me.role)))location.reload();pendText()}catch(e){}},15000);
 }
 async function checkPending(){
@@ -6905,7 +6947,7 @@ $('#main').addEventListener('click',async e=>{
 });
 /* sign-in screen */
 let authMode='in';
-const showAuth=()=>{$('#auth').style.display='flex'};
+const showAuth=()=>{$('#auth').style.display='flex';hrPulse.finish($('#auth h1'))};
 const hideAuth=()=>{$('#auth').style.display='none'};
 $('#aswap').onclick=()=>{authMode=authMode==='in'?'up':'in';$('#aempw').style.display=authMode==='up'?'block':'none';$('#ago').textContent=authMode==='in'?'Sign in':'Create account';$('#aswap').textContent=authMode==='in'?'New here? Create an account':'Have an account? Sign in';$('#aerr').textContent=''};
 $('#ago').onclick=async()=>{
@@ -6930,19 +6972,13 @@ $('#ago').onclick=async()=>{
  $('#ago').disabled=false;
 };
 $('#apass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#ago').click()});
-function showBuilding(){try{if(document.getElementById('bldov'))return;const d=document.createElement('div');d.id='bldov';d.setAttribute('data-nt','1');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(10,20,36,.92);color:#f3c969;font:600 18px system-ui,sans-serif;text-align:center;padding:24px';d.textContent='Construction in process';document.body.appendChild(d)}catch(e){}}
 $('#ref').onclick=async()=>{
- const b=$('#ref');if(b.disabled)return;b.disabled=true;b.textContent='\u27f3 ...';
+ const b=$('#ref');if(b.disabled)return;b.disabled=true;b.textContent='⟳ ...';
  try{
-  await new Promise(r=>setTimeout(r,900));
   if(session&&sb){await pullMe();for(const t of ['employees','attendance','leaves','settings','leave_balances','payroll','tasks'])await pullTable(t);await pullHist()}
-  let nw=false;
-  try{const cur=(document.documentElement.outerHTML.match(/build: team-\d+/)||[''])[0],txt=await (await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text(),lv=(txt.match(/build: team-\d+/)||[''])[0];nw=!!lv&&lv!==cur}catch(e){}
-  if(nw){if(updBusy()&&!(await UIC('A new version is ready. Update now? Anything you typed and did not save will be lost.'))){b.disabled=false;b.innerHTML='\u27f3<span class="rft"> Update</span>';return}showBuilding();setTimeout(()=>location.reload(),700);return}
-  const un=document.getElementById('updnew');if(un)un.style.display='none';
   setP();render();toast('Updated')
  }catch(e){toast('Could not update. Check your connection.')}
- b.disabled=false;b.innerHTML='\u27f3<span class="rft"> Update</span>'
+ b.disabled=false;b.innerHTML='⟳<span class="rft"> Update</span>';
 };
 {const b=$('#dmt'),TH=[['c','Day \u00b7 Ivory & Emerald','Default for light mode',['#0f6b57','#f6f2ea','#e3c26e'],0],['b','Night \u00b7 Navy & Gold','Default for dark mode',['#0f1d33','#0a1424','#c8a35b'],1],['a','A \u00b7 Luxe Black & Gold','Dark',['#0b0b0d','#08080a','#d9b44a'],1],['d','D \u00b7 Burgundy & Champagne','Dark',['#2a1019','#160b10','#dcc08f'],1],['e','E \u00b7 Graphite & Aqua','Dark',['#161b20','#101316','#4fd1c5'],1],['f','F \u00b7 Stone & Terracotta','Light',['#26221f','#efeeea','#b4552f'],0]];
  const cur=()=>{try{const k=localStorage.getItem('staffmanager.th');if(k&&TH.some(x=>x[0]===k))return k}catch(e){}const h=document.documentElement;return h.classList.contains('dark')||(!h.classList.contains('light')&&matchMedia('(prefers-color-scheme:dark)').matches)?'b':'c'};
@@ -6994,7 +7030,7 @@ $('#undo').onclick=undo;
 function forcePwChange(){return new Promise(res=>{
  const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:100000;background:#0d1117;display:flex;align-items:center;justify-content:center;padding:20px';
  w.innerHTML='<div class="acard" style="max-width:380px;width:100%"><h1>Choose a new password</h1><p class="asub">Your password was reset by the owner. Choose your own new password to continue.</p><label>New password</label><input id="np1" type="password" autocomplete="new-password"><label>Repeat new password</label><input id="np2" type="password" autocomplete="new-password"><div class="err" id="npe"></div><button class="primary" id="npg" style="width:100%;margin-top:10px">Save and continue</button><button id="npo" style="width:100%;margin-top:8px">Sign out</button></div>';
- document.body.appendChild(w);
+ document.body.appendChild(w);hrPulse.finish();
  w.querySelector('#npo').onclick=async()=>{try{await doSignOut()}catch(e){}location.reload()};
  w.querySelector('#npg').onclick=async()=>{
   const a=w.querySelector('#np1').value,b=w.querySelector('#np2').value,er=w.querySelector('#npe');er.textContent='';
@@ -7021,7 +7057,7 @@ async function enterApp0(s){
  if(P.admin&&!count)await pushAll();
  await Promise.all([(P.gp&&!GP?gpLoad():0),(P.hs&&!HB?hbLoad():0),(P.owner&&!CU?cuLoad():0),pullTable('employees'),pullAttendanceRecent(),pullTable('leaves'),pullTable('settings'),pullTable('leave_balances'),pullTable('payroll'),pullTable('tasks'),pullHist(),tcLoad(),pullAev(),invLoad()]);
  undoStack.length=0;lastSnap=snap();
- hideAuth();tab=P.edit&&!P.self?11:0;window.__first=1;render();attBackfill();phLoad();applyGo();wdgRender();notifyRes();notifyOverdue();
+ hideAuth();tab=P.edit&&!P.self?11:0;window.__first=1;render();applyGo();hrPulse.finish($('header h1'));attBackfill();phLoad();wdgRender();notifyRes();notifyOverdue();
  setTimeout(()=>askEmpNo(false),400);
  checkPending();
  subscribe();
@@ -7073,18 +7109,20 @@ function wdgRender(){
 }
 function applyGo(){if(GO==='attendance'){tab=1;render()}else if(GO==='leaves'||GO==='overdue'){tab=2;render()}}
 async function boot(){
- if(typeof supabase==='undefined'){$('#sub').textContent='Could not load the sign-in library. Check your connection and reload.';return}
+ if(typeof supabase==='undefined'){hrPulse.fail();return}
  const RK='sm.remember',remOn=()=>{try{return localStorage.getItem(RK)!=='0'}catch(e){return true}};
  const authStore={getItem:k=>{try{return localStorage.getItem(k)??sessionStorage.getItem(k)}catch(e){return null}},
   setItem:(k,v)=>{try{if(remOn()){localStorage.setItem(k,v);sessionStorage.removeItem(k)}else{sessionStorage.setItem(k,v);localStorage.removeItem(k)}}catch(e){}},
   removeItem:k=>{try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}}};
  try{$('#arem').checked=remOn();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
- sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:authStore}});
+ sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:authStore},global:{fetch:async(input,init)=>{const method=(init?.method||input?.method||'GET').toUpperCase(),write=method!=='GET'&&method!=='HEAD'&&method!=='OPTIONS';if(write)window.hrPulseWrites=(window.hrPulseWrites||0)+1;try{return await fetch(input,init)}finally{if(write)window.hrPulseWrites--}}}});
  try{if(Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)||k==='sm.auth'))skelShow()}catch(e){}
  let ivtok=new URLSearchParams(location.search).get('invite');try{if(ivtok&&ivtok===localStorage.getItem('hrmgr.invdismissed'))ivtok=null}catch(e){}
  if(ivtok){try{localStorage.setItem('staffmanager.invite',ivtok)}catch(e){}}
- const{data:{session:s}}=await sb.auth.getSession();
- if(s){try{if(bioGet())await bioLock();await enterApp(s);return}catch(e){console.warn('boot',e)}}
+ const result=await sb.auth.getSession();
+ if(result.error&&!result.data?.session&&result.error.name!=='AuthSessionMissingError'){hrPulse.fail();return}
+ const s=result.data?.session;
+ if(s){if(bioGet())await bioLock();await enterApp(s);return}
  if(ivtok){showInvite(ivtok);return}
  skelHide();wipeLocal();showAuth();
 }
@@ -7108,7 +7146,7 @@ function showInvite(tok){
   +'<small class="bl" id="invst"></small></div>';
   const cd=setInterval(()=>{const b=document.getElementById('invcd');if(!b){clearInterval(cd);return}const v=left();b.textContent=v;if(v==='expired'){clearInterval(cd);const s2=document.getElementById('invst');if(s2)s2.textContent='The invite just expired. Ask the sender for a new one.'}},1000);
  }
- document.body.appendChild(o);
+ document.body.appendChild(o);hrPulse.finish();
  }).catch(()=>showAuth());
 }
 document.addEventListener('click',async e=>{
@@ -7132,26 +7170,56 @@ document.addEventListener('click',async e=>{
   if(r.data&&r.data.ok){o.innerHTML='<div class="lc gw-operation-sheet gw-invite-landing" style="max-width:440px"><h3 class="gw-sheet-heading" style="margin:0 0 8px">Invite declined</h3><p>Thank you. The sender was notified'+(note?' with your note':'')+'.</p></div>'}
   else if(st)st.textContent='Could not decline: '+((r.data&&r.data.status)||'try again');return}
 });
-/* auto-update: the host caches the page for 10 minutes and a home-screen app can stay open for days, so check for a newer build regularly */
-/* never reload under unsaved input: any open sheet or popup, a focused field, or a typed-in field counts as busy */
-function updBusy(){
- const so=document.getElementById('schov');
- if(document.querySelector('.sheet.show,#lvpop,#tmpop,#expop,#bellov,#apov,#dlgq,#hr-role-preview[open]')||(so&&so.style.display!=='none'))return true;
- const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='ref')return true;
- return [...document.querySelectorAll('#main input[type=text],#main input[type=search],#main textarea,#pbody input[type=text],#pbody textarea')].some(x=>x.value&&x.value.trim()&&!x.closest('#schov'));
-}
-async function checkVer(){
- try{
-  const cur=(document.documentElement.outerHTML.match(/build: team-\d+/)||[''])[0];if(!cur)return;
-  const txt=await (await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text(),lv=(txt.match(/build: team-\d+/)||[''])[0];
-  if(!lv||lv===cur){const n0=document.getElementById('updnew');if(n0)n0.style.display='none';return}
-  const n=document.getElementById('updnew');if(n)n.style.display='';
-  if(!updBusy()){showBuilding();setTimeout(()=>location.reload(),700);return}
- }catch(e){}
-}
-setInterval(checkVer,300000);setTimeout(checkVer,15000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
-boot();
+/* Version checks stage only; never reload from a timer or visibility event. */
+(()=>{
+ const current=document.querySelector('meta[name="hrmgr-release"]').content;
+ const button=$('#updnew');let staged='', running=false, switching=false, lastCheck=0;
+ const dirty=new Set();
+ const edited=e=>{if(e.isTrusted&&e.target?.matches?.('input:not([type=hidden]),textarea,select,[contenteditable]:not([contenteditable=false])'))dirty.add(e.target)};
+ document.addEventListener('input',edited,true);document.addEventListener('change',edited,true);
+ const own=(selector)=>{const el=document.querySelector(selector);return el&&el.checkVisibility?el.checkVisibility({checkVisibilityCSS:true}):!!(el&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible')};
+ const draft=()=>{
+  if(hrPulse.phase()!=='done'||window.__instOn||window.hrPulseWrites>0||Object.values(timers).some(Boolean)||Object.values(pushing).some(Boolean))return true;
+  if(['.sheet.show','dialog[open]','#schov','#lvpop','#tmpop','#expop','#bellov','#apov','#dlgq','#bioov','#invpop','#wipeov','#apvwait','#np1'].some(own))return true;
+  for(const el of dirty){if(!el.isConnected)dirty.delete(el);else if(el.getClientRects().length&&getComputedStyle(el).visibility==='visible')return true;}
+  const active=document.activeElement;if(active?.matches('input, textarea, select, [contenteditable]:not([contenteditable=false])'))return true;
+  return [...document.querySelectorAll('input:not([type=hidden]),textarea,select,[contenteditable]:not([contenteditable=false])')].some(x=>x.getClientRects().length&&getComputedStyle(x).visibility==='visible'&&(x.matches('[contenteditable]')?x.textContent.trim():x.matches('[type=checkbox],[type=radio]')?x.checked!==x.defaultChecked:x.matches('select')?[...x.options].some(o=>o.selected!==o.defaultSelected)&&[...x.options].some(o=>o.defaultSelected):x.value&&x.value!==x.defaultValue));
+ };
+ const worker=async()=>{
+  if(!navigator.serviceWorker||!window.isSecureContext)return null;
+  const reg=await navigator.serviceWorker.register('hr-release-worker.js',{updateViaCache:'none'});
+  if(reg.active)return reg.active;
+  return (await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),4000))]))?.active||null;
+ };
+ const call=(sw,payload)=>new Promise((resolve,reject)=>{
+  const channel=new MessageChannel();const done=setTimeout(()=>{channel.port1.close();reject(Error('worker timeout'))},9000);
+  channel.port1.onmessage=e=>{clearTimeout(done);channel.port1.close();resolve(e.data)};
+  try{sw.postMessage(payload,[channel.port2])}catch(e){clearTimeout(done);channel.port1.close();reject(e)}
+ });
+ const check=async()=>{
+  if(running||switching||document.hidden||hrPulse.phase()!=='done'||Date.now()-lastCheck<60000)return;
+  running=true;lastCheck=Date.now();
+  try{const sw=await worker();if(!sw)return;const r=await call(sw,{kind:'hrmgr-release-stage',current});
+   if(!r.unavailable)staged=r.ready?r.version:'';
+   button.style.display=staged?'':'none';
+  }catch(_){}finally{running=false}
+ };
+ button.onclick=async()=>{
+  if(!staged||switching)return;
+  if(draft()){toast(hrPulse.copy()[8]);return}
+  switching=true;button.disabled=true;
+  try{
+   const sw=await worker();if(!sw)throw Error('worker unavailable');
+   if((await call(sw,{kind:'hrmgr-release-can-switch'})).blocked||draft()){toast(hrPulse.copy()[8]);return}
+   const u=new URL(location.href);u.searchParams.set('hrmgr-apply-release',staged);
+   location.replace(u.href);
+  }catch(_){toast(hrPulse.copy()[9])}finally{switching=false;button.disabled=false}
+ };
+ const u=new URL(location.href);if(u.searchParams.has('hrmgr-apply-release')){u.searchParams.delete('hrmgr-apply-release');history.replaceState(history.state,'',u.href)}
+ setTimeout(check,8000);setInterval(check,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+})();
+
+document.addEventListener('DOMContentLoaded',()=>{boot().catch(()=>hrPulse.fail())},{once:true});
 
 /* ===== Esc and swipe back: Esc closes the top open panel (or goes Home); the browser Back and an edge swipe do the same through history entries, so the app is not left by mistake. ===== */
 (function(){
@@ -8138,12 +8206,6 @@ function lvImpPreview(d,res,fname){
 })();
 /* Civil ID banner scrolls with the content now (it was pinned above the scroller and covered the month chips): re-add it inside #main after each render */
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
-(()=>{const BUILD=296;if(location.protocol==='file:')return;
- const chk=async()=>{try{if(document.hidden||document.querySelector('.sheet.show,#pickov,#lcvsheet,#hr-role-preview[open]'))return;
-  if(typeof timers!=='undefined'&&Object.keys(timers).some(k=>timers[k]))return;
-  const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/<!-- build: team-(\d+) -->/);
-  if(m&&+m[1]>BUILD&&sessionStorage.getItem('upd'+m[1])!=='1'){sessionStorage.setItem('upd'+m[1],'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}};
- setTimeout(chk,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500)});setInterval(chk,600000)})();
 (function(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuwait',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});const t=()=>{const c=document.getElementById('dclk');if(c&&innerWidth>=1000)c.textContent='\u{1F552} '+f.format(new Date())};t();setInterval(t,1000)})();
 
 /* ===== Housing (tab 12) and Fleet (tab 13): tables housing_beds / fleet_vehicles, keyed by employee number ===== */
