@@ -7847,7 +7847,9 @@ const cuName=no=>{const e=cuEmp(no);return e?NM(e):String(no)};
 const cuNameHtml=no=>{const e=cuEmp(no);return e?`<span data-pe="${esc(e.id)}" style="text-decoration:underline dotted;text-underline-offset:3px">${esc(NM(e))}</span>`:esc(no)};
 function cuSpent(c){return CUX.filter(x=>x.custody_id===c.id&&(c.type!=='permanent'||!c.settled_through||String(x.inv_date)>String(c.settled_through))).reduce((t,x)=>t+Number(x.amount||0),0)}
 const cuPct=c=>c.amount>0?cuSpent(c)/Number(c.amount)*100:0;
-const cuApprover=c=>!!c&&(P.owner||!cuMine(c));
+const cuSettlementSession=()=>!!session?.user?.id&&me?.id===session.user.id&&!me.disabled&&!me.rejected&&!me.suspended&&!me.must_change_pw;
+const cuApprover=c=>!!c&&cuSettlementSession()&&me.role==='owner';
+const cuCanSubmitSettlement=c=>!!c&&c.status==='open'&&cuSettlementSession()&&!!cuMyNo()&&String(c.emp_no)===cuMyNo();
 const cuPendAll=()=>(CU&&CUS)?CUS.filter(x=>x.status==='requested'&&cuApprover(CU.find(c=>c.id===x.custody_id))).map(x=>({s:x,c:CU.find(c=>c.id===x.custody_id)})).filter(z=>z.c):[];
 const cuNotifs=()=>cuPendAll().map(z=>({k:'petty',cid:z.c.id,x:'Settlement waiting for approval: #'+z.c.number+' \u00b7 '+cuName(z.c.emp_no)+' \u00b7 spent '+k3(z.s.spent)+' of '+k3(z.c.amount)+' KWD',at:z.s.requested_at}));
 const cuStTxt=c=>c.status==='closed'?'Closed':c.status==='settlement_requested'?'Settlement requested':'Open';
@@ -7880,7 +7882,7 @@ function renderCuDetail(){
  ${kv('Given',k3(c.amount)+' KWD')}${kv(c.type==='permanent'&&c.settled_through?'Spent (after '+esc(c.settled_through)+')':'Spent',k3(sp))}${kv('Remaining',k3(Number(c.amount)-sp))}${cuBar(c)}
  ${pend?`<div class="arow" style="margin:6px 0;border-color:#4a5a8a"><small class="bl" style="margin:0">Settlement requested ${esc(String(pend.requested_at).slice(0,10))}${pend.period_year?' for '+esc(pend.period_year):''}: given ${k3(c.amount)}, spent ${k3(pend.spent)} KWD.${cuApprover(c)?'':' Waiting for approval.'}</small>${cuApprover(c)?'<div class="row lrow" style="margin-top:8px"><button type="button" data-cu="appr">Approve settlement</button><button type="button" data-cu="retn" class="sec">Return to holder</button></div>':''}</div>`:''}
  ${c.status==='closed'?`<div class="arow" style="margin:6px 0;border-color:#888"><small class="bl" style="margin:0">Closed${c.closed_at?' on '+esc(String(c.closed_at).slice(0,10)):''}. No more expenses can be added.</small>${P.owner?'<div class="row lrow" style="margin-top:8px"><button type="button" data-cu="reopen" class="sec">Reopen</button></div>':''}</div>`:''}
- <div class="row lrow" style="margin-top:8px">${cuCanEdit(c)?'<button type="button" data-cu="addx">+ Add expense</button>':''}${P.owner?'<button type="button" data-cu="editc">Edit petty cash</button>':''}${(!P.owner&&cuMine(c)&&c.status==='open')?'<button type="button" data-cu="settle">Submit settlement</button>':''}${!cuMine(c)?'<small class="bl" style="margin:0">View only</small>':''}</div></div>
+ <div class="row lrow" style="margin-top:8px">${cuCanEdit(c)?'<button type="button" data-cu="addx">+ Add expense</button>':''}${P.owner?'<button type="button" data-cu="editc">Edit petty cash</button>':''}${cuCanSubmitSettlement(c)?'<button type="button" data-cu="settle">Submit settlement</button>':''}${!cuMine(c)?'<small class="bl" style="margin:0">View only</small>':''}</div></div>
  <div class="arow"><b>Expenses (${X.length})</b>`+(X.length?X.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line,#eee)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.account_name||x.account_code||'Expense')}</b><b>${k3(x.amount)}</b></div><small class="bl">${esc(x.inv_date)} \u00b7 Invoice ${esc(x.invoice_no||'\u2014')}${x.description?' \u00b7 '+esc(x.description):''}${x.staff?' \u00b7 '+esc(x.staff):''}</small>${cuCanEdit(c)?`<div style="margin-top:4px;font-size:12px;font-weight:600;color:#0f6b57"><span data-cux="${x.id}" style="cursor:pointer">Edit</span> \u00b7 <span data-cud="${x.id}" style="cursor:pointer;color:#b3261e">Delete</span></div>`:''}</div>`).join(''):'<small class="bl">No expenses yet.</small>')+'</div>'+cuFilesHtml(c)+cuHistHtml(c);
 }
 function cuHistHtml(c){
@@ -8039,9 +8041,10 @@ document.addEventListener('click',async e=>{
  if(b.dataset.cu==='delf'&&c&&cuCanEdit(c)){const f=CUF.find(z=>z.id===+b.dataset.fid);if(!f||!(await UIC('Delete this receipt?')))return;
   const r=await sb.from('custody_files').delete().eq('id',f.id);if(r.error){toast('Could not delete');return}
   await sb.storage.from('custody-receipts').remove([f.path]);await cuLoad();toast('Receipt deleted');return}
- if(b.dataset.cu==='settle'&&c&&!P.owner&&cuMine(c)&&c.status==='open'){
+ if(b.dataset.cu==='settle'&&cuCanSubmitSettlement(c)){
   const perm=c.type==='permanent',yr=new Date().getFullYear(),sp=cuSpent(c);
   cuModal('Submit settlement \u00b7 #'+c.number,'<div style="font-size:13px;line-height:1.5">Given <b>'+k3(c.amount)+'</b> KWD<br>Spent so far <b>'+k3(sp)+'</b> KWD<br>Remaining <b>'+k3(Number(c.amount)-sp)+'</b> KWD</div>'+(perm?cuF('','Settlement year','<input id="cs_yr" inputmode="numeric" value="'+yr+'">'):'')+'<small class="bl">After you submit, the owner or the project manager reviews it. Check that all expenses and receipts are added first.</small>','Submit',async o=>{
+   if(!cuCanSubmitSettlement(CU?.find(x=>x.id===c.id)))return 'Only the holder can submit this settlement.';
    const y=perm?parseInt(o.querySelector('#cs_yr').value,10):null;if(perm&&!(y>=2020&&y<=2100))return 'Enter a valid year.';
    const r=await sb.rpc('custody_request_settlement',{p_cid:c.id,p_year:y});
    if(r.error)return 'Could not submit ('+r.error.message+')';
@@ -8051,6 +8054,7 @@ document.addEventListener('click',async e=>{
   const pd=CUS.find(x=>x.custody_id===c.id&&x.status==='requested');if(!pd)return;
   const g=Number(c.amount),sp=Number(pd.spent),temp=c.type==='temporary',dr=temp?Math.max(0,g-sp):0,dm=temp?Math.max(0,sp-g):0;
   cuModal('Approve settlement \u00b7 #'+c.number,'<div style="font-size:13px;line-height:1.5">Holder <b>'+esc(cuName(c.emp_no))+'</b><br>Given <b>'+k3(g)+'</b> \u00b7 Spent <b>'+k3(sp)+'</b> \u00b7 Difference <b>'+k3(g-sp)+'</b> KWD'+(temp?'<br>Approving will close this petty cash.':'<br>Approving settles '+esc(pd.period_year||'')+'; the petty cash stays open for the next period.')+'</div>'+cuF('','Returned to the company (KWD)','<input id="ca_ret" inputmode="decimal" value="'+dr.toFixed(3)+'">')+cuF('','Reimbursed to the holder (KWD)','<input id="ca_rei" inputmode="decimal" value="'+dm.toFixed(3)+'">')+cuF('','Note (optional)','<input id="ca_note">'),'Approve',async o=>{
+   if(!cuApprover(CU?.find(x=>x.id===c.id))||!CUS?.some(x=>x.id===pd.id&&x.custody_id===c.id&&x.status==='requested'))return 'You are not allowed to approve this.';
    const rt=Number(String(o.querySelector('#ca_ret').value).replace(/,/g,'')||0),rb=Number(String(o.querySelector('#ca_rei').value).replace(/,/g,'')||0);
    if(!(rt>=0)||!(rb>=0))return 'Enter valid amounts.';
    const r=await sb.rpc('custody_decide',{p_sid:pd.id,p_approve:true,p_returned:rt,p_reimbursed:rb,p_note:o.querySelector('#ca_note').value.trim()});
@@ -8060,6 +8064,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.cu==='retn'&&c&&cuApprover(c)){
   const pd=CUS.find(x=>x.custody_id===c.id&&x.status==='requested');if(!pd)return;
   cuModal('Return to holder \u00b7 #'+c.number,'<div style="font-size:13px">The holder can fix the expenses and submit again.</div>'+cuF('','Reason (required)','<input id="cr_note">'),'Return',async o=>{
+   if(!cuApprover(CU?.find(x=>x.id===c.id))||!CUS?.some(x=>x.id===pd.id&&x.custody_id===c.id&&x.status==='requested'))return 'You are not allowed to return this.';
    const n=o.querySelector('#cr_note').value.trim();if(!n)return 'Enter the reason.';
    const r=await sb.rpc('custody_decide',{p_sid:pd.id,p_approve:false,p_returned:0,p_reimbursed:0,p_note:n});
    if(r.error)return 'Could not return ('+r.error.message+')';
