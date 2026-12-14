@@ -744,6 +744,77 @@ body .acard:has(> #np1) #npo{background:var(--soft);color:var(--ink)}
 .ac-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.ac-head h2{font-size:19px;margin:0}.ac-head small,.ac-list small{color:var(--mute);display:block;margin-top:3px}.ac-total{background:#16253b;color:#fff;border:1px solid #9f793b;border-radius:9px;padding:5px 9px;font-weight:750}.ac-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}.ac-filter button,.ac-more,.ac-return{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:4px;background:var(--soft);color:var(--ink);font:inherit;font-size:12px;font-weight:700}.ac-filter button[aria-pressed=true]{background:#16253b;color:#fff;border-color:#b68a45}.ac-count,.ac-list{list-style:none;padding:0;margin:0}.ac-count{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;color:var(--mute);margin-block-end:6px}.ac-count li{border:1px solid var(--line);border-radius:8px;padding:3px 6px}.ac-list>li+li{border-block-start:1px solid var(--line)}.ac-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;border:0;background:transparent;color:inherit;text-align:start;padding:5px 1px;font:inherit;cursor:pointer}.ac-list button>span:first-child{min-width:0;overflow-wrap:anywhere}.ac-list b{font-size:13px}.ac-list small{font-size:11px}.ac-tag{flex:none;background:#e8eef7;color:#142b50;border-radius:8px;padding:3px 6px;font-weight:700;font-size:11px}.ac-r0{background:#fbe4e1;color:#861d13}.ac-r1{background:#fff0ce;color:#6b4002}.ac-note{font-size:13px;margin:8px 0}.ac-more,.ac-return{padding-inline:12px;margin-block:4px}.ac-wrap button:focus-visible,.ac-return:focus-visible{outline:2px solid #aa783f;outline-offset:1px}
 @media print{.ac-wrap,.ac-return{display:none!important}}
 </style>
+<style id="attendance-workspace-css">
+@media screen{
+body:has(#main>.att-work) > header{flex-wrap:nowrap;gap:7px;min-height:55px}
+body:has(#main>.att-work) > header .ht{min-width:0;flex:1 1 auto}
+body:has(#main>.att-work) > header .ht h1{display:none}
+body:has(#main>.att-work) > header .ht #sub{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:750;color:inherit}
+body:has(#main>.att-work) > header .ht #sub::before{content:"HM";display:inline-grid;place-items:center;width:29px;height:29px;border:1px solid #c5a766;color:#e3bd63;background:#10243e;border-radius:8px;font-size:11px;flex:none}
+@media(max-width:999px){body:has(#main>.att-work) > header .ht #dclk{display:none}}
+@media(min-width:1000px){body:has(#main>.att-work) > header .ht{display:flex;align-items:center;gap:9px}body:has(#main>.att-work) > header .ht #dclk{display:inline-block;margin:0;background:#203752;color:#fff}}
+body:has(#main>.att-work) > header .hbtns{gap:5px;flex-wrap:nowrap}
+body:has(#main>.att-work) > header .hbtns>button:not(#sch):not(#bell):not(#att-more){display:none!important}
+body:has(#main>.att-work) > header .hbtns>button:is(#sch,#bell,#att-more){min-inline-size:44px;min-block-size:44px;padding:5px;position:relative}
+body:has(#main>.att-work) > header #att-more[aria-expanded="true"]{outline:2px solid #cfab5b}
+body:has(#main>.att-work) > header .hbtns:has(#updnew:not([style*="none"])) #att-more::after{content:"";position:absolute;inset-block-start:5px;inset-inline-end:5px;background:#e3bd63;border-radius:50%;width:7px;height:7px}
+#att-more{display:none}body:has(#main>.att-work) > header #att-more{display:inline-grid;place-items:center}
+body>#main:has(>.att-work){display:block;padding-block-start:12px;overflow:visible}
+#main .att-work{display:grid;gap:11px;min-width:0;color:var(--ink)}
+.att-work [hidden]{display:none!important}.att-work :is(h2,h3,p){margin:0}.att-work h2{font-size:17px;line-height:1.3}.att-work h3{font-size:14px;line-height:1.3}
+.att-bar,.att-actions,.att-toolrow{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.att-bar{justify-content:space-between}
+#main .att-bar .seg,#main .att-bar .dnav{margin:0;padding:2px;min-width:0}#main .att-bar .dnav{gap:4px;justify-content:flex-end}
+#main .att-bar .dnav>input{padding-inline:2px;min-width:0;font-size:14px;max-width:132px}#main .att-bar .seg>button{min-height:44px;padding:4px 10px;flex:0 1 auto}#main .att-bar .dnav>button:not([data-jump]){min-width:44px;padding-inline:4px}
+.att-work :is(button,.dnav input,.att-record summary){min-height:44px}.att-work :is(button,summary):focus-visible{outline:2px solid var(--pri-d);outline-offset:2px}
+.att-work .att-button{font-size:13px;font-weight:700;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;text-align:center}
+.att-work .att-button[aria-expanded="true"],.att-work .att-button:hover{background:var(--soft);border-color:var(--pri-d)}.att-work .att-review{color:var(--pri-d)}
+.att-work .att-attn{padding:8px 10px;border:1px solid var(--line);border-inline-start:3px solid #c5a057;border-radius:11px;background:var(--card);display:flex;justify-content:space-between;gap:9px;align-items:center}.att-attn p,.att-count,.att-summary .t>span{font-size:12px;color:var(--mute)}
+.att-work .att-summary{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important}.att-work #dsum .times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px}.att-work #dsum button.t{margin:0;text-align:start;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);padding:7px 8px;display:grid;gap:2px;align-content:center;min-height:55px}.att-work #dsum button.t b{order:-1;font-size:19px;line-height:1.1;font-variant-numeric:tabular-nums}.att-work #dsum button.t:last-child{background:var(--soft)}
+.att-work .att-sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.att-work .att-columns{display:grid;gap:11px;align-items:start;min-width:0}.att-work .att-record-area{display:grid;gap:9px;min-width:0}.att-work .att-heading{display:flex;gap:7px;flex-wrap:wrap;justify-content:space-between;align-items:baseline}.att-work .att-rail{display:none}
+.att-work .att-toolrow #tqwrap{margin:0;padding:0!important;flex:1 1 124px;min-width:0}.att-work .att-toolrow #tq{min-height:44px;width:100%;font-size:16px;padding-inline-start:10px}.att-work .att-toolrow .sw{margin:0}
+.att-work .att-panel{padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--card);overflow-wrap:anywhere}.att-panel>.att-heading{margin-block-end:8px}.att-panel .seg:empty{display:none}.att-panel .arow{margin:8px 0 0}.att-panel .rban{margin:7px 0}.att-panel #owner-theme-control.ot-workspace{margin:8px 0 0}.att-panel #atxbox{margin-block:9px}
+.att-work .att-records{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--card)}.att-work .att-record{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:8px 11px!important}.att-record+.att-record{border-block-start:1px solid var(--line)!important}.att-record .ahead .av{width:33px;height:33px}.att-record .ahead{gap:8px}.att-record .ahead .info{min-width:0;overflow-wrap:anywhere}.att-record .ahead .info small{font-size:11px}.att-record .badge{font-size:10px;text-align:center;white-space:normal}.att-record .att-expanded{margin-top:5px}.att-recstrip{display:flex;gap:6px;align-items:center;justify-content:space-between}.att-record .att-facts{display:flex;gap:3px 10px;flex-wrap:wrap;font-size:12px;font-variant-numeric:tabular-nums}.att-record .att-facts span{white-space:nowrap}.att-record .att-facts b{color:var(--ink)}.att-record .att-detail{border:0;background:none;color:var(--pri-d);font-size:12px;font-weight:750;white-space:nowrap;padding:3px 7px;cursor:pointer}.att-record .att-editor{border-top:1px solid var(--line);padding:9px 0 3px}.att-record .att-editor .times{margin-top:7px;min-width:0;gap:6px}.att-record .att-editor .t{min-width:0;padding:7px}.att-record .att-editor .t input{min-width:0;max-width:100%}.att-record .manual-punch-audit{padding:8px 0 0!important}.att-record .att-editor .t>div{display:flex;gap:3px;flex-wrap:wrap}
+.att-work .att-records .tbl{margin:0;width:100%;table-layout:auto}.att-work .att-records .tbl :is(td,th){padding:8px 7px;overflow-wrap:anywhere}.att-work .att-records .tbl small{display:block;color:var(--mute)}.att-work .att-empty{padding:10px}
+.att-work .att-menu{position:fixed;inset-block-start:var(--ot-nav-top,58px);inset-inline-end:12px;width:min(300px,calc(100vw - 24px));z-index:27;background:var(--card);box-shadow:0 8px 28px #142c4855}.att-menu .att-actions{margin-block:8px}
+@media(min-width:900px){.att-work .att-columns{grid-template-columns:minmax(0,1fr) minmax(186px,249px)}.att-work .att-rail{display:grid;gap:9px}.att-work .att-mobile{display:none!important}.att-work .att-rail .att-attn{display:block}.att-rail .att-attn p{margin:4px 0 8px}.att-rail .att-toolrow{margin-top:6px}.att-work .att-rail .att-button{padding:5px 8px}}
+@media(max-width:899px){.att-work .att-desktop{display:none!important}}
+@media(max-width:580px){.att-work #dsum .times{grid-template-columns:repeat(3,minmax(0,1fr))!important}.att-work #dsum button.t:last-child{grid-column:span 2}.att-work .att-bar .dnav>.att-yesterday{display:none}.att-work .att-picker-shortcut{display:inline-block!important}}
+@media(max-width:360px){.att-work .att-button{padding-inline:6px}.att-work .att-toolrow{gap:4px}.att-work .att-bar .dnav>input{max-width:112px;font-size:12px}.att-work .att-bar .dnav>button:not([data-jump]){min-width:35px}.att-work .att-bar .seg>button{padding-inline:7px}.att-work .att-toolrow #tqwrap{flex-basis:102px}.att-work .att-toolrow #tq{font-size:15px}.att-record .ahead .av{width:28px;height:28px}}
+
+body:has(#main>.att-work) > header .ht :is(#dclk,#sub) {white-space:nowrap}
+html[data-owner-workspace-theme="1"] body:has(#main>.att-work)>header{background:#10243e;color:#fff;border-color:#cfab5b}
+html[data-owner-workspace-theme="1"] body:has(#main>.att-work)>header .hbtns>button:is(#sch,#bell,#att-more){background:#203752;color:#fff;border-color:#59728d}
+html[data-owner-workspace-theme="1"] body:has(#main>.att-work)>header .hbtns svg{color:#fff}
+#main .att-bar .dnav{display:flex;flex-wrap:nowrap;width:auto;gap:4px}#main .att-bar .dnav>input{width:121px}#main .att-bar .dnav>button:not([data-jump]){min-width:38px}
+#main .att-bar .att-picker-shortcut{width:44px;font-size:19px;padding:0}
+.att-work .att-count{white-space:nowrap}.att-work .att-rail .att-panel>.att-toolrow{display:grid;grid-template-columns:.85fr 1.25fr .9fr .9fr;gap:4px}.att-work .att-rail .att-toolrow button{min-width:0;padding-inline:4px;font-size:12px}
+.att-alert-stat{margin-block:8px;padding-block-start:7px;border-block-start:1px solid var(--line);font-size:12px}.att-alert-stat:first-child{margin-block-start:5px}.att-alert-stat small{display:block;color:var(--mute);margin-top:2px}
+.att-work .att-rail .att-attn .att-review{width:100%;margin-top:2px}.att-work .att-record .att-editor .times{align-items:start}
+@media(max-width:580px){
+ #main .att-bar {gap:4px;flex-wrap:nowrap}#main .att-bar .seg{gap:3px;flex:none}#main .att-bar .seg>button{min-height:44px;padding-inline:7px}#main .att-bar .dnav{gap:2px;padding:0}#main .att-bar .dnav>input{width:101px;font-size:12px}#main .att-bar .dnav>button:not([data-jump]){min-width:33px}#main .att-bar .att-picker-shortcut{width:30px;min-width:30px}
+ .att-work .att-record .att-editor .t>div:has(button)>input{width:100%}
+}
+html[data-owner-workspace-theme="1"] body:has(#main>.att-work)>header .ht #sub{color:#fff}
+.att-work .att-rail .att-attn>div>p{display:none}
+.att-work .att-record+.att-record{border-block-start:1px solid var(--line)!important}
+.att-work .att-records .tbl th{overflow-wrap:normal}
+.att-work .att-records .tbl th:not(:first-child){text-align:center}
+.att-work .att-toolrow #tqwrap{flex:1 1 92px}
+#main .att-bar .dnav:has(input[type="month"])>input{width:139px;max-width:none}
+.att-work .att-record .att-editor .t input{box-sizing:border-box;min-height:44px}
+@media(max-width:580px){
+ .att-work .att-record-area>.att-toolrow{gap:4px}
+ .att-work .att-record-area>.att-toolrow>.att-button{padding-inline:6px}
+ .att-work .att-record-area>.att-toolrow #tq{font-size:14px}
+ .att-work .att-record .att-editor .t>div:has(button){display:contents}
+ .att-work .att-record .att-editor .t:has(button){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ .att-work .att-record .att-editor .t>span,.att-work .att-record .att-editor .t input{grid-column:1/-1}
+ .att-work .att-record .att-editor .t button{grid-column:2;grid-row:3}
+ .att-work .att-record .att-editor .t select{grid-column:1;grid-row:3;align-self:center;width:100%}
+}
+}
+</style>
 </head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
@@ -946,10 +1017,12 @@ function resAlerts(){
 function resBanner(){
  const a=resAlerts();let b=$('#rban');
  if(a.length&&P.edit){
-  if(!b){b=document.createElement('div');b.id='rban';b.className='rban';const m=$('#main');m.insertBefore(b,m.firstChild)}
+  if(!b){b=document.createElement('div');b.id='rban';b.className='rban'}
+  const m=$('#main'),at=tab===1&&m.querySelector('#att-panel-alerts .att-panel-body');if(at){if(b.parentElement!==at)at.append(b)}else if(b.parentElement!==m)m.insertBefore(b,m.firstChild);
   const ex=a.filter(x=>x.days<0).length;
   b.textContent='\u26a0 '+(ex?ex+' expired \u00b7 ':'')+a.length+' Civil ID expiry '+(a.length>1?'alerts':'alert')+' \u2014 tap to review';
-  b.onclick=()=>{tab=0;resOnly=true;q='';render()}
+  b.onclick=()=>{tab=0;resOnly=true;q='';render()};
+  if(at){b.setAttribute('role','button');b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}}}else{b.removeAttribute('role');b.removeAttribute('tabindex');b.onkeydown=null}
  }else if(b)b.remove()
 }
 function notifyOverdue(){
@@ -1270,6 +1343,7 @@ function render(){try{carryLoad()}catch(_c){}
  nav();updUndoBtn();resBanner();[['prn','Print current report'],['shr','Share current report']].forEach(([id,label])=>{const b=$('#'+id);if(!b)return;if(tab===5)b.setAttribute('aria-label',label);else b.removeAttribute('aria-label')});const _pb=$('#prn');if(_pb)_pb.style.display=(session&&tab!==6&&tab!==8&&tab!==10&&tab!==11&&tab!==15)?'':'none';{const cs=canShare()?'':'none';['ppshare','ppshare2'].forEach(i=>{const x=document.getElementById(i);if(x)x.style.display=cs})}const _sb=$('#shr');if(_sb)_sb.style.display=(session&&tab!==6&&tab!==10&&tab!==11&&tab!==15&&canShare())?'':'none';
  $('#fab').style.display=((tab==0&&P.emp)||(tab==4&&P.att))||(tab==2&&(P.edit||myEmp())&&!(lMode==='requests'&&lFilt==='overdue')&&lMode!=='overview'&&lMode!=='list')?'':'none';
  if(tab==1){renderAtt();return}
+ attParkSearch();attUi.person='';attUi.panel='';attUi.menu=false;
  if(tab==2){renderLeave();return}
  if(tab==3){if(P.payroll)renderPay();else renderPaySelf();return}
  if(tab==4){renderTasks();return}
@@ -1964,13 +2038,13 @@ let tqLast=-1;
   m.querySelectorAll(sel).forEach(el=>{
    total++;const ids=[];if(tab===1||tab===3)ids.push(el.dataset.id);if(tab===2)ids.push(el.classList.contains('gw-balance-card')?el.dataset.id:leaves.find(l=>String(l.id)===el.dataset.id)?.emp);if(tab===4){const t=tasks.find(t=>String(t.id)===el.dataset.tid);if(t)ids.push(...tLeads(t),...tTeam(t));}const staff=ids.map(id=>data.find(e=>String(e.id)===String(id))).filter(Boolean);const visible=el.style.display;if(visible==='none'&&words.length)el.style.display='';const copy=el.cloneNode(true);copy.querySelectorAll('script,style,input,textarea,select,[hidden],[aria-hidden=true],.av').forEach(x=>x.remove());const t=tab===7?(el.innerText||''):(copy.textContent||'');const ok=!words.length||(!staff.some(e=>!empSearchVisible(e))&&(staff.length?staff.some(e=>searchRow(e,words,[t])):searchRow(null,words,[t])));
    el.style.display=ok?'':'none';if(ok)shown++});
-  $('#tqn').style.display=(words.length&&total&&!shown)?'block':'none';
+  $('#tqn').style.display=(words.length&&total&&!shown)?'block':'none';if(tab===1){const out=m.querySelector('.att-count b');if(out&&out.textContent!==String(shown))out.textContent=String(shown)}
  };
  new MutationObserver(apply).observe(m,{childList:true});
  $('#tq').addEventListener('input',e=>{TQ[tab]=e.target.value;apply()});
  window.syncSearch=()=>{
   const on=TQP[tab]!==undefined;w.style.display=on?'':'none';
-  if(on){const i=$('#tq');i.placeholder=TQP[tab];if(tqLast!==tab)i.value=TQ[tab]||'';tqLast=tab;apply()}else tqLast=tab;
+  if(on){const i=$('#tq');i.placeholder=tab===1?'Search records':TQP[tab];if(tab===1)i.setAttribute('aria-label','Search employee details');else i.removeAttribute('aria-label');if(typeof i18nWalk==='function')i18nWalk(i);if(tqLast!==tab)i.value=TQ[tab]||'';tqLast=tab;apply()}else tqLast=tab;
  };
  const r0=render;render=function(){r0.apply(this,arguments);window.syncSearch()};
 })();
@@ -3462,7 +3536,7 @@ function decorateManualPunchAudit(){
   const list=manualPunchAudit.rows[row.dataset.id],head=row.querySelector('.ahead');
   if(!list?.length||!head)return;
   const text=list.map(r=>`Manual ${r.kind==='out'?'out':'in'} · ${esc(r.editor_name||'')} (${esc(r.editor_no||'')})`).join('<br>');
-  head.insertAdjacentHTML('afterend',`<div class="manual-punch-audit" style="font-size:12px;padding:2px 14px 6px;opacity:.85">${text}</div>`);
+  const ed=row.querySelector('.att-editor');const html=`<div class="manual-punch-audit" style="font-size:12px;padding:2px 14px 6px;opacity:.85">${text}</div>`;if(ed)ed.insertAdjacentHTML('beforeend',html);else head.insertAdjacentHTML('afterend',html);
  });
 }
 async function logManualPunch(id,f,v){
@@ -3474,7 +3548,7 @@ async function logManualPunch(id,f,v){
 }
 
 const attUid=()=>{try{return String((me&&(me.id||me.user_id))||'')}catch(e){return''}};
-function attMissH(list){try{if(aMode!=='day'||isOff(aDate))return'';const n=list.filter(e=>{const r=rec(aDate,e.id);if(!r)return false;const hi=!!r.in&&r.in!=='NP',ho=!!r.out&&r.out!=='NP';return (hi&&!r.out)||(!hi&&r.in!=='NP'&&ho)}).length;return n?`<div class="rban" style="cursor:default">\u26a0 ${n} missing punch${n>1?'es':''} on this day</div>`:''}catch(e){return''}}
+function attMissH(list){try{if(aMode!=='day'||isOff(aDate))return'';const n=list.filter(e=>{const r=rec(aDate,e.id);if(!r)return false;const hi=!!r.in&&r.in!=='NP',ho=!!r.out&&r.out!=='NP';return (hi&&!r.out)||(!hi&&r.in!=='NP'&&ho)}).length;return n?`<div class="rban" data-att-day-alert="${n}" style="cursor:default">\u26a0 ${n} missing punch${n>1?'es':''} on this day</div>`:''}catch(e){return''}}
 function renderAtt(){
  if(!window.__amLoaded){window.__amLoaded=1;try{const v=localStorage.getItem('hrmgr.attmode.'+attUid());if(v==='day'||v==='month')aMode=v}catch(e){}}
  const today=ymd(new Date());
@@ -3489,9 +3563,9 @@ function renderAtt(){
  h+=`<div class="arow"><b>Shift rule</b><small class="bl">Any start time is fine (Morning or Evening, set per employee). A day is complete when the employee works the required hours after the break. Enter check-out as a plain time (AM/PM); a check-out at or before the check-in time counts as the next day.</small><div class="times"><div class="t"><span>Work hours</span><input type="number" inputmode="decimal" min="1" max="16" step="any" data-sr="h" value="${SR.h}" ${P.edit?'':'disabled'}></div><div class="t"><span>Break (minutes)</span><input type="number" inputmode="decimal" min="0" max="180" step="5" data-sr="b" value="${SR.b}" ${P.edit?'':'disabled'}></div></div></div>`;
  {const cy=aMode==='day'?cycOf(aDate):aMonth,[cs,ce]=cycRange(cy),custom=!!CYC[cy];h+=`<div class="arow" id="cybox" data-cy="${cy}"><b>Pay cycle for ${monthLabel(cy)} payroll</b><small class="bl">${custom?'Custom dates set by the owner.':'Default: 16th to 15th.'} Payroll, absences, overtime and leave days for this month use these dates. Earlier cycles keep what they had.</small><div class="times"><div class="t"><span>Starts</span><input type="date" id="cyS" value="${cs}" ${P.owner?'':'disabled'}></div><div class="t"><span>Ends</span><input type="date" id="cyE" value="${ce}" ${P.owner?'':'disabled'}></div></div>${P.owner?`<div class="row lrow"><button type="button" class="save" data-cysave="1">Save cycle dates</button>${custom?'<button type="button" data-cyreset="1">Back to 16th-15th</button>':''}</div>`:''}</div>`}
  const mo=missingOut(14);
- if(mo.length)h+=`<div class="rban" style="cursor:default"><b>\u26a0 ${mo.length} check-in${mo.length>1?'s':''} without a check-out (last 14 days)</b><small style="display:block;font-weight:400;margin-top:2px">Counts staff with a check-in and no check-out. Days the Excel timesheet covers (hours, code or leave) are not counted.</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${mo.slice(0,12).map(x=>`<button type="button" data-jump="${x.d}" style="padding:5px 9px;border-radius:8px;border:1px solid #d9b45a;background:#fff;color:#14181d;font-size:12px;cursor:pointer">${esc(String(x.e.no||''))} \u00b7 ${esc(NM(x.e))} \u00b7 ${x.d}</button>`).join('')}${mo.length>12?`<small>+${mo.length-12} more</small>`:''}</div></div>`;
+ if(mo.length)h+=`<div class="rban" data-att-recent-alert="${mo.length}" style="cursor:default"><b>\u26a0 ${mo.length} check-in${mo.length>1?'s':''} without a check-out (last 14 days)</b><small style="display:block;font-weight:400;margin-top:2px">Counts staff with a check-in and no check-out. Days the Excel timesheet covers (hours, code or leave) are not counted.</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${mo.slice(0,12).map(x=>`<button type="button" data-jump="${x.d}" style="padding:5px 9px;border-radius:8px;border:1px solid #d9b45a;background:#fff;color:#14181d;font-size:12px;cursor:pointer">${esc(NM(x.e))} \u00b7 ${x.d}</button>`).join('')}${mo.length>12?`<small>+${mo.length-12} more</small>`:''}</div></div>`;
  if(aMode=='day'){
-  $('#sub').textContent='Attendance · '+aDate;
+  $('#sub').textContent='Attendance';
   if(attNeeds(aDate)){DSL=null;
    h+=attPendingNote('Daily attendance totals');
    h+=`<div class="dnav"><button data-step="-1" aria-label="Previous day">‹</button><input type="date" id="ad" value="${aDate}"><button data-step="1" aria-label="Next day">›</button>${(()=>{const y=new Date();y.setDate(y.getDate()-1);return aDate===ymd(y)?'':`<button data-jump="${ymd(y)}">Yesterday</button>`})()}</div>`;
@@ -3517,7 +3591,7 @@ function renderAtt(){
    <div class="t"><span>Check-out</span><div><input type="time" data-f="out" value="${r.out&&r.out!=='NP'?r.out:''}" ${P.punch&&r.out!=='NP'?'':'disabled'}>${P.punch&&r.out!=='NP'?'<button data-now="out">Now</button>':''}</div><select data-fm="out" ${P.punch?'':'disabled'}><option value="" ${r.out!=='NP'?'selected':''}>time</option><option value="NP" ${r.out==='NP'?'selected':''}>No punch</option></select>${r.out&&r.out!=='NP'&&r.in&&r.in!=='NP'&&(r.out<=r.in||r.on)?`<small class="bl" style="margin-top:4px;display:block">Next day (worked ${hm(Math.max(0,workedMin(r)))})</small>`:''}</div></div></div>`}).join(''):'<div class="empty">No active employees.</div>';
   }
  }else{
-  $('#sub').textContent='Attendance · '+aMonth;
+  $('#sub').textContent='Attendance';
   const[y,m]=aMonth.split('-').map(Number),dim=new Date(y,m,0).getDate();
   const rows=list.map(e=>{
    let p=0,l=0,a=0,o=0;
@@ -3534,8 +3608,104 @@ function renderAtt(){
   h+=(attNeeds(aMonth+'-01'))?'':list.length?`<table class="tbl"><tr><th>Employee</th><th>Present</th><th>Absent</th><th>OT</th></tr>${rows}</table>
   <div class="foot">${shiftNote()}. Absent = past working days (Sat–Thu) with no check-in; Friday is the weekend. The "No punch" option explicitly marks that there is no check-in or check-out punch: a no-punch check-in counts as absent and gives no worked hours or overtime; a no-punch check-out counts as No check-out and is not nagged about in the missing check-out banner.</div>`:'<div class="empty">No active employees.</div>';
  }
- $('#main').innerHTML=h;decorateManualPunchAudit();
+ const oldFocus=document.activeElement,oldRow=oldFocus?.closest?.('.att-record');
+ attParkSearch();const m=$('#main');m.innerHTML=h;attWork(m);decorateManualPunchAudit();
+ if(oldRow?.dataset.id===attUi.person&&oldFocus!==document.activeElement){const k=oldFocus.dataset.f?'f':oldFocus.dataset.fm?'fm':oldFocus.dataset.now?'now':'';if(k)m.querySelector('.att-editor:not([hidden]) [data-'+k+'="'+oldFocus.dataset[k]+'"]')?.focus({preventScroll:true})}
 }
+/* Attendance presentation only. Original gate, calculation and write handlers are used. */
+const attUi={day:'',person:'',panel:'',menu:false};
+const attB=(s,a,cl='')=>`<button type="button" class="att-button ${cl}" ${a}>${s}</button>`;
+function attParkSearch(){const w=document.getElementById('tqwrap'),m=document.getElementById('main');if(w&&m.contains(w))m.before(w)}
+function attWork(m){
+ const find=q=>m.querySelector(q),kid=q=>find(q)?.parentElement,all=q=>Array.from(m.querySelectorAll(q));
+ const mode=kid('[data-m]'),date=find('.dnav'),summary=find('#dsum'),pending=find('[data-att-pending]');
+ const filters=find('.filters'),filterNote=kid('[data-filclr]'),shifts=kid('[data-sf]'),files=kid('[data-impdf]'),templates=find('#tplbox');
+ const rule=find('[data-sr]')?.closest('.arow'),cycle=find('#cybox'),ex=find('#atxbox');
+ const daily=find('[data-att-day-alert]'),recent=find('[data-att-recent-alert]');
+ const rows=all(':scope > .arow[data-id]'),table=find('.tbl'),footer=find('.foot'),empty=find('.empty');
+ const oldNotes=all(':scope > .note').filter(x=>x!==filterNote&&x!==pending);
+ if(date){const input=date.querySelector('input');input?.setAttribute('aria-label',aMode==='day'?'Attendance date':'Attendance month') }
+ const yesterday=date?.querySelector('[data-jump]');if(yesterday)yesterday.classList.add('att-yesterday');
+ const civilN=P.edit?resAlerts().length:0;
+ const notes=[[daily?.dataset.attDayAlert,'Selected day','Missing punches'],[recent?.dataset.attRecentAlert,'Last 14 days','Missing check-outs'],[civilN||'','Civil ID expiry','Civil ID expiry']].filter(([n])=>n);
+ const hasAlerts=notes.length>0;
+ const tool=(key,label,cl='')=>attB(label,`data-att-panel="${key}" aria-controls="att-panel-${key}" aria-expanded="${attUi.panel===key}"`,cl);
+ const buttonSet=(cl='')=>`${files?tool('files','Files',cl):''}${tool('settings','Settings',cl)}`;
+ if(attUi.panel==='date'&&!yesterday||attUi.panel==='files'&&!files||attUi.panel==='alerts'&&!hasAlerts)attUi.panel='';
+ const title=aMode==='day'?'Attendance records':'Monthly totals';
+ const count=summary?.querySelector('[data-ds=st] b')?.textContent??(table?Math.max(0,table.rows.length-1):'');
+ const heading=(t,where)=>`<div class="att-heading"><h2>${t}</h2>${where||''}</div>`;
+ const panelHead=(k,t)=>heading(t,attB('Close',`data-att-close="${k}"`));
+ const section=(k,t)=>`<section class="att-panel" id="att-panel-${k}" ${attUi.panel===k?'':'hidden'}>${panelHead(k,t)}<div class="att-panel-body"></div></section>`;
+ const attention=(cl,expanded=false)=>`<section class="att-attn ${cl}" ${hasAlerts?'':'hidden'}><div><h3>Needs attention</h3><p>${notes.map(([n,x])=>`<span>${n} <span>${x}</span></span>`).join(' · ')}</p>${expanded?`<div>${notes.map(([n,when,name])=>`<div class="att-alert-stat"><strong>${n} <span>${name}</span></strong>${when===name?'':`<small>${when}</small>`}</div>`).join('')}</div>`:''}</div>${tool('alerts','Review','att-review')}</section>`;
+ const work=document.createElement('div');work.className='att-work';
+ work.innerHTML=`<div class="att-bar"></div>${attention('att-mobile')}<div class="att-stack"></div><div class="att-columns"><section class="att-record-area"><div class="att-toolrow">${tool('filters','Filters')}${buttonSet('att-mobile')}</div><div class="att-panels">${section('filters','Filters')}${section('alerts','Needs attention')}${section('settings','Attendance settings')}${files?section('files','Attendance files'):''}${yesterday?section('date','Choose a date'):''}</div>${heading(title,count===''?'':`<span class="att-count"><b>${esc(count)}</b> <span>Employees</span></span>`)}<div class="att-records"></div><div class="att-record-foot"></div></section><aside class="att-rail">${attention('att-desktop',true)}<section class="att-panel"><h3>Attendance tools</h3><div class="att-toolrow">${buttonSet()}${attB('Print','data-att-header="prn"')}${canShare()?attB('Share','data-att-header="shr"'):''}</div></section></aside></div><section class="att-panel att-menu" id="att-app-menu" hidden></section>`;
+ const put=(q,...nodes)=>work.querySelector(q)?.append(...nodes.filter(Boolean));
+ const sel=(k)=>`#att-panel-${k} .att-panel-body`;
+ put('.att-bar',mode,date);put('.att-stack',summary,pending,...oldNotes);
+ if(yesterday&&date){const j=yesterday.cloneNode(true);j.classList.remove('att-yesterday');j.classList.add('att-button');put(sel('date'),j);const trigger=document.createElement('button');trigger.type='button';trigger.className='att-button att-picker-shortcut';trigger.style.display='none';trigger.dataset.attPanel='date';trigger.setAttribute('aria-controls','att-panel-date');trigger.setAttribute('aria-expanded',String(attUi.panel==='date'));trigger.setAttribute('aria-label','Date options');trigger.title='Date options';trigger.textContent='⋯';date.append(trigger)}
+ put(sel('filters'),shifts,filters,filterNote);put(sel('alerts'),daily,recent);
+ put(sel('settings'),rule,cycle,ex);put(sel('files'),files,templates);
+ if(templates)templates.open=true;
+ if(summary){summary.classList.add('att-summary');let b=summary.firstElementChild;if(b)b.classList.add('att-sr-only');summary.querySelectorAll('[data-ds]').forEach(el=>{const press=document.createElement('button');press.type='button';press.className=el.className;press.dataset.ds=el.dataset.ds;press.setAttribute('aria-pressed',String(dsF===el.dataset.ds&&dsFd===aDate));press.style.cssText=el.style.cssText;press.append(...el.childNodes);el.replaceWith(press)})}
+ if(attUi.day!==aDate||aMode!=='day'){attUi.person='';attUi.day=aDate}
+
+ rows.forEach((r,i)=>{
+  r.classList.add('att-record');const on=attUi.person===r.dataset.id;const head=r.querySelector('.ahead'),display=r.querySelector('.info small'),times=r.querySelector(':scope > .times');
+  const v=rec(aDate,r.dataset.id),facts=document.createElement('div');facts.className='att-recstrip';
+  const n=(key)=>v[key]==='NP'?'No punch':v[key]||'\u2013';const w=workedMin(v),ot=otMin(v,aDate);
+  facts.innerHTML=`<div class="att-facts"><span><small>In</small> <b>${esc(n('in'))}</b></span><span><small>Out</small> <b>${esc(n('out'))}</b></span>${w===null?'':`<span><small>Worked</small> <b>${esc(hm(Math.max(0,w)))}</b></span>${ot?`<span><small>OT</small> <b>${esc(hm(ot))}</b></span>`:''}`}</div><button type="button" class="att-detail" data-att-person aria-expanded="${on}" aria-controls="att-punch-${i}">${on?'Close':'Details'}</button>`;
+  const area=document.createElement('div');area.id='att-punch-'+i;area.className='att-editor';area.hidden=!on;
+  if(P.punch){const title=document.createElement('h3');title.textContent='Edit punches';area.append(title)}
+  times?.querySelectorAll('input,select').forEach(e=>{const side=(e.dataset.f||e.dataset.fm)==='out'?'Check-out':'Check-in';e.setAttribute('aria-label',side+(e.tagName==='SELECT'?' mode':''))});
+  if(display)display.textContent=display.textContent.split(/ · worked /)[0];
+  if(times)area.append(times);if(head)r.append(facts,area);
+
+ });
+ if(attUi.person&&!rows.some(r=>r.dataset.id===attUi.person))attUi.person='';
+ put('.att-records',...rows,table,empty);put('.att-record-foot',footer);
+ if(pending&&!table&&!rows.length)work.querySelector('.att-records').hidden=true;
+ const search=document.getElementById('tqwrap');if(search){work.querySelector('.att-toolrow').prepend(search)}
+ m.replaceChildren(work);if(attUi.menu){attUi.menu=false;document.getElementById('att-more')?.setAttribute('aria-expanded','false')}
+
+}
+function attMenu(t){
+ const more=document.getElementById('att-more'),m=document.getElementById('att-app-menu');if(!m||!more)return;
+ attUi.menu=!!t;m.hidden=!t;more.setAttribute('aria-expanded',String(!!t));
+ if(!t){m.replaceChildren();return}
+ const items=[['updnew','New update available'],['ref','Update'],['undo','Undo'],['prn','Print'],['shr','Share'],['stg','App settings'],['dmt','Appearance'],['out','Sign out']];
+ m.innerHTML='<div class="att-heading"><h2>More</h2>'+attB('Close','data-att-close="menu"')+'</div><div class="att-actions">'+items.filter(([id])=>{const el=document.getElementById(id);return el&&!el.hidden&&el.style.display!=='none'}).map(([id,s])=>attB(s,`data-att-header="${id}"`)).join('')+'</div>';
+ m.querySelector('button')?.focus({preventScroll:true});
+}
+function attPanel(k,trigger){
+ const work=document.querySelector('#main>.att-work');if(!work)return;
+ const n=k&&work.querySelector('#att-panel-'+k);attUi.panel=n?k:'';
+ work.querySelectorAll('.att-panels>.att-panel').forEach(x=>{x.hidden=x!==n});
+ work.querySelectorAll('[data-att-panel]').forEach(x=>x.setAttribute('aria-expanded',String(x.dataset.attPanel===attUi.panel)));
+ if(n){n.querySelector('button')?.focus({preventScroll:true});if(n.getBoundingClientRect().bottom>innerHeight-62)n.scrollIntoView({block:'nearest'});}
+ else if(trigger)work.querySelectorAll('[data-att-panel="'+trigger+'"]').forEach(x=>{if(x.getClientRects().length)x.focus({preventScroll:true})});
+}
+function attSetup(){
+ const bar=document.querySelector('body>header .hbtns');if(!bar||document.getElementById('att-more'))return;
+ const more=document.createElement('button');more.id='att-more';more.type='button';more.setAttribute('aria-label','More');more.setAttribute('aria-controls','att-app-menu');more.setAttribute('aria-expanded','false');more.textContent='⋮';bar.append(more);
+ document.addEventListener('click',e=>{
+  if(tab!==1||!document.querySelector('#main>.att-work'))return;
+  const b=e.target.closest?.('#att-more,[data-att-panel],[data-att-close],[data-att-person],[data-att-header]');
+  if(b?.id==='att-more'){attMenu(!attUi.menu);return}
+  if(b?.dataset.attPanel){const k=b.dataset.attPanel;attPanel(attUi.panel===k?'':k,k);return}
+  if(b?.dataset.attClose==='menu'){attMenu(false);more.focus();return}
+  if(b?.dataset.attClose){attPanel('',b.dataset.attClose);return}
+  if(b?.hasAttribute('data-att-person')){
+   const row=b.closest('.att-record'),key=row.dataset.id;attUi.person=attUi.person===key?'':key;
+   document.querySelectorAll('#main .att-record').forEach(r=>{const opened=r.dataset.id===attUi.person;const toggle=r.querySelector('[data-att-person]');toggle.setAttribute('aria-expanded',String(opened));toggle.textContent=opened?'Close':'Details';if(typeof i18nWalk==='function')i18nWalk(toggle);r.querySelector('.att-editor').hidden=!opened});return;
+  }
+  if(b?.dataset.attHeader){const orig=document.getElementById(b.dataset.attHeader);if(!orig||orig.style.display==='none'||orig.hidden||orig.disabled)return;attMenu(false);orig.click();return}
+  if(attUi.menu&&!e.target.closest('#att-app-menu'))attMenu(false);
+ });
+ document.addEventListener('keydown',e=>{if(tab!==1||e.key!=='Escape'||[...document.querySelectorAll('.sheet.show,dialog[open],#dlgq,#dlgbg,#pv,#ufilt,#xlsheet,#xcsheet,#schov,#bellov')].some(x=>x.getClientRects().length&&getComputedStyle(x).visibility==='visible'))return;const m=document.getElementById('att-app-menu');if(m&&!m.hidden){e.preventDefault();e.stopImmediatePropagation();attMenu(false);more.focus()}else if(attUi.panel&&e.target.closest?.('.att-panels')){e.preventDefault();e.stopImmediatePropagation();attPanel('',attUi.panel)}},true);
+}
+attSetup();
+
 function applyRec(id,f,v){if(!P.punch)return;const err=setRec(aDate,id,f,v);if(err)alert(err);else logManualPunch(id,f,v);render()}
 $('#main').addEventListener('click',e=>{
  if(tab!==1)return;
@@ -7018,8 +7188,7 @@ $('#ref').onclick=async()=>{
  $('#sch').onclick=()=>{ov.style.display='';res.innerHTML='';inp.value='';setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(e){inp.focus()}},50)};
  $('#schx').onclick=()=>{ov.style.display='none'}}
 document.addEventListener('click',e=>{if(e.target.closest?.('#gw-home-search'))document.getElementById('sch').click()});
-{const prev=render;render=function(){const result=prev.apply(this,arguments),m=$('#main');if(!m)return result;m.dataset.gwTab=String(tab);if(!session||!allow(tab)||![0,1,2,3,4,5,6,7,8,9,10,13,14,15].includes(tab)||m.querySelector(':scope > .gw-page-heading'))return result;const block=(title,nodes,before)=>{const valid=nodes.filter(Boolean);if(!valid.length)return;const group=document.createElement('section'),heading=document.createElement('h3');group.className='gw-block';heading.textContent=title;group.append(heading);m.insertBefore(group,before||valid[0]);group.append(...valid)};
-if(tab===1){const find=q=>m.querySelector(q),summary=find('#dsum'),pending=find('[data-att-pending]'),date=find('.dnav'),shifts=find('[data-sf]')?.parentElement,day=find('[data-m=day]')?.parentElement;if(day&&shifts){day.after(shifts);if(date)shifts.after(date);if(summary||pending)(date||shifts).after(summary||pending)}const first=find('[data-impdf]')?.parentElement,templates=find('#tplbox');const tools=[first,templates].filter(Boolean);if(tools.length){block('Attendance files',tools);m.append(tools[0].parentElement)}if(summary){const rows=[...m.querySelectorAll(':scope > .arow[data-id]')];block('Attendance records',rows,rows[0])}}
+{const prev=render;render=function(){const result=prev.apply(this,arguments),m=$('#main');if(!m)return result;m.dataset.gwTab=String(tab);if(!session||!allow(tab)||![0,2,3,4,5,6,7,8,9,10,13,14,15].includes(tab)||m.querySelector(':scope > .gw-page-heading'))return result;const block=(title,nodes,before)=>{const valid=nodes.filter(Boolean);if(!valid.length)return;const group=document.createElement('section'),heading=document.createElement('h3');group.className='gw-block';heading.textContent=title;group.append(heading);m.insertBefore(group,before||valid[0]);group.append(...valid)};
 if(tab===4){const rows=[...m.querySelectorAll(':scope > [data-tid], :scope > .empty')];block('Task list',rows,rows[0])}
 if(tab===5){const grid=m.querySelector(':scope > .grid');if(grid)block('Operations overview',[grid],grid)}
 if(tab===3){const month=m.querySelector(':scope > .dnav'),rules=m.querySelector(':scope > .arow:has([data-r])'),rows=[...m.querySelectorAll(':scope > .arow[data-id]')];if(month)m.prepend(month);if(rules)m.append(rules);block(P.payroll?'Pay breakdown':'My payslip',rows,rows[0])}
@@ -8948,7 +9117,7 @@ function langPick(){const old=document.getElementById('langov');if(old){old.remo
 {const _al=window.alert,_cf=window.confirm,_pr=window.prompt;window.alert=m=>_al.call(window,trs(String(m)));window.confirm=m=>_cf.call(window,trs(String(m)));window.prompt=(m,d)=>_pr.call(window,trs(String(m)),d)}
 addEventListener('beforeprint',()=>{if(I18N.cur!=='en'){I18N.hold=I18N.cur;setLang('en',true)}});
 addEventListener('afterprint',()=>{if(I18N.hold){const l=I18N.hold;I18N.hold=false;setLang(l,true)}});
-try{i18nLoad();if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"F-09 Leave Request & Return Advice":"F-09 طلب إجازة وإشعار بالعودة","F-17 Time Permission":"F-17 إذن مغادرة","F-20 Salary Certificate Request (soon)":"F-20 طلب شهادة راتب (قريباً)","F-26 End of Employment Checklist (soon)":"F-26 قائمة إجراءات انتهاء الخدمة (قريباً)","LFD/F-02 Vehicle Receipt (soon)":"LFD/F-02 استلام مركبة (قريباً)","LFD/F-06 Vehicle Return (soon)":"LFD/F-06 إعادة مركبة (قريباً)","LFD/F-07 Declaration of Acceptance (soon)":"LFD/F-07 إقرار بالاستلام (قريباً)","Report filters":"عوامل تصفية التقرير","Search filter options":"البحث في خيارات التصفية","No matching options.":"لا توجد خيارات مطابقة.","Visible employees":"الموظفون الظاهرون","Active filters":"عوامل التصفية النشطة","No filters applied":"لم تُطبق أي عوامل تصفية","Preview / Save PDF":"معاينة / حفظ PDF","Preview or save this report as PDF":"معاينة هذا التقرير أو حفظه بصيغة PDF","Share current report":"مشاركة التقرير الحالي","Print current report":"طباعة التقرير الحالي","Exporting…":"جارٍ التصدير…","Saving…":"جارٍ الحفظ…","Preparing…":"جارٍ التجهيز…"});const mo=new MutationObserver(ms=>{if(I18N.cur==='en')return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>i18nQueue(n));else if(m.type==='characterData')i18nQueue(m.target);else i18nQueue(m.target)}});
+try{i18nLoad();if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"Search records":"بحث السجلات","Search employee details":"ابحث في بيانات الموظفين","Attendance date":"تاريخ الحضور","Attendance month":"شهر الحضور","Missing punches":"تسجيلات ناقصة","Missing check-outs":"خروج غير مسجل","Date options":"خيارات التاريخ","Choose a date":"اختر تاريخاً","Attendance settings":"إعدادات الحضور","Attendance tools":"أدوات الحضور","Attendance records":"سجلات الحضور","Attendance files":"ملفات الحضور","Monthly totals":"الإجماليات الشهرية","Selected day":"اليوم المحدد","Last 14 days":"آخر ١٤ يوماً","Edit punches":"تعديل تسجيل الحضور","Check-in mode":"طريقة تسجيل الدخول","Check-out mode":"طريقة تسجيل الخروج","App settings":"إعدادات التطبيق","Details":"التفاصيل","Review":"مراجعة","Filters":"عوامل التصفية","Files":"الملفات","In":"دخول","Out":"خروج","Worked":"مدة العمل"});if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"F-09 Leave Request & Return Advice":"F-09 طلب إجازة وإشعار بالعودة","F-17 Time Permission":"F-17 إذن مغادرة","F-20 Salary Certificate Request (soon)":"F-20 طلب شهادة راتب (قريباً)","F-26 End of Employment Checklist (soon)":"F-26 قائمة إجراءات انتهاء الخدمة (قريباً)","LFD/F-02 Vehicle Receipt (soon)":"LFD/F-02 استلام مركبة (قريباً)","LFD/F-06 Vehicle Return (soon)":"LFD/F-06 إعادة مركبة (قريباً)","LFD/F-07 Declaration of Acceptance (soon)":"LFD/F-07 إقرار بالاستلام (قريباً)","Report filters":"عوامل تصفية التقرير","Search filter options":"البحث في خيارات التصفية","No matching options.":"لا توجد خيارات مطابقة.","Visible employees":"الموظفون الظاهرون","Active filters":"عوامل التصفية النشطة","No filters applied":"لم تُطبق أي عوامل تصفية","Preview / Save PDF":"معاينة / حفظ PDF","Preview or save this report as PDF":"معاينة هذا التقرير أو حفظه بصيغة PDF","Share current report":"مشاركة التقرير الحالي","Print current report":"طباعة التقرير الحالي","Exporting…":"جارٍ التصدير…","Saving…":"جارٍ الحفظ…","Preparing…":"جارٍ التجهيز…"});const mo=new MutationObserver(ms=>{if(I18N.cur==='en')return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>i18nQueue(n));else if(m.type==='characterData')i18nQueue(m.target);else i18nQueue(m.target)}});
  mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_AT});
  let sv='en';try{sv=localStorage.getItem('hrmgr.lang')||'en'}catch(e){}if(sv!=='en')setLang(sv,true)}catch(e){console.warn('i18n init',e)}
 function renderForms(){
@@ -9511,7 +9680,7 @@ const sync=(focus=false)=>{
  names.forEach((n,j)=>{const b=document.createElement('button');b.type='button';b.dataset.concept=String(j+1);b.setAttribute('aria-pressed',String(j+1===selected));b.innerHTML='<span class="ot-swatch" style="background:'+colors[j]+'" aria-hidden="true"></span><span><small>'+String(j+1).padStart(2,'0')+'</small> '+(ar?arNames[j]:n)+'</span>'+(j+1===selected?'<span class="ot-check" aria-hidden="true">✓</span>':'');b.onclick=()=>{selected=j+1;details.open=false;try{localStorage.setItem(key,String(selected))}catch(_){}sync(true)};group.appendChild(b)});
  details.append(summary,group);details.addEventListener('keydown',e=>{if(e.key==='Escape'&&details.open){e.stopPropagation();details.open=false;summary.focus()}});
  const hero=document.createElement('section');hero.id='own-preview-hero';hero.dataset.tag=tag;hero.setAttribute('data-nt','');hero.setAttribute('aria-labelledby','owner-preview-heading');hero.innerHTML=content[selected-1][ar?0:1];
- if(home){if(selected===4){anchor.before(details);anchor.after(hero)}else{anchor.before(details,hero)}}else{details.classList.add('ot-workspace');main.prepend(details)}
+ if(home){if(selected===4){anchor.before(details);anchor.after(hero)}else{anchor.before(details,hero)}}else{details.classList.add('ot-workspace');const target=tab===1&&main.querySelector('#att-panel-settings .att-panel-body');if(target)target.append(details);else main.prepend(details)}
  if(focus)summary.focus({preventScroll:true});
 };
 const before=render;render=function(){const result=before.apply(this,arguments);sync();return result};addEventListener('load',()=>sync());const m=document.getElementById('main');const head=document.querySelector('body>header');if(head&&typeof ResizeObserver==='function'){const measure=()=>document.documentElement.style.setProperty('--ot-nav-top',Math.max(64,Math.ceil(head.getBoundingClientRect().bottom))+'px');new ResizeObserver(measure).observe(head);addEventListener('resize',measure)}if(m)new MutationObserver(()=>{if(session&&P.owner&&me?.role==='owner'&&allow(tab)&&tab!==11&&!document.getElementById('owner-theme-control'))sync()}).observe(m,{childList:true});
