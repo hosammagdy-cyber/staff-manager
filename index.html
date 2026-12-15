@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="8">
+<meta name="hrmgr-release" content="9">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -16,6 +16,26 @@
 @media(max-height:410px){.hrp-copy{top:calc(50% + 72px)}.hrp-graphic svg{max-height:51dvh}}
 @media(prefers-reduced-motion:reduce){.hrp-pipe{animation:none;stroke-dashoffset:0}.hrp-node{animation:none;opacity:1}}
 @media print{#hrpulse{display:none!important}}
+/* Startup overlay only. No app-wide selectors or external resources. */
+#hrpulse{--pulse-width:min(94vw,430px,72dvh);--mark-size:min(76px,18vw,12dvh)}
+.hrp-graphic svg{width:var(--pulse-width);max-height:none}
+.hrp-mark{width:var(--mark-size);height:var(--mark-size);border-radius:22%}
+.hrp-copy{top:calc(50% + var(--pulse-width)*.32);gap:8px}
+.hrp-pipe,.hrp-node{animation:none;opacity:1;stroke-dashoffset:0}
+.hrp-sparks circle,.hrp-orbit,.hrp-relay{opacity:0}
+.hrp-quote{position:absolute;z-index:1;bottom:calc(50% + var(--pulse-width)*.3125 + clamp(8px,2.4dvh,20px));inset-inline:18px;display:grid;gap:3px;justify-items:center;opacity:0;animation:hrp-quote-in 1.2s ease 1s both;pointer-events:none;line-height:1.25}
+.hrp-quote [hidden],.hrp-quote[hidden],.hrp-tagline[hidden]{display:none!important}
+.hrp-quote .q-label{color:#e3bd63;font-size:clamp(8px,2.1vw,12px);font-weight:650;letter-spacing:.25em}
+.hrp-quote .q-label-ar{color:#e3bd63;font-size:clamp(9px,2.2vw,12px)}
+.hrp-quote .q-diamond{display:flex;align-items:center;gap:4px;color:#e3bd63;font-size:7px;line-height:1}
+.hrp-quote .q-diamond:before,.hrp-quote .q-diamond:after{content:'';width:25px;border-top:1px solid #e3bd6370}
+.hrp-quote .q-en{color:#fff0d3;font-size:clamp(15px,3.55vw,22px);font-weight:650;max-width:32ch;text-wrap:balance;overflow-wrap:anywhere}
+.hrp-quote .q-ar{color:#b8c6dd;font-size:clamp(13px,2.9vw,18px);line-height:1.35;overflow-wrap:anywhere}
+.hrp-tagline{font-size:12px;color:#c7d2e6}
+@keyframes hrp-quote-in{to{opacity:1}}
+@media(max-height:490px){.hrp-brand{top:max(10px,env(safe-area-inset-top));font-size:9px}.hrp-quote{gap:2px}.hrp-quote .q-en{font-size:14px}.hrp-quote .q-ar{font-size:12px}}
+@media(max-height:365px) and (orientation:landscape){#hrpulse{--pulse-width:min(94vw,52dvh,430px)}.hrp-quote .q-en{max-width:45ch}.hrp-quote .q-label{font-size:9px}.hrp-quote .q-label-ar{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.hrp-quote{animation:none;opacity:1}}
 </style>
 <script>
 (() => {
@@ -23,7 +43,7 @@
  const copy={en:['Opening HRMgr','One workspace for the whole team.','Connection is taking longer','Still opening HRMgr.','Could not open HRMgr','Check the connection and try again.','Try again','An app update is ready.','Close other HRMgr tabs and finish editing or saving before opening the update.','Could not open the new version. Try again later.'],ar:['جارٍ فتح مساحة العمل','كل شغل الفريق، في مكان واحد.','الاتصال بطيء','لسه بنفتح مساحة العمل.','تعذّر فتح التطبيق','اتأكد من الاتصال وجرب تاني.','إعادة المحاولة','إصدار جديد جاهز','اقفل تبويبات التطبيق التانية وخلّص التعديل أو الحفظ قبل فتح الإصدار الجديد.','تعذّر فتح الإصدار الجديد. جرّب تاني بعد شوية.']};
  let ar=false,state='opening';try{ar=localStorage.getItem('hrmgr.lang')==='ar'}catch(_){}
  const lang=()=>document.documentElement.lang==='ar'||(state!=='done'&&ar)?copy.ar:copy.en;
- const paint=()=>{const el=document.getElementById('hrpulse');if(!el||state==='done')return;const t=lang(),i=state==='failed'?4:state==='slow'?2:0;el.dir=t===copy.ar?'rtl':'ltr';el.lang=t===copy.ar?'ar':'en';el.querySelector('[data-hrpulse-status]').textContent=t[i];el.querySelector('[data-hrpulse-detail]').textContent=t[i+1];const b=el.querySelector('button');b.textContent=t[6];b.hidden=state!=='failed'};
+ const paint=()=>{const el=document.getElementById('hrpulse');if(!el||state==='done')return;const t=lang(),i=state==='failed'?4:state==='slow'?2:0;el.dir=t===copy.ar?'rtl':'ltr';el.lang=t===copy.ar?'ar':'en';el.querySelector('[data-hrpulse-status]').textContent=t[i];el.querySelector('[data-hrpulse-detail]').textContent=t[i+1];const tag=el.querySelector('.hrp-tagline');tag.hidden=state!=='slow';tag.textContent=t[1];const b=el.querySelector('button');b.textContent=t[6];b.hidden=state!=='failed'};
  const slow=setTimeout(()=>{if(state==='opening'){state='slow';paint()}},1300);
  const deadline=setTimeout(()=>{if(state!=='done'){state='failed';paint()}},12000);
  window.hrPulse={phase:()=>state,paint,copy:lang,fail(){if(state==='done')return;state='failed';paint()},finish(target){
@@ -906,14 +926,140 @@ html[dir=rtl] .p1home .p1attention .arow>b{border:0;padding:0}
 <style>body:has(#iv-read-view) :is(#prn,#shr){display:none!important}#iv-read-view{display:grid;gap:14px;padding:18px;border:1px solid var(--bdr,#c6d2e1);border-radius:14px;background:var(--card,#fff);min-width:0}#iv-read-view h3,#iv-read-view p{margin:0}#iv-read-view .iv-view-tabs{display:flex;flex-wrap:wrap;gap:8px}#iv-read-view .iv-empty{padding:16px 0;line-height:1.4}#iv-read-view button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}</style></head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
+<div class="hrp-quote" hidden dir="ltr"><span class="q-label" lang="en">TODAY’S QUOTE</span><span class="q-label-ar" lang="ar" dir="rtl">حكمة اليوم</span><span class="q-diamond" aria-hidden="true">◆</span><span class="q-en" lang="en" dir="ltr"></span><span class="q-ar" lang="ar" dir="rtl"></span></div>
  <div class="hrp-graphic" aria-hidden="true"><svg viewBox="0 0 400 250" fill="none"><defs><pattern id="hrp-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#7592cd" opacity=".35"/></pattern></defs><rect x="16" y="8" width="368" height="234" fill="url(#hrp-grid)"/><circle cx="200" cy="125" r="71" stroke="#967b4f" opacity=".70"/><circle cx="200" cy="125" r="92" stroke="#6279a3" stroke-dasharray="2 7" opacity=".65"/><circle cx="200" cy="125" r="109" stroke="#6279a3" opacity=".23"/>
  <path class="hrp-pipe" d="M51 70h36l18 18h28l29 23" stroke="#e8b75a" stroke-width="1.6" pathLength="1"/><path class="hrp-pipe" d="M349 71h-42l-17 17h-20l-32 23" stroke="#96d2bf" stroke-width="1.6" pathLength="1"/><path class="hrp-pipe" d="M343 187h-48l-15-14h-16l-26-17" stroke="#a2baf2" stroke-width="1.6" pathLength="1"/>
  <g class="hrp-node"><rect x="31" y="53" width="33" height="33" rx="10" fill="#212b42" stroke="#977a4d"/><path d="M38 70h5l3-6 4 11 3-5h4" stroke="#efbe65" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><rect x="334" y="54" width="33" height="33" rx="10" fill="#192e38" stroke="#5c8d82"/><path d="M342 66h17v13h-17z M342 70h17 M346 63v6 M355 63v6" stroke="#96d2bf" stroke-width="1.3"/><rect x="326" y="171" width="33" height="33" rx="10" fill="#222c49" stroke="#6379ae"/><path d="M334 187l5 5 11-11" stroke="#a2baf2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
  <img class="hrp-mark" alt="" width="76" height="76" src="data:image/png;base64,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">
- <div class="hrp-copy"><strong data-hrpulse-status role="status">Opening HRMgr</strong><span data-hrpulse-detail>One workspace for the whole team.</span><button id="hrpulse-retry" type="button" hidden>Try again</button></div>
+ <div class="hrp-copy"><strong data-hrpulse-status role="status">Opening HRMgr</strong><span class="hrp-tagline" hidden></span><span data-hrpulse-detail>One workspace for the whole team.</span><button id="hrpulse-retry" type="button" hidden>Try again</button></div>
 </div>
 <noscript><style>#hrpulse{display:none!important}</style><p role="alert" style="padding:16px">Enable JavaScript to open HRMgr.</p></noscript>
 <script>window.hrPulse.paint();document.getElementById('hrpulse-retry').onclick=()=>location.reload();</script>
+<script>try {
+(() => {
+  const pulse = document.getElementById('hrpulse');
+  if (!pulse) return;
+  const controller = window.hrPulse, mark = pulse.querySelector('.hrp-mark');
+  const quote = pulse.querySelector('.hrp-quote');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const svg = pulse.querySelector('.hrp-graphic svg');
+  const quoteEpoch=performance.now();
+  let latest = [], quoteKey = '', quoteDay = '', frame = 0, phase = '', epoch = null;
+  const opts = {timeZone:'Asia/Kuwait',year:'numeric',month:'2-digit',day:'2-digit'};
+  const fmt = new Intl.DateTimeFormat('en-GB-u-ca-gregory-nu-latn',opts);
+  function dayAt(now) {
+    const p = Object.fromEntries(fmt.formatToParts(now).map(({type,value})=>[type,value]));
+    return `${p.year}-${p.month}-${p.day}`;
+  }
+  // Fixed fictional-input seam in the harness only. The live approval source is not wired.
+  function showToday(rows) {
+    try {
+      if (!controller || controller.phase()==='done' || controller.phase()==='failed') return;
+      const today = dayAt(new Date());
+      const hits = Array.isArray(rows) ? rows.filter(q=>q && q.day===today) : [];
+      const q = hits.length===1 ? hits[0] : null;
+      if (!q || typeof q.en!=='string' || typeof q.ar!=='string' || !q.en.trim() || !q.ar.trim() || q.en.length>140 || q.ar.length>140) {
+        quote.hidden = true; quoteKey = ''; quoteDay = ''; return;
+      }
+      const key = JSON.stringify([q.day,q.en,q.ar]);
+      if (quoteKey===key && !quote.hidden) return;
+      quote.querySelector('.q-en').textContent = q.en;
+      quote.querySelector('.q-ar').textContent = q.ar;
+      quote.style.animationDelay=`${1000-(performance.now()-quoteEpoch)}ms`;
+      quoteKey = key; quoteDay = today; quote.hidden = false;
+      // Never overlap the logo/brand even for later, longer approved text in a small viewport.
+      if (quote.getBoundingClientRect().top < pulse.querySelector('.hrp-brand').getBoundingClientRect().bottom+4) quote.hidden = true;
+    } catch (_) { quote.hidden = true; }
+  }
+  function el(type, attrs, parent=svg) {
+    const e=document.createElementNS('http://www.w3.org/2000/svg',type);
+    for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+    parent.append(e);return e;
+  }
+  const colors=['#efbe65','#96d2bf','#a2baf2'];
+  const wires=[...svg.querySelectorAll('.hrp-pipe')];
+  const lengths=wires.map(w=>w.getTotalLength());
+  const sparkGroup=el('g',{class:'hrp-sparks'});
+  const sparks=colors.map((color)=>Array.from({length:5},(_,i)=>el('circle',{r:i===0?1.8:1.6-i*.17,fill:i===0?'#fff4dc':color},sparkGroup)));
+  const orbit=el('circle',{class:'hrp-orbit',cx:200,cy:125,r:71,fill:'none',stroke:'#e3bd63','stroke-width':2.1,'stroke-linecap':'round','stroke-dasharray':'22 425'});
+  const orbitTip=el('circle',{class:'hrp-orbit',cx:271,cy:125,r:1.6,fill:'#fff0d3'});
+  orbit.style.filter='drop-shadow(0 0 3px #e3bd63)';
+  const relay=[[31,53],[334,54],[326,171]].map(([x,y],i)=>el('rect',{class:'hrp-relay',x,y,width:33,height:33,rx:10,fill:colors[i],'fill-opacity':'.21',stroke:colors[i],'stroke-width':2}));
+  relay.forEach((r,i)=>r.style.filter=`drop-shadow(0 0 4px ${colors[i]})`);
+  const effects=[...sparks.flat(),orbit,orbitTip,...relay];
+  const opacity=(x,v)=>{x.style.opacity=v};
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const bell=x=>x>0&&x<1 ? Math.sin(Math.PI*x) : 0;
+  const clear=()=>{effects.forEach(x=>opacity(x,0));mark.style.boxShadow='';phase='';};
+  function step(now) {
+    frame=0;
+    if (pulse.hidden || controller.phase()==='done' || controller.phase()==='failed' || reduced.matches) {clear();return;}
+    if (epoch===null) epoch=now;
+    const t=((now-epoch)%4800)/1000;
+    const next=t<1.2?'signals':t<3.0?'orbit':'relay';
+    if (next!==phase) { clear();phase=next; }
+    if (phase==='signals') {
+      sparks.forEach((group,i)=>group.forEach((dot,j)=>{
+        const p=clamp((t-.065-j*.028)/1.08), xy=wires[i].getPointAtLength(lengths[i]*p);
+        dot.setAttribute('cx',xy.x);dot.setAttribute('cy',xy.y);
+        opacity(dot,clamp(t*19)*clamp((1.20-t)*23)*(1-j*.16));
+      }));
+    } else if (phase==='orbit') {
+      const p=clamp((t-1.2)/1.8), a=-83+p*360;
+      orbit.setAttribute('transform',`rotate(${a-17} 200 125)`);
+      orbitTip.setAttribute('transform',`rotate(${a} 200 125)`);
+      opacity(orbit,clamp(p*17)*clamp((1-p)*10));opacity(orbitTip,clamp(p*17)*clamp((1-p)*10));
+    } else {
+      relay.forEach((r,i)=>opacity(r,bell((t-(3.03+i*.35))/.33)));
+      const g=bell((t-4.06)/.74);
+      mark.style.boxShadow=`0 0 ${15+12*g}px rgba(227,189,99,${.20+g*.46}),0 0 0 1px rgba(227,189,99,${g*.48})`;
+    }
+    frame=requestAnimationFrame(step);
+  }
+  function stop(){ if(frame) cancelAnimationFrame(frame); frame=0;epoch=null;clear(); }
+  function sync(){stop(); if (!reduced.matches && !document.hidden && ['opening','slow'].includes(controller.phase())) frame=requestAnimationFrame(step);}
+  const observer = new MutationObserver(()=>{
+    const p=controller.phase();
+    if(p==='failed' || p==='done'){ stop();cancelQuoteLookup();quote.hidden=true;observer.disconnect(); }
+  });
+  observer.observe(pulse,{attributes:true,subtree:true,attributeFilter:['class','hidden']});
+  // Defensive wrapper: stop the repeating effects synchronously before the existing handoff/failure.
+  for (const k of ['finish','fail']) {
+    const original=controller[k];
+    controller[k]=function(...args){stop();cancelQuoteLookup();quote.hidden=true;return original.apply(this,args);};
+  }
+  reduced.addEventListener?.('change',sync);
+  document.addEventListener('visibilitychange',sync);
+  // The loader normally ends in <=12 s. This timer only guards a date rollover while it is already visible.
+  const dateCheck=setInterval(()=>{
+    if (['failed','done'].includes(controller.phase())) {clearInterval(dateCheck);return;}
+    if (quoteDay && dayAt(new Date())!==quoteDay){quote.hidden=true;quoteDay='';quoteKey='';}
+  },250);
+  addEventListener('resize',()=>showToday(latest));
+  sync();
+  // At most one best-effort anonymous lookup. Never use the session client or persist the result.
+  let lookup = null;
+  function cancelQuoteLookup(){lookup?.abort();}
+  async function readToday(){
+    if(!['opening','slow'].includes(controller.phase())) return [];
+    const service="https://grwptanungnqllvpqeag.supabase.co", key="sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb";
+    const url=new URL('/rest/v1/rpc/hrmgr_startup_quote_today_v1',service);
+    const ac = new AbortController(); lookup=ac;
+    const limit=setTimeout(()=>ac.abort(),2300);
+    try {
+      const r=await fetch(url,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:ac.signal,headers:{apikey:key,Accept:'application/json'}});
+      if(!r.ok || !(r.headers.get('content-type')||'').toLowerCase().includes('application/json')) return [];
+      const q=await r.json();
+      if(!q || Array.isArray(q) || Object.keys(q).sort().join(',')!=='ar,day,en') return [];
+      return [q];
+    } catch(_) { return []; }
+    finally {clearTimeout(limit);lookup=null;}
+  }
+
+  Promise.resolve().then(readToday).then(rows=>{latest=rows;showToday(rows);}).catch(()=>{});
+})();
+
+} catch (_) { /* Optional artwork cannot prevent existing startup. */ }</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wmg-cmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-cmd-a)"/><stop offset="1" style="stop-color:var(--wm-cmd-b)"/></linearGradient><linearGradient id="wmg-ppl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ppl-a)"/><stop offset="1" style="stop-color:var(--wm-ppl-b)"/></linearGradient><linearGradient id="wmg-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-fin-a)"/><stop offset="1" style="stop-color:var(--wm-fin-b)"/></linearGradient><linearGradient id="wmg-ops" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--wm-ops-a)"/><stop offset="1" style="stop-color:var(--wm-ops-b)"/></linearGradient></defs></svg>
 <header><div class="ht"><h1>HRMgr</h1><p id="sub"></p><span id="dclk" aria-label="Kuwait time"></span></div><div class="hbtns"><button id="updnew" type="button" style="display:none" title="Open the new app version after saving">New update available</button><button id="ref" type="button" title="Refresh data">⟳<span class="rft"> Update</span></button><button id="bell" type="button" style="display:none" title="Notifications"><svg class="gw-bell-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><b id="bellN"></b></button><button id="undo" type="button" style="display:none" title="Undo last change">↩ Undo</button><button id="prn" type="button" style="display:none" title="Print this screen">Print</button><button id="shr" type="button" style="display:none" title="Share this screen">Share</button><button id="sch" type="button" title="Search">🔍</button><button id="stg" type="button" title="Settings">⚙ Settings</button><button id="dmt" type="button" title="Dark mode" style="display:none">🌙</button><button id="out" type="button">Sign out</button></div></header>
 <main id="main"></main>
