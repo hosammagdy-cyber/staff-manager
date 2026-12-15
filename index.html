@@ -3992,14 +3992,36 @@ function lvFiltered0(){
 function lvLabel(){return lMode==='approved'?'Approved leaves \u00b7 '+({now:'current and upcoming',past:'past',all:'all'}[lPer])+(lTyp.length?' \u00b7 '+lTyp.map(k=>TYPES[k]||k).join(' + '):''):(lFilt?LFN[lFilt]:'Leave requests')}
 /* ===== Return buttons on every approved leave card ===== */
 /* ===== Leave files (private bucket leave-docs; access decided by the database) ===== */
-let LFC=null,LF=[],lfTried=false;
+let LFC=null,LF=[],lfTried=false,lfWritesReady=false;
+async function lfCheckWrites(){
+ lfWritesReady=false;
+ if(!lfMayAccess()||!sb)return false;
+ try{const state=await sb.rpc('lfp_client_state');lfWritesReady=state?.data?.version===1&&state.data.writes===true}catch(_){}
+ return lfWritesReady;
+}
+const lfCanUpload=()=>!!LFC?.up&&lfMayAccess()&&lfWritesReady;
+const lfActorLabel=r=>[r.actor_name,r.actor_no?'('+r.actor_no+')':'',r.actor_title].filter(Boolean).join(' ')||((me?.role==='owner'&&r.actor_email)||'Authorized user');
+const lfMayAccess=()=>!!session?.user?.id&&me?.id===session.user.id&&!me.disabled&&!me.rejected&&(me.role==='owner'||(me.approved&&me.can_hr));
 async function lfLoad(){if(lfTried||!sb||!session)return;lfTried=true;
- try{const r=await sb.rpc('lf_caps');LFC=(r&&r.data)||null;
-  if(LFC&&LFC.view){const q=await fetchAll('leave_files',['uploaded_at']);LF=(q&&q.data)||[]}
+ try{const r=await sb.rpc('lf_caps');LFC=lfMayAccess()?((r&&r.data)||null):null;if(!LFC)LF=[];
+  await lfCheckWrites();if(LFC&&LFC.view){const q=await fetchAll('leave_files',['uploaded_at']);LF=(q&&q.data)||[]}
   if(tab===2&&!document.querySelector('.sheet.show'))render()}catch(e){LFC=null}}
+async function lfAttachReserved(id,f,name){
+ if(!await lfCheckWrites())return 'Attachment uploads are temporarily unavailable.';
+ if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)||f.size<1||f.size>5242880)return 'Choose a PDF, JPG or PNG up to 5 MB.';
+ const reserve=await sb.rpc('lf_reserve',{p_leave_id:id,p_name:name,p_size:f.size,p_mime:f.type});
+ const item=reserve?.data?.[0];if(reserve?.error||!item?.id||!item?.object_key)return 'Could not reserve an attachment slot. Refresh and try again.';
+ const bucket=sb.storage.from('leave-docs');
+ const cleanup=async()=>{try{const a=await sb.rpc('lf_abandon',{p_id:item.id});if(!a?.error&&a?.data===item.object_key)await bucket.remove([item.object_key])}catch(_){}};
+ let u;try{u=await bucket.upload(item.object_key,f,{contentType:f.type,upsert:false})}catch(_){await cleanup();return 'Could not confirm upload. Refresh before retrying.';}
+ if(u?.error){await cleanup();return 'Could not upload this file.';}
+ for(let i=0;i<2;i++){try{const r=await sb.rpc('lf_finalize',{p_id:item.id});if(r&&!r.error)return '';}catch(_){}}
+ await cleanup();
+ return 'Could not confirm the attachment. Refresh the file list before retrying.';
+}
 const lfOf=id=>LF.filter(f=>f.leave_id===id);
 const lfSz=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-function lfHtml(l){if(!LFC||!LFC.view)return'';const n=lfOf(l.id).length;
+function lfHtml(l){if(!lfMayAccess()||!LFC||!LFC.view)return'';const n=lfOf(l.id).length;
  return`<div class="row lrow" style="margin-top:6px"><button type="button" data-lf="1" data-lid="${esc(l.id)}">\u{1F4CE} Signed leave form / files${n?' ('+n+')':''}</button></div>`}
 async function lfShrink(f){
  if(!/^image\//.test(f.type)||f.size<350000)return f;
@@ -4015,40 +4037,41 @@ function lfView(f,url){
  const bk=()=>{v.remove();setTimeout(()=>URL.revokeObjectURL(url),500)};v.querySelector('#lfvx').onclick=bk;v.querySelector('#lfvx2').onclick=bk;
 }
 function lfOpen(id){
- const l=leaves.find(x=>x.id===id);if(!l||!LFC||!LFC.view)return;
+ const l=leaves.find(x=>x.id===id);if(!l||!lfMayAccess()||!LFC||!LFC.view)return;
  const e=data.find(x=>x.id===l.emp)||{en:'Removed employee',no:''};
+ if(!document.getElementById('lfphase-ui-style')){const style=document.createElement('style');style.id='lfphase-ui-style';style.textContent='body:has(#lfsheet):has(#dlgq) .toast{display:none} #lfsheet [data-lfa=restore]{min-height:44px;padding-inline:12px}';document.head.append(style)}
  const old=document.getElementById('lfsheet');if(old)old.remove();
  const w=document.createElement('div');w.className='sheet show';w.id='lfsheet';document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
- let usage='',busy=false,msg='';
+ let usage='',busy=false,msg='',ok=false,phase={remove:false,restore:false,events:[],removed:[]};
+ const activity=async()=>{try{const r=await sb.rpc('lfp_leave_activity',{p_leave_id:id});if(!r.error&&r.data&&Array.isArray(r.data.events)&&Array.isArray(r.data.removed)){phase=r.data;return true}}catch(_){}phase={remove:false,restore:false,events:[],removed:[]};return false};
  const draw=()=>{const fs=lfOf(id);
   w.innerHTML=`<div class="lc"><h3 style="margin:0 0 4px">Leave files</h3><div class="stat">${esc(NM(e))} \u00b7 ${esc(TYPES[l.type]||l.type)} ${esc(l.from)}${l.to!==l.from?' \u2192 '+esc(l.to):''} \u00b7 ${esc(l.status)}</div>
-  ${fs.length?fs.map(f=>`<div class="arow" style="margin:8px 0 0"><b style="word-break:break-all">${esc(f.name)}</b><small class="bl">${lfSz(f.size||0)} \u00b7 ${esc((f.uploaded_at||'').slice(0,10))}${f.uploaded_by_email?' \u00b7 '+esc(f.uploaded_by_email):''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-lfa="view" data-p="${esc(f.id)}">View</button><button type="button" data-lfa="dl" data-p="${esc(f.id)}">Download</button>${(LFC.owner||(LFC.up&&f.uploaded_by===(session.user&&session.user.id)))?`<button type="button" class="del" data-lfa="rm" data-p="${esc(f.id)}">Remove</button>`:''}</div></div>`).join(''):'<div class="empty" style="padding:14px 0">No files yet.</div>'}
-  ${LFC.up?`<label style="display:block;margin-top:12px;font-size:12px">Add files (PDF, JPG or PNG, up to 5 MB each, 5 per leave)</label><input type="file" id="lfin" accept="application/pdf,image/jpeg,image/png" multiple style="width:100%;margin-top:4px" ${busy?'disabled':''}>`:'<small class="bl" style="display:block;margin-top:10px">View only.</small>'}
-  <div id="lfm" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px">${esc(msg)}</div>${usage?`<small class="bl">${usage}</small>`:''}
+  ${fs.length?fs.map(f=>`<div class="arow" style="margin:8px 0 0"><b style="word-break:break-all">${esc(f.name)}</b><small class="bl">${lfSz(f.size||0)} \u00b7 ${esc((f.uploaded_at||'').slice(0,10))}${f.uploaded_by_email?' \u00b7 '+esc(f.uploaded_by_email):''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-lfa="view" data-p="${esc(f.id)}">View</button><button type="button" data-lfa="dl" data-p="${esc(f.id)}">Download</button>${phase.remove?`<button type="button" class="del" data-lfa="rm" data-p="${esc(f.id)}"${busy?' disabled':''}>Remove from leave</button>`:''}</div></div>`).join(''):'<div class="empty" style="padding:14px 0">No files yet.</div>'}
+  ${lfCanUpload()?`<label style="display:block;margin-top:12px;font-size:12px">Add files (PDF, JPG or PNG, up to 5 MB each, 5 per leave)</label><input type="file" id="lfin" accept="application/pdf,image/jpeg,image/png" multiple style="width:100%;margin-top:4px" ${busy?'disabled':''}>`:'<small class="bl" style="display:block;margin-top:10px">View only.</small>'}
+  ${phase.restore&&phase.removed.length?`<section class="arow" aria-label="Removed attachments"><h4>Removed attachments</h4>${phase.removed.map(f=>`<p><span style="overflow-wrap:anywhere">${esc(f.name)}</span> <button type="button" data-lfa="restore" data-p="${esc(f.id)}"${busy?' disabled':''}>Restore</button></p>`).join('')}</section>`:''}
+  ${phase.events.length?`<section class="arow" aria-label="Leave Activity"><h4>Leave Activity</h4><ul>${phase.events.map(r=>`<li style="overflow-wrap:anywhere">${r.action==='removed'?'Removed from leave':'Restored'}: ${esc(r.file_name)} <small class="bl">${esc(lfActorLabel(r))} · ${esc(String(r.at||'').slice(0,19).replace('T',' '))} UTC</small></li>`).join('')}</ul></section>`:''}
+  <div id="lfm" role="status" style="color:${ok?'var(--ink)':'#d64545'};font-size:13px;min-height:18px;margin-top:6px">${esc(msg)}</div>${usage?`<small class="bl">${usage}</small>`:''}
   <div class="row lrow" style="margin-top:6px"><button type="button" data-lfa="x">Close</button></div></div>`};
- const refresh=async()=>{try{const q=await fetchAll('leave_files',['uploaded_at']);if(q&&q.data)LF=q.data}catch(x){}
+ const refresh=async()=>{await lfCheckWrites();await activity();try{const q=await fetchAll('leave_files',['uploaded_at']);if(q&&q.data)LF=q.data}catch(x){}
   if(LFC.owner){try{const r=await sb.rpc('lf_usage');if(r&&r.data){const b=r.data.bytes||0,pc=Math.round(b/1073741824*100);usage='Storage used by leave files: '+lfSz(b)+' of 1 GB free plan ('+pc+'%)'+(pc>=80?'. Almost full.':'')}}catch(x){}}
   draw();if((tab===2||tab===14)&&!document.querySelector('#lcvsheet'))render();};
  w.addEventListener('change',async ev=>{
-  if(ev.target.id!=='lfin'||busy)return;const files=[...ev.target.files];if(!files.length)return;
+  if(ev.target.id!=='lfin'||busy||!lfCanUpload())return;const files=[...ev.target.files];if(!files.length)return;
   const have=lfOf(id).length;if(have+files.length>5){msg='At most 5 files per leave.';draw();return}
   busy=true;msg='Uploading\u2026';draw();let fail='';
   for(const f0 of files){
    if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f0.type)){fail='Only PDF, JPG or PNG files: '+f0.name;break}
    const f=await lfShrink(f0);if(f.size>5242880){fail=f0.name+' is over 5 MB.';break}
-   const nm=f.name.replace(/[^\w.\- ]+/g,'_').slice(0,80),path=id+'/'+Date.now()+'_'+nm;
-   const u=await sb.storage.from('leave-docs').upload(path,f,{contentType:f.type,upsert:false});
-   if(u.error){fail='Upload failed: '+u.error.message;break}
-   const ins=await sb.from('leave_files').insert({leave_id:id,path,name:f0.name.slice(0,120),size:f.size,mime:f.type,uploaded_by_email:(me&&me.email)||(session.user&&session.user.email)||''});
-   if(ins.error){await sb.storage.from('leave-docs').remove([path]);fail='Could not save: '+ins.error.message;break}
+   fail=await lfAttachReserved(id,f,f0.name);if(fail)break;
   }
   busy=false;msg=fail;await refresh()});
  w.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-lfa]');if(!b)return;const k=b.dataset.lfa;
   if(k==='x'){w.remove();return}
-  const f=LF.find(x=>x.id===b.dataset.p);if(!f)return;
+  const f=(k==='restore'?phase.removed:lfOf(id)).find(x=>x.id===b.dataset.p);if(!f)return;
   if(k==='view'||k==='dl'){
+   if(!lfMayAccess())return;
    b.disabled=true;const t0=b.textContent;b.textContent='Opening\u2026';
    try{const r=await sb.storage.from('leave-docs').download(f.path);
     if(r.error||!r.data)throw new Error((r.error&&r.error.message)||'no data');
@@ -4058,20 +4081,29 @@ function lfOpen(id){
    catch(x){msg='Could not open the file: '+x.message;draw()}
    finally{b.disabled=false;b.textContent=t0}
    return}
-  if(k==='rm'){if(!(await UIC('Remove "'+f.name+'" from this leave?')))return;
-   const r1=await sb.storage.from('leave-docs').remove([f.path]);if(r1.error){msg='Could not remove: '+r1.error.message;draw();return}
-   const r2=await sb.from('leave_files').delete().eq('id',f.id);if(r2.error){msg='Could not remove: '+r2.error.message;draw();return}
-   await refresh()}});
+  if((k==='rm'&&phase.remove||k==='restore'&&phase.restore)&&!busy){
+   const remove=k==='rm';busy=true;ok=false;msg='';draw();
+   try{
+    const yes=await UIC(remove?'Remove "'+f.name+'" from this leave? The file stays stored and the Owner can restore it.':'Restore "'+f.name+'" to this leave? Access returns to its previous permissions.');if(!yes)return;
+    if(remove){const stored=await sb.storage.from('leave-docs').download(f.path);if(stored.error||!stored.data)throw new Error('Could not verify the stored file. The attachment was not removed.');}
+    const r=await sb.rpc('lfp_set_removed',{p_leave_id:id,p_file_id:f.id,p_removed:remove});
+    if(r.error)throw new Error('Could not verify this change. No completed action is shown. Refresh before trying again.');
+    const wanted=remove?'removed':'restored';if(r.data!==wanted&&r.data!=='unchanged')throw new Error('Could not verify this change. Refresh before trying again.');
+    const loaded=await activity();const list=await fetchAll('leave_files',['uploaded_at']);
+    if(!loaded||list.error||!list.data||list.data.some(x=>x.id===f.id)===remove)throw new Error('Could not verify the updated list and activity. Refresh before trying again.');
+    LF=list.data;ok=true;msg=r.data==='unchanged'?'Already in that state.':remove?'Removed from leave and recorded in Leave Activity.':'Restored and recorded in Leave Activity.';
+   }catch(err){msg=err.message||'Could not verify this change.'}finally{busy=false;draw();if(msg&&!ok)w.querySelector('#lfm')?.scrollIntoView({block:'nearest'});if((tab===2||tab===14)&&!document.querySelector('#lcvsheet'))render()}
+  }});
  draw();refresh();
 }
 async function lfPrev(id){
  const l=leaves.find(x=>x.id===id);if(!l)return false;
  const e=data.find(x=>x.id===l.emp);if(!e||(attEx(e)&&!P.owner))return false;
  if(!lfTried)await lfLoad();
- if(!LFC||!LFC.view)return false;
+ if(!lfMayAccess()||!LFC||!LFC.view)return false;
  let fs=lfOf(id);
  if(!fs.length){try{const q=await fetchAll('leave_files',['uploaded_at']);if(q&&q.data){LF=q.data;fs=lfOf(id)}}catch(x){}}
- if(!fs.length&&LFC.up){lfOpen(id);return true}
+ if(!fs.length&&lfCanUpload()){lfOpen(id);return true}
  const old=document.getElementById('lfpv');if(old)old.remove();
  const w=document.createElement('div');w.className='sheet show';w.id='lfpv';document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
@@ -4083,7 +4115,7 @@ async function lfPrev(id){
    '<div id="lfpb" style="margin-top:8px;min-height:120px;text-align:center">'+(err?'<span style="color:#d64545">'+esc(err)+'</span>':url?(/^image\//.test(f.mime||'')?'<img src="'+url+'" style="max-width:100%;max-height:60vh;border-radius:10px">':'<iframe src="'+url+'" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>'):'<small class="bl">Loading\u2026</small>')+'</div>'
    :'<div class="arow" style="margin-top:10px"><b>No signed form uploaded for this leave yet.</b><small class="bl">Only the Owner and HR can upload one.</small></div>')+
   '<div class="row lrow" style="margin-top:10px">'+(url?'<button type="button" data-pv="full">Full screen</button>':'')+(LFC.up?'<button type="button" data-pv="up">Add / manage files</button>':'')+'<button type="button" data-pv="x">Close</button></div></div>'};
- const load=async()=>{const f=fs[cur];if(!f)return;url='';err='';draw();
+ const load=async()=>{const f=fs[cur];if(!f||!lfMayAccess())return;url='';err='';draw();
   try{const r=await sb.storage.from('leave-docs').download(f.path);if(r.error||!r.data)throw new Error((r.error&&r.error.message)||'no data');
    blobF=new Blob([r.data],{type:f.mime||r.data.type||'application/octet-stream'});url=URL.createObjectURL(blobF)}catch(x){err='Could not open the file: '+x.message}
   draw()};
@@ -4095,7 +4127,7 @@ async function lfPrev(id){
  draw();load();return true}
 function lvLast(e){if(!(P.owner||P.edit||P.approve||P.admin)||attEx(e))return'';let b=null;leaves.forEach(l=>{if(l.emp===e.id&&l.status!=='Rejected'&&(!b||l.from>b.from))b=l});if(!b)return'<small class="lastlv">Last leave: none</small>';return'<small class="lastlv">Last leave: '+esc(TYPES[b.type]||b.type)+' \u00b7 '+esc(b.from)+(b.to!==b.from?' \u2192 '+esc(b.to):'')+' \u00b7 <span class="lvst '+esc(b.status)+'">'+esc(b.status)+'</span></small>'}
 function lfBulk(){
- if(!LFC||!LFC.up)return;
+ if(!lfCanUpload())return;
  const old=document.getElementById('lfbsheet');if(old)old.remove();
  const w=document.createElement('div');w.className='sheet show';w.id='lfbsheet';document.body.appendChild(w);
  const byNo=n=>data.find(x=>!attEx(x)&&String(x.no).replace(/^0+/,'')===n);
@@ -4188,7 +4220,7 @@ const xlManifest=async f=>{await loadXLSX();const wb=XLSX.read(await f.arrayBuff
   if(k==='tickall'){rows.forEach(r=>{if(!r.bad&&(r.lid||r.add))r.ok=true});draw();return}
   if(k==='next'){step=1;draw();return}
   if(k==='back'){step=0;draw();return}
-  if(k==='go'){const rd=ready();if(!rd.length)return;step=2;busy=true;res=[];window.PG={n:0,m:rd.length,t:Date.now()};draw();
+  if(k==='go'){if(!await lfCheckWrites()){msg='Attachment uploads are temporarily unavailable.';draw();return}const rd=ready();if(!rd.length)return;step=2;busy=true;res=[];window.PG={n:0,m:rd.length,t:Date.now()};draw();
    const made={};let nAtt=0;
    for(const r of rd){PG.n=rd.indexOf(r);
     let lid=r.lid;const nm0=(r.ret?'Return form - ':'')+r.f.name;
@@ -4202,11 +4234,7 @@ const xlManifest=async f=>{await loadXLSX();const wb=XLSX.read(await f.arrayBuff
      lid=made[kk]}
     const f=await lfShrink(r.f);
     if(f.size>5242880){res.push([nm0,'Over 5 MB',1]);draw();continue}
-    const path=lid+'/'+Date.now()+'_'+(r.ret?'return_':'')+f.name.replace(/[^\w.\- ]+/g,'_').slice(0,80);
-    const u=await sb.storage.from('leave-docs').upload(path,f,{contentType:f.type,upsert:false});
-    if(u.error){res.push([nm0,'Upload failed: '+u.error.message,1]);draw();continue}
-    const ins=await sb.from('leave_files').insert({leave_id:lid,path,name:nm0.slice(0,120),size:f.size,mime:f.type,uploaded_by_email:(me&&me.email)||(session.user&&session.user.email)||''});
-    if(ins.error){await sb.storage.from('leave-docs').remove([path]);res.push([nm0,'Could not save: '+ins.error.message,1]);draw();continue}
+    const failure=await lfAttachReserved(lid,f,nm0);if(failure){res.push([nm0,failure,1]);draw();continue}
     nAtt++;res.push([nm0,'Attached to '+NM(r.e)+' \u00b7 '+(r.add?addTxt(r.add):lvTxt(leaves.find(x=>x.id===lid))),0]);draw()}
    try{logAct('add','leave files','Bulk attach signed forms',nAtt+' file'+(nAtt===1?'':'s'))}catch(x){}
    try{await pullTable('leaves')}catch(x){}
@@ -4310,7 +4338,7 @@ function lvFilterBar(){
  return `<div class="lvflt"><input type="search" data-lflt="q" placeholder="Search employee details" value="${esc(lov.q)}">${sel('proj','Project',pr)}${sel('team','Team',tm)}${sel('title','Title',ti)}</div>`}
 function lvPeriodBar(){
  const canNew=!!(P.edit||myEmp()),canXl=!!(P.edit||P.approve);
- const items=(P.owner?`<button type="button" data-limp="1">Import leave (Excel)</button>`:'')+(LFC&&LFC.owner&&LFC.up&&P.owner?`<button type="button" data-lfb="1">Bulk attach signed forms</button>`:'')+(P.owner?`<button type="button" data-perm="1">Time permissions</button>`:'');
+ const items=(P.owner?`<button type="button" data-limp="1">Import leave (Excel)</button>`:'')+(LFC&&LFC.owner&&lfCanUpload()&&P.owner?`<button type="button" data-lfb="1">Bulk attach signed forms</button>`:'')+(P.owner?`<button type="button" data-perm="1">Time permissions</button>`:'');
  return `<div class="lvtop"><div class="dnav" style="margin:0;flex:1;min-width:150px"><button data-ly="-1" aria-label="Previous year">\u2039</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">\u203a</button></div><select data-lmosel="1" aria-label="Month" class="lvmo"><option value="0"${lov.m===0?' selected':''}>Whole year</option>${LVMON.map((n,i)=>`<option value="${i+1}"${lov.m===i+1?' selected':''}>${n}</option>`).join('')}</select>${canNew?`<button type="button" class="ub pri" data-lnew="1">+ New leave</button>`:''}${canXl?`<button type="button" class="ub" data-lxl="1"${lvXlsxBusy?' disabled':''}>${lvXlsxBusy?'Exporting…':'Export leave report (Excel)'}</button>`:''}${items?`<div class="lvmenu"><button type="button" class="ub" data-lmenu="1">\u22EF More</button><div class="lvpop" hidden>${items}</div></div>`:''}</div>`}
 const LVCOL={annual:'#0f6b57',emergency:'#c2473e',sick:'#b9791c',unpaid:'#6f7a73'};
 function lvOverview(){
@@ -4397,7 +4425,7 @@ function renderLeave(){
  if(!lfTried)lfLoad();
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
  let h=`<div class="seg"><button data-lm="overview" class="${lMode=='overview'?'on':''}">Overview</button><button data-lm="list" class="${(lMode=='list'||lMode=='requests'||lMode=='approved')?'on':''}">List</button><button data-lm="balance" class="${lMode=='balance'?'on':''}">Balances</button></div>`;
- if(lMode==='balance'&&LFC&&LFC.up)h+=`<div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="1">\u{1F4CE} Bulk attach signed forms</button></div>`;
+ if(lMode==='balance'&&lfCanUpload())h+=`<div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="1">\u{1F4CE} Bulk attach signed forms</button></div>`;
  if(lMode==='overview'||lMode==='list'){h+=lMode==='overview'?lvOverview():lvList();$('#main').innerHTML=h;return}
  if(lMode==='requests'||lMode==='approved'){
   const list=lvFiltered();
