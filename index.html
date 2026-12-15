@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="5">
+<meta name="hrmgr-release" content="6">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -903,7 +903,7 @@ html[dir=rtl] .p1home .p1attention .arow>b{border:0;padding:0}
 
 @media(min-width:700px){html[dir=rtl] body>#pqwrap{margin-left:0!important;margin-right:var(--p1nav)!important}}
 </style>
-</head>
+<style>body:has(#iv-read-view) :is(#prn,#shr){display:none!important}#iv-read-view{display:grid;gap:14px;padding:18px;border:1px solid var(--bdr,#c6d2e1);border-radius:14px;background:var(--card,#fff);min-width:0}#iv-read-view h3,#iv-read-view p{margin:0}#iv-read-view .iv-view-tabs{display:flex;flex-wrap:wrap;gap:8px}#iv-read-view .iv-empty{padding:16px 0;line-height:1.4}#iv-read-view button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}</style></head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
  <div class="hrp-graphic" aria-hidden="true"><svg viewBox="0 0 400 250" fill="none"><defs><pattern id="hrp-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#7592cd" opacity=".35"/></pattern></defs><rect x="16" y="8" width="368" height="234" fill="url(#hrp-grid)"/><circle cx="200" cy="125" r="71" stroke="#967b4f" opacity=".70"/><circle cx="200" cy="125" r="92" stroke="#6279a3" stroke-dasharray="2 7" opacity=".65"/><circle cx="200" cy="125" r="109" stroke="#6279a3" opacity=".23"/>
@@ -1072,9 +1072,31 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
 const isPlan=()=>{try{if(me&&me.can_planning)return true;const e=myEmp();return !!e&&asgList(e).some(a=>nk(a.team)==='planning')}catch(x){return false}};
 let CU_MINE=false;
-const allow=i=>i==14?!!P.owner:i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
+let ivGrant=null,ivAsk=0,ivExpiry=0,ivPanel='Store';
+const ivMaySee=()=>!!session?.user?.id&&P.owner===true&&me?.disabled!==true&&ivGrant?.session===session&&ivGrant?.until>Date.now();
+function ivClear(){ivAsk++;ivGrant=null;ivPanel='Store';clearTimeout(ivExpiry)}
+async function ivRefresh(){
+ const req=++ivAsk, ss=session, before=ivMaySee();
+ let permit=false;
+ if(ss?.user?.id&&P.owner===true&&me?.disabled!==true){try{
+  const r=await Promise.race([sb.rpc('hrmgr_inventory_entry'),new Promise(done=>setTimeout(done,6000))]),v=r?.data;
+  permit=!r?.error&&v?.available===true&&v.mode==='read-only'&&v.opening_loaded===false&&JSON.stringify(v.views)==='["Store","Materials"]';
+ }catch(_){}}
+ if(req!==ivAsk||ss!==session)return;
+ clearTimeout(ivExpiry);
+ ivGrant=permit?{session:ss,until:Date.now()+45000}:null;
+ const grant=ivGrant;
+ if(permit)ivExpiry=setTimeout(()=>{if(ivGrant!==grant)return;ivClear();if(tab===16)render();else nav()},45000);
+ else ivPanel='Store';
+ if(before!==ivMaySee()||(!permit&&tab===16)){
+  document.querySelector('[data-gw-more-close]')?.click();
+  if(tab===16)render();else nav();
+ }
+}
+const allow=i=>i==16?ivMaySee():i==14?!!P.owner:i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
 tabs[15]=['Assistant','<path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 014 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4"/>'];
-const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,6,7,8,15],NAVPIN=[11,0,2,5];let lastNavHtml=null;
+tabs[16]=['Inventory','<path d="M4 7h16v13H4zM4 7l3-3h10l3 3M9 11h6"/>'];
+const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,16,6,7,8,15],NAVPIN=[11,0,2,5];let lastNavHtml=null;
 const sidebarMode=matchMedia("(min-width:1000px), (min-width:700px) and (min-height:561px), (min-width:700px) and (pointer:fine)");
 function navBadge(i,pl,cpn){const b=n=>` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>`;return (i==2&&pl?b(pl):'')+(i==10&&cpn?b(cpn):'')}
 function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuErr)cuLoad();const cpn=cuPendAll().length;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length:0;
@@ -1476,6 +1498,7 @@ function render(){try{carryLoad()}catch(_c){}
  if(tab==10){renderCustody();return}
  if(tab==12){renderHousing();return}
  if(tab==13){renderFleet();return}
+ if(tab==16){ivRender();return}
  if(tab==14){renderForms();return}
  if(tab==15){renderAssistant();return}
  const k=nrm(q),words=searchTokens(k);
@@ -6668,7 +6691,7 @@ $('#main').addEventListener('change',e=>{
 /* ===== Cloud sync + sign-in ===== */
 const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
-function wipeLocal(){asResetSession();try{Object.keys(localStorage).forEach(k=>{if((k.indexOf('staffmanager.')===0&&k!=='staffmanager.theme'&&k!=='staffmanager.th')||k.indexOf('sm.notif.')===0||k.indexOf('ovnotif:')===0||k.indexOf('resnotif:')===0)localStorage.removeItem(k)})}catch(e){}}
+function wipeLocal(){ivClear();asResetSession();try{Object.keys(localStorage).forEach(k=>{if((k.indexOf('staffmanager.')===0&&k!=='staffmanager.theme'&&k!=='staffmanager.th')||k.indexOf('sm.notif.')===0||k.indexOf('ovnotif:')===0||k.indexOf('resnotif:')===0)localStorage.removeItem(k)})}catch(e){}}
 
 /* Biometric unlock (trial): Face ID / fingerprint as a lock on this device for the saved session. Nothing biometric leaves the phone; the app only learns pass or fail. Falls back to the password. */
 const BIO_K='hrmgr.bio',BIO_NO='hrmgr.bio.no';
@@ -6709,7 +6732,7 @@ function bioLock(){
   o.querySelector('#bio_p').onclick=async()=>{localStorage.removeItem(BIO_K);try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(BIO_K)}catch(e){}wipeLocal();location.reload()};
  });
 }
-async function doSignOut(){asResetSession();for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
+async function doSignOut(){ivClear();if(tab===16){tab=0;render()}asResetSession();for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
 const isAdm=r=>r==='admin'||r==='owner';
 /* ===== Home section Share/Print: every Home card gets a title bar with Share + Print, permission-gated; print/share contain only that section with the standard header/footer ===== */
 function homeSecTools(){try{
@@ -6996,6 +7019,7 @@ async function pullMe(){
  const before=asScope();me=p||null;setP();
  if(before!==asScope()){AS.sources={};AS.pulls={};carryT=0;}
  if(!error&&p&&p.id===account)AS.profile=account;
+ void ivRefresh();
 }
 let chan=null;
 function subscribe(){
@@ -7531,7 +7555,7 @@ function forcePwChange(){return new Promise(res=>{
   }catch(e){er.textContent='Connection problem. Try again.';g.disabled=false}
  }})}
 async function enterApp0(s){
- session=s;
+ ivClear();session=s;
  try{await sb.rpc('claim_admin')}catch(e){}
  await pullMe();snapMeSave();window.__instP=false;if(window.__instOn)setP();
  if(me&&me.must_change_pw){await forcePwChange();await pullMe()}
@@ -7549,6 +7573,7 @@ async function enterApp0(s){
  let refreshBusy=false;
  setInterval(async()=>{
   if(!session||document.hidden||refreshBusy)return;
+  void ivRefresh();
   refreshBusy=true;
   try{
    if(document.querySelector('.sheet.show')){if(employeeProfileCanRefresh())await pullTable('employees');return}
@@ -9480,6 +9505,14 @@ function cvRenderMount(){
  call('catalog').then(async r=>{if(!r.ok||!active())return;const res=await r.json();if(active()&&res.title==='Cash Voucher'){const sec=document.createElement('section');sec.className='arow';sec.setAttribute('aria-labelledby','cv-section-title');sec.style.cssText='margin:0 0 10px;padding:14px';const title=document.createElement('h2');title.id='cv-section-title';title.textContent='Cash Vouchers';title.style.cssText='margin:0 0 10px;font-size:18px;line-height:1.25;color:var(--ink,#18324f)';const content=document.createElement('div');content.dataset.cvContent='';const b=document.createElement('button');b.type='button';b.textContent='Cash Voucher';b.style.cssText='min-height:44px;padding:8px 14px;border:1px solid var(--pri,#173c63);border-radius:10px;background:var(--pri,#173c63);color:var(--onpri,#fff);font:inherit;font-weight:750;cursor:pointer';b.onclick=bind;content.append(b);sec.append(title,content);mount.replaceChildren(sec)}}).catch(()=>{});
 }
 
+function ivRender(){
+ if(!ivMaySee()){$('#main').replaceChildren();return}
+ const ar=document.documentElement.lang==='ar';
+ const label=ar?'المخازن':'Inventory',store=ar?'المخزن':'Store',mat=ar?'المواد':'Materials';
+ $('#sub').textContent=label;
+ $('#main').innerHTML=`<section id="iv-read-view"><p class="note">${ar?'للقراءة فقط':'Read only'}</p><div class="iv-view-tabs" aria-label="${label}"><button type="button" data-iv-panel="Store" aria-pressed="${ivPanel==='Store'}">${store}</button><button type="button" data-iv-panel="Materials" aria-pressed="${ivPanel==='Materials'}">${mat}</button></div><h3 id="iv-panel-title">${ivPanel==='Store'?store:mat}</h3><p class="iv-empty">${ar?'لم تُحمّل أي أرصدة افتتاحية بعد.':'No opening inventory has been loaded.'}</p></section>`;
+ document.querySelectorAll('[data-iv-panel]').forEach(b=>b.onclick=()=>{ivPanel=b.dataset.ivPanel;ivRender();document.querySelector('[data-iv-panel="'+ivPanel+'"]')?.focus()});
+}
 function renderForms(){
  $('#sub').textContent=FORMS_LABEL;
  if(!P.owner){CVState.entry=null;$('#main').innerHTML='<div class="empty">Official Forms is limited to the owner.</div>';return}
