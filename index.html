@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="7">
+<meta name="hrmgr-release" content="8">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -1652,9 +1652,37 @@ $('#fab').onclick=()=>tab==2?openLeave():tab==4?openTask(null):openEmp(null);
 /* ===== Assign: add an employee to a task (Leader / Member) or move to a project, with an effective date ===== */
 const canAsg=()=>!!(P.edit||P.att||P.admin);
 const asgOk=e=>!!e&&e.status!=='Inactive';
-function openAssign(id){
+/* Manage Teams writer-compatibility rehearsal. Enabled only in the isolated local fixture. */
+async function mtCompatState(){
+ const who=session?.user?.id;
+ if(!who)return 'unknown';
+ try{
+  const r=await sb.rpc('hrmgr_team_client_readiness');
+  if(session?.user?.id!==who)return 'unknown';
+  if(r?.error?.code==='PGRST202'||r?.error?.code==='42883')return 'legacy';
+  if(r?.error||!r?.data)return 'unknown';
+  return r.data.compatibility===true?'guarded':r.data.compatibility===false&&r.data.fenced===false?'legacy':'unknown';
+ }catch(_){return 'unknown'}
+}
+const mtCompatClone=x=>JSON.parse(JSON.stringify(x));
+async function mtCompatSnapshot(key){
+ const who=session?.user?.id;const r=await sb.rpc('hrmgr_team_legacy_review',{p_key:key});const v=r?.data;
+ if(r?.error||!v||v.key!==key||!Number.isSafeInteger(v.revision)||typeof v.document!=='object'||!v.document||session?.user?.id!==who)throw Error('This editor could not load its current version. Reopen it.');
+ return {key,who,revision:v.revision,document:v.document,busy:false,stale:false};
+}
+async function mtCompatCommit(e,name,args){
+ if(!e||e.stale||e.busy||session?.user?.id!==e.who)throw Error('Reopen this editor before saving.');
+ e.busy=true;try{
+  const r=await sb.rpc(name,{p_key:e.key,p_revision:e.revision,...args});const v=r?.data;
+  if(r?.error||session?.user?.id!==e.who||!v||v.key!==e.key||!Number.isSafeInteger(v.revision)||typeof v.document!=='object'||!v.document){e.stale=true;throw Error(r?.error?.code==='40001'?'This changed in another tab. Reopen the editor and review again.':'Could not confirm the save. Reopen the editor before trying again.');}
+  e.revision=v.revision;e.document=v.document;return v;
+ }catch(err){e.stale=true;throw err}finally{e.busy=false;}
+}
+async function openAssign(id){
  const e=data.find(x=>x.id===id);if(!e||!canAsg()||!asgOk(e))return;
  const old=document.getElementById('asgsheet');if(old)old.remove();
+ const mtState=P.edit?await mtCompatState():'legacy';const mtOn=P.edit&&mtState!=='legacy';let mtEditor=null;
+ if(mtState==='guarded'){try{mtEditor=await mtCompatSnapshot('assign.extra');EXTRA=mtCompatClone(mtEditor.document)}catch(_){/* Task assignment remains independent of this editor. */}}
  const today=ymd(new Date()),myT=(tasks||[]).filter(t=>t.status!=='done'&&canEditTask(t));
  const taskOk=!!(myT.length||P.att),projOk=!!P.edit;
  const depts=[...new Set(data.map(x=>(x.dept||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(e.dept&&!depts.includes(e.dept))depts.push(e.dept);
@@ -1673,6 +1701,7 @@ function openAssign(id){
  document.body.appendChild(w);
  let mode=taskOk?'task':'proj',role='Member',apm='move';const $a=s=>w.querySelector(s);
  const err=m=>{$a('#aerr').textContent=m||''};
+ const guardedExtra=async mutate=>{if(!mtEditor){err('Project assignments could not be verified. Reopen this editor.');return false}const next=mtCompatClone(mtEditor.document);mutate(next);try{const v=await mtCompatCommit(mtEditor,'hrmgr_team_legacy_write',{p_document:next});EXTRA=mtCompatClone(v.document);return true}catch(e){err(e.message);return false}};
  const upd=()=>{const nw=$a('#atk').value==='__new__';$a('#atnew').style.display=nw?'':'none';if(nw)role='Leader';
   w.querySelectorAll('[data-ar]').forEach(b=>b.classList.toggle('on',b.dataset.ar===role));
   $a('#arnote').textContent=nw?'A new task needs a leader, so '+NM(e)+' becomes the leader.':'';err('')};
@@ -1680,7 +1709,7 @@ function openAssign(id){
  w.addEventListener('click',async ev=>{
   if(ev.target===w){w.remove();return}
   const m=ev.target.closest('[data-am]');if(m){mode=m.dataset.am;w.querySelectorAll('[data-am]').forEach(b=>b.classList.toggle('on',b===m));$a('#asgtask').style.display=mode==='task'?'':'none';$a('#asgproj').style.display=mode==='proj'?'':'none';err('');return}
-  const xr=ev.target.closest('[data-aexr]');if(xr){const i=+xr.dataset.aexr,a=(EXTRA[e.id]||[])[i];if(!a||!P.edit)return;if(!(await UIC('Remove '+NM(e)+' from '+(a.dept||'no project')+(a.team?' / '+a.team:'')+'?')))return;EXTRA[e.id].splice(i,1);if(!EXTRA[e.id].length)delete EXTRA[e.id];saveExtra();logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment removed: '+(a.dept||'none')+(a.team?' / '+a.team:''));w.remove();render();openAssign(e.id);toast('Extra assignment removed');return}
+  const xr=ev.target.closest('[data-aexr]');if(xr){const i=+xr.dataset.aexr,a=(EXTRA[e.id]||[])[i];if(!a||!P.edit)return;if(!(await UIC('Remove '+NM(e)+' from '+(a.dept||'no project')+(a.team?' / '+a.team:'')+'?')))return;if(mtOn){if(!(await guardedExtra(d=>{d[e.id].splice(i,1);if(!d[e.id].length)delete d[e.id]})))return}else{EXTRA[e.id].splice(i,1);if(!EXTRA[e.id].length)delete EXTRA[e.id];saveExtra()}logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment removed: '+(a.dept||'none')+(a.team?' / '+a.team:''));w.remove();render();openAssign(e.id);toast('Extra assignment removed');return}
   const pm=ev.target.closest('[data-apm]');if(pm){apm=pm.dataset.apm;w.querySelectorAll('[data-apm]').forEach(b=>b.classList.toggle('on',b===pm));$a('#apmn').textContent=apm==='add'?'Keeps the main project and team, and adds this one. Counted once in the headcount.':'Moves the main project and team.';{const ko=$a('#apt option[value="__keep__"]');if(ko)ko.textContent=apm==='add'?'No specific team':'Keep current'+(e.team?' ('+e.team+')':'')}err('');return}
   const r=ev.target.closest('[data-ar]');if(r){if($a('#atk').value==='__new__')return;role=r.dataset.ar;upd();return}
   const x=ev.target.closest('[data-ax]');if(!x)return;
@@ -1716,11 +1745,15 @@ function openAssign(id){
   if(apm==='add'){const nt2=tm==='__keep__'?'':tm;
    if(asgList(e).some(a=>nk(a.dept)===nk(nd)&&nk(a.team)===nk(nt2))){err('Already assigned to this project and team.');return}
    if(!(await UIC('Also assign '+NM(e)+' to '+nd+(nt2?' / '+nt2:'')+', effective '+ed+'? The main project stays '+(od||'none')+'.')))return;
-   (EXTRA[e.id]=EXTRA[e.id]||[]).push({dept:nd,team:nt2,from:ed});saveExtra();
+   if(mtOn){if(!(await guardedExtra(d=>{(d[e.id]=d[e.id]||[]).push({dept:nd,team:nt2,from:ed})})))return}else{(EXTRA[e.id]=EXTRA[e.id]||[]).push({dept:nd,team:nt2,from:ed});saveExtra()}
    logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','extra assignment added: '+nd+(nt2?' / '+nt2:'')+', effective '+ed);
    w.remove();render();toast(NM(e)+' also assigned to '+nd);return}
   if(nd===od&&nt===ot){err('No change: the project and team are the same.');return}
   if(!(await UIC('Move '+NM(e)+(nd!==od?' from '+(od||'no project')+' to '+nd:'')+(nt!==ot?(nd!==od?' and ':' ')+'team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed+'?')))return;
+  if(mtOn){
+   if(!mtEditor){err('Project assignments could not be verified. Reopen this editor.');return}
+   try{const v=await mtCompatCommit(mtEditor,'hrmgr_team_legacy_move',{p_employee:e.id,p_from_dept:od,p_from_team:ot,p_dept:nd,p_team:nt,p_effective:ed});if(!v.employee||v.employee.id!==e.id||v.employee.dept!==nd||v.employee.team!==nt){mtEditor.stale=true;err('Could not confirm the move. Reopen before retrying.');return}EXTRA=mtCompatClone(v.document);e.dept=v.employee.dept;e.team=v.employee.team;w.remove();render();toast(NM(e)+' moved to '+nd);return}catch(e){err(e.message);return}
+  }
   e.dept=nd;e.team=nt;
   if((EXTRA[e.id]||[]).length){const k0=EXTRA[e.id].length;EXTRA[e.id]=EXTRA[e.id].filter(a=>!(nk(a.dept)===nk(nd)&&(nk(a.team)===nk(nt)||!a.team)));if(!EXTRA[e.id].length)delete EXTRA[e.id];if(EXTRA[e.id]===undefined||EXTRA[e.id].length!==k0)saveExtra()}
   logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','project '+(od||'none')+' to '+(nd||'none')+(nt!==ot?', team '+(ot||'none')+' to '+(nt||'none'):'')+', effective '+ed);
@@ -6272,8 +6305,11 @@ function pickEmp(title,cb,scope=null){
  o.onclick=ev=>{const r=ev.target.closest('[data-pk]');if(r){o.remove();cb(r.dataset.pk)}else if(ev.target===o)o.remove()};
 }
 function bindEmpPick(host,button,input,scope=null){const b=host.querySelector(button),f=host.querySelector(input);if(!b||!f)return;b.onclick=()=>pickEmp('Find employee',id=>{const e=data.find(x=>x.id===id);if(!f.isConnected||!empSearchVisible(e))return;f.value=e.no;f.dispatchEvent(new Event('input',{bubbles:true}));f.focus()},scope);}
-function orgEdit(list){
+async function orgEdit(list){
  if(!(P.owner||isEVP()))return;
+ const mtState=await mtCompatState();if(mtState==='unknown'){toast('The org chart write mode could not be verified. Reopen the editor.');return}
+ const mtOn=mtState==='guarded';let mtChart=null;
+ if(mtOn){try{mtChart=await mtCompatSnapshot('org.structure');ORG=mtCompatClone(mtChart.document)}catch(e){toast(e.message);return}}
  const T=orgTree(list);
  const slots=[{label:'EVP',get:()=>ORG.evp,set:v=>{ORG.evp=v}}];
  T.divs.forEach(D=>{slots.push({label:'Department Manager \u00b7 '+D.name,get:()=>ORG.div[D.name]||'',set:v=>{if(v)ORG.div[D.name]=v;else delete ORG.div[D.name]}});
@@ -6282,14 +6318,104 @@ function orgEdit(list){
  const old=document.getElementById('orgedit');if(old)old.remove();
  const o=document.createElement('div');o.id='orgedit';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:12px';
  const draw=()=>{o.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:460px;border-radius:16px;padding:14px;max-height:86vh;display:flex;flex-direction:column"><div style="font-weight:700">Edit org chart roles</div><div style="font-size:12px;color:var(--mute,#778);margin-bottom:8px">One person per slot. Slots follow the Reports filters.</div><div style="overflow:auto;flex:1">'+slots.map((s,i)=>{const e=s.get()?data.find(x=>x.id===s.get()):null;return `<div class="klrow" style="gap:6px;align-items:center"><span style="flex:1;min-width:0"><small class="bl">${esc(s.label)}</small><br><b>${e?esc(NM(e)):'<span class="ocv">Vacant</span>'}</b></span><button type="button" data-os="${i}" style="padding:8px 12px">Set</button>${e?`<button type="button" data-oc="${i}" style="padding:8px 12px">Clear</button>`:''}</div>`}).join('')+'</div><button type="button" id="oedone" class="save" style="padding:12px;border-radius:10px;margin-top:8px">Done</button></div>'};
+ const changeChart=async(sl,value)=>{
+  if(!mtOn){sl.set(value);saveOrg();draw();render();return}
+  if(!mtChart||mtChart.stale||mtChart.busy)return;
+  let proposed;const prior=ORG;try{ORG=mtCompatClone(mtChart.document);sl.set(value);proposed=ORG}finally{ORG=prior}
+  try{const r=await mtCompatCommit(mtChart,'hrmgr_team_legacy_write',{p_document:proposed});ORG=mtCompatClone(r.document);draw();render()}catch(e){toast(e.message)}
+ };
  draw();document.body.appendChild(o);
  o.onclick=async ev=>{const s=ev.target.closest('[data-os]'),c=ev.target.closest('[data-oc]');
   if(ev.target.id==='oedone'||ev.target===o){o.remove();render();return}
-  if(s){const sl=slots[+s.dataset.os];pickEmp(sl.label,id=>{sl.set(id);saveOrg();draw();render()})}
-  else if(c){const sl=slots[+c.dataset.oc];if((await UIC('Clear '+sl.label+'?'))){sl.set('');saveOrg();draw();render()}}};
+  if(s){const sl=slots[+s.dataset.os];pickEmp(sl.label,id=>{void changeChart(sl,id)})}
+  else if(c){const sl=slots[+c.dataset.oc];if((await UIC('Clear '+sl.label+'?'))){await changeChart(sl,'')}}};
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-org]');if(!b||tab!==5)return;ev.stopPropagation();const list=staffList().filter(e=>fOk(5,e));if(b.dataset.org==='edit')orgEdit(list);else if(b.dataset.org==='print')printOrg(list);else if(b.dataset.org==='photos'){orgPhotoView=b.checked;const c=document.getElementById('orgc');c.innerHTML=orgNavyScreen(orgTree(list));c.querySelector('[data-org=photos]').focus({preventScroll:true})}else if(b.dataset.org==='official')orgOfficialView=b.checked},true);
-function orgCardHtml(list){return '<div class="arow gw-org-card" id="orgc">'+orgNavyScreen(orgTree(list))+'</div>'}
+/* Manage Teams candidate. The server supplies project scope and edit permission. */
+const L=(en,ar)=>document.documentElement.lang==='ar'?ar:en;
+let mtScope=null;
+function mtEligible(){return Boolean(mtScope?.account===session?.user?.id&&mtScope?.value?.projects?.length&&session&&me&&!window.__instOn&&!window.__instP)}
+function mtForChart(){
+ const who=session?.user?.id;
+ if(!who||window.__instOn||window.__instP)return;
+ if(mtScope?.account===who&&mtScope?.loaded)return;
+ const entry={account:who,loaded:true,value:null};mtScope=entry;
+ Promise.resolve(sb.rpc('hrmgr_teams_context')).then(r=>{
+  if(mtScope!==entry||session?.user?.id!==who)return;
+  entry.value=r?.error?null:r?.data;
+  if(entry.value?.projects?.length&&tab===5)render();
+ }).catch(()=>{});
+}
+function mtInvalidate(){mtScope=null;}
+
+async function mtOpen(from){
+ if(!mtEligible()||document.getElementById('mt-layer'))return;
+ const account=session.user.id, layer=document.createElement('dialog');layer.id='mt-layer';layer.setAttribute('aria-label',L('Manage teams',"إدارة الفرق"));
+ layer.innerHTML='<style>#mt-layer{width:min(545px,calc(100% - 22px));max-height:88dvh;border:0;border-radius:15px;color:var(--ink,#172839);background:var(--card,#fff);padding:16px;overflow:auto}#mt-layer::backdrop{background:#0815249c}#mt-layer h2{margin:4px 0 8px}#mt-layer p{line-height:1.4}#mt-layer select,#mt-layer input,#mt-layer textarea{display:block;width:100%;min-height:40px;margin:5px 0 10px;padding:7px;border:1px solid #b5bec8;border-radius:8px;color:inherit;background:var(--card,#fff);box-sizing:border-box}#mt-layer button{padding:8px 10px;border:1px solid #8da1b5;border-radius:8px;background:var(--card,#fff);color:inherit;min-height:40px;cursor:pointer}#mt-layer button.primary{background:#183753;color:#fff;border-color:#183753}#mt-layer .mt-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}#mt-layer .mt-team{border:1px solid #d7e1ea;border-radius:9px;padding:9px 10px;margin:8px 0}#mt-layer .mt-warning{background:#fff3d8;border-left:3px solid #aa7c2d;padding:9px;color:#4d3918}#mt-layer [role=status]{color:var(--ink,#24374a);font-weight:600;font-size:.92em}</style><div id="mt-body"></div>';
+ document.body.append(layer);layer.showModal();layer.addEventListener('close',()=>{layer.remove();if(from?.isConnected)from.focus()});
+ const body=layer.querySelector('#mt-body');let scope=null,p='',teams=[],busy=false,view=0;
+ layer.addEventListener('cancel',ev=>{if(busy)ev.preventDefault()});
+ const live=()=>layer.open&&session?.user?.id===account&&mtEligible();
+ const node=(parent,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+ const but=(where,label,fn,primary=false)=>{const b=node(where,'button',label);b.type='button';if(primary)b.className='primary';b.onclick=()=>{if(!busy)void safe(fn)};return b};
+ const opt=(sel,label,value)=>{const x=node(sel,'option',label);x.value=value;return x};
+ const group=()=>{const g=node(body,'div');g.className='mt-actions';return g};
+ const say=s=>{const e=body.querySelector('[role=status]');if(e)e.textContent=s};
+ const head=t=>{view++;body.replaceChildren();node(body,'h2',t);node(body,'p',L('Reports › Org chart',"التقارير › الهيكل التنظيمي"));const e=node(body,'p');e.setAttribute('role','status');but(body,L('Close',"إغلاق"),()=>layer.close());return view};
+ const call=async(name,args={})=>{if(!live())throw Error('Review closed');const r=await sb.rpc(name,args);if(!live())throw Error('Review closed');if(r.error){const e=Error(r.error.message);e.code=r.error.code;throw e}return r.data};
+ const safe=async fn=>{try{await fn()}catch(e){if(!live())return;const s=e.code==='40001'?L('The team changed after this review. Go back and review it again.',"تغيّر الفريق بعد المراجعة. ارجع إلى القائمة وراجعه مرة أخرى."):e.code==='42501'?L('You no longer have permission for this action.',"لم يعد لديك إذن بتنفيذ هذه العملية."):e.code==='23505'?L('That team name is already used in this project.',"اسم الفريق مستخدم بالفعل في هذا المشروع."):e.code==='55000'?L('The team cannot be changed until its pending approvals or assignment conflicts are resolved.',"لا يمكن تغيير الفريق حتى تُستكمل الموافقات المعلّقة أو تُحل تعارضات التعيين."):L('Could not confirm this request. Reopen the team list before trying again.',"تعذّر تأكيد الطلب. افتح قائمة الفرق مجددًا قبل إعادة المحاولة.");say(s)}};
+ const task=(key)=>teams.find(t=>t.id===key);
+ const showList=async(msg='')=>{const v=head(scope.manage?L('Manage teams',"إدارة الفرق"):L('Teams · View only',"الفرق، عرض فقط"));say(L('Loading teams…',"جارٍ تحميل الفرق…"));const list=await call('hrmgr_teams_list',{p_project:p});if(v!==view)return;teams=list;
+  say(msg||(scope.manage?L('Choose a team to manage.',"اختر فريقًا لإدارته."):L('You can view only the teams in your assigned projects.',"يمكنك عرض فرق المشاريع التي أُسندت إليك فقط.")));
+  const label=node(body,'label',L('Project',"المشروع"));const project=node(label,'select');project.setAttribute('aria-label',L('Project',"المشروع"));for(const x of scope.projects)opt(project,x.label,x.id);project.value=p;
+  project.onchange=()=>{if(!busy){p=project.value;void safe(showList)}};
+  if(scope.manage)but(body,L('Add team',"إضافة فريق"),()=>showForm('add'),true);
+  if(scope.undo)but(body,L('Review past changes',"مراجعة التغييرات السابقة"),showHistory);
+  for(const t of teams){const row=node(body,'section');row.className='mt-team';node(row,'b',t.label);node(row,'p',L(`${t.count} ${t.count===1?'employee':'employees'} assigned`,`عدد الموظفين في الفريق: ${t.count}`));if(scope.manage){const buttons=node(row,'div');buttons.className='mt-actions';but(buttons,L('Edit',"تعديل"),()=>showForm('rename',t));but(buttons,L('Remove',"إزالة"),()=>showForm('retire',t));}}
+  if(!teams.length)node(body,'p',L('No teams in this project.',"لا توجد فرق في هذا المشروع."));
+ };
+ const showHistory=async()=>{const v=head(L('Review past team changes',"مراجعة تغييرات الفرق السابقة"));but(body,L('Back to teams',"العودة إلى الفرق"),showList);const list=await call('hrmgr_teams_receipts',{p_id:null});if(v!==view)return;if(!list.length)say(L('No team changes to review.',"لا توجد تغييرات على الفرق للمراجعة."));for(const r of list){const line=node(body,'div');line.className='mt-team';node(line,'p',`${r.mode} · ${scope.projects.find(x=>x.id===r.project)?.label||r.project}`);but(line,L(`Review operation ${r.id}`,`مراجعة العملية ${r.id}`),()=>showUndo(r.id));}};
+ const showUndo=async id=>{const v=head(L('Review team change to undo',"مراجعة تغيير الفريق للتراجع عنه"));but(body,L('Back to history',"العودة إلى السجل"),showHistory);const r=await call('hrmgr_teams_receipts',{p_id:id});if(v!==view)return;
+  if(!r){say(L('This operation could not be found.',"تعذّر العثور على هذه العملية."));return}
+  node(body,'p',L(`Operation: ${r.mode}`,`العملية: ${({add:'إضافة',rename:'تغيير الاسم',retire:'إيقاف'})[r.mode]||r.mode}`));node(body,'p',L(`Project: ${r.project}`,`المشروع: ${r.project}`));
+  const names=[r.old_label,r.new_label].filter(Boolean);if(names.length)node(body,'p',L(`Teams: ${[...new Set(names)].join(' → ')}`,`الفرق: ${[...new Set(names)].join(' ← ')}`));
+  if(r.note)node(body,'p',L(`Recorded note: ${r.note}`,`الملاحظة المسجلة: ${r.note}`));
+  if(r.closed||r.undone){say(L('This change cannot be undone because affected data changed again or it was already undone.',"لا يمكن التراجع عن هذا التغيير لأن البيانات المعنية تغيّرت لاحقًا أو لأن التراجع عنه تم بالفعل."));return}
+  node(body,'p',L('Only the fields changed by this operation are restored. Unrelated later changes are kept.',"تُستعاد فقط الحقول التي غيّرتها هذه العملية، وتبقى التغييرات اللاحقة غير المرتبطة بها."));
+  const label=node(body,'label',L('Reason to undo',"سبب التراجع"));const note=node(label,'textarea');note.setAttribute('aria-label',L('Reason to undo',"سبب التراجع"));note.maxLength=500;
+  const send=but(body,L('Undo this operation',"التراجع عن هذه العملية"),async()=>{const why=note.value.trim();if(!why){say(L('Enter a reason first.',"أدخل سبب التراجع أولًا."));return}busy=true;send.disabled=true;try{await call('hrmgr_teams_reverse',{p_id:id,p_note:why});busy=false;await showList(L('Team change undone.',"تم التراجع عن تغيير الفريق."));}finally{busy=false;}},true);
+ };
+ const showForm=(op,t=null)=>{
+  const v=head(op==='add'?L('Add team',"إضافة فريق"):op==='rename'?L('Edit team',"تعديل الفريق"):L('Remove team',"إزالة الفريق"));node(body,'p',`${scope.projects.find(x=>x.id===p)?.label||p}${t?' · '+t.label:''}`);
+  let field,dest,note;
+  if(op!=='retire'){const label=node(body,'label',L('Team name',"اسم الفريق"));field=node(label,'input');field.setAttribute('aria-label',L('Team name',"اسم الفريق"));field.maxLength=80;field.value=t?.label||'';}
+  else{
+   const warning=node(body,'p',t.count?L(`Warning: ${t.count} ${t.count===1?'employee is':'employees are'} still assigned. Choose where they should move.`,`تنبيه: عدد الموظفين الذين ما زالوا في الفريق: ${t.count}. اختر الفريق الذي سينتقلون إليه.`):L('No employees are assigned. The team will be retired, not deleted.',"لا يوجد موظفون في هذا الفريق. سيُوقَف الفريق دون حذفه."));warning.className='mt-warning';
+   if(t.count){const label=node(body,'label',L('Move employees to',"نقل الموظفين إلى"));dest=node(label,'select');dest.setAttribute('aria-label',L('Move employees to',"نقل الموظفين إلى"));opt(dest,L('Select a destination',"اختر الفريق المستقبِل"),'');for(const d of teams.filter(x=>x.id!==t.id))opt(dest,d.label,d.id);}
+   const label=node(body,'label',L('Note (required)',"ملاحظة (مطلوبة)"));note=node(label,'textarea');note.setAttribute('aria-label',L('Note (required)',"ملاحظة (مطلوبة)"));note.maxLength=500;
+  }
+  const buttons=group();but(buttons,L('Back',"رجوع"),showList);const go=but(buttons,L('Review',"مراجعة"),async()=>{
+   if(v!==view)return;const args={p_project:p,p_team:t?.id??null,p_destination:dest?.value||null,p_mode:op,p_label:field?.value.trim()||null,p_note:note?.value.trim()||null};
+   if(op!=='retire'&&(!args.p_label||args.p_label===t?.label)){say(L('Enter a different team name.',"أدخل اسمًا مختلفًا للفريق."));return}
+   if(op==='retire'&&!args.p_note){say(L('Write a Note before continuing.',"اكتب ملاحظة قبل المتابعة."));return}
+   if(op==='retire'&&t.count&&!args.p_destination){say(L('Choose a destination in this project.',"اختر فريقًا مستقبِلًا ضمن هذا المشروع."));return}
+   go.disabled=true;try{const actual=await call('hrmgr_teams_review',args);if(v===view)confirm(args,actual);}finally{if(v===view)go.disabled=false;}
+  },true);
+ };
+ const confirm=(args,actual)=>{head(args.p_mode==='retire'?L('Review retirement',"مراجعة إيقاف الفريق"):args.p_mode==='rename'?L('Review team name',"مراجعة اسم الفريق"):L('Review new team',"مراجعة الفريق الجديد"));
+  node(body,'p',L(`Project: ${scope.projects.find(x=>x.id===args.p_project)?.label||args.p_project}`,`المشروع: ${scope.projects.find(x=>x.id===args.p_project)?.label||args.p_project}`));
+  if(actual.old_label)node(body,'p',L(`Team: ${actual.old_label}`,`الفريق: ${actual.old_label}`));
+  if(args.p_label)node(body,'p',L(`Name: ${args.p_label}`,`الاسم: ${args.p_label}`));
+  if(args.p_mode==='retire'){node(body,'p',actual.count?L(`Reassign ${actual.count} ${actual.count===1?'employee':'employees'} to ${actual.destination}.`,`عدد الموظفين الذين سينتقلون إلى ${actual.destination}: ${actual.count}.`):L('No staff will be reassigned.',"لن يتغيّر تعيين أي موظف."));node(body,'p',L(`Note: ${args.p_note}`,`الملاحظة: ${args.p_note}`));node(body,'p',L('The team is retired. Employee records and history are kept.',"سيُوقَف الفريق مع الاحتفاظ ببيانات الموظفين وسجل التغييرات."));}
+  const buttons=group();but(buttons,L('Back to teams',"العودة إلى الفرق"),showList);const save=but(buttons,L('Confirm',"تأكيد"),async()=>{
+   busy=true;save.disabled=true;try{await call('hrmgr_teams_commit',{...args,p_review:actual.review});busy=false;await showList(args.p_mode==='retire'?L('Team retired. Employee records and history kept.',"تم إيقاف الفريق مع الاحتفاظ ببيانات الموظفين وسجل التغييرات."):L('Team saved.',"تم حفظ الفريق."));}finally{busy=false;}
+  },true);
+ };
+ head(L('Teams',"الفرق"));await safe(async()=>{scope=await call('hrmgr_teams_context');if(!scope?.projects?.length){say(L('No teams are available for this account.',"لا توجد فرق متاحة لهذا الحساب."));return}p=scope.projects[0].id;await showList()});
+}
+
+function orgCardHtml(list){mtForChart();return '<div class="arow gw-org-card" id="orgc">'+(mtEligible()?'<div class="row" style="margin-bottom:8px"><button type="button" id="hrmgr-teams-open">'+(mtScope?.value?.manage?L('Manage teams','إدارة الفرق'):L('View teams','عرض الفرق'))+'</button></div>':'')+orgNavyScreen(orgTree(list))+'</div>'}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('#hrmgr-teams-open');if(b&&tab===5){ev.preventDefault();void mtOpen(b);return}if(ev.target.closest?.('#nav')&&tab!==5)mtInvalidate()});
 
 /* Smart Action Center: derives only from this session's successful scoped pulls. */
 const AC={sig:'',sessionRef:null,epoch:0,mode:'all',limit:5,uid:'',ready:{},regs:[],keys:[],seq:0,back:null,eligible:Object.create(null),eligBusy:false,rev:0,job:null,last:0,day:"",sigs:{},wake:null,entered:false};
