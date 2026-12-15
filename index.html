@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="1">
+<meta name="hrmgr-release" content="2">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -1759,11 +1759,11 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
 
 /* In-app confirm and prompt sheets (replace the browser boxes). Same message text. UIC resolves true or false, UIP resolves text or null. */
 (function(){
- function sheet(msg,kind,def,requiredMax=0){return new Promise(res=>{
+ function sheet(msg,kind,def,requiredMax=0,title){return new Promise(res=>{
   const bg=document.createElement('div');bg.id='dlgq';bg.setAttribute('role','dialog');
   const ds=document.createElement('div');ds.className='ds';const dang=/delete|remove|void|permanent|reset|revoke|clear/i.test(msg);
   ds.innerHTML='<div class="dg"></div><div class="di">'+(kind==='p'?'\u270e':'?')+'</div><h3></h3><p></p>'+(kind==='p'?'<input class="dp" type="text" autocomplete="off" enterkeyhint="done">':'')+'<div class="dr"><button type="button" class="dc">Cancel</button><button type="button" class="dok'+(dang&&kind==='c'?' dd':'')+'"></button></div>';
-  ds.querySelector('h3').textContent=kind==='p'?'Enter a value':'Please confirm';ds.querySelector('p').textContent=msg;
+  ds.querySelector('h3').textContent=title||(kind==='p'?'Enter a value':'Please confirm');ds.querySelector('p').textContent=msg;
   ds.querySelector('.dok').textContent=kind==='p'?'OK':(/delete/i.test(msg)?'Delete':/remove/i.test(msg)?'Remove':/void/i.test(msg)?'Void':'Confirm');
   bg.appendChild(ds);document.body.appendChild(bg);
   bg.setAttribute('aria-modal','true');bg.setAttribute('aria-label',msg);
@@ -1778,7 +1778,7 @@ document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest
   if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();accept()}});
   bg.addEventListener('click',e=>{if(e.target===bg)fin(kind==='p'?null:false)});
  })}
- window.UIC=m=>sheet(String(m==null?'':m),'c');window.UIP=(m,d)=>sheet(String(m==null?'':m),'p',d);window.UIR=(m,n)=>sheet(String(m),'p','',n);
+ window.UIC=m=>sheet(String(m==null?'':m),'c');window.UIP=(m,d,title)=>sheet(String(m==null?'':m),'p',d,0,title);window.UIR=(m,n)=>sheet(String(m),'p','',n);
 })();
 
 /* ===== Performance appraisals (owner only). Data lives in owner-only tables appraisals and appraisal_history; kept in memory only, never in the saved copy. ===== */
@@ -2222,20 +2222,70 @@ function employeeDraftReminder(){const old=$('#employee-draft-reminder');if(old)
  const btn=document.createElement('button');btn.type='button';btn.id='employee-draft-reminder';btn.textContent='Review saved draft';btn.style.cssText='position:fixed;right:14px;bottom:84px;z-index:24;padding:9px 13px';btn.onclick=employeeConflictReview;document.body.appendChild(btn);
 }
 
+const revisionSLabels={ar:'Arabic name',en:'English name',title:'Title',phone:'Phone',email:'Email',civil:'Civil ID',civil_exp:'Civil ID expiry',nat:'Nationality',hire_date:'Hire date',notes:'Notes',shift:'Shift',dept:'Department / project',team:'Team'};
+let revisionSReturnFocus=null;
+async function revisionSRecovery(id,initialReceipt=null){
+ if(!sb||!session||!P.owner||!data.some(x=>x.id===id))return;
+ document.getElementById('revision-s-recovery')?.remove();
+ const acct=employeeDraftAccount();
+ const wrap=document.createElement('div');wrap.id='revision-s-recovery';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label',TC('Restore saved employee edit'));
+ wrap.style.cssText='position:fixed;inset:0;background:#0008;z-index:100010;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+ const pane=document.createElement('section');pane.style.cssText='max-width:520px;width:100%;max-height:calc(100dvh - 24px);overflow:auto;background:var(--card,#fff);color:var(--ink,#222);border-radius:16px;padding:16px';wrap.append(pane);document.body.append(wrap);pane.className='rev-s-pane';
+ const style=document.createElement('style');style.textContent=`#revision-s-recovery .rev-s-pane h2{font-size:1.18rem;margin:0 0 6px}#revision-s-recovery .rev-s-pane p{margin:8px 0;font-size:.92rem;line-height:1.35}#revision-s-recovery ul{padding:0;list-style:none;margin:8px 0 12px}#revision-s-recovery li{padding:7px 9px;margin:4px 0;background:var(--bg,#eef3f7);border-radius:7px;font-size:.91rem;overflow-wrap:anywhere}#revision-s-recovery button{padding:8px 11px;min-height:38px;border:1px solid #6b7e91;border-radius:8px;background:var(--card,#fff);color:var(--ink,#17263a);font:600 .86rem system-ui;cursor:pointer}#revision-s-recovery button.rev-s-primary{background:#203d5b;color:#fff;border-color:#203d5b;width:100%;margin-top:8px}#revision-s-recovery textarea{border:1px solid #6b7e91;border-radius:8px;padding:7px;box-sizing:border-box}#revision-s-recovery label{display:block;margin-top:8px}#revision-s-recovery [role=status]{font-weight:650}`;wrap.prepend(style);
+ const live=()=>wrap.isConnected&&P.owner&&employeeDraftAccount()===acct&&data.some(x=>x.id===id);
+ const add=(parent,tag,t)=>{const x=document.createElement(tag);if(t!=null)x.textContent=TC(t);parent.append(x);return x;};
+ const but=(parent,label,cb)=>{const x=add(parent,'button',label);x.type='button';x.className='sbtn';x.onclick=cb;return x;};
+ const dismiss=()=>{wrap.remove();if(revisionSReturnFocus?.isConnected)revisionSReturnFocus.focus();};
+ let busy=false;
+ const message=(t)=>{const m=pane.querySelector('[role=status]');if(m)m.textContent=TC(t);};
+ const head=()=>{pane.replaceChildren();add(pane,'h2','Restore saved employee edit');const e=data.find(x=>x.id===id);const name=add(pane,'p');name.textContent=e?NM(e):'';
+  add(pane,'p','Restore only fields changed by one Save. Employee number, status, leave, photo and pay are not restored here.');
+  const status=add(pane,'p');status.setAttribute('role','status');but(pane,'Close',()=>{if(!busy)dismiss()});};
+ const list=async()=>{head();message('Loading saved edits…');const r=await sb.rpc('review_employee_revision_s',{p_emp:id,p_receipt:null});if(!live()){dismiss();return}if(r.error||!Array.isArray(r.data)){message('Could not load saved edits.');return}message(r.data.length?'Choose a saved edit to review.':'No recoverable saves for this employee.');
+  const items=add(pane,'ul');for(const a of r.data){const li=add(items,'li');const stamp=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Kuwait'}).format(new Date(a.at));const title=(`${stamp} | ${(a.fields||[]).map(k=>TC(revisionSLabels[k]||'Field')).join(', ')}`);const btn=but(li,'Review Save',()=>void safe(()=>review(a.id)));btn.textContent=title;btn.setAttribute('aria-label',TC('Review Save')+' '+a.id);}
+ };
+ const review=async(receipt)=>{head();message('Loading exact Save…');const r=await sb.rpc('review_employee_revision_s',{p_emp:id,p_receipt:receipt});if(!live()){dismiss();return}if(r.error||!r.data||r.data.id!==receipt){message('Could not load this Save.');but(pane,'Back to saved edits',()=>void safe(list));return}
+  const d=r.data;message(d.closed?'This Save cannot be restored because one of its fields has changed or the employee record was replaced.':'Review the exact fields before restoring.');
+  const lines=add(pane,'ul');for(const k of d.fields||[]){const li=add(lines,'li');add(li,'b',revisionSLabels[k]||'Field');const old=add(li,'div');old.textContent=TC('Restore to:')+' '+(d.before?.[k]||TC('Blank'));const cur=add(li,'div');cur.textContent=TC('Saved as:')+' '+(d.saved?.[k]||TC('Blank'));}
+  but(pane,'Back to saved edits',()=>{if(!busy)void safe(list)});
+  if(d.closed){pane.querySelector('button')?.focus();return;}
+  const label=add(pane,'label','Reason for restoring');const why=add(label,'textarea');why.setAttribute('aria-label',TC('Reason for restoring'));why.style.cssText='display:block;width:100%;min-height:54px';
+  const submit=but(pane,'Restore these fields',()=>void safe(async()=>{
+   if(!live()||busy)return;if(why.value.trim().length<5){message('Enter a reason of at least 5 characters.');why.focus();return}
+   if(timers.employees||pushing.employees){message('An employee sync is in progress. Wait, then review again.');return}
+   busy=true;submit.disabled=true;
+   try{const res=await sb.rpc('recover_employee_revision_s',{p_emp:id,p_receipt:d.id,p_expected_at:d.version,p_reason:why.value.trim()});
+    if(!live()){dismiss();return}if(res.error){message(res.error.code==='40001'?'The employee changed. Open the saved edit again to review.':(res.error.code==='55000'&&res.error.message==='Revision S Restore is paused'?'Restoring saved edits is temporarily paused.':'Could not restore this Save.'));submit.disabled=false;return}
+    dismiss();close();await pullTable('employees');render();toast('Selected employee fields restored.');
+   }catch(e){message('Could not confirm the restore. Reload before trying again.');}finally{busy=false;}
+  }));
+  submit.classList.add('rev-s-primary');
+  pane.querySelector('button')?.focus();
+ };
+ const safe=async(fn)=>{try{await fn()}catch(e){if(live())message('Could not confirm the request. Reopen saved edits.');}};
+ wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy)dismiss();if(e.key==='Tab'){const xs=[...pane.querySelectorAll('button:not(:disabled),textarea')];if(!xs.length)return;if(e.shiftKey&&document.activeElement===xs[0]){e.preventDefault();xs.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===xs.at(-1)){e.preventDefault();xs[0].focus()}}});
+ head();pane.querySelector('button')?.focus();await safe(initialReceipt?()=>review(initialReceipt):list);
+}
+
 function openEmp(id){
  if($('#sheet').classList.contains('show')&&editId===id)return;
- editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};fillTeams(f,e.team||'');
+ editId=id;const f=$('#f'),e=data.find(x=>x.id===id)||{status:'Active'};
+ employeeEditBase=id?{record:{...e},version:(getVer('employees')||{})[id]}:null;fillTeams(f,e.team||'');
  $('#ft').textContent=id?'Edit employee':'Add employee';
  f.elements.no.readOnly=!!id;
+ f.querySelector('#revision-s-recovery-button')?.remove();
+ if(id&&P.owner){const b=document.createElement('button');b.id='revision-s-recovery-button';b.type='button';b.className='sbtn';b.style.margin='8px 0';b.textContent=TC('Restore saved edit');b.onclick=()=>{revisionSReturnFocus=b;void revisionSRecovery(id)};f.elements.no.after(b);}
  for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','hire','noticeEnd','termDate','notes','shift'])f.elements[k].value=e[k]||'';
  formPhoto=e.photo||'';formPhoto0=formPhoto;showFormPhoto();
  $('#fsal').style.display=P.payroll?'':'none';{const b=(pay.emp[id]||{}).basic;f.elements.basic.value=b==null?'':b}
  $('#del').style.display=id?'':'none';$('#err').textContent='';
  employeeOpenDraft=id?{id,acct:employeeDraftAccount(),values:employeeDraftValues(),photo:formPhoto,version:getVer('employees')?.[id]}:null;
- $('#sheet').classList.add('show');
+ revisionSRouteHint(f);
+ $("#sheet").classList.add('show');
 }
+$('#f').addEventListener('change',ev=>{if(['status','termDate','noticeEnd'].includes(ev.target.name))revisionSRouteHint(ev.currentTarget)});
 const close=()=>$('#sheet').classList.remove('show');
-$('#cancel').onclick=close;
+$('#cancel').onclick=()=>{if(!employeeSavePending)close()};
 // Keep unsaved employee inputs on backdrop taps; Cancel remains explicit.
 $('#del').onclick=async ()=>{
  if(!P.emp)return;
@@ -2261,8 +2311,87 @@ $('#del').onclick=async ()=>{
  document.addEventListener('click',ev=>{if(Date.now()-fired<700){ev.stopPropagation();ev.preventDefault()}},true);
  document.addEventListener('contextmenu',ev=>{if(ev.target.closest&&ev.target.closest('.card[data-id]')&&tab===0&&P.emp)ev.preventDefault()},true);
 })();
+let employeeSavePending=false, employeeEditBase=null;
+const employeeFields={ar:'ar',en:'en',title:'title',phone:'phone',email:'email',civil:'civil',civilExp:'civil_exp',nat:'nat',hire:'hire_date',notes:'notes',shift:'shift'};
+async function saveEmployeeEdit(f,cur,o,photoChanged,leave,hrStatus){
+ const err=$('#err'), id=cur.id;
+ if(!sb||!session){err.textContent='Sign in before saving.';return}
+ const patch={},org={};
+ for(const [a,b] of Object.entries(employeeFields))if(Object.hasOwn(o,a)&&(o[a]||'')!==(cur[a]||''))patch[b]=a==='hire'?(o[a]||null):o[a];
+ for(const [a,b] of Object.entries({dept:'p_dept',team:'p_team'}))if(String(o[a]??'').trim()!==String(cur[a]??'').trim())org[b]=o[a];
+ const fieldsChanged=Object.keys(patch).length>0, orgChanged=Object.keys(org).length>0;
+ const oldBasic=(pay.emp[id]||{}).basic, basic=f.elements.basic.value.trim();
+ const payChanged=P.payroll&&(basic===''?oldBasic!=null:+basic!==Number(oldBasic));
+ // Photo, payroll, a new leave and approval requests are separate resources with their own controls.
+ // Do not report them saved, or split one click into dependent non-atomic writes.
+ const extra=Number(photoChanged)+Number(payChanged)+Number(!!leave)+Number(!!hrStatus);
+ if(extra&&((fieldsChanged||orgChanged)||extra>1)){err.textContent='Save the employee fields separately from photo, pay, leave or status approval changes.';return}
+ if(!fieldsChanged&&!orgChanged&&!extra){err.textContent='No changes to save.';return}
+ if(orgChanged&&!P.owner&&!me?.can_assign_projects){err.textContent='You can edit employee details, but assignment changes need separate permission.';return}
+ const assignmentMove=Object.hasOwn(org,'p_dept')||Object.hasOwn(org,'p_team');
+ if(assignmentMove&&!o.dept.trim()){err.textContent='Enter a Department / project before saving this transfer.';return}
+ let reason=null, sent=false;
+ employeeSavePending=true;
+ const buttons=[...f.querySelectorAll('button')], wasDisabled=buttons.map(b=>b.disabled);
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  if(orgChanged){reason=await UIP('Enter a reason of at least 5 characters for changes to the Employee ID, Department / project, or team.', '', 'Reason for organizational change');if(reason===null)return;reason=reason.trim();if(reason.length<5){err.textContent='Enter a reason of at least 5 characters.';return}}
+  if(editId!==id||!$('#sheet').classList.contains('show'))return;
+  if(hrStatus){
+   if(!await requestStatus(cur,hrStatus)){err.textContent='The status request was not sent.';return}
+  }else if(leave){
+   // Keep the existing leave approval flow, without an employee-save success message.
+   close();recordLeave(leave);return;
+  }else if(photoChanged){
+   if(BPH_LOCK.includes(String(cur.no||'').trim())){err.textContent='This photo is locked.';return}
+   // Keep photo updates on the existing private-storage workflow, not in the new RPC.
+   const live=data.find(e=>e.id===id);if(!live){err.textContent='Employee not available.';return}
+   live.photo=o.photo;phAfter(id);close();render();return;
+  }else if(payChanged){
+   if(basic==='')delete pay.emp[id].basic;else{pay.emp[id]=pay.emp[id]||{};pay.emp[id].basic=+basic}
+   savePay();histSnap(id,basic===''?'basic cleared':'basic = '+basic);close();render();return;
+  }else{
+   const expected=employeeEditBase?.version;
+   if(expected===undefined){err.textContent='Reload the employee before saving.';return}
+   if(timers.employees||pushing.employees){err.textContent='An employee sync is in progress. Wait, then try again.';return}
+   employeeDraftTrack(id);
+   sent=true;
+   const {data:savedEdit,error}=await sb.rpc('save_employee_revision_s',{p_emp:id,p_fields:patch,p_new_no:null,p_dept:null,p_team:null,p_reason:reason,p_expected_at:expected||null,...org});
+   if(error){if(error.code==='55000'&&error.message==='Revision S Save is paused'){err.textContent='Employee Save is temporarily paused. Your changes are still in this form.';return}if(error.code==='40001'){employeeMarkConflict(id);err.textContent='This employee changed. Your draft was kept. Close the form to review it.';await pullTable('employees');return}employeeSubmittedDrafts.delete(id);err.textContent='Could not save: '+(error.message||'employee update rejected');return}
+   const version=savedEdit?.version;
+   if(!version){err.textContent='Could not confirm the save. Reload before retrying.';return}
+   const live=data.find(e=>e.id===id);
+   if(live&&((getVer('employees')||{})[id]===expected||(getVer('employees')||{})[id]===version)){
+    for(const [a,b] of Object.entries(employeeFields))if(Object.hasOwn(patch,b))live[a]=o[a];
+    for(const [a,b] of Object.entries({no:'p_new_no',dept:'p_dept',team:'p_team'}))if(Object.hasOwn(org,b))live[a]=org[b];
+    const versions=getVer('employees')||{};versions[id]=version;verMap.employees=versions;saveVer('employees');
+    const snap=rowSnap('employees');if(snap)(lastPushed.employees||={})[id]=snap[id];
+    try{localStorage.setItem(KEY,JSON.stringify(data))}catch(_){}
+   }
+   employeeClearDraftAfterSave(id);employeeDraftReminder();
+   await pullTable('employees');
+   toast(savedEdit.recovery_state==='unsupported_fields'?'Employee saved. This edit includes fields not covered by restore.':'Employee saved.');
+  }
+  close();render();
+ }catch(_){err.textContent=sent?'Could not confirm the save. Reload before retrying.':'Could not complete the request.'}
+ finally{employeeSavePending=false;buttons.forEach((b,i)=>b.disabled=wasDisabled[i])}
+}
+
 let cardLeaveP=null;
-$('#f').onsubmit=ev=>{
+const revisionSEligible=()=>P.owner||(!P.admin&&P.emp&&me?.can_hr===true&&me?.approved===true&&me?.disabled!==true);
+const revisionSStatusEdit=(f)=>{
+ const old=employeeEditBase?.record;
+ return !!editId&&!!old&&['status','termDate','noticeEnd'].some(k=>String(f.elements[k].value||'').trim()!==String(old[k]||'').trim());
+};
+function revisionSRouteHint(f){
+ const previous=f.querySelector('#revision-s-route-hint');previous?.remove();
+ if(!editId||!P.emp)return;
+ if(revisionSEligible()&&!revisionSStatusEdit(f))return;
+ const hint=document.createElement('p');hint.id='revision-s-route-hint';hint.setAttribute('role','status');hint.className='bl';
+ hint.textContent=revisionSEligible()?'This Save uses the existing status workflow. It does not create a restore entry.':'This role keeps its existing edit workflow. It does not create a restore entry.';
+ f.querySelector('#err').before(hint);
+}
+const revisionSLegacySubmit=ev=>{
  ev.preventDefault();
  if(!P.emp)return;
  const f=ev.target,o={};
@@ -2291,13 +2420,44 @@ $('#f').onsubmit=ev=>{
  if(P.payroll){const bv=f.elements.basic.value.trim(),bn=parseFloat(bv);if(bv===''){if(pay.emp[nid]){delete pay.emp[nid].basic;savePay();histSnap(nid,'basic cleared')}}else if(bn>=0){pay.emp[nid]=pay.emp[nid]||{};pay.emp[nid].basic=bn;savePay();histSnap(nid,'basic = '+bv)}}
  logAct(editId?'edit':'add','employee',(o.en||'')+' ('+(o.no||'')+')',editId?'employee updated':'new employee');save();close();render();if(cardLeave)recordLeave(cardLeave);
 };
+$('#f').onsubmit=ev=>{
+ ev.preventDefault();
+ if(!P.emp||employeeSavePending)return;
+ if(!editId||!revisionSEligible()||revisionSStatusEdit(ev.target))return revisionSLegacySubmit(ev);
+ $('#err').textContent='';toastEl.classList.remove('show');toastEl.textContent='';
+ const f=ev.target,o={};
+ for(const k of ['no','ar','en','title','status','dept','team','phone','email','civil','civilExp','nat','hire','noticeEnd','termDate','notes','shift'])o[k]=f.elements[k].value.trim();
+ if(editId){const current=data.find(x=>x.id===editId);if(!current){$('#err').textContent='This employee is no longer available.';return}o.no=current.no;f.elements.no.value=current.no}
+ o.photo=formPhoto;const phChg=!!editId&&formPhoto!==formPhoto0,phEid=editId;
+ if(data.some(x=>x.no.toLowerCase()===o.no.toLowerCase()&&x.id!==editId)){$('#err').textContent='Employee ID '+o.no+' is already used.';return}
+ let hrStatus=null;
+ if(editId&&!P.admin){const c0=employeeEditBase?.record;if(c0){const ch={};for(const k of ['status','termDate','noticeEnd']){if((o[k]||'')!==(c0[k]||''))ch[k]=o[k]||''}if(Object.keys(ch).length)hrStatus=ch;for(const k of ['status','termDate','noticeEnd'])o[k]=c0[k]||''}}
+ let cardLeave=null;
+ if(editId){const cur=data.find(x=>x.id===editId);
+  if(cur&&o.status==='On leave'&&cur.status!=='On leave'){
+   if(!P.approve){$('#err').textContent='Setting On leave records an approved leave, which needs leave-approval permission.';return}
+   const tC=ymd(new Date());
+   if(!leaves.some(l=>l.emp===cur.id&&l.status==='Approved'&&l.from<=tC&&tC<=l.to)){
+   if(!ev.leaveOk){askLeave(cur,r=>{cardLeaveP=r;const e2=new Event('submit',{cancelable:true});e2.leaveOk=true;$('#f').dispatchEvent(e2)});return}
+   cardLeave=cardLeaveP;o.status=cur.status}}}
+ if((!editId||P.admin)&&(o.status==='Terminated'||o.status==='Resigned')){
+  const cur=editId&&data.find(x=>x.id===editId);
+  if(!o.termDate||!cur||cur.status!==o.status||ev.termAsk){if(!ev.termOk){askTerm(cur||{en:o.en,termDate:o.termDate},o.status,d=>{f.elements.termDate.value=d;const e2=new Event('submit',{cancelable:true});e2.termOk=true;e2.leaveOk=ev.leaveOk;$('#f').dispatchEvent(e2)});return}}
+  o.noticeEnd=add90(o.termDate);if(!cur||cur.status!==o.status||cur.termDate!==o.termDate){o.erState='';o.erDate=''}
+ }else if((!editId||P.admin)&&(o.status==='Active'||o.status==='On leave')){o.termDate='';o.noticeEnd='';o.erState='';o.erDate=''}
+ if(editId){const cur=employeeEditBase?.record;if(!cur||cur.id!==editId||!data.some(e=>e.id===editId)){$('#err').textContent='Employee not available.';return}
+  void saveEmployeeEdit(f,cur,o,phChg,cardLeave,hrStatus);return}
+ const nid='e'+Date.now();data.unshift({id:nid,...o});
+ if(P.payroll){const bv=f.elements.basic.value.trim(),bn=parseFloat(bv);if(bv===''){if(pay.emp[nid]){delete pay.emp[nid].basic;savePay();histSnap(nid,'basic cleared')}}else if(bn>=0){pay.emp[nid]=pay.emp[nid]||{};pay.emp[nid].basic=bn;savePay();histSnap(nid,'basic = '+bv)}}
+ logAct(editId?'edit':'add','employee',(o.en||'')+' ('+(o.no||'')+')',editId?'employee updated':'new employee');save();close();render();if(cardLeave)recordLeave(cardLeave);
+};
 /* ===== Status change requests (HR -> owner/admin) and pay-cycle lock ===== */
 async function requestStatus(e,ch){
  if(!sb||!session){toast('Not signed in');return}
  const{error}=await sb.from('status_requests').insert({emp_id:e.id,emp_label:NM(e)+' ('+(e.no||'')+')',from_status:e.status||'',changes:ch,requested_by_email:session.user.email});
  if(error){alert('Could not send the status request: '+error.message);return}
  logAct('edit','employee',NM(e)+' ('+(e.no||'')+')','status change requested: '+(ch.status||e.status));
- toast('Status change sent to the owner or admin for approval.')}
+ toast('Status change sent to the owner or admin for approval.');return true}
 async function sreqPanel(){
  const old=document.getElementById('sreq');if(old)old.remove();
  if(!sb||!session||!P.admin||tab!==0)return;
@@ -9230,7 +9390,7 @@ function i18nTpl(t,x,L){const d=I18N.dict[L],MN=d['@months']||[];return t.replac
 function i18nLoad(){document.querySelectorAll('script[id^="i18n-"]').forEach(s=>{const k=s.id.slice(5);try{const d=JSON.parse(s.textContent),m={};for(const a in d){if(a==='@patterns'||a==='@months')continue;m[a.replace(/\\n/g,'\n')]=String(d[a]).replace(/\\n/g,'\n')}
  m['@months']=d['@months']||[];I18N.dict[k]=m;I18N.pre[k]=Object.keys(m).filter(x=>x.length>=4&&/(: |:|\(|")$/.test(x)).sort((a,b)=>b.length-a.length);
  I18N.pat[k]=(d['@patterns']||[]).map(p=>[new RegExp(p[0]),p[1]]);if(!I18N.langs[k])I18N.langs[k]={name:k,dir:'ltr'}}catch(e){console.warn('i18n',k,e)}})}
-const GW_AR={"Employee (own data only)":"موظف (بياناته فقط)","Account role:":"دور الحساب:","Cancel the overdue state. Note (required)":"إلغاء حالة التأخر في العودة. الملاحظة مطلوبة.","This employee is no longer available.":"لم يعد سجل الموظف متاحاً.","Could not verify Accommodation data. No Excel file was downloaded.":"تعذّر التحقق من بيانات السكن. لم يُنزّل ملف Excel.","All nationalities":"كل الجنسيات","All professions":"كل المهن","Name, employee number or keyword":"الاسم أو الرقم الوظيفي أو كلمة بحث","Search name, nationality, job, status…":"ابحث بالاسم أو الجنسية أو المهنة أو الحالة…","Search employee details":"ابحث في بيانات الموظف","Search employee details…":"ابحث في بيانات الموظف…","Tap a row to see the names. Tap it again to close.":"اضغط على صف لعرض الأسماء، واضغط عليه مرة أخرى لإغلاقه.","Flat":"شقة","Flats":"شقق","Bed":"سرير","Beds":"أسرّة","Single room":"غرفة فردية","Shared room":"غرفة مشتركة","Attendance files":"ملفات الحضور","Attendance records":"سجلات الحضور","Task list":"قائمة المهام","Operations overview":"ملخص العمليات","Vehicle list":"قائمة المركبات","Filter Home cards":"تصفية بطاقات الصفحة الرئيسية","Search across HRMgr":"البحث في HRMgr","Visible records":"السجلات المتاحة","Pay breakdown":"تفاصيل الأجور","Permit records":"سجلات التصاريح","Custodies":"العُهد النقدية","Template library":"مكتبة النماذج","Suggestions":"اقتراحات","Events":"الأحداث","Access review":"مراجعة الوصول","User accounts":"حسابات المستخدمين","Name, Employee ID, permit no.":"الاسم أو رقم الموظف أو التصريح","Cash no., name or project":"رقم العهدة أو الاسم أو المشروع","Role-scoped directory":"دليل حسب صلاحيات الحساب","Quick access":"وصول سريع","Operations":"العمليات","System":"النظام","Results visible to your account":"النتائج المتاحة لحسابك","Name, Employee ID or keyword":"الاسم أو رقم الموظف أو كلمة بحث","Alert queue":"قائمة التنبيهات","Request details":"تفاصيل الطلب","Leave details":"تفاصيل الإجازة","Task Chat":"محادثة المهمة","Conversation":"المحادثة","Task details":"تفاصيل المهمة","Petty cash ledger":"سجل العهد النقدية","Search code, invoice or name":"البحث بالرمز أو الفاتورة أو الاسم"};
+const GW_AR={"This Save uses the existing status workflow. It does not create a restore entry.":"تتبع عملية الحفظ هذه مسار تغيير الحالة الحالي، ولا تُنشئ سجلًا للاسترجاع.","This role keeps its existing edit workflow. It does not create a restore entry.":"يستمر هذا الدور باستخدام مسار التعديل الحالي، ولا تُنشئ عمليات الحفظ فيه سجلًا للاسترجاع.","Employee (own data only)":"موظف (بياناته فقط)","Account role:":"دور الحساب:","Cancel the overdue state. Note (required)":"إلغاء حالة التأخر في العودة. الملاحظة مطلوبة.","This employee is no longer available.":"لم يعد سجل الموظف متاحاً.","Could not verify Accommodation data. No Excel file was downloaded.":"تعذّر التحقق من بيانات السكن. لم يُنزّل ملف Excel.","All nationalities":"كل الجنسيات","All professions":"كل المهن","Name, employee number or keyword":"الاسم أو الرقم الوظيفي أو كلمة بحث","Search name, nationality, job, status…":"ابحث بالاسم أو الجنسية أو المهنة أو الحالة…","Search employee details":"ابحث في بيانات الموظف","Search employee details…":"ابحث في بيانات الموظف…","Tap a row to see the names. Tap it again to close.":"اضغط على صف لعرض الأسماء، واضغط عليه مرة أخرى لإغلاقه.","Flat":"شقة","Flats":"شقق","Bed":"سرير","Beds":"أسرّة","Single room":"غرفة فردية","Shared room":"غرفة مشتركة","Attendance files":"ملفات الحضور","Attendance records":"سجلات الحضور","Task list":"قائمة المهام","Operations overview":"ملخص العمليات","Vehicle list":"قائمة المركبات","Filter Home cards":"تصفية بطاقات الصفحة الرئيسية","Search across HRMgr":"البحث في HRMgr","Visible records":"السجلات المتاحة","Pay breakdown":"تفاصيل الأجور","Permit records":"سجلات التصاريح","Custodies":"العُهد النقدية","Template library":"مكتبة النماذج","Suggestions":"اقتراحات","Events":"الأحداث","Access review":"مراجعة الوصول","User accounts":"حسابات المستخدمين","Name, Employee ID, permit no.":"الاسم أو رقم الموظف أو التصريح","Cash no., name or project":"رقم العهدة أو الاسم أو المشروع","Role-scoped directory":"دليل حسب صلاحيات الحساب","Quick access":"وصول سريع","Operations":"العمليات","System":"النظام","Results visible to your account":"النتائج المتاحة لحسابك","Name, Employee ID or keyword":"الاسم أو رقم الموظف أو كلمة بحث","Alert queue":"قائمة التنبيهات","Request details":"تفاصيل الطلب","Leave details":"تفاصيل الإجازة","Task Chat":"محادثة المهمة","Conversation":"المحادثة","Task details":"تفاصيل المهمة","Petty cash ledger":"سجل العهد النقدية","Search code, invoice or name":"البحث بالرمز أو الفاتورة أو الاسم"};
 function trs(s,dp){const L=I18N.cur;if(L==='en'||typeof s!=='string')return s;const d=I18N.dict[L];if(!d||!s)return s;if(L==='ar'){const trimmed=s.trim();if(Object.hasOwn(GW_AR,trimmed))return s.replace(trimmed,GW_AR[trimmed]);}
  if(d[s]!==undefined)return d[s];
  const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);const c=m[2];if(!c||!/[A-Za-z]{2}/.test(c))return s;
@@ -9274,6 +9434,7 @@ addEventListener('beforeprint',()=>{if(I18N.cur!=='en'){I18N.hold=I18N.cur;setLa
 addEventListener('afterprint',()=>{if(I18N.hold){const l=I18N.hold;I18N.hold=false;setLang(l,true)}});
 try{i18nLoad();if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"Search records":"بحث السجلات","Search employee details":"ابحث في بيانات الموظفين","Attendance date":"تاريخ الحضور","Attendance month":"شهر الحضور","Missing punches":"تسجيلات ناقصة","Missing check-outs":"خروج غير مسجل","Date options":"خيارات التاريخ","Choose a date":"اختر تاريخاً","Attendance settings":"إعدادات الحضور","Attendance tools":"أدوات الحضور","Attendance records":"سجلات الحضور","Attendance files":"ملفات الحضور","Monthly totals":"الإجماليات الشهرية","Selected day":"اليوم المحدد","Last 14 days":"آخر ١٤ يوماً","Edit punches":"تعديل تسجيل الحضور","Check-in mode":"طريقة تسجيل الدخول","Check-out mode":"طريقة تسجيل الخروج","App settings":"إعدادات التطبيق","Details":"التفاصيل","Review":"مراجعة","Filters":"عوامل التصفية","Files":"الملفات","In":"دخول","Out":"خروج","Worked":"مدة العمل"});if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"F-09 Leave Request & Return Advice":"F-09 طلب إجازة وإشعار بالعودة","F-17 Time Permission":"F-17 إذن مغادرة","F-20 Salary Certificate Request (soon)":"F-20 طلب شهادة راتب (قريباً)","F-26 End of Employment Checklist (soon)":"F-26 قائمة إجراءات انتهاء الخدمة (قريباً)","LFD/F-02 Vehicle Receipt (soon)":"LFD/F-02 استلام مركبة (قريباً)","LFD/F-06 Vehicle Return (soon)":"LFD/F-06 إعادة مركبة (قريباً)","LFD/F-07 Declaration of Acceptance (soon)":"LFD/F-07 إقرار بالاستلام (قريباً)","Report filters":"عوامل تصفية التقرير","Search filter options":"البحث في خيارات التصفية","No matching options.":"لا توجد خيارات مطابقة.","Visible employees":"الموظفون الظاهرون","Active filters":"عوامل التصفية النشطة","No filters applied":"لم تُطبق أي عوامل تصفية","Preview / Save PDF":"معاينة / حفظ PDF","Preview or save this report as PDF":"معاينة هذا التقرير أو حفظه بصيغة PDF","Share current report":"مشاركة التقرير الحالي","Print current report":"طباعة التقرير الحالي","Exporting…":"جارٍ التصدير…","Saving…":"جارٍ الحفظ…","Preparing…":"جارٍ التجهيز…"});const mo=new MutationObserver(ms=>{if(I18N.cur==='en')return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>i18nQueue(n));else if(m.type==='characterData')i18nQueue(m.target);else i18nQueue(m.target)}});
 try{i18nLoad();if(I18N.dict.ar)for(const [k,v] of Object.entries({"Main navigation":"القائمة الرئيسية","Check-ins, last 7 days":"تسجيل الحضور خلال آخر ٧ أيام","Recorded check-ins only":"تسجيلات الحضور فقط","Headcount":"عدد الموظفين","Pending leave approvals":"طلبات إجازة بانتظار الموافقة","Review leave":"مراجعة الإجازات","Add employee":"إضافة موظف","Preview report":"معاينة التقرير","Leave ending soon":"إجازات تنتهي قريباً","Quick actions":"إجراءات سريعة"})){if(!Object.hasOwn(I18N.dict.ar,k))I18N.dict.ar[k]=v}}catch(_e){}
+if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"Reason for organizational change":"سبب التغيير التنظيمي","Enter a reason of at least 5 characters for changes to the Employee ID, Department / project, or team.":"أدخل سببًا من خمسة أحرف على الأقل لتغيير الرقم الوظيفي أو القسم / المشروع أو الفريق.","Enter a Department / project before saving this transfer.":"أدخل القسم / المشروع قبل حفظ هذا النقل."});if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"F-09 Leave Request & Return Advice":"F-09 طلب إجازة وإشعار بالعودة","F-17 Time Permission":"F-17 إذن مغادرة","F-20 Salary Certificate Request (soon)":"F-20 طلب شهادة راتب (قريباً)","F-26 End of Employment Checklist (soon)":"F-26 قائمة إجراءات انتهاء الخدمة (قريباً)","LFD/F-02 Vehicle Receipt (soon)":"LFD/F-02 استلام مركبة (قريباً)","LFD/F-06 Vehicle Return (soon)":"LFD/F-06 إعادة مركبة (قريباً)","LFD/F-07 Declaration of Acceptance (soon)":"LFD/F-07 إقرار بالاستلام (قريباً)","Report filters":"عوامل تصفية التقرير","Search filter options":"البحث في خيارات التصفية","No matching options.":"لا توجد خيارات مطابقة.","Visible employees":"الموظفون الظاهرون","Active filters":"عوامل التصفية النشطة","No filters applied":"لم تُطبق أي عوامل تصفية","Preview / Save PDF":"معاينة / حفظ PDF","Preview or save this report as PDF":"معاينة هذا التقرير أو حفظه بصيغة PDF","Share current report":"مشاركة التقرير الحالي","Print current report":"طباعة التقرير الحالي","Exporting…":"جارٍ التصدير…","Saving…":"جارٍ الحفظ…","Preparing…":"جارٍ التجهيز…"});
  mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_AT});
  let sv='en';try{sv=localStorage.getItem('hrmgr.lang')||'en'}catch(e){}if(sv!=='en')setLang(sv,true)}catch(e){console.warn('i18n init',e)}
 function renderForms(){
