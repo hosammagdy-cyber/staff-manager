@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="4">
+<meta name="hrmgr-release" content="5">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -9446,7 +9446,7 @@ function cvRenderMount(){
  const token=session?.access_token,subject=session?.user?.id;
  if(!mount||!token||!subject||!P.owner||!cfg?.origin)return;
  const endpoint=new URL(cfg.origin);if(endpoint.origin!==new URL(SUPA_URL).origin&&!(cfg.synthetic===true&&endpoint.hostname==='127.0.0.1'))return;
- const active=()=>mount.isConnected&&session?.user?.id===subject&&session?.access_token===token;
+ const active=()=>mount.isConnected&&tab===14&&P.owner&&session?.user?.id===subject&&session?.access_token===token;
  async function call(route,body={}){
   if(!active())throw Error('Voucher closed');
   const r=await fetch(new URL('official-cash-voucher/'+route,endpoint),{method:'POST',cache:'no-store',redirect:'error',headers:{'Authorization':'Bearer '+token,'apikey':SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -9460,8 +9460,9 @@ function cvRenderMount(){
   try{const marker=JSON.parse(sessionStorage.getItem(pendingKey)||'null');if(marker&&/^[0-9a-f-]{36}$/i.test(marker.intent))issueIntent=marker.intent;}catch{}
   if(issueIntent)msg('An earlier issue response was not confirmed. Check History before making a different voucher.');
   function clearPreview(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;by('print-img').hidden=true;by('print-img').removeAttribute('src')}
-  addEventListener('pagehide',clearPreview,{once:true});
-  const observer=new MutationObserver(()=>{if(!active()){clearPreview();observer.disconnect()}});observer.observe(document.body,{childList:true,subtree:true});
+  const observer=new MutationObserver(()=>{if(!active())dispose()});observer.observe(document.body,{childList:true,subtree:true});
+  function dispose(){if(CVState.entry?.mount===mount)CVState.entry=null;clearPreview();for(const id of ['civil','card','emp','recipient','payer','company','purpose','amount','date'])by(id).value='';observer.disconnect();removeEventListener('pagehide',dispose)}
+  addEventListener('pagehide',dispose,{once:true});
   const sync=()=>{const company=value('kind')==='company';for(const id of ['emp-label','find'])by(id).style.display=company?'':'none';by('company-label').style.display=value('kind')==='external'?'':'none'};
   by('kind').onchange=()=>{clearTimeout(lookupTimer);seq++;msg('');for(const id of ['civil','card','emp','recipient','company'])by(id).value='';clearPreview();sync()};
   by('emp').oninput=()=>{clearTimeout(lookupTimer);seq++;by('civil').value=by('recipient').value=by('card').value='';clearPreview();if(value('emp'))lookupTimer=setTimeout(()=>by('find').onclick(),650)};
@@ -9474,15 +9475,18 @@ function cvRenderMount(){
   by('issue').onclick=async()=>{if(issueBusy)return;issueBusy=true; const fields=await draft().catch(e=>{msg(e.message);return null});if(!fields||!active()||!confirm(issueIntent?'Retry the unresolved issue without assigning another number?':'Issue this voucher and assign a permanent number?')){issueBusy=false;return}let confirmed=false;by('issue').disabled=true;issueIntent??=uuid7();try{sessionStorage.setItem(pendingKey,JSON.stringify({intent:issueIntent}));}catch{issueBusy=false;by('issue').disabled=false;msg('The browser cannot protect a retry. No voucher was issued.');return}try{const r=await call('issue',{...fields,request_id:issueIntent});if(r.status===409){const prior=await r.json();confirmed=true;msg('Already recorded as '+prior.serial+'. Use History for a reprint without the ID or card.');return}if(!r.ok)throw Error();const blob=await r.blob();if(!active())return;download(blob,'Cash Voucher.zip');confirmed=true;msg('Issued. Keep the downloaded original.')}catch{msg('The response was not confirmed. Retry this same issue before starting another.')}finally{issueBusy=false;by('issue').disabled=false;if(confirmed){try{sessionStorage.removeItem(pendingKey)}catch{}issueIntent=null;by('civil').value=by('card').value='';clearPreview()}}};
   by('history').onclick=async()=>{try{const r=await call('history');if(!r.ok)throw Error();const rows=await r.json(),area=by('history-state');if(!active())return;area.replaceChildren();for(const row of rows){const b=document.createElement('button');b.textContent=`Reprint ${row.serial} (without ID or card)`;b.disabled=row.state!=='issued';b.onclick=async()=>{try{const r=await call('reprint',{serial:row.serial,output:'pdf'});if(!r.ok){msg('No reprint available.');return}const blob=await r.blob();if(active())download(blob,'Cash Voucher Reprint.pdf')}catch{msg('Reprint unavailable.')}};area.append(b)}}catch{msg('History unavailable.')}};
   sync();
+  CVState.entry={mount,active};
  }
  call('catalog').then(async r=>{if(!r.ok||!active())return;const res=await r.json();if(active()&&res.title==='Cash Voucher'){const sec=document.createElement('section');sec.className='arow';sec.setAttribute('aria-labelledby','cv-section-title');sec.style.cssText='margin:0 0 10px;padding:14px';const title=document.createElement('h2');title.id='cv-section-title';title.textContent='Cash Vouchers';title.style.cssText='margin:0 0 10px;font-size:18px;line-height:1.25;color:var(--ink,#18324f)';const content=document.createElement('div');content.dataset.cvContent='';const b=document.createElement('button');b.type='button';b.textContent='Cash Voucher';b.style.cssText='min-height:44px;padding:8px 14px;border:1px solid var(--pri,#173c63);border-radius:10px;background:var(--pri,#173c63);color:var(--onpri,#fff);font:inherit;font-weight:750;cursor:pointer';b.onclick=bind;content.append(b);sec.append(title,content);mount.replaceChildren(sec)}}).catch(()=>{});
 }
 
 function renderForms(){
  $('#sub').textContent=FORMS_LABEL;
- if(!P.owner){$('#main').innerHTML='<div class="empty">Official Forms is limited to the owner.</div>';return}
+ if(!P.owner){CVState.entry=null;$('#main').innerHTML='<div class="empty">Official Forms is limited to the owner.</div>';return}
+ const savedVoucher=CVState.entry?.active()&&CVState.entry.mount.querySelector('#cv-panel')?CVState.entry.mount:null;
+ if(!savedVoucher)CVState.entry=null;
  lfLoad();
- if(PRM.list===null){PRM.load().then(()=>{if(tab==14)render()});$('#main').innerHTML='<div class="empty">Loading\u2026</div>';return}
+ if(PRM.list===null){PRM.load().then(()=>{if(tab==14)render()});if(!savedVoucher)$('#main').innerHTML='<div class="empty">Loading\u2026</div>';return}
  const ql=ofQ.trim(),ms=(e,x)=>searchRow(e,ql,[x]);
  const REG=[{k:'f09',code:'F-09',name:'Leave Request & Return Advice',dept:'HR',use:'Leave',live:1},{k:'f17',code:'F-17',name:'Time Permission',dept:'HR',use:'Leave',live:1},{k:'f20',code:'F-20',name:'Salary Certificate Request',dept:'HR',use:'Certificates'},{k:'f26',code:'F-26',name:'End of Employment Checklist',dept:'HR',use:'Employment end'},{k:'l02',code:'LFD/F-02',name:'Vehicle Receipt',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l06',code:'LFD/F-06',name:'Vehicle Return',dept:'Logistics & Facilities',use:'Vehicles'},{k:'l07',code:'LFD/F-07',name:'Declaration of Acceptance',dept:'Logistics & Facilities',use:'Vehicles'}];
  const groups={};REG.forEach(f=>{((groups[f.dept]=groups[f.dept]||{})[f.use]=groups[f.dept][f.use]||[]).push(f)});
@@ -9499,8 +9503,8 @@ function renderForms(){
   h+=`<small class="bl">Time permission requests (up to ${PRM.ALLOW} h per month, excess is only recorded). Print gives the exact original F-17. Create and approve requests in Time permissions.</small><div class="row lrow" style="margin:8px 0"><button type="button" data-perm="1" class="sec">Time permissions: new / approve</button></div>`;
   h+=L.length?L.map(p=>{const e=data.find(x=>x.id===p.emp)||{};return `<div class="arow gw-form-row" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.en)} (${esc(e.no)})</b>${chip(p.status)}</div><small class="bl">${FRM.dm(p.date)} \u00b7 ${p.from} to ${p.to} \u00b7 ${PRM.fh(PRM.hrs(p))}${PRM.exc(p)>0?` \u00b7 <b style="color:#c2473e">Excess ${PRM.fh(PRM.exc(p))}</b>`:''}</small><div class="row lrow" style="margin-top:6px"><button type="button" data-ofp="${p.id}">Print permission form (F-17)</button></div></div>`}).join(''):'<div class="empty">No permission requests found.</div>';
  }
- $('#main').innerHTML='<div id="cv-mount"></div>'+h;
- cvRenderMount();
+ const formsMain=$('#main');
+ if(savedVoucher&&savedVoucher.parentNode===formsMain){const next=document.createElement('template');next.innerHTML=h;for(const child of [...formsMain.childNodes])if(child!==savedVoucher)child.remove();formsMain.append(next.content)}else{formsMain.innerHTML='<div id="cv-mount"></div>'+h;cvRenderMount();}
 if($('#f9go')){$('#f9pick').onclick=()=>pickEmp('Find employee',id=>{const e=data.find(e=>String(e.id)===String(id));if(empSearchVisible(e)){const f=$('#f9no');f.value=e.no;f.focus()}});$('#f9bl').onclick=()=>FRM.show('Leave form F-09 (blank)',FRM.f09blank(null));$('#f9entry').onsubmit=ev=>{ev.preventDefault();const n=nrm($('#f9no').value).replace(/^0+/,'');const matches=n?data.filter(x=>empSearchVisible(x)&&nrm(x.no).replace(/^0+/,'')===n):[];const e=matches.length===1?matches[0]:null;if(!e){$('#f9msg').textContent=n?'No employee with number '+n+'.':'Type an employee number, or use Print blank.';return}$('#f9msg').textContent='';FRM.show('Leave form F-09 - '+e.en+' ('+e.no+')',FRM.f09blank(e))}}
  document.querySelectorAll('[data-ofs]').forEach(b=>b.onclick=()=>{ofSeg=b.dataset.ofs;render()});
  document.querySelectorAll('[data-ofp]').forEach(b=>b.onclick=()=>{const p=PRM.list.find(x=>String(x.id)===b.dataset.ofp);FRM.show('Permission form F-17',FRM.f17(p))});
