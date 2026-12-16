@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="13">
+<meta name="hrmgr-release" content="14">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -923,7 +923,70 @@ html[dir=rtl] .p1home .p1attention .arow>b{border:0;padding:0}
 
 @media(min-width:700px){html[dir=rtl] body>#pqwrap{margin-left:0!important;margin-right:var(--p1nav)!important}}
 </style>
-<style>body:has(#iv-read-view) :is(#prn,#shr){display:none!important}#iv-read-view{display:grid;gap:14px;padding:18px;border:1px solid var(--bdr,#c6d2e1);border-radius:14px;background:var(--card,#fff);min-width:0}#iv-read-view h3,#iv-read-view p{margin:0}#iv-read-view .iv-view-tabs{display:flex;flex-wrap:wrap;gap:8px}#iv-read-view .iv-empty{padding:16px 0;line-height:1.4}#iv-read-view button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}</style></head>
+<style>body:has(#iv-read-view) :is(#prn,#shr){display:none!important}#iv-read-view{display:grid;gap:14px;padding:18px;border:1px solid var(--bdr,#c6d2e1);border-radius:14px;background:var(--card,#fff);min-width:0}#iv-read-view h3,#iv-read-view p{margin:0}#iv-read-view .iv-view-tabs{display:flex;flex-wrap:wrap;gap:8px}#iv-read-view .iv-empty{padding:16px 0;line-height:1.4}#iv-read-view button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}</style><style id="leave-list-layout">
+.ll-work{--ll-navy:#10243e;--ll-gold:#e3bd63;--ll-surface:var(--card);--ll-panel:var(--bg);--ll-text:var(--ink);--ll-muted:var(--quiet-ink,var(--mute));--ll-border:var(--line);--ll-pending:var(--warn-ink);--ll-approved:var(--good-ink);--ll-overdue:var(--danger-ink);--ll-danger:#b52f25;--ll-soft:color-mix(in srgb,var(--ll-surface) 63%,var(--ll-panel));color:var(--ll-text);min-width:0}
+html:not(.dark):not([data-th="a"]):not([data-th="d"]):not([data-th="e"]):not([data-th="f"]) .ll-work{--ll-panel:#f2f5f8;--ll-soft:#f5f7fa;--ll-border:#dce4ee;--ll-surface:#fff;--ll-text:#192838;--ll-muted:#53657c;--ll-pending:#915d00;--ll-approved:#087755;--ll-overdue:#af3328}
+.ll-work button{cursor:pointer;font:inherit;line-height:1.18}
+.ll-work button:focus-visible,.ll-work input:focus-visible,.ll-work select:focus-visible{outline:2px solid #ad8025;outline-offset:2px}
+.ll-head{background:var(--ll-navy);color:#fff;padding:14px 16px;border-radius:14px 14px 0 0}
+.ll-head-row,.ll-card-head,.ll-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.ll-head h2{font-size:20px;line-height:1.14;margin:0;font-weight:770;color:#fff}
+.ll-head p{margin:4px 0 0;font-size:12px;color:#cfdbeb}.ll-head p strong{color:var(--ll-gold)}
+.ll-head-more,.ll-more{width:40px;min-height:40px;border:1px solid var(--ll-border);font-size:21px!important;font-weight:800!important;border-radius:11px;background:var(--ll-surface);color:var(--ll-muted)}
+.ll-head-more{background:#263952;border-color:#5b6e85;color:white}
+.ll-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:12px 0 0}
+.ll-search label{position:relative;display:block;margin:0;min-width:0}.ll-search svg{position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;fill:none;stroke:#52657d;stroke-width:2;pointer-events:none}
+.ll-search input{display:block!important;min-width:0;width:100%!important;margin:0!important;border-radius:11px!important;border:1px solid #dce4ee!important;background:#fff!important;color:#182a3e!important;font:400 16px system-ui;padding:8px 7px 8px 32px;padding-inline:32px 7px;min-height:44px;text-overflow:ellipsis}
+.ll-search input::placeholder{color:#53657c}
+.ll-search>button{background:var(--ll-gold);color:var(--ll-navy);border:0;border-radius:11px;min-height:44px;padding-inline:12px;font-weight:750;white-space:nowrap}.ll-search>button b{display:inline-grid;place-items:center;min-width:17px;height:17px;border-radius:999px;background:var(--ll-navy);color:#fff;font-size:11px;vertical-align:middle}
+.ll-work>.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;border-radius:0;background:var(--ll-surface);padding:0;border:0;border-bottom:1px solid var(--ll-border)}
+.ll-work>.seg button{background:transparent;color:var(--ll-muted);border:0;border-bottom:3px solid transparent;border-radius:0;min-height:43px;padding:4px;font-weight:720}
+.ll-work>.seg button.on{background:transparent;border-bottom-color:var(--ll-gold);color:var(--ll-text)}
+.ll-quick,.ll-extra,.ll-types{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ll-quick{padding:10px 14px 0;background:var(--ll-panel)}
+.ll-chip{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:4px 8px;border:1px solid var(--ll-border);border-radius:999px;background:var(--ll-surface);color:var(--ll-text);font-size:12px!important;font-weight:740!important}
+.ll-chip b{font-size:11px;font-variant-numeric:tabular-nums}.ll-chip-pending{color:var(--ll-pending)}.ll-chip-approved{color:var(--ll-approved)}.ll-chip-overdue{color:var(--ll-overdue)}.ll-chip[aria-pressed="true"]{background:var(--ll-navy);border-color:var(--ll-navy);color:#fff}
+.ll-hint{margin:0;padding:8px 14px 11px;background:var(--ll-panel);font-size:11px;color:var(--ll-muted);line-height:1.4}.ll-hint strong{color:var(--ll-text)}
+.ll-filters{margin:0 14px 10px;border:1px solid var(--ll-border);border-radius:12px;padding:10px;background:var(--ll-surface)}.ll-filters[hidden]{display:none!important}.ll-period,.ll-selects{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 7px;align-items:center}.ll-period .dnav{display:flex;gap:4px;justify-content:start;flex:0 1 auto!important;min-width:0!important}.ll-period .dnav input{width:72px}.ll-period select{flex:1 0 105px}.ll-selects select{flex:1 1 100px;min-width:0;width:auto;max-width:100%;min-height:42px}.ll-types{margin-top:6px}
+.ll-records{display:grid;gap:11px;min-width:0;padding:0 14px 13px;background:var(--ll-panel)}
+.ll-card.arow{margin:0!important;padding:13px 14px!important;border:1px solid var(--ll-border);border-radius:14px;background:var(--ll-surface);box-shadow:0 1px 4px #0d254617;min-width:0;overflow:visible;cursor:pointer}
+.ll-card-head{align-items:flex-start}.ll-person{min-width:0;overflow-wrap:anywhere}.ll-person h3{margin:0 0 3px;font-size:16px;line-height:1.17;color:var(--ll-text)}.ll-person>div{color:var(--ll-muted);font-size:12px;line-height:1.3}.ll-state{flex:0 1 auto;max-width:49%;min-width:0;overflow-wrap:anywhere;font-size:11px;font-weight:770;border-radius:99px;padding:4px 8px;color:var(--ll-muted);background:var(--ll-soft);white-space:normal}.ll-state:before{content:'●';margin-inline-end:4px;font-size:.78em}.ll-state-pending{background:color-mix(in srgb,#e3bd63 24%,var(--ll-surface));color:var(--ll-pending)}.ll-state-now,.ll-state-later{background:color-mix(in srgb,#4fa688 17%,var(--ll-surface));color:var(--ll-approved)}.ll-state-overdue,.ll-state-rejected{background:color-mix(in srgb,#eb796c 18%,var(--ll-surface));color:var(--ll-overdue)}
+.ll-dates{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;background:var(--ll-soft);border:1px solid var(--ll-border);border-radius:10px;margin:10px 0 0;padding:7px 9px;font-size:13px;font-weight:750}.ll-range{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;min-width:0}.ll-range time{white-space:nowrap}.ll-arrow,.ll-day,.ll-expected{color:var(--ll-muted)}[dir="rtl"] .ll-arrow{transform:scaleX(-1)}.ll-day{font-size:12px}.ll-late{color:var(--ll-overdue)}.ll-expected{margin-top:4px;font-size:11px;line-height:1.2}
+.ll-actions{justify-content:flex-end;flex-wrap:wrap;margin-top:9px;gap:7px}.ll-spacer{flex:1}.ll-primary,.ll-file{min-height:40px;border:1px solid var(--ll-border);border-radius:10px;font-weight:750!important;padding:6px 9px;white-space:nowrap;color:var(--ll-navy);background:#edf2fa;font-size:13px!important}.ll-primary{background:var(--ll-navy);color:#fff;border-color:var(--ll-navy);padding-inline:12px}.ll-primary.ll-danger{background:var(--ll-danger);border-color:var(--ll-danger)}.ll-file-form{background:#faf1db;border-color:#cfb472;color:#745b17}
+.ll-menu{flex:0 0 auto!important}.ll-work .ll-menu .lvpop{top:calc(100% + 5px);right:auto;left:auto;inset-inline-end:0;min-width:min(240px,calc(100vw - 60px));max-width:calc(100vw - 50px);border-color:var(--ll-border);text-align:start;color:var(--ll-text)}.ll-menu .lvpop button{min-height:40px;white-space:normal;text-align:start;color:var(--ll-text)}.ll-menu .lvpop button.d{color:var(--ll-overdue)}.ll-menu .lvpop button.sel{box-shadow:inset 3px 0 var(--ll-gold)}.ll-menu .lvpop button:disabled{opacity:.65}.ll-card .ll-note{margin:5px 0 0;font-size:11px}
+@media(max-width:440px){.ll-head,.ll-work>.seg,.ll-quick,.ll-hint,.ll-records{margin-inline:-4px}.ll-head{border-radius:0}.ll-search>button{padding-inline:10px}.ll-work .ll-dates{font-size:12px}.ll-work .ll-search input{font-size:16px}.ll-card.arow{padding:11px 12px!important}}
+@media(min-width:1000px){.ll-head{display:grid;grid-template-columns:minmax(195px,1fr) minmax(260px,2fr);align-items:center;gap:14px}.ll-search{margin:0}.ll-head-row .ll-menu{order:-1}.ll-head-row{justify-content:flex-end;flex-direction:row-reverse}.ll-head-row .ll-menu .lvpop{inset-inline-end:auto;inset-inline-start:0}.ll-records{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}.ll-records>.asgb,.ll-records>.empty{grid-column:1/-1}.ll-quick,.ll-hint,.ll-records{padding-inline:14px}}
+@media print{.ll-head,.ll-quick,.ll-hint,.ll-filters,.ll-actions{display:none!important}.ll-card{break-inside:avoid}}
+#main:has(>.ll-work)>.gw-page-heading{display:none}
+#main:has(>.ll-work){display:flex;flex-direction:column}
+#main:has(>.ll-work)>#owner-theme-control{order:1;margin-block-start:11px}
+#main .ll-work form.ll-search{padding:0;border:0;border-radius:0;background:none;box-shadow:none;max-width:none;width:auto;color:inherit}
+#main .ll-work>.seg{border-radius:0;box-shadow:none;border-inline:0;border-block-start:0}
+#main .ll-work>.seg button{border-radius:0;box-shadow:none}
+#main .ll-work>.seg button.on{box-shadow:none!important}
+.ll-search input::placeholder{font-size:clamp(12px,3.25vw,15px)}
+.ll-file svg{width:15px;height:15px;display:inline-block;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#main #ll-record-search #tqwrap{padding:0!important;margin:0 0 7px!important}
+#main .ll-work form.ll-search{overflow:visible!important;max-height:none!important}
+#main .ll-work>.seg,#main .ll-work>.seg button{border-radius:0!important}
+.ll-state{flex-shrink:0;max-width:48%}
+.ll-work .ll-menu .lvpop.ll-pop-up{top:auto;bottom:calc(100% + 5px)}
+@media(min-width:1000px){.ll-records{grid-template-columns:repeat(auto-fit,minmax(350px,1fr))}}
+.ll-app-control,.ll-version,.ll-app-only{display:none!important}
+.ll-work [hidden]{display:none!important}
+@media screen and (max-width:699px){
+ body:has(#main>.ll-work[data-ll-shell-ready])>header{display:none!important}
+ body>#main:has(>.ll-work[data-ll-shell-ready]){padding-inline:0;padding-block-start:0}
+ #main>.ll-work[data-ll-shell-ready] :is(.ll-head,.seg,.ll-quick,.ll-hint,.ll-records){margin-inline:0}
+ #main>.ll-work[data-ll-shell-ready] .ll-head{border-radius:0;padding-block-start:max(14px,env(safe-area-inset-top,0px))}
+ #main>.ll-work[data-ll-shell-ready] :is(.ll-app-control,.ll-app-only):not([hidden]){display:block!important}
+ #main>.ll-work[data-ll-shell-ready] .ll-version:not([hidden]){display:block!important;margin-top:8px;min-height:44px;width:100%;text-align:start;border:1px solid #b79b57;border-radius:9px;background:#f2d789;color:var(--ll-navy);font-weight:750;padding-inline:10px}
+ #main>.ll-work .ll-head-more{min-width:44px;min-height:44px}
+ #main>.ll-work #ll-top-menu{max-height:min(66dvh,575px);overflow:auto;overscroll-behavior:contain}
+ #main>.ll-work #ll-top-menu button{min-height:44px}
+}
+.ll-work .ll-menu .lvpop button.ub.pri{background:var(--ll-navy);color:#fff;border-color:var(--ll-navy)}
+</style>
+</head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
 <div class="hrp-quote" hidden dir="ltr"><span class="q-label" lang="en">TODAY’S QUOTE</span><span class="q-label-ar" lang="ar" dir="rtl">حكمة اليوم</span><span class="q-diamond" aria-hidden="true">◆</span><span class="q-en" lang="en" dir="ltr"></span><span class="q-ar" lang="ar" dir="rtl"></span></div>
@@ -2382,7 +2445,7 @@ let tqLast=-1;
   const sel=tab==7?'.arow':tab==1&&aMode==='month'?'.tbl tr:nth-child(n+2)':'.arow[data-id],.arow[data-uid],.card[data-tid]';
   let shown=0,total=0;
   m.querySelectorAll(sel).forEach(el=>{
-   total++;const ids=[];if(tab===1||tab===3)ids.push(el.dataset.id);if(tab===2)ids.push(el.classList.contains('gw-balance-card')?el.dataset.id:leaves.find(l=>String(l.id)===el.dataset.id)?.emp);if(tab===4){const t=tasks.find(t=>String(t.id)===el.dataset.tid);if(t)ids.push(...tLeads(t),...tTeam(t));}const staff=ids.map(id=>data.find(e=>String(e.id)===String(id))).filter(Boolean);const visible=el.style.display;if(visible==='none'&&words.length)el.style.display='';const copy=el.cloneNode(true);copy.querySelectorAll('script,style,input,textarea,select,[hidden],[aria-hidden=true],.av').forEach(x=>x.remove());const t=tab===7?(el.innerText||''):(copy.textContent||'');const ok=!words.length||(!staff.some(e=>!empSearchVisible(e))&&(staff.length?staff.some(e=>searchRow(e,words,[t])):searchRow(null,words,[t])));
+   total++;const ids=[];if(tab===1||tab===3)ids.push(el.dataset.id);if(tab===2)ids.push(el.classList.contains('gw-balance-card')?el.dataset.id:leaves.find(l=>String(l.id)===el.dataset.id)?.emp);if(tab===4){const t=tasks.find(t=>String(t.id)===el.dataset.tid);if(t)ids.push(...tLeads(t),...tTeam(t));}const staff=ids.map(id=>data.find(e=>String(e.id)===String(id))).filter(Boolean);const visible=el.style.display;if(visible==='none'&&words.length)el.style.display='';const copy=el.cloneNode(true);copy.querySelectorAll('script,style,input,textarea,select,[hidden],[aria-hidden=true],.av').forEach(x=>x.remove());const t=tab===7?(el.innerText||''):(copy.textContent||'');const lo=tab===2&&el.classList.contains('ll-card')?leaves.find(l=>String(l.id)===el.dataset.id):null;const extra=lo?[t,lo.from,lo.to,lo.status,lo.type,nextWork(lo.to)]:[t];const ok=!words.length||(!staff.some(e=>!empSearchVisible(e))&&(staff.length?staff.some(e=>searchRow(e,words,extra)):searchRow(null,words,extra)));
    el.style.display=ok?'':'none';if(ok)shown++});
   $('#tqn').style.display=(words.length&&total&&!shown)?'block':'none';if(tab===1){const out=m.querySelector('.att-count b');if(out&&out.textContent!==String(shown))out.textContent=String(shown)}
  };
@@ -4674,6 +4737,73 @@ async function lcvSheet(l,mode,alreadyChecked=false){
 }
 
 /* ===== Leave redesign: Overview / List ===== */
+let llFilters=false;
+$('#main').addEventListener('click',ev=>{
+ if(tab!==2||lMode!=='list')return;
+ const t=ev.target.closest('[data-ll-filters],[data-ll-review]');if(!t)return;
+ if(t.hasAttribute('data-ll-filters')){
+  llFilters=!llFilters;$('#ll-filters').hidden=!llFilters;t.setAttribute('aria-expanded',String(llFilters));return;
+ }
+ const card=t.closest('.lreq');const leave=card&&leaves.find(l=>l.id===card.dataset.id);
+ if(leave)openLeaveCard(leave);
+});
+$('#main').addEventListener('submit',ev=>{
+ if(!ev.target.matches('[data-ll-search]'))return;
+ ev.preventDefault();const q=ev.target.querySelector('[data-lflt="q"]');if(q&&lov.q!==q.value.trim()){lov.q=q.value.trim();lshow=20;render()}
+});
+document.addEventListener('click',()=>{
+ if(tab!==2||lMode!=='list')return;
+ queueMicrotask(()=>document.querySelectorAll('[data-ll-menu]').forEach(b=>{
+  const pop=b.nextElementSibling;b.setAttribute('aria-expanded',String(!pop.hidden));
+  pop.classList.remove('ll-pop-up');if(pop.hidden)return;
+  const r=pop.getBoundingClientRect(),a=b.getBoundingClientRect(),main=$('#main').getBoundingClientRect(),nav=$('#nav').getBoundingClientRect();
+  const bottom=Math.min(innerHeight,main.bottom,nav.top>a.bottom?nav.top:innerHeight),top=Math.max(0,main.top);
+  if(r.bottom>bottom&&a.top-top>bottom-a.bottom)pop.classList.add('ll-pop-up');
+ }));
+});
+$('#main').addEventListener('keydown',ev=>{
+ if(ev.key!=='Escape'||tab!==2||lMode!=='list')return;
+ const menu=ev.target.closest('.ll-menu');const b=menu?.querySelector('[data-ll-menu]');
+ if(b&&!b.nextElementSibling.hidden){b.click();b.focus();ev.preventDefault()}
+});
+$('#main').addEventListener('input',ev=>{
+ const q=ev.target;if(tab!==2||lMode!=='list'||!q.matches('[data-ll-search] [data-lflt="q"]')||ev.isComposing)return;
+ const val=q.value.trim();if(val===lov.q)return;
+ lov.q=val;lshow=20;
+ const next=document.createElement('template');next.innerHTML=lvList('');
+ for(const sel of ['.ll-head-row p','.ll-quick','.ll-extra','.ll-records']){
+  const old=$('#main '+sel),fresh=next.content.querySelector(sel);if(old&&fresh)old.replaceWith(fresh);
+ }
+ if(typeof window.syncSearch==='function')window.syncSearch();
+});
+$('#main').addEventListener('compositionend',ev=>{
+ if(ev.target.matches('[data-ll-search] [data-lflt="q"]'))ev.target.dispatchEvent(new Event('input',{bubbles:true}));
+});
+const llShellIds=['ref','prn','shr','sch','bell','undo','stg','dmt','out'];
+const llShellLabels={ref:['Update data','تحديث البيانات'],prn:['Print','طباعة'],shr:['Share','مشاركة'],sch:['Search app','بحث في التطبيق'],bell:['Notifications','الإشعارات'],undo:['Undo','تراجع'],stg:['Settings','الإعدادات'],dmt:['Appearance','المظهر'],out:['Sign out','تسجيل الخروج']};
+const llIsMobile=()=>matchMedia('(max-width:699px)').matches;
+const llShellVisible=b=>!!(b&&!b.hidden&&b.style.display!=='none'&&getComputedStyle(b).display!=='none');
+function llSyncShell(){
+ const work=$('#main>.ll-work'),bar=document.querySelector('body>header .hbtns');if(!work||!bar)return;
+ const menu=work.querySelector('#ll-top-menu');if(!menu||!['ref','stg','out','updnew'].every(id=>bar.querySelector('#'+id)))return;
+ for(const button of work.querySelectorAll('[data-ll-shell]')){
+  const id=button.dataset.llShell,source=bar.querySelector('#'+id);
+  button.hidden=!llShellVisible(source);button.disabled=!!source?.disabled;
+  if(id==='bell'){const count=source?.querySelector('#bellN')?.textContent.trim()||'';const counter=button.querySelector('b');if(counter){if(counter.textContent!==count)counter.textContent=count;counter.hidden=!count}}
+ }
+ work.dataset.llShellReady='1';
+}
+{
+ const bar=document.querySelector('body>header .hbtns');
+ if(bar)new MutationObserver(llSyncShell).observe(bar,{subtree:true,attributes:true,attributeFilter:['style','hidden','disabled','class'],childList:true,characterData:true});
+ addEventListener('resize',llSyncShell);
+}
+$('#main').addEventListener('click',ev=>{
+ if(tab!==2||lMode!=='list'||!llIsMobile())return;
+ const b=ev.target.closest('[data-ll-shell]');if(!b||b.hidden||b.disabled)return;
+ const orig=document.getElementById(b.dataset.llShell);if(llShellVisible(orig)&&!orig.disabled)orig.click();
+});
+
 let lov={m:0,proj:'',team:'',title:'',q:''},lsT='all',lsTy='',lshow=20;
 const LVMON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const LVKL={pending:'Pending',overdue:'Overdue return',now:'On leave now',later:'Starting later',ended:'Ended',rejected:'Rejected'};
@@ -4694,15 +4824,19 @@ function lvListSet(){const [a,b]=lvPer(),K=lvKindMap();
  return {all:x,K}}
 function lvStatOk(l,k){return kAny(lsT,t=>lvStat1(t,k))}
 function lvStat1(lsT,k){return lsT==='all'||(lsT==='pending'&&k==='pending')||(lsT==='rejected'&&k==='rejected')||(lsT==='ended'&&k==='ended')||(lsT==='now'&&k==='now')||(lsT==='later'&&k==='later')||(lsT==='overdue'&&k==='overdue')||(lsT==='approved'&&(k==='overdue'||k==='now'||k==='later'))}
-function lvFilterBar(){
+function lvFilterBar(split=false){
  const em=data.filter(e=>!hidIds().has(e.id));
  const pr=new Set(),tm=new Set(),ti=new Set();em.forEach(e=>{lvAsg(e).forEach(a=>{if(a.d)pr.add(a.d);if(a.t)tm.add(a.t)});if(e.title)ti.add(e.title)});
  const sel=(k,lab,set)=>`<select data-lflt="${k}" aria-label="${lab}"><option value="">${lab}: all</option>${[...set].sort((x,y)=>x.localeCompare(y)).map(v=>`<option${lov[k]===v?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
+ if(split)return sel('proj','Project',pr)+sel('team','Team',tm)+sel('title','Title',ti);
  return `<div class="lvflt"><input type="search" data-lflt="q" placeholder="Search employee details" value="${esc(lov.q)}">${sel('proj','Project',pr)}${sel('team','Team',tm)}${sel('title','Title',ti)}</div>`}
-function lvPeriodBar(){
+function lvPeriodBar(split=false){
  const canNew=!!(P.edit||myEmp()),canXl=!!(P.edit||P.approve);
  const items=(P.owner?`<button type="button" data-limp="1">Import leave (Excel)</button>`:'')+(LFC&&LFC.owner&&lfCanUpload()&&P.owner?`<button type="button" data-lfb="1">Bulk attach signed forms</button>`:'')+(prmEntry()?`<button type="button" data-perm="1">Time permissions</button>`:'');
- return `<div class="lvtop"><div class="dnav" style="margin:0;flex:1;min-width:150px"><button data-ly="-1" aria-label="Previous year">\u2039</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">\u203a</button></div><select data-lmosel="1" aria-label="Month" class="lvmo"><option value="0"${lov.m===0?' selected':''}>Whole year</option>${LVMON.map((n,i)=>`<option value="${i+1}"${lov.m===i+1?' selected':''}>${n}</option>`).join('')}</select>${canNew?`<button type="button" class="ub pri" data-lnew="1">+ New leave</button>`:''}${canXl?`<button type="button" class="ub" data-lxl="1"${lvXlsxBusy?' disabled':''}>${lvXlsxBusy?'Exporting…':'Export leave report (Excel)'}</button>`:''}${items?`<div class="lvmenu"><button type="button" class="ub" data-lmenu="1">\u22EF More</button><div class="lvpop" hidden>${items}</div></div>`:''}</div>`}
+ const period=`<div class="dnav" style="margin:0;flex:1;min-width:150px"><button data-ly="-1" aria-label="Previous year">\u2039</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">\u203a</button></div><select data-lmosel="1" aria-label="Month" class="lvmo"><option value="0"${lov.m===0?' selected':''}>Whole year</option>${LVMON.map((n,i)=>`<option value="${i+1}"${lov.m===i+1?' selected':''}>${n}</option>`).join('')}</select>`;
+ const actions=`${canNew?`<button type="button" class="ub pri" data-lnew="1">+ New leave</button>`:''}${canXl?`<button type="button" class="ub" data-lxl="1"${lvXlsxBusy?' disabled':''}>${lvXlsxBusy?'Exporting…':'Export leave report (Excel)'}</button>`:''}`;
+ if(split)return {period,actions,items};
+ return `<div class="lvtop">${period}${actions}${items?`<div class="lvmenu"><button type="button" class="ub" data-lmenu="1">\u22EF More</button><div class="lvpop" hidden>${items}</div></div>`:''}</div>`}
 const LVCOL={annual:'#0f6b57',emergency:'#c2473e',sick:'#b9791c',unpaid:'#6f7a73'};
 function lvOverview(){
  const t=ymd(new Date()),sc=lvScope(),[a,b]=lvPer(),ap=sc.filter(l=>l.status==='Approved'),inP=ap.filter(l=>l.from<=b&&l.to>=a);
@@ -4721,49 +4855,73 @@ function lvOverview(){
  h+='<div class="foot">Counts approved leave in working days (Sat\u2013Thu). Each person is counted once in the people numbers. Tap a month to filter, tap a tile to open the list.</div>';
  $('#sub').textContent='Leave \u00b7 '+uniq(now)+' on leave now';
  return h}
-function lvCard(l,em,k){
+function llDate(v,year){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return esc(v||'');
+ const [y,m,d]=v.split('-').map(Number),date=new Date(Date.UTC(y,m-1,d));
+ return `<time datetime="${esc(v)}">${esc(new Intl.DateTimeFormat(L('en-US','ar-KW'),{month:'short',day:'numeric',...(year?{year:'numeric'}:{}),timeZone:'UTC'}).format(date))}</time>`;
+}
+function llMenu(id,label,icon,contents,cls=''){
+ return `<div class="lvmenu ll-menu"><button type="button" class="${cls}" data-lmenu="1" data-ll-menu aria-label="${esc(label)}" aria-controls="${id}" aria-expanded="false">${icon}</button><div class="lvpop" id="${id}" hidden>${contents}</div></div>`;
+}
+function lvCard(l,em,k,i){
  const e=em[l.emp]||{en:'Removed employee',no:''},n=leaveDays(l.from,l.to),id=esc(l.id);
  const st=P.edit?lcvState(l):null,run=!!(st&&!st.off&&st.run),retOpen=!!(P.approve&&st&&!st.off&&!st.run);
  const canF09=!!(P.owner&&l.type!=='sick'),canAp=!!(P.approve&&l.status!=='Approved'),canRj=!!(P.approve&&l.status!=='Rejected'),canEd=!!(P.edit&&l.status==='Approved');
  const mine=!P.edit&&l.status==='Pending'&&myEmp()&&myEmp().id===l.emp;
- const B=(cls,attrs,txt)=>`<button type="button" class="ub ${cls}" ${attrs}>${txt}</button>`;
- const I=(cls,attrs,txt)=>`<button type="button" class="${cls}" ${attrs}>${txt}</button>`;
- const f09=a=>a('', 'data-f09="'+id+'"','Print leave form (F-09)');
- let main='',menu='';
- if(canAp){main+=B('pri','data-act="approve"','Approve')}
- if(canRj&&l.status!=='Approved'){main+=B('dng','data-act="reject"','Reject')}
- if(retOpen){main+=B('pri'+(l.rt==='on_time'?' sel':''),'data-lcv="on" data-lid="'+id+'"','Returned on time')+B(l.rt==='late'?'sel':'','data-lcv="late" data-lid="'+id+'"','Returned late')}
- if(canF09){if(!main)main+=f09(B);else menu+=f09(I)}
- if(canEd)menu+=I('','data-act="edit"','Edit');
- if(st&&!st.off)menu+=I('','data-lcv="ext" data-lid="'+id+'"','Approved extension');
- if(retOpen&&P.owner&&!l.rt&&e.id&&overdueOf(e)?.l===l)menu+=I('','data-lcv="cancel" data-lid="'+id+'"','Cancel state');
- let danger='';
- if(canRj&&l.status==='Approved')danger+=I('d','data-act="reject"','Cancel leave');
- if(P.edit)danger+=I('d','data-act="del"','Delete');else if(mine)danger+=I('d','data-act="cancel"','Cancel request');
- if(danger)menu+=(menu?'<hr>':'')+danger;
- const fl=(LFC&&LFC.view)?(()=>{const c=lfOf(l.id).length;return B('','data-lf="1" data-lid="'+id+'"','\u{1F4CE} Signed form / files'+(c?' ('+c+')':''))})():'';
+ const btn=(cls,attrs,txt)=>`<button type="button" class="${cls}" ${attrs}>${txt}</button>`;
+ let actions='',more='',danger='';
+ if(canAp)more+=btn('','data-act="approve"','Approve');
+ if(canRj&&l.status!=='Approved')more+=btn('d','data-act="reject"','Reject');
+ if(retOpen){actions=llMenu('ll-ret-'+i,L('Record return','تسجيل العودة'),L('Record return','تسجيل العودة'),btn(l.rt==='on_time'?'sel':'','data-lcv="on" data-lid="'+id+'"','Returned on time')+btn(l.rt==='late'?'sel':'','data-lcv="late" data-lid="'+id+'"','Returned late'),'ll-primary'+(k==='overdue'?' ll-danger':''))}
+ else if(l.status==='Pending')actions=btn('ll-primary','data-ll-review',L('Review','مراجعة'));
+ if(canF09)more+=btn('','data-f09="'+id+'"','Print leave form (F-09)');
+ if(canEd)more+=btn('','data-act="edit"','Edit');
+ if(st&&!st.off)more+=btn('','data-lcv="ext" data-lid="'+id+'"','Approved extension');
+ const late=k==='overdue'&&e.id?overdueOf(e):null;
+ if(retOpen&&P.owner&&!l.rt&&late?.l===l)more+=btn('','data-lcv="cancel" data-lid="'+id+'"','Cancel state');
+ if(canRj&&l.status==='Approved')danger+=btn('d','data-act="reject"','Cancel leave');
+ if(P.edit)danger+=btn('d','data-act="del"','Delete');else if(mine)danger+=btn('d','data-act="cancel"','Cancel request');
+ if(danger)more+=(more?'<hr>':'')+danger;
+ if(more)more=btn('','data-ll-review',L('Leave details','تفاصيل الإجازة'))+more;
+ const fl=(LFC&&LFC.view)?(()=>{const c=lfOf(l.id).length;return btn('ll-file','aria-label="'+esc(L('Signed form / files','النموذج الموقّع / الملفات'))+'" data-lf="1" data-lid="'+id+'"','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 13 6-6a2 2 0 0 1 3 3l-8 8a3.6 3.6 0 0 1-5-5l9-9a5 5 0 0 1 7 7l-9 9"/></svg> '+L('Files','الملفات')+(c?' ('+c+')':''))})():'';
  const rec=l.rt==='on_time'?'Recorded: returned on time'+(l.rd?' on '+esc(l.rd):''):l.rt==='late'?'Recorded: returned late'+(l.rd?' on '+esc(l.rd):''):l.rt==='cancelled'?'Recorded: overdue state cancelled':'';
  const note=st?(st.off?esc(st.why):(run?esc(st.why):''))+(rec?(st.off||run?' ':'')+rec+'.':''):'';
- return `<div class="arow lreq" data-id="${id}"><div class="ahead">${avHtml(e)}
-   <div class="info"><b>${esc(NM(e))}</b><small>${TYPES[l.type]} \u00b7 ${l.from}${l.to!==l.from?' \u2192 '+l.to:''} \u00b7 ${n} day${n==1?'':'s'}${l.status==='Approved'?' \u00b7 returns '+nextWork(l.to):''}</small></div>
-   <span class="badge lvk lvk-${k}">${LVKL[k]}</span></div>
-   <div class="lvact">${main}${fl}${menu?`<span class="lvsp"></span><div class="lvmenu"><button type="button" class="ub" data-lmenu="1">\u22EF More</button><div class="lvpop" hidden>${menu}</div></div>`:''}</div>${note?`<div class="note" style="margin:8px 0 0;font-size:12px">${note}</div>`:''}</div>`}
-function lvList(){
- const {all,K}=lvListSet(),em=Object.fromEntries(data.map(e=>[e.id,e])),t=ymd(new Date());
+ const days=late?.l===l?(late.days===1?L('Return overdue by 1 day','العودة متأخرة يوماً واحداً'):L('Return overdue by '+late.days+' days','العودة متأخرة '+late.days+' أيام')):L(n+(n===1?' day':' days'),n+' يوم');
+ const same=l.from===l.to,cross=l.from.slice(0,4)!==l.to.slice(0,4);
+ const status=k==='now'?L('Approved','معتمدة'):LVKL[k];
+ return `<article class="arow lreq ll-card" data-id="${id}"><div class="ll-card-head"><div class="ll-person"><h3>${esc(TC(e.en||'?'))}</h3><div>${e.no?'#'+esc(e.no)+' · ':''}<span>${esc(TYPES[l.type]||l.type)}</span>${e.team?' · '+esc(TC(e.team)):''}</div></div><span class="ll-state ll-state-${k}">${status}</span></div>
+ <div class="ll-dates"><span class="ll-range">${llDate(l.from,same||cross)}${same?'':'<span aria-hidden="true" class="ll-arrow">→</span>'+llDate(l.to,true)}</span><span class="ll-day${late?' ll-late':''}">${days}</span></div>
+ ${l.status==='Approved'?`<div class="ll-expected">${L('Expected return','العودة المتوقعة')}: ${llDate(nextWork(l.to),true)}</div>`:''}
+ ${actions||fl||more?`<div class="ll-actions">${fl}<span class="ll-spacer"></span>${actions}${more?llMenu('ll-more-'+i,L('More leave actions','المزيد من إجراءات الإجازة'),'⋯',more,'ll-more'):''}</div>`:''}${note?`<div class="note ll-note">${note}</div>`:''}</article>`;
+}
+function lvList(tabsHtml){
+ const {all,K}=lvListSet(),em=Object.fromEntries(data.map(e=>[e.id,e]));
  const cnt={all:all.length,pending:0,approved:0,rejected:0,ended:0,now:0,later:0,overdue:0};all.forEach(l=>{const k=K(l);if(k==='pending')cnt.pending++;else if(k==='rejected')cnt.rejected++;else if(k==='ended')cnt.ended++;else{cnt.approved++;if(k==='now')cnt.now++;else if(k==='later')cnt.later++;else if(k==='overdue')cnt.overdue++}});
  const rows=all.filter(l=>lvStatOk(l,K(l)));
  const order=['pending','overdue','now','later','ended','rejected'],G={};order.forEach(k=>G[k]=[]);rows.forEach(l=>G[K(l)].push(l));
  order.forEach(k=>G[k].sort((x,y)=>k==='later'?x.from.localeCompare(y.from):y.from.localeCompare(x.from)));
- let h=lvPeriodBar()+lvFilterBar();
- h+=`<div class="chips">${[['all','All'],['pending','Pending'],['now','On leave now'],['later','Starting later'],['overdue','Overdue'],['approved','Approved'],['rejected','Rejected'],['ended','Ended']].map(x=>`<button data-lst="${x[0]}" class="${kHas(lsT,x[0])?'on':''}">${x[1]} \u00b7 ${cnt[x[0]]}</button>`).join('')}</div>`;
- h+=`<div class="chips">${[['','All types']].concat(Object.keys(TYPES).map(k=>[k,TYPES[k]])).map(x=>`<button data-lsty="${x[0]}" class="${lsTy===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
+ const q=[['all','All'],['pending','Pending'],['approved','Approved'],['overdue','Overdue']];
+ const extra=[['now','On leave now'],['later','Starting later'],['rejected','Rejected'],['ended','Ended']];
+ const statuses=lsT==='all'?[]:lsT.split(',').filter(Boolean);
+ const count=[lov.proj,lov.team,lov.title,lov.m,lsTy,lYear!==new Date().getFullYear()].filter(Boolean).length+statuses.filter(k=>extra.some(x=>x[0]===k)).length;
+ const statusBtn=([k,label])=>{const on=k==='all'?lsT==='all':kHas(lsT,k);return `<button type="button" data-lst="${k}" aria-pressed="${on}" class="ll-chip ll-chip-${k}${on?' on':''}"><span>${label}</span><b>${cnt[k]}</b></button>`};
+ const top=lvPeriodBar(true);
+ const hint=L('Search employee details','البحث في بيانات الموظف');
+ const more=top.actions+top.items;
+ const shell=llShellIds.map(id=>`<button type="button" class="ll-app-control" data-ll-shell="${id}" hidden>${L(...llShellLabels[id])}${id==='bell'?' <b hidden></b>':''}</button>`).join('');
+ let h=`<section class="ll-work"><div class="ll-head"><div class="ll-head-row"><div><h2>${L('Leave','الإجازات')}</h2><p>${L('<strong>'+cnt.pending+' pending</strong> · '+cnt.overdue+(cnt.overdue===1?' overdue return':' overdue returns'),'<strong>'+cnt.pending+' قيد الانتظار</strong> · '+cnt.overdue+' عودة متأخرة')}</p></div>${llMenu('ll-top-menu',L('More leave options','المزيد من خيارات الإجازة'),'⋯',more+(more?'<hr class="ll-app-control">':'')+shell,'ll-head-more'+(more?'':' ll-app-only'))}</div>
+ <form class="ll-search" data-ll-search role="search"><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><input type="search" data-lflt="q" aria-label="${hint}" placeholder="${L('Search name or employee no.','ابحث بالاسم أو رقم الموظف')}" value="${esc(lov.q)}"></label><button type="button" data-ll-filters aria-expanded="${!!llFilters}" aria-controls="ll-filters">${L('Filters','الفلاتر')}${count?` <b>${count}</b>`:''}</button></form><button type="button" class="ll-version" data-ll-shell="updnew" hidden>${L('New update available','يتوفر تحديث جديد')}</button></div>${tabsHtml}
+ <div class="ll-quick">${q.map(statusBtn).join('')}</div>
+ <p class="ll-hint"><strong>${L('In Filters:','في الفلاتر:')}</strong> ${L('On leave now, Starting later and all other statuses','في إجازة الآن، تبدأ لاحقاً، وباقي الحالات')}</p>
+ <section id="ll-filters" class="ll-filters" aria-label="${L('Leave filters','فلاتر الإجازات')}"${llFilters?'':' hidden'}><div id="ll-record-search"></div><div class="ll-period">${top.period}</div><div class="ll-selects">${lvFilterBar(true)}</div><div class="ll-extra">${extra.map(statusBtn).join('')}</div><div class="ll-types">${[['','All types']].concat(Object.keys(TYPES).map(k=>[k,TYPES[k]])).map(([v,label])=>`<button type="button" data-lsty="${v}" class="ll-chip" aria-pressed="${lsTy===v}">${label}</button>`).join('')}</div></section>
+ <div class="ll-records">`;
  let shown=0;
- order.forEach(k=>{if(!G[k].length||shown>=lshow)return;const part=G[k].slice(0,lshow-shown);shown+=part.length;
-  h+=`<div class="foot" style="text-align:left;margin:10px 2px 4px"><b>${LVKL[k]==='Ended'?'Ended':k==='pending'?'Pending approval':LVKL[k]} \u00b7 ${G[k].length}</b></div>`+part.map(l=>lvCard(l,em,k)).join('')});
+ order.forEach(k=>{if(!G[k].length||shown>=lshow)return;const part=G[k].slice(0,lshow-shown);part.forEach(l=>{h+=lvCard(l,em,k,++shown)})});
  if(!rows.length)h+='<div class="empty">Nothing matches these filters.'+(P.edit||myEmp()?' Tap + New leave to add one.':'')+'</div>';
- if(rows.length>shown)h+=`<button type="button" class="asgb" data-lmore="1" style="display:block;width:100%;margin:10px 0;padding:11px">Show more (${rows.length-shown} left)</button>`;
+ if(rows.length>shown)h+=`<button type="button" class="asgb" data-lmore="1">Show more (${rows.length-shown} left)</button>`;
  $('#sub').textContent='Leave list \u00b7 '+rows.length;
- return h}
+ return h+'</div></section>';
+}
 $('#main').addEventListener('click',e=>{
  if(tab!==2)return;const c=e.target.closest&&e.target.closest('[data-lmo],[data-lst],[data-lsty],[data-lmore],[data-lgo]');if(!c)return;
  const D=c.dataset;
@@ -4776,6 +4934,7 @@ $('#main').addEventListener('click',e=>{
 });
 $('#main').addEventListener('change',e=>{
  if(tab!==2)return;const el=e.target.closest&&e.target.closest('[data-lflt]');if(!el)return;
+ if(lMode==='list'&&el.dataset.lflt==='q'&&el.value.trim()===lov.q)return;
  lov[el.dataset.lflt]=el.value.trim();lshow=20;render();
 });
 document.addEventListener('change',e=>{const m=e.target.closest&&e.target.closest('[data-lmosel]');if(!m||tab!==2)return;lov.m=+m.value||0;lshow=20;render()});
@@ -4789,7 +4948,7 @@ function renderLeave(){
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
  let h=`<div class="seg"><button data-lm="overview" class="${lMode=='overview'?'on':''}">Overview</button><button data-lm="list" class="${(lMode=='list'||lMode=='requests'||lMode=='approved')?'on':''}">List</button><button data-lm="balance" class="${lMode=='balance'?'on':''}">Balances</button></div>`;
  if(lMode==='balance'&&lfCanUpload())h+=`<div class="row lrow" style="margin-top:6px"><button type="button" data-lfb="1">\u{1F4CE} Bulk attach signed forms</button></div>`;
- if(lMode==='overview'||lMode==='list'){h+=lMode==='overview'?lvOverview():lvList();$('#main').innerHTML=h;return}
+ if(lMode==='overview'||lMode==='list'){$('#main').innerHTML=lMode==='overview'?h+lvOverview():lvList(h);if(lMode==='list'){const search=$('#tqwrap');if(search)$('#ll-record-search').append(search);llSyncShell()}return}
  if(lMode==='requests'||lMode==='approved'){
   const list=lvFiltered();
   $('#sub').textContent=lMode==='approved'?'Approved leaves \u00b7 '+list.length:'Leave \u00b7 '+leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length+' pending';
