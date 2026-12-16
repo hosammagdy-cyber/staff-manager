@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="11">
+<meta name="hrmgr-release" content="12">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -1753,16 +1753,39 @@ function askExt(emp,l,done){
   if(leaves.some(x=>x!==l&&x.emp===emp.id&&x.status!=='Rejected'&&x.from<=v&&x.to>=nf))return E('This overlaps another leave.');
   w.remove();done(v,nf)};
 }
-function extendLeave(emp,l){
- askExt(emp,l,(v,nf)=>{
-  if(P.approve){const o=l.to;l.to=v;logAct('edit','leave',NM(emp)+' \u00b7 '+TYPES[l.type],'extended '+o+' \u2192 '+v+', returns '+nextWork(v));saveLeaves();toast(NM(emp)+': leave extended, returns '+nextWork(v))}
-  else{leaves.unshift({id:'l'+Date.now(),emp:emp.id,type:l.type,from:nf,to:v,status:'Pending'});logAct('add','leave',NM(emp)+' \u00b7 '+TYPES[l.type],nf+' \u2192 '+v+' \u00b7 extension request');saveLeaves();toast('Extension request sent for approval.')}
-  render();if(profId===emp.id)openProf(emp.id);updBell()})
+// All approved leave closures and extensions use the same isolated transaction. No optimistic writes.
+const lvaItem=(l,mode,other={})=>({id:l.id,mode,prior_from:l.from,prior_to:l.to,prior_return:l.rt||'',prior_return_date:l.rd||'',prior_return_note:l.rn||'',...other});
+let lvaBusy=false;
+async function lvaAllowed(l,mode){
+ const who=session?.user?.id;
+ if(!who||!l||!P.edit||!leaves.includes(l)||(!P.owner&&hidIds().has(l.emp)))return false;
+ try{const r=mode==='ext'?await sb.rpc('can_hr_read'):await sb.rpc('can_approve_for',{eid:l.emp});return !!(r&&!r.error&&r.data===true&&session?.user?.id===who&&P.edit&&leaves.includes(l))}catch(_){return false}
 }
-async function markBack(emp){
- if(!(await UIC('Mark '+NM(emp)+' as returned (status Active)?')))return;
- emp.status='Active';logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status On leave \u2192 Active (returned)');save();render();if(profId===emp.id)openProf(emp.id);toast(NM(emp)+': Active')
+async function lvaCommit(items,button){
+ const who=session?.user?.id;
+ if(!who||!P.edit||!items.length||lvaBusy)return false;
+ lvaBusy=true;if(button?.isConnected)button.disabled=true;
+ try{
+  const signed=items.some(x=>x.mode!=='cancelled');
+  if(signed&&!(await UIC(L('Confirm that the Direct Manager signed the form covering these dates.','أكد أن المدير المباشر وقّع النموذج الذي يغطي هذه التواريخ.'))))return false;
+  if(session?.user?.id!==who||!P.edit)return false;
+  const r=await sb.rpc('hrmgr_leave_commit',{p_items:items,p_signed:signed});
+  if(r?.error||!Array.isArray(r?.data)||r.data.length!==items.length){const reason=r?.error?.code==='P5101'?L('This extension changes employee status as well. The Owner needs to save both together.','هذا التمديد يغيّر حالة الموظف أيضاً. على المالك حفظ التمديد والحالة معاً.'):r?.error?.code==='40001'?L('This leave changed. Reopen it and try again.','تغيّرت الإجازة. افتحها من جديد وحاول مرة أخرى.'):L('The leave change was not confirmed. Refresh before trying again.','لم يتم تأكيد تعديل الإجازة. حدّث الصفحة قبل المحاولة مرة أخرى.');alert(reason);return false}
+  if(session?.user?.id!==who)return true;
+  await Promise.allSettled([pullTable('leaves'),pullTable('employees')]);render();updBell();
+  toast(L('Leave saved.','تم حفظ الإجازة.'));return true;
+ }catch(_){if(session?.user?.id===who)alert(L('The leave change was not confirmed. Refresh before trying again.','لم يتم تأكيد تعديل الإجازة. حدّث الصفحة قبل المحاولة مرة أخرى.'));return false}
+ finally{lvaBusy=false;if(button?.isConnected)button.disabled=false}
 }
+async function extendLeave(emp,l){
+ if(P.owner&&await lvaAllowed(l,'ext')){void lcvSheet(l,'ext',true);return}
+ // Preserve the existing non-approver request path. Do not mislabel it as an approved extension.
+ if(!P.edit||P.approve||!l||!leaves.includes(l))return;
+ const who=session?.user?.id,prior=l.to;if(!who)return;
+ askExt(emp,l,(v,nf)=>{if(session?.user?.id!==who||!P.edit||P.approve||l.to!==prior||!leaves.includes(l))return;
+  leaves.unshift({id:'l'+Date.now(),emp:emp.id,type:l.type,from:nf,to:v,status:'Pending'});logAct('add','leave',NM(emp)+' · '+TYPES[l.type],nf+' → '+v+' · extension request');saveLeaves();render();if(profId===emp.id)openProf(emp.id);updBell();toast('Extension request sent for approval.');});
+}
+async function markBack(emp){const od=overdueOf(emp);if(od)await lcvSheet(od.l,'late');}
 function recordLeave(o){
  const emp=data.find(x=>x.id===o.emp);if(!emp)return;
  leaves.unshift({id:'l'+Date.now(),emp:o.emp,type:o.type,from:o.from,to:o.to,status:'Approved'});
@@ -4244,25 +4267,7 @@ const entitle=(id,t)=>{if(t==='emergency')t='annual';const v=bal.emp[id]&&bal.em
 const usedDays=(id,t,st,y)=>leaves.filter(l=>l.emp===id&&(l.type===t||(t==='annual'&&l.type==='emergency')||(t==='emergency'&&l.type==='annual'))&&l.status===st).reduce((s,l)=>s+leaveDays(l.from,l.to,y),0);
 
 /* standalone card for one leave request: details, same-title coverage and a timeline of overlapping leaves; approve/reject run the normal buttons */
-function extendLeaveCard(l){
- if(!P.edit)return;
- const e=data.find(x=>x.id===l.emp);if(!e)return;
- const nx=(()=>{const d=toDate(l.to);d.setDate(d.getDate()+1);return ymd(d)})();
- const w=document.createElement('div');w.className='sheet show';w.id='extsheet';
- w.innerHTML=`<div class="lc"><h3 style="margin:0 0 6px">Extend leave</h3><div class="stat">${esc(NM(e))} \u00b7 ${TYPES[l.type]||''} \u00b7 ends ${esc(l.to)}. The extension is added as a second approved leave from ${nx}.</div><label>New last day of leave</label><input type="date" id="extto" min="${nx}" value="${nx}"><label>Reason (saved in the activity log)</label><input type="text" id="extwhy" maxlength="120" placeholder="e.g. flight cancelled, approved by manager"><div class="row lrow" style="margin-top:12px"><button class="save" id="extok" type="button">Extend</button><button type="button" id="extno">Cancel</button></div></div>`;
- document.body.appendChild(w);
- w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
- w.querySelector('#extno').onclick=()=>w.remove();
- w.querySelector('#extok').onclick=async ()=>{
-  const nt=w.querySelector('#extto').value,why=w.querySelector('#extwhy').value.trim();
-  if(!nt||nt<nx){alert('Pick a date after '+l.to+'.');return}
-  const clash=leaves.filter(x=>x!==l&&x.emp===l.emp&&x.status!=='Rejected'&&x.from<=nt&&x.to>=nx);
-  if(clash.length&&!(await UIC('This overlaps another leave of this employee ('+clash[0].from+' to '+clash[0].to+'). Add it anyway?')))return;
-  leaves.unshift({id:'l'+Date.now(),emp:l.emp,type:l.type,from:nx,to:nt,status:'Approved'});
-  logAct('add','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||'')+' extension',nx+' \u2192 '+nt+' \u00b7 extension of leave ending '+l.to+(why?' \u00b7 Reason: '+why:''));
-  saveLeaves();leaveStatusSync();w.remove();toast(NM(e)+': leave extended to '+nt);render();
- };
-}
+function extendLeaveCard(l){if(P.owner||me?.can_hr)void lcvSheet(l,'ext');}
 
 function openLeaveEdit(l){
  const e=data.find(x=>x.id===l.emp)||{en:'Removed employee',no:''},old=document.getElementById('lded');if(old)old.remove();
@@ -4622,15 +4627,10 @@ function lcvHtml(l){
  const dis=st.run?' disabled':'';
  return`<div class="dvbtns"><button type="button" class="${l.rt==='on_time'?'oka':''}" data-lcv="on" data-lid="${id}"${dis}>Returned on time</button><button type="button" class="${l.rt==='late'?'noa':''}" data-lcv="late" data-lid="${id}"${dis}>Returned late</button></div><div class="dvbtns">${P.owner&&!l.rt&&data.some(e=>e.id===l.emp&&overdueOf(e)?.l===l)?`<button type="button" data-lcv="cancel" data-lid="${id}"${dis}>Cancel state</button>`:''}<button type="button" data-lcv="ext" data-lid="${id}">Approved extension</button></div>${st.run?`<div class="note" style="margin:8px 0 0;font-size:12px">${esc(st.why)}</div>`:''}${rec?`<div class="note" style="margin:8px 0 0;font-size:12px">${rec}.</div>`:''}`;
 }
-function lcvBack(l,e,type,d,note){
- const t0=ymd(new Date()),late=type==='late',canc=type==='cancelled';
- l.rt=type;l.rd=d||'';l.rn=note||'';l.rb=dvWho();
- if(e.status==='On leave'&&!leaves.some(x=>x!==l&&x.emp===e.id&&x.status==='Approved'&&x.from<=t0&&t0<=x.to)){const was=e.status;e.status='Active';logAct('edit','employee',(e.en||'')+' ('+(e.no||'')+')','status '+was+' \u2192 Active ('+(canc?'state cancelled':'returned '+(late?'late':'on time')+' '+d)+')');save()}
- logAct('edit','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||l.type),(canc?'overdue state cancelled, status Active':'returned '+(late?'late':'on time')+' on '+d)+(note?' \u00b7 Reason: '+note:''));
- saveLeaves();render();updBell();if(profId===e.id)openProf(e.id);toast(NM(e)+': Active')
-}
-function lcvSheet(l,mode){
+async function lcvBack(l,e,type,d,note,button){return lvaCommit([lvaItem(l,type,{date:d||null,note})],button)}
+async function lcvSheet(l,mode,alreadyChecked=false){
  const e=data.find(x=>x.id===l.emp);if(!e||!P.edit)return;
+ if(!alreadyChecked&&!(await lvaAllowed(l,mode))){toast(L('This leave needs an authorized approver.','تحتاج هذه الإجازة إلى معتمد مخوّل.'));return;}
  const st=lcvState(l);if(!st||st.off)return;
  const t0=ymd(new Date()),ret=nextWork(l.to);
  if(mode!=='ext'&&st.run)return;
@@ -4648,7 +4648,7 @@ function lcvSheet(l,mode){
  const old=document.getElementById('lcvsheet');if(old)old.remove();
  const w=document.createElement('div');w.className='sheet show';w.id='lcvsheet';
  w.innerHTML=late?`<div class="lc"><h3 style="margin:0 0 6px">Returned late</h3><div class="stat">${esc(NM(e))} \u00b7 ${esc(TYPES[l.type]||'')} ${esc(l.from)} \u2192 ${esc(l.to)} \u00b7 due back ${esc(ret)}</div><label>Actual return date (after ${esc(ret)})</label><input type="date" id="lcvd" value="${esc(t0>ret?t0:nextWork(ret))}"><label>Reason for the delay (optional)</label><textarea id="lcvn" rows="3" placeholder="Why was the return late?"></textarea><div id="lcve" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="lcvx">Back</button><button type="button" class="save" id="lcvok">Save</button></div></div>`
- :`<div class="lc"><h3 style="margin:0 0 6px">Approved extension</h3><div class="stat">${esc(NM(e))} \u00b7 ${esc(TYPES[l.type]||'')} ${esc(l.from)} \u2192 ${esc(l.to)}. The leave end date and the return date are updated to the approved range.</div><label>From date</label><input type="date" id="lcvf" value="${esc(nx)}" min="${esc(l.from)}"><label>To date (new last day of leave)</label><input type="date" id="lcvt" value="${esc(nx)}"><label>Reason (optional)</label><input type="text" id="lcvn" maxlength="120" placeholder="e.g. flight cancelled, approved by manager"><div id="lcve" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="lcvx">Back</button><button type="button" class="save" id="lcvok">Save</button></div></div>`;
+ :`<div class="lc"><h3 style="margin:0 0 6px">Approved extension</h3><div class="stat">${esc(NM(e))} \u00b7 ${esc(TYPES[l.type]||'')} ${esc(l.from)} \u2192 ${esc(l.to)}. The leave end date and the return date are updated to the approved range.</div><label>From date</label><input type="date" id="lcvf" value="${esc(nx)}" min="${esc(l.from)}"><label>To date (new last day of leave)</label><input type="date" id="lcvt" value="${esc(nx)}"><label>Reason (required)</label><input type="text" id="lcvn" maxlength="120" required placeholder="e.g. flight cancelled, approved by manager"><div id="lcve" style="color:#d64545;font-size:13px;min-height:18px;margin-top:6px"></div><div class="row lrow" style="margin-top:6px"><button type="button" id="lcvx">Back</button><button type="button" class="save" id="lcvok">Save</button></div></div>`;
  document.body.appendChild(w);
  w.addEventListener('click',ev=>{if(ev.target===w)w.remove()});
  w.querySelector('#lcvx').onclick=()=>w.remove();
@@ -4658,7 +4658,7 @@ function lcvSheet(l,mode){
    if(!ok(d))return E('Pick the actual return date.');
    if(d>t0)return E('The return date cannot be in the future.');
    if(d<=ret)return E('Late means after '+ret+'. Use Returned on time.');
-   w.remove();lcvBack(l,e,'late',d,note);return}
+   if(await lcvBack(l,e,'late',d,note,w.querySelector('#lcvok')))w.remove();return}
   const f=w.querySelector('#lcvf').value,to=w.querySelector('#lcvt').value;
   if(!ok(f)||!ok(to))return E('Choose both dates.');
   if(to<f)return E('The to date cannot be before the from date.');
@@ -4666,10 +4666,10 @@ function lcvSheet(l,mode){
   if(f<l.from)return E('The from date cannot be before the leave start ('+l.from+').');
   const contiguous=f<=nx;
   const clash=leaves.filter(x=>x!==l&&x.emp===l.emp&&x.status!=='Rejected'&&x.from<=to&&x.to>=(contiguous?nx:f));
+  if(!note)return E(L('An extension reason is required.','سبب تمديد الإجازة مطلوب.'));
+  const item=lvaItem(l,'extend',{from:f,to,note,overlap_confirmed:clash.length>0});
   if(clash.length&&!(await UIC('This overlaps another leave of this employee ('+clash[0].from+' to '+clash[0].to+'). Save anyway?')))return;
-  if(contiguous){const o=l.to;l.to=to;l.rt='';l.rd='';l.rn='';l.rb='';logAct('edit','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||''),'extended '+o+' \u2192 '+to+', returns '+nextWork(to)+(f!==nx?' (range '+f+' to '+to+')':'')+(note?' \u00b7 Reason: '+note:''))}
-  else{leaves.unshift({id:'l'+Date.now(),emp:l.emp,type:l.type,from:f,to:to,status:'Approved'});logAct('add','leave',NM(e)+' \u00b7 '+(TYPES[l.type]||'')+' extension',f+' \u2192 '+to+' \u00b7 extension of leave ending '+l.to+(note?' \u00b7 Reason: '+note:''))}
-  saveLeaves();leaveStatusSync();w.remove();toast(NM(e)+': leave extended to '+to+', returns '+nextWork(to));render();updBell();
+  if(await lvaCommit([item],w.querySelector('#lcvok')))w.remove();
  };
 }
 
@@ -4723,7 +4723,7 @@ function lvOverview(){
  return h}
 function lvCard(l,em,k){
  const e=em[l.emp]||{en:'Removed employee',no:''},n=leaveDays(l.from,l.to),id=esc(l.id);
- const st=P.edit?lcvState(l):null,run=!!(st&&!st.off&&st.run),retOpen=!!(st&&!st.off&&!st.run);
+ const st=P.edit?lcvState(l):null,run=!!(st&&!st.off&&st.run),retOpen=!!(P.approve&&st&&!st.off&&!st.run);
  const canF09=!!(P.owner&&l.type!=='sick'),canAp=!!(P.approve&&l.status!=='Approved'),canRj=!!(P.approve&&l.status!=='Rejected'),canEd=!!(P.edit&&l.status==='Approved');
  const mine=!P.edit&&l.status==='Pending'&&myEmp()&&myEmp().id===l.emp;
  const B=(cls,attrs,txt)=>`<button type="button" class="ub ${cls}" ${attrs}>${txt}</button>`;
@@ -4871,12 +4871,7 @@ $('#lf').onsubmit=async ev=>{
 /* ===== Due back from leave ===== */
 const dvSt={};let dvSel=new Set(),dvF='all';
 const dvWho=()=>(me&&me.email)||(session&&session.user&&session.user.email)||'';
-function dvApply(emp,l,type,date,note){
- l.rt=type;l.rd=date;l.rn=note||'';l.rb=dvWho();
- if(type==='on_time'||type==='late'){const was=emp.status;emp.status='Active';logAct('edit','employee',(emp.en||'')+' ('+(emp.no||'')+')','status '+was+' \u2192 Active (returned '+(type==='late'?'late':'on time')+' '+date+')');save()}
- logAct('edit','leave',NM(emp)+' \u00b7 '+(TYPES[l.type]||l.type),(type==='cancelled'?'overdue state cancelled':'returned '+(type==='late'?'late':'on time')+' on '+date)+(note?' \u00b7 '+note:''));
- saveLeaves();
-}
+async function dvApply(emp,l,type,date,note){return lcvBack(l,emp,type,date,note)}
 const fmtDMY=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return String(d||'');return m[3]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+m[1]};
 const eosList=list=>list.filter(x=>String(x.e.no||'').trim()!=='1424');
 function eosMailMgmt(list0){const list=eosList(list0),pl=list.length>1,td=fmtDMY(ymd(new Date()));
@@ -4908,7 +4903,7 @@ function dueHtml(){
   else if(st.m==='cancel'){panel=`<div class="dvp"><label>Cancel the overdue state. Note (required)<textarea data-dvn="${esc(id)}" placeholder="Reason">${esc(st.n||'')}</textarea></label><div class="dvbtns"><button type="button" data-dv="x" data-id="${esc(id)}">Back</button><button type="button" class="pri" data-dv="save" data-id="${esc(id)}">Cancel the state</button></div>${st.err?`<div class="dverr">${esc(st.err)}</div>`:''}</div>`}
   return `<div class="dvc gw-return-card${isRed?' dvred':''}"><div class="dvtop">${due?`<input type="checkbox" class="dvchk" data-dvs="${esc(id)}" ${dvSel.has(id)?'checked':''}>`:''}<div style="min-width:0"><div class="nm"><span data-pe="${esc(id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(TC(x.e.en||'?'))}</span> <span style="font-weight:400;color:var(--mute)">(${esc(x.e.no||'')})</span></div><div class="sm">Leave ${o.l.from} \u2192 ${o.l.to} \u00b7 due back ${o.ret}</div></div>${badge}</div>
   <div class="dvbtns"><button type="button" class="${st.m==='on'?'oka':''}" data-dv="on" data-id="${esc(id)}">Returned on time</button><button type="button" class="${st.m==='late'?'noa':''}" data-dv="late" data-id="${esc(id)}">Returned late</button></div>
-  ${true?`<div class="dvbtns">${P.owner&&o.days>0?`<button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button>`:''}<button type="button" data-dv="ext" data-id="${esc(id)}">Approved extension</button></div>`:''}${panel}</div>`}).join('');
+  ${true?`<div class="dvbtns">${P.owner&&o.days>0?`<button type="button" data-dv="cancel" data-id="${esc(id)}">Cancel state</button>`:''}<button type="button" data-dv="ext" data-id="${esc(id)}">${P.owner?'Approved extension':'Request extension'}</button></div>`:''}${panel}</div>`}).join('');
  return h+'<div style="height:24px"></div>';
 }
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dvd){(dvSt[t.dataset.dvd]=dvSt[t.dataset.dvd]||{}).d=t.value}if(t.dataset.dvn){(dvSt[t.dataset.dvn]=dvSt[t.dataset.dvn]||{}).n=t.value}});
@@ -4925,15 +4920,15 @@ $('#main').addEventListener('click',async e=>{
  if(k==='all'){const b=dueList().filter(y=>y.o.days===0).map(y=>y.e.id);if(o.checked)b.forEach(i=>dvSel.add(i));else b.forEach(i=>dvSel.delete(i));render();return}
  if(k==='bulk'){if(!P.edit)return;const L=dueList().filter(y=>y.o.days===0&&dvSel.has(y.e.id));if(!L.length)return;
   if(!(await UIC('Confirm '+L.length+' employee'+(L.length>1?'s':'')+' as returned on time (status Active)?')))return;
-  L.forEach(y=>dvApply(y.e,y.o.l,'on_time',y.o.ret,''));dvSel.clear();render();updBell();toast(L.length+' confirmed: returned on time');return}
+  if(await lvaCommit(L.map(y=>lvaItem(y.o.l,'on_time',{date:y.o.ret,note:''})),o)){dvSel.clear();render();updBell();}return}
  if(!x)return;
  if(k==='cancel'&&(!P.owner||x.o.days<=0))return;
- if(k==='on'||k==='late'||k==='cancel'){dvSt[id]={m:k==='on'?'on':k,d:'',n:''};render();return}
+ if(k==='on'||k==='late'||k==='cancel'){if(!await lvaAllowed(x.o.l)){toast(L('This leave needs an authorized approver.','تحتاج هذه الإجازة إلى معتمد مخوّل.'));return}dvSt[id]={m:k==='on'?'on':k,d:'',n:''};render();return}
  if(k==='x'){delete dvSt[id];render();return}
  if(k==='ext'){extendLeave(x.e,x.o.l);return}
  if(k==='save'){if(!P.edit)return;const st=dvSt[id]||{},t0=ymd(new Date());
   const note=(st.n||'').trim();
-  if(st.m==='cancel'){if(!P.owner||x.o.days<=0)return;if(!note){st.err='A note is required.';render();return}dvApply(x.e,x.o.l,'cancelled','',note);delete dvSt[id];render();updBell();toast(NM(x.e)+': state cancelled');return}
+  if(st.m==='cancel'){if(!P.owner||x.o.days<=0)return;if(!note){st.err='A note is required.';render();return}if(await dvApply(x.e,x.o.l,'cancelled','',note)){delete dvSt[id];render();updBell();}return}
   const d=st.d||(st.m==='late'?t0:(t0<x.o.ret?t0:x.o.ret));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){st.err='Pick a return date.';render();return}
   if(d>t0){st.err='The return date cannot be in the future.';render();return}
@@ -4941,7 +4936,7 @@ $('#main').addEventListener('click',async e=>{
   if(st.m==='on'&&d>x.o.ret){st.err='On time means on or before '+x.o.ret+'. Use Returned late.';render();return}
   if(st.m==='late'&&d<=x.o.ret){st.err='Late means after '+x.o.ret+'. Use Returned on time.';render();return}
   if(st.m==='late'&&!note){st.err='A reason for the delay is required.';render();return}
-  dvApply(x.e,x.o.l,st.m==='late'?'late':'on_time',d,note);delete dvSt[id];dvSel.delete(id);render();updBell();toast(NM(x.e)+': returned '+(st.m==='late'?'late':'on time'));return}
+  if(await dvApply(x.e,x.o.l,st.m==='late'?'late':'on_time',d,note)){delete dvSt[id];dvSel.delete(id);render();updBell();}return}
 },true);
 
 $('#main').addEventListener('click',async e=>{
