@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="14">
+<meta name="hrmgr-release" content="15">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -7692,11 +7692,13 @@ function stgOpen(){
  +'<div class="stgh"><button type="button" data-s="close">‹ Back</button><b>Settings</b><span style="width:64px"></span></div>'
  +sec('Appearance',row('lang','Language','English or Arabic. Saved on this device.','Change')+row('theme','Theme','Day, Night and other colour themes. Saved on this device.','Change'))
  +sec('Account',row('chpw','Change my password','','Change')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
- +(hrRolePreviewAllowed()?sec('Preview \u00b7 owner only',row('role-preview','View as Role','Read-only simulation with sample data.','Open')):'')
+ +(hrRolePreviewAllowed()?sec('Preview \u00b7 owner only','<span id="stg-review-slot"></span>'+row('role-preview','View as Role (demo)','Read-only simulation with sample data.','Open')):'')
  +(P.owner?sec('Data \u00b7 owner only',row('exp','Backup: Export data','All data in one Excel file','Export')+row('imp','Backup: Import data','Replaces current data. A full backup is downloaded first.','Import')+row('bph','Bulk photo upload','ZIP or images named by employee number','Open')):'')
  +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+row('ap','Import / Export','Smart import for leave, appraisal and overtime files, owner only','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
  +'<input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">';
  document.body.appendChild(o);
+ const reviewSlot=o.querySelector('#stg-review-slot');
+ if(reviewSlot)void hrEffectiveMount(reviewSlot,()=>row('role-effective','View as Role','Read-only Employees access review.','Open'));
  (async()=>{try{if(await bioAvail()){const s=document.getElementById('stgbio');if(s)s.outerHTML=row('bio','Face ID / fingerprint unlock','This phone only','').replace('<i> \u203a</i>','<i>'+(hb()?'On':'Set up')+' \u203a</i>')}}catch(e){}})();
  const go=t=>{o.remove();tab=t;resOnly=false;render();stgBack()};
  o.addEventListener('change',e=>{if(e.target.id==='stgimp'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';o.remove();importData(f)}});
@@ -7707,6 +7709,7 @@ function stgOpen(){
   if(k==='chpw'){stgPw();return}
   if(k==='reqpw'){if(!session){return}if(!(await UIC('Send a password reset request to the owner?')))return;const u=session.user||{},em=myEmp&&myEmp();let ok=false;try{const rr=await sb.rpc('request_pw_reset');if(rr&&rr.error){alert('Could not send the request: '+rr.error.message)}else ok=true}catch(x){alert('Could not send the request.')}if(ok)toast('Request sent to the owner');return}
   if(k==='bio'){if(hb()){toast('Unlock is on for this phone');return}try{await bioEnable(session);toast('Biometric unlock is on for this phone');o.remove()}catch(x){toast('Could not turn it on')}return}
+  if(k==='role-effective'){void hrEffectiveOpen(b);return}
   if(k==='role-preview'){hrRolePreviewOpen(b);return}
   if(k==='exp'){if(!P.owner)return;exportData();return}
   if(k==='imp'){if(!P.owner)return;const f=document.getElementById('stgimp');if(f)f.click();return}
@@ -10628,6 +10631,41 @@ const before=render;render=function(){const result=before.apply(this,arguments);
 </script>
 
 <script>
+
+/* Owner-side read-only review. All reviewed rows come from a subject-scoped server result. */
+const hrEffectiveAllowed=()=>hrRolePreviewAllowed();
+async function hrEffectiveMount(slot,row){
+ if(!hrEffectiveAllowed())return;
+ const owner=session?.user?.id;if(!owner)return;
+ try{const r=await sb.rpc('hrmgr_employee_review_available');
+ if(!r.error&&r.data===true&&slot.isConnected&&session?.user?.id===owner&&hrEffectiveAllowed())slot.outerHTML=row();
+ }catch(_){}
+}
+async function hrEffectiveOpen(from){
+ if(!hrEffectiveAllowed()||!from?.isConnected||document.getElementById('hrev'))return;
+ const owner=session.user.id,d=document.createElement('dialog');d.id='hrev';d.setAttribute('aria-label','View as Role');
+ d.innerHTML=`<style>#hrev{width:min(460px,calc(100% - 16px));max-height:94dvh;overflow:auto;border:0;border-radius:13px;padding:0;background:#f3f6fa;color:#122940}#hrev::backdrop{background:#081524a1}#hrev header{display:block;background:#101f36;color:#fff;padding:14px;border-bottom:3px solid #d7b870;position:static}#hrev h2{margin:12px 0 2px;font-size:24px}#hrev h3{margin:0 0 6px}#hrev main{padding:13px}#hrev section,#hrev p.note{background:#fff;border:1px solid #dce3ec;border-radius:11px;margin:9px 0;padding:11px}#hrev p.note{background:#fff7e2;border-color:#dfc17e}#hrev button,#hrev select{font-size:14px;min-height:42px;border:1px solid #9eacc0;border-radius:8px;background:#fff;color:#193553;padding:8px}#hrev select{margin:5px 0;width:100%}#hrev button{cursor:pointer}#hrev [data-employee]{margin-top:6px;display:block;width:100%;text-align:left}#hrev [data-employee][aria-current=true]{border-color:#40898a;color:#146664;font-weight:650}#hrev [role=status]{font-size:13px;color:#354e65}#hrev [data-detail] p{margin:6px 0}#hrev small{color:#50637b}</style><header><button type="button" data-back>‹ Back to Settings</button><h2>View as Role</h2><span>Employees · Owner-only review</span></header><main><p class="note"><b>Read only</b><br>You stay signed in as Owner. Only the selected account’s permitted Employees details can appear.</p><section><label>Account to review<select aria-label="Account to review"></select></label><small data-scope></small></section><p role="status" aria-live="polite"></p><section data-rows hidden></section><section data-detail hidden></section><small>Payroll, files and exports are not included.</small></main>`;
+ document.body.append(d);d.showModal();d.querySelector('[data-back]').onclick=()=>d.close();let seq=0;
+ const $=s=>d.querySelector(s),select=$('select'),rows=$('[data-rows]'),detail=$('[data-detail]'),scope=$('[data-scope]'),status=$('[role=status]');
+ const live=()=>d.open&&hrEffectiveAllowed()&&session?.user?.id===owner;
+ const clean=()=>{rows.replaceChildren();rows.hidden=true;detail.replaceChildren();detail.hidden=true;scope.textContent=''};
+ d.addEventListener('close',()=>{seq++;clean();d.remove();if(from?.isConnected)from.focus()});
+ const guard=setInterval(()=>{if(!live()){clearInterval(guard);if(d.open)d.close()}},200);
+ const el=(p,k,v)=>{const n=document.createElement(k);n.textContent=v;p.append(n);return n};
+ const option=(value,label)=>el(select,'option',label).value=value;option('','Select one account');
+ select.onchange=async()=>{
+  const id=select.value,n=++seq;clean();status.textContent=id?'Checking current access…':'';if(!id)return;
+  try{const resp=await sb.rpc('hrmgr_employee_review_v2',{p_subject:id});if(!live()||n!==seq)return;const v=resp.data;if(resp.error||v?.subject!==id||!Array.isArray(v.employees)){status.textContent='Could not verify this account’s current access.';return}
+   scope.textContent=[v.role,v.active?'': 'Restricted account',...(v.scope||[])].filter(Boolean).join(' · ');status.textContent=`${v.employees.length} visible employee${v.employees.length===1?'':'s'}`;rows.hidden=false;el(rows,'h3','Employees');
+   if(!v.employees.length){el(rows,'p','No employee rows are visible to this account.');return}
+   const show=(e,b)=>{if(!live()||n!==seq)return;for(const k of rows.querySelectorAll('[data-employee]'))k.setAttribute('aria-current',k===b?'true':'false');detail.hidden=false;detail.replaceChildren();el(detail,'h3',`${e.en} · ${e.no}`);el(detail,'p',`Job title: ${e.title}`);el(detail,'p',`Project: ${e.dept}`);el(detail,'small','Changes from this view: disabled.');};
+   for(const e of v.employees){const b=el(rows,'button',`${e.en} · ${e.no}`);b.type='button';b.dataset.employee='';b.onclick=()=>show(e,b);}
+   rows.querySelector('button')?.click();
+  }catch(_){if(live()&&n===seq)status.textContent='Could not verify this account’s current access.';}
+ };
+ try{const r=await sb.rpc('hrmgr_employee_review_accounts');if(!live())return;if(r.error||!Array.isArray(r.data)){status.textContent='Access review is unavailable.';return}for(const a of r.data)option(a.id,a.label);if(!r.data.length)status.textContent='There are no accounts to review.';}
+ catch(_){if(live())status.textContent='Access review is unavailable.';}
+}
 
 /* View as Role: local sample UI in an opaque-origin frame, never a real role switch. */
 function hrRolePreviewAllowed(){return !!(session&&P.owner&&me&&me.role==='owner'&&!window.__instP&&!window.__instOn)}
