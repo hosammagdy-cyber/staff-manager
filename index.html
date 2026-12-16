@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="10">
+<meta name="hrmgr-release" content="11">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -9270,6 +9270,16 @@ function accHandover(R,bld){const rs=R.filter(r=>String(r.b.building).trim()===b
  return [eb,er,free,mx,mx*2,mx-free]}
 async function hbExpXls(){
  try{await hbLoad(true);if(hbErr){alert('Could not verify Accommodation data. No Excel file was downloaded.');return}const EJ=await tsLoadEJ(),wb=new EJ.Workbook();await wb.xlsx.load(accB64(ACC_TPL));
+ // Accommodation's template outline settings are defaults; omit this node so ExcelJS does not emit it after pageSetUpPr (invalid order).
+ const unsupportedNames=new Set(['DvListSource11','DvListSource3','DvListSource4','DvListSource5','_xlnm._FilterDatabase']);
+ wb.definedNames.model=wb.definedNames.model.filter(n=>!unsupportedNames.has(n.name));
+ for(const ws of wb.worksheets){
+  if(ws.properties.outlineProperties?.summaryBelow===true&&ws.properties.outlineProperties?.summaryRight===true)delete ws.properties.outlineProperties;
+  ws.conditionalFormattings=ws.conditionalFormattings.map(g=>({...g,rules:g.rules.filter(r=>r.type!=='duplicateValues')})).filter(g=>g.rules.length>0);
+  for(const [cell,rule] of Object.entries(ws.dataValidations.model)){if(rule.type==='list'&&rule.formulae?.some(f=>unsupportedNames.has(String(f).replace(/^=/,''))))delete ws.dataValidations.model[cell];}
+  if(ws.pageSetup.horizontalDpi===4294967295)delete ws.pageSetup.horizontalDpi;
+  if(ws.pageSetup.verticalDpi===4294967295)delete ws.pageSetup.verticalDpi;
+ }
  const R=hbRows().filter(r=>(!hbB||r.b.building===hbB)&&hbPhas(hbP,hbProj(r))).slice().sort((a,b)=>(a.b.seq||9e9)-(b.b.seq||9e9));let nb=0;
  const supported=new Set(wb.worksheets.map(ws=>accBld(ws.name)).filter(Boolean)),missing=R.filter(r=>!supported.has(String(r.b.building||'').trim()));
  if(missing.length){const labels=[...new Set(missing.map(r=>String(r.b.building||'').trim()||'(blank)'))];alert(I18N.cur==='ar'?'لا يشمل قالب السكن الرسمي '+missing.length+' من الأسرّة المحددة. لم يُنزّل ملف Excel.\nالمباني غير الموجودة في القالب: '+labels.join(', ')+'\nاختر مبنى موجوداً في القالب أو حدّث القالب الرسمي.':'The official Accommodation template cannot include '+missing.length+' selected bed(s). No Excel file was downloaded.\nBuilding(s) not in the template: '+labels.join(', ')+'\nSelect a supported building or update the official template.');return}
