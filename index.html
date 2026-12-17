@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="22">
+<meta name="hrmgr-release" content="23">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -10085,6 +10085,11 @@ function trs(s,dp){const L=I18N.cur;if(L==='en'||typeof s!=='string')return s;co
 function hrArabicControlText(n){
  const e=n.parentElement;if(!e||document.documentElement.lang!=='ar')return null;
  const t=n.data.trim(); let ar=null;
+ if(e.matches('#es-job option[value=""]')&&/^All professions$/i.test(t))ar='جميع المهن';
+ if(e.matches('#main button[data-lf]')&&tab===14&&/^📎 Signed leave form \/ files(?: \(\d+\))?$/.test(t))ar=t.replace('📎 Signed leave form / files','نموذج الإجازة الموقّع / الملفات');
+ if(e.matches('#main button[data-ashint]'))ar=({"Who is on leave today?":"من في إجازة اليوم؟","How many are in today?":"كم عدد الحاضرين اليوم؟","My leave balance":"رصيد إجازاتي","Pending leave requests":"طلبات الإجازة المعلّقة"})[e.dataset.ashint]||ar;
+ if(e.matches('#hrev select option[value=""]')&&/^Select one account$/i.test(t))ar='اختر حسابًا واحدًا';
+ if(e.matches('#hrev label')&&t==='Account to review')ar='الحساب المراد مراجعته';
  if(e.matches('button[data-att-panel="filters"]')&&t==='Filters')ar='عوامل التصفية';
  if(e.matches('button[data-att-panel="files"]')&&t==='Files')ar='الملفات';
  if(e.matches('button[data-lnew]')&&t==='+ New leave')ar='+ إجازة جديدة';
@@ -10100,7 +10105,15 @@ function i18nNode(n){const o=I18N.orig.get(n);
 const I18N_AT=['placeholder','title','aria-label'];
 function i18nEl(e){if(!e.getAttribute)return;for(const a of I18N_AT){const v=e.getAttribute(a);if(v==null)continue;const k='__i_'+a,o=e[k];
   if(I18N.cur==='en'){if(o&&v===o.t)e.setAttribute(a,o.o);delete e[k];continue}
-  if(o&&v===o.t)continue;const t=trs(v);if(t!==v){e[k]={o:v,t};e.setAttribute(a,t)}else if(o)delete e[k]}}
+  if(o&&v===o.t)continue;let t=trs(v);
+  if(I18N.cur==='ar'){
+   if(a==='aria-label'&&e.matches('#es-job')&&/^All professions$/i.test(v))t='جميع المهن';
+   if(a==='aria-label'&&e.matches('#hrev select')&&v==='Account to review')t='الحساب المراد مراجعته';
+   if(a==='placeholder'&&e.matches('#tq')&&v==='Search records')t='بحث السجلات';
+   if(a==='aria-label'&&e.matches('#main .att-bar input')&&v==='Attendance date')t='تاريخ الحضور';
+   if((a==='aria-label'||a==='title')&&e.matches('#main .att-picker-shortcut')&&v==='Date options')t='خيارات التاريخ';
+  }
+  if(t!==v){e[k]={o:v,t};e.setAttribute(a,t)}else if(o)delete e[k]}}
 function i18nWalk(root){if(!root)return;const r=root.nodeType===1||root.nodeType===9||root.nodeType===11?root:null;
  if(root.nodeType===3){i18nNode(root);return}
  if(!r)return;if(r.nodeType===1){if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(r.tagName)||r.closest&&r.closest('[data-nt]'))return;i18nEl(r)}
