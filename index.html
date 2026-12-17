@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="15">
+<meta name="hrmgr-release" content="19">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -10013,7 +10013,7 @@ async function ioRpc(s,name,arg){
  if(s.session!==session||!ivMaySee())throw Error('Inventory access changed. Reopen Inventory.');
  const {data,error}=await sb.rpc('hrmgr_iv_ops_'+name,arg||{});
  if(s.session!==session||!ivMaySee())throw Error('Inventory access changed. Reopen Inventory.');
- if(error)throw Error(error.code==='40001'?'Stock changed after review. Preview again.':error.code==='42501'?'This account, project or workbook is not approved for that action.':'Could not complete this step. Check the workbook and project before retrying.');
+ if(error)throw Error(error.code==='40001'?'Stock changed after review. Preview again.':error.code==='42501'?'This account, project or workbook is not approved for that action.':error.code==='23505'?'A movement with this source reference is already recorded. Nothing was posted.':'Could not complete this step. Check the workbook and project before retrying.');
  return data;
 }
 function ioNumber(x,optional){
@@ -10053,9 +10053,23 @@ async function ioFresh(s){
  s.phase=await ioRpc(s,'pilot_phase_status',{p:s.project});s.actions=await ioRpc(s,'pilot_actions',{p:s.project});
  const data=await ioRpc(s,'pilot_read',{p:s.project,s:s.kind==='Materials'?'materials':'store'});s.rows=Array.isArray(data)?data:[];
 }
+async function ioExportRecorded(s){
+ if(ioState!==s||s.kind!=='Store'||!ivMaySee()||s.session!==session||!s.root.isConnected)throw Error('Inventory unavailable. Reopen Store.');
+ const project=s.project,phase=await ioRpc(s,'pilot_phase_status',{p:project});
+ const list=await ioRpc(s,'pilot_read',{p:project,s:'store'}),xlsx=await loadXLSX();
+ if(ioState!==s||s.project!==project||s.kind!=='Store'||!s.root.isConnected||!ivMaySee()||s.session!==session)throw Error('Inventory access changed. No file exported.');
+ if(!phase||!Number.isInteger(phase.opened_codes)||phase.opened_codes<1||!Array.isArray(list)||!list.length)throw Error('No recorded balances to export.');
+ const seen=new Set(),table=[['Code','Name','Unit','Recorded on hand','Minimum','Location']];
+ for(const r of list){if(typeof r.code!=='string'||!ioRule.test(r.code)||seen.has(r.code)||typeof r.name!=='string'||typeof r.unit!=='string')throw Error('Some balance rows could not be verified.');seen.add(r.code);table.push([r.code,r.name,r.unit,Number(ioNumber(r.onhand,false)),r.minimum==null?'':Number(ioNumber(r.minimum,false)),typeof r.location==='string'?r.location:'']);}
+ const wb=xlsx.utils.book_new();
+ xlsx.utils.book_append_sheet(wb,xlsx.utils.aoa_to_sheet(table),'Recorded balances');
+ xlsx.utils.book_append_sheet(wb,xlsx.utils.aoa_to_sheet([['Project',project],['Source','Recorded Store balances only; not a stocktake or movement workbook'],['Opening cutoff',phase.as_of||'Not shown'],['Opening codes recorded',phase.opened_codes],['Codes held without opening',phase.held_codes??'Not shown'],['Rows in this export',list.length],['Generated (UTC)',new Date().toISOString()]]),'About this export');
+ xlsx.writeFile(wb,'Inventory-recorded-balances-'+project.replace(/[^\w-]+/g,'-')+'.xlsx',{bookType:'xlsx'});
+ s.info='Recorded balances exported.';
+}
 function ioDraw(s){
  if(ioState!==s||s.session!==session||!ivMaySee()||!s.root.isConnected)return;
- const root=s.root;root.replaceChildren();root.dataset.ioMode=s.kind;
+ const root=s.root;root.replaceChildren();root.dataset.ioMode=s.kind;root.style.cssText='width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere';
  const ar=document.documentElement.lang==='ar';const L=(en,arabic)=>ar?arabic:en;
  const mk=(tag,text,parent=root)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;parent.append(n);return n;};
  const button=(title,fn,parent=root)=>{const n=mk('button',title,parent);n.type='button';n.style.minHeight='44px';n.disabled=s.busy;n.onclick=fn;return n;};
@@ -10063,10 +10077,11 @@ function ioDraw(s){
  if(s.phase){const t=mk('p',`${s.phase.opened_codes}/${s.phase.supplied_codes} `+L('codes opened','صنفًا محمّلًا')+` · ${s.phase.held_codes} `+L('held without a balance','معلّقة بلا رصيد'));t.className='note';if(s.phase.as_of)mk('p',L('Opening cutoff: ','تاريخ الرصيد الافتتاحي: ')+s.phase.as_of);if(s.phase.status==='complete_mixed_cutoffs')mk('p',L('Different opening dates. Do not use this as a single-date total.','تختلف تواريخ الأرصدة الافتتاحية؛ لا تستخدم الإجمالي لرصيد تاريخ واحد.'));}
  const nav=mk('div',null);nav.className='row';
  for(const [kind,label] of [['Materials',L('Materials','المواد')],['Opening',L('Opening balances','الرصيد الافتتاحي')],['Store',L('Store','المخزن')]]){const b=button(label,()=>{s.kind=kind;s.review=null;s.info='';s.error='';void ioAct(s,()=>ioFresh(s));},nav);b.setAttribute('aria-pressed',String(s.kind===kind));}
+ if(s.kind==='Store'&&s.phase?.opened_codes>0){const actions=mk('div',null);actions.style.cssText='margin:8px 0;max-width:100%;';const exp=button(L('Export recorded balances','تصدير الأرصدة المسجلة'),()=>void ioAct(s,()=>ioExportRecorded(s)),actions);exp.style.cssText+='max-width:100%;overflow-wrap:anywhere;min-height:44px;';}
  if(s.info)mk('p',s.info).setAttribute('role','status');if(s.error)mk('p',s.error).setAttribute('role','alert');
  if(s.kind==='Store'&&(!s.phase||s.phase.opened_codes<1))mk('p',L('Store movements are disabled until the approved opening is recorded.','حركات المخزن متوقفة حتى تسجيل الرصيد الافتتاحي المعتمد.'));
  else if(s.kind==='Opening'&&!s.phase?.as_of)mk('p',L('No approved opening workbook has been staged.','لم يُجهّز ملف افتتاحي معتمد بعد.'));
- else if(!s.review){const file=mk('input');file.type='file';file.accept='.xlsx';file.setAttribute('aria-label',L('Choose workbook','اختر ملف إكسل'));
+ else if(!s.review){const file=mk('input');file.type='file';file.accept='.xlsx';file.style.cssText='max-width:100%;box-sizing:border-box;';file.setAttribute('aria-label',L('Choose workbook','اختر ملف إكسل'));
   button(L('Preview workbook','معاينة الملف'),()=>{const f=file.files?.[0];void ioAct(s,async()=>{const rows=await ioReadFile(f,s.kind);await ioPreview(s,rows.rows,rows.sha,f.name);});});
  }else{
   const q=s.review;mk('p',L('Review only. Nothing has been posted.','معاينة فقط. لم يُسجّل أي رصيد.'));mk('p',`${q.count} `+L('validated item codes','صنفًا صالحًا للمراجعة'));
