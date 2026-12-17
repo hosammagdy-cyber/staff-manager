@@ -1,0 +1,22 @@
+#hr-role-pilot::backdrop{background:rgba(7,20,38,.52)}
+#hr-role-pilot>.sec{float:inline-end}
+#hr-role-pilot .role-review-pilot{clear:both;border:0;padding:0;background:transparent}
+#hr-role-pilot .role-review-pilot header{position:static;color:inherit;background:none;padding:8px 0;display:block}
+#hr-role-pilot h1,#hr-role-pilot h2{margin:5px 0}
+#hr-role-pilot nav{position:static;padding:6px 0;display:flex;flex-wrap:wrap;gap:5px;background:none;border:0;box-shadow:none}
+#hr-role-pilot .role-review-pilot>div:first-of-type,#hr-role-pilot .role-review-pilot form{display:flex;flex-wrap:wrap;align-items:end;gap:6px}
+#hr-role-pilot .role-review-pilot label{display:inline-grid;gap:3px}
+#hr-role-pilot .role-review-pilot [hidden]{display:none!important}
+#hr-role-pilot .role-review-pilot [aria-current]{font-weight:700;outline:2px solid currentColor}
+#hr-role-pilot .role-review-pilot input,#hr-role-pilot .role-review-pilot select{min-height:42px;max-width:100%}
+#hr-role-pilot .role-review-pilot article{margin:7px 0}
+#hr-role-pilot .role-review-pilot .bl{display:block}
+#hr-role-pilot [data-role-summary]{font-weight:700;margin-block:7px}
+/* Keep the picker readable within the host application's mobile dialog and tab styles. */
+#hr-role-pilot .role-review-pilot{min-width:0;color:#182a45}
+#hr-role-pilot .role-review-pilot header h1{color:#182a45}
+#hr-role-pilot .role-review-pilot nav{width:100%;min-width:0;position:static;inset:auto;transform:none;overflow:visible;justify-content:flex-start;margin:8px 0}
+#hr-role-pilot button,#hr-role-pilot .role-review-pilot nav button{font:inherit;font-size:.875rem;min-height:38px;min-width:0;width:auto;margin:0;padding:6px 10px;border:1px solid #b3c4dc;border-radius:8px;background:#fff;color:#182a45;white-space:normal;flex:none;cursor:pointer;box-shadow:none}
+#hr-role-pilot button.save,#hr-role-pilot .role-review-pilot nav button[aria-current]{background:#182a45;border-color:#182a45;color:#fff}
+#hr-role-pilot .role-review-pilot main{position:static;margin:0;padding:0;min-width:0;width:100%;overflow:visible}
+#hr-role-pilot button:disabled{opacity:.55;cursor:default}
