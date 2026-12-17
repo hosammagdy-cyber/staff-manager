@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="23">
+<meta name="hrmgr-release" content="24">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -986,6 +986,62 @@ html:not(.dark):not([data-th="a"]):not([data-th="d"]):not([data-th="e"]):not([da
 }
 .ll-work .ll-menu .lvpop button.ub.pri{background:var(--ll-navy);color:#fff;border-color:var(--ll-navy)}
 </style>
+<style id="settings-subpages-css">
+/* New Settings panels inherit Owner variables; staff panels use the regular theme tokens. */
+#settings-detail{--ss-size:1;--ss-header:var(--pri);--ss-headerink:#fff;box-sizing:border-box;position:fixed;inset:0;margin:0;border:0;width:100%;max-width:none;height:100%;max-height:none;overflow:auto;overscroll-behavior:contain;padding:0 0 max(14px,env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:400 calc(var(--ss-size)*.9375rem)/1.45 system-ui,sans-serif;color-scheme:light}
+#settings-detail[hidden],#settings-detail [hidden]{display:none!important}
+#settings-detail[data-theme-family=regular]{--ss-header:var(--hdr);--ss-headerink:var(--hdrink)}
+#settings-detail:is([data-theme=b],[data-theme=a],[data-theme=d],[data-theme=e]){color-scheme:dark}
+#settings-detail[data-text=large]{--ss-size:1.16}#settings-detail[data-text=extra]{--ss-size:1.32}
+#settings-detail[data-contrast=true]{--mute:var(--ink)!important;--line:var(--ink)!important}
+#settings-detail[data-motion=true] *,#settings-detail[data-motion=true] *::before,#settings-detail[data-motion=true] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+#settings-detail .ss-bar{position:sticky;inset-block-start:0;z-index:1;padding:max(0px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));background:var(--ss-header);color:var(--ss-headerink);border-block-end:2px solid var(--line)}
+#settings-detail .ss-bar>div{width:min(100%,780px);margin:auto;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#settings-detail :is(h1,h2){margin:0;font-family:Georgia,serif;line-height:1.15;overflow-wrap:anywhere}
+#settings-detail h1{font-size:1.52em;color:inherit}
+#settings-detail h2{font-size:1.22em;color:var(--pri-d,var(--pri));margin-block-end:7px}
+#settings-detail .ss-main{max-width:min(100%,804px);min-width:0;margin:auto;padding:12px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));display:grid;align-content:start;gap:11px}
+#settings-detail .ss-meta{display:flex;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;color:var(--mute);font-size:.82em}
+#settings-detail .ss-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);min-width:0}
+#settings-detail .ss-row{min-width:0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 10px;border-block-start:1px solid var(--line);padding:8px 0}
+#settings-detail .ss-row:last-child{padding-block-end:0}
+#settings-detail .ss-row>div{flex:1 1 11em;min-width:0;overflow-wrap:anywhere}
+#settings-detail .ss-row b,#settings-detail .ss-row small{display:block}
+#settings-detail .ss-row b{color:var(--ink)}
+#settings-detail .ss-row small,#settings-detail .ss-note{color:var(--mute);font-size:.88em;line-height:1.4;overflow-wrap:anywhere}
+#settings-detail .ss-tags,#settings-detail .ss-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#settings-detail .ss-actions{margin-block-start:9px}
+#settings-detail .ss-pill{display:inline-block;max-width:100%;overflow-wrap:anywhere;background:var(--soft);color:var(--ink);border-radius:14px;border:1px solid var(--line);padding:3px 8px;font-size:.80em}
+#settings-detail .ss-pill[data-tone=ready],#settings-detail [aria-pressed=true]{background:var(--pri);color:var(--onpri,#fff);border-color:var(--pri)}
+#settings-detail button,#settings-detail select,#settings-detail input:not([type=checkbox]){font:inherit;max-width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink);padding:6px 10px;white-space:normal;overflow-wrap:anywhere}
+#settings-detail button{cursor:pointer}#settings-detail button:disabled{cursor:not-allowed;opacity:.62}
+#settings-detail .ss-bar button{color:inherit;border-color:currentColor;background:transparent;flex:none}
+#settings-detail button:focus-visible,#settings-detail select:focus-visible,#settings-detail input:focus-visible,#settings-detail [tabindex='-1']:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#settings-detail .ss-primary:not(:disabled){background:var(--pri);color:var(--onpri,#fff);border-color:var(--pri);font-weight:700}
+#settings-detail .ss-sample,#settings-detail .ss-message{background:var(--soft);border:1px solid var(--line);padding:11px;border-radius:9px;overflow-wrap:anywhere;margin-block-start:8px}
+#settings-detail .ss-message strong{display:block;color:var(--pri-d,var(--pri))}
+#settings-detail .ss-drop{border:1px dashed currentColor;border-radius:12px;color:var(--pri-d,var(--pri));padding:10px;display:grid;gap:7px;justify-items:start}
+#settings-detail :is(.ss-pick,.ss-toggle){display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;cursor:pointer}
+#settings-detail :is(.ss-pick,.ss-toggle) input{accent-color:var(--pri);width:1.3em;height:1.3em;margin:0;flex:none}
+#settings-detail .ss-toggle{justify-content:space-between;width:100%}
+#settings-detail .ss-pick{border-block-start:1px solid var(--line)}
+#settings-detail .ss-pick span{min-width:0;overflow-wrap:anywhere}
+#settings-detail .ss-changes>section{margin-block-end:8px}
+#settings-detail [role=status]:empty{display:none}
+@media print{#settings-detail{display:none!important}}
+
+#settings-detail[data-theme="c"]{--bg:#f6f2ea;--card:#fff;--ink:#1b2420;--mute:#526058;--line:#ddd3bd;--soft:#efe9dc;--hdr:#0f6b57;--hdrink:#fff;--pri:#0f6b57;--pri-d:#0b4f40;--onpri:#fff}
+#settings-detail[data-theme="b"]{--bg:#0a1424;--card:#12223a;--ink:#e9eff7;--mute:#8ea3ba;--line:#233a58;--soft:#182c48;--hdr:#0f1d33;--hdrink:#e1c27e;--pri:#c8a35b;--pri-d:#e1c27e;--onpri:#0a1424}
+#settings-detail[data-theme="a"]{--bg:#08080a;--card:#131316;--ink:#f5f0e4;--mute:#a89f86;--line:#2d2819;--soft:#1b1b1f;--hdr:#0b0b0d;--hdrink:#f0d27a;--pri:#d9b44a;--pri-d:#f0d27a;--onpri:#0b0b0b}
+#settings-detail[data-theme="d"]{--bg:#160b10;--card:#22121a;--ink:#f6ece6;--mute:#b09a98;--line:#47272f;--soft:#2e1822;--hdr:#2a1019;--hdrink:#efd9b0;--pri:#dcc08f;--pri-d:#efd9b0;--onpri:#2a0f18}
+#settings-detail[data-theme="e"]{--bg:#101316;--card:#1a1f24;--ink:#eef3f5;--mute:#8c9aa5;--line:#2f3841;--soft:#232a31;--hdr:#161b20;--hdrink:#8ae8de;--pri:#4fd1c5;--pri-d:#8ae8de;--onpri:#06201d}
+#settings-detail[data-theme="f"]{--bg:#efeeea;--card:#fbfaf8;--ink:#26221f;--mute:#625950;--line:#d6d2c8;--soft:#e6e3dc;--hdr:#26221f;--hdrink:#e0a57c;--pri:#b4552f;--pri-d:#8f3f1f;--onpri:#ffffff}
+#settings-detail[data-theme-family=owner]{--onpri:#fff}
+#settings-detail[data-theme="1"]{--bg:#ebf1f7;--card:#fff;--ink:#14213a;--mute:#4d5a72;--line:#ccd6e4;--soft:#eaf0f8;--pri:#2b4c82;--pri-d:#2b4c82}
+#settings-detail[data-theme="2"]{--bg:#edf5f0;--card:#fff;--ink:#153b32;--mute:#45635b;--line:#c5d9d0;--soft:#e1efe7;--pri:#236556;--pri-d:#236556}
+#settings-detail[data-theme="3"]{--bg:#f8eeed;--card:#fff;--ink:#482631;--mute:#6f5059;--line:#e1ced0;--soft:#f2e2e5;--pri:#813854;--pri-d:#813854}
+#settings-detail[data-theme="4"]{--bg:#f0edff;--card:#fff;--ink:#332370;--mute:#5e5087;--line:#ccbef5;--soft:#e8e0ff;--pri:#5130bd;--pri-d:#5130bd}
+</style>
 <style id="stg-overview-css">
 #stgov{--stg-quiet:var(--hint-ink,var(--mute));--stg-accent:var(--pri-d,var(--pri));position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom,0px)}
 html[data-owner-workspace-theme] #stgov{--stg-quiet:var(--mute);--onpri:#fff}
@@ -1362,10 +1418,10 @@ function openMore(){
  w.onclick=ev=>{if(ev.target.closest('[data-gw-more-close]')){w.remove();return}if(ev.target.closest('[data-gw-more-bell]')){w.remove();bell.click();return}const b=ev.target.closest('[data-mi]');if(b){tab=+b.dataset.mi;resOnly=false;w.remove();render();return}if(ev.target===w)w.remove()};
  document.body.appendChild(w)}
 {const st=document.createElement('style');st.textContent='#morebk{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35)}.mshd{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom,0px));width:100%;max-width:560px;background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px 12px;box-shadow:0 -6px 24px rgba(0,0,0,.2)}.mshd>b{display:block;margin-bottom:10px;font-size:15px}.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mit{border:0;background:none;color:var(--ink);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0;position:relative}.mit.on{color:var(--pri);font-weight:700}.mic{width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--pri)}.mic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}';document.head.appendChild(st)}
-function resAlerts(){
+function resAlerts(maxDays=30){
  const t=ymd(new Date()),out=[];
  data.forEach(e=>{if(isOut(e)||attEx(e))return;[['civilExp','Civil ID']].forEach(pr=>{const k=pr[0],lbl=pr[1],d=e[k];if(!d)return;
-  const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=30)out.push({e,lbl,d,days})})});
+  const days=Math.round((new Date(d+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);if(days<=maxDays)out.push({e,lbl,d,days})})});
  return out.sort((a,b)=>a.days-b.days)
 }
 function resBanner(){
@@ -4937,9 +4993,9 @@ async function liProbe(){
  if(liCheck||Date.now()-liLastCheck<12000)return;liCheck=true;liLastCheck=Date.now();
  try{const r=await sb.rpc('hrmgr_leave_intake_available'); if(!liOwner()||session.user.id!==who)return;const next=!r.error&&r.data===true;if(next!==liReady){liReady=next;if(tab===2&&!document.getElementById('li-sheet'))renderLeave()}}catch(_){}finally{liCheck=false}
 }
-function liOpen(){
+function liOpen(draft=null){
  if(!liOwner()||!liReady||document.querySelector('#li-sheet'))return;
- const who=session.user.id,valid=()=>liOwner()&&session.user.id===who;
+ const who=session.user.id,draftEpoch=draft?.epoch,valid=()=>liOwner()&&session.user.id===who&&(draftEpoch===undefined||AS.epoch===draftEpoch);
  const section=document.createElement('div');section.id='li-sheet';section.className='sheet show';document.body.appendChild(section);
  section.innerHTML=`<section class="lc li-box" role="dialog" aria-modal="true" aria-labelledby="li-title"><div class="li-head"><h3 id="li-title">${L('Read leave PDF or Excel','قراءة PDF أو Excel للإجازات')}</h3><button type="button" data-li-close aria-label="${L('Close','إغلاق')}">×</button></div><p>${L('Files are read on this device. Review the matched employee and leave dates before saving.','تُقرأ الملفات على هذا الجهاز. راجع الموظف المطابق وتواريخ الإجازة قبل الحفظ.')}</p><label class="li-label" for="li-file">${L('Choose a PDF or XLSX','اختر PDF أو XLSX')}</label><input id="li-file" type="file" accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div id="li-preview"></div><p id="li-status" aria-live="polite"></p></section>`;
  const f=section.querySelector('#li-file'),preview=section.querySelector('#li-preview'),notify=section.querySelector('#li-status');
@@ -4953,9 +5009,8 @@ function liOpen(){
   preview.innerHTML=`<h4>${Review.title}</h4><div class="li-rows">${rows.map(x=>`<div><b>${esc(x.name)} (${esc(x.checked.employee_no)})</b><small>${esc(TYPES[x.checked.leave_type]||x.checked.leave_type)} · ${esc(x.checked.start)} → ${esc(x.checked.end)}</small><small>${L('Current employee status:','الحالة الحالية للموظف:')} ${esc(x.checked.employee_status)}</small></div>`).join('')}</div><label class="li-agree"><input type="checkbox" id="li-signed">${Review.attests}</label><button type="button" class="save" id="li-save" disabled>${Review.save}</button>`;
   preview.querySelector('#li-signed').onchange=e=>preview.querySelector('#li-save').disabled=!e.target.checked;
  };
- f.onchange=async()=>{
-  if(busy||!valid())return;
-  let input=f.files[0];if(!input)return;if(held?.byteLength)new Uint8Array(held).fill(0);held=null;selected=input;input=null;snapshot=null;request=null;preview.replaceChildren();
+ const reviewFile=async(input,expected=null)=>{
+  if(busy||!valid())return;if(!input)return;if(held?.byteLength)new Uint8Array(held).fill(0);held=null;selected=input;input=null;snapshot=null;request=null;preview.replaceChildren();
   let timer=null;
   try{
    if(selected.size<1||selected.size>5242880)throw Error(L('Choose a file up to 5 MB.','اختر ملفاً حتى ٥ ميجابايت.'));
@@ -4971,10 +5026,13 @@ function liOpen(){
    else matches=reader.parseWorkbook(held);
    if(!valid()){release();section.remove();return}
    const rows=matches.map(row=>{const eligible=data.filter(e=>String(e.no)===row.employee_no);if(eligible.length!==1)throw Error(L('An employee number did not match exactly one record.','أحد الأرقام الوظيفية لم يطابق سجلاً واحداً.'));const emp=eligible[0];if(!emp.id)throw Error(L('Employee record is incomplete.','سجل الموظف غير مكتمل.'));return{checked:{...row,employee_id:String(emp.id),employee_status:String(emp.status||'')},name:emp.en||''}});
+   if(expected&&(src!=='xlsx'||!ssiSameLeaveReview(expected,rows)))throw Error(L('The existing Leave reader did not match this proposal exactly. Nothing was registered.','قارئ الإجازات الحالي لم يطابق المسودة بدقة. لم تُسجّل أي إجازة.'));
    release();msg('');renderDraft(src,rows);
   }catch(e){clear();msg(e?.message||L('Could not read this file.','تعذّرت قراءة الملف.'))}
   finally{if(timer)clearTimeout(timer);readAbort=null;busy=false;f.disabled=false}
  };
+ f.onchange=()=>void reviewFile(f.files[0]);
+ if(draft){if(!valid()){section.remove();return;}void reviewFile(draft.file,draft.expected);draft=null;}
  section.addEventListener('click',async e=>{
   if(e.target===section||e.target.closest?.('[data-li-close]')){close();return}
   if(!e.target.closest?.('#li-save')||busy||!snapshot||!valid()||!preview.querySelector('#li-signed')?.checked)return;
@@ -6923,6 +6981,7 @@ async function acResolveEligibility(){
  if(tab===5)acPaint();
 }
 function acSchedule(refresh=false){
+ void ssReadDocWindow();
  if(!acEligibleView())return;
  const day=acDay();if(day!==AC.day){acInvalidate();AC.day=day;}
  if(refresh&&AC.last&&Date.now()-AC.last>=60000)acInvalidate();
@@ -6943,7 +7002,7 @@ function acCollect(today=ymd(new Date())){
  const scoped=e=>!!e&&AC.eligible[e.id]===true;
  if(P.approve&&allow(2)&&ready.leaves==='ok'&&ready.employees==='ok')for(const l of leaves){const e=emps.get(l.emp);if(l.status==='Pending'&&scoped(e)&&!attEx(e))add('leave',l.id,e,l.from,'','','',l.type)}
  if(P.owner&&allow(8)&&ready.reg==='ok')for(const u of AC.regs){if(u.id&&u.id!==AC.uid&&(P.owner||!prot(u.emp_no)))add('reg',u.id,null,String(u.created_at||'').slice(0,10),'',u.emp_no||'','','')}
- if(P.edit&&allow(0)&&ready.employees==='ok'&&(P.owner||ready.settings==='ok'))for(const x of resAlerts()){const e=emps.get(x.e.id);if(e&&(P.owner||delegated(e))&&acDate(x.d))add('doc',e.id,e,'',x.d)}
+ if(P.edit&&allow(0)&&ready.employees==='ok'&&(P.owner||ready.settings==='ok'))for(const x of resAlerts(ssDocWindow())){const e=emps.get(x.e.id);if(e&&(P.owner||delegated(e))&&acDate(x.d))add('doc',e.id,e,'',x.d)}
  for(const r of rows){r.rank=r.due&&r.due<today?0:r.due===today?1:2;r.key=[r.kind,r.id,''].join(':')}
  return rows.sort((a,b)=>a.rank-b.rank||(a.due||'9999').localeCompare(b.due||'9999')||a.kind.localeCompare(b.kind)||a.key.localeCompare(b.key));
 }
@@ -7847,6 +7906,561 @@ let PWREQ={};
 async function pwPut(k,v){PWREQ[k]=v;if(typeof sb!=='undefined'&&sb&&session){const{error}=await sb.from('settings').upsert([{key:'pwreq.'+k,value:v}]);if(error){delete PWREQ[k];alert('Could not send the request: '+error.message);return false}}return true}
 const pwPending=()=>Object.keys(PWREQ).filter(k=>PWREQ[k]&&PWREQ[k].at);
 function pwCard(){const l=pwPending();if(!P.owner||!l.length)return '';return '<div class="arow" style="border-left:5px solid #e0a800"><b>Password reset requests ('+l.length+')</b>'+l.map(k=>{const r=PWREQ[k];return '<small class="bl">'+esc(r.n||r.e||k)+(r.no?' ('+esc(r.no)+')':'')+' \u00b7 '+esc(String(r.at).slice(0,10))+'</small><div class="row lrow"><button type="button" data-pwd="'+esc(k)+'">Dismiss</button></div>'}).join('')+'<small class="bl">Reset the password from the user\'s card below, then tap Dismiss.</small></div>'}
+/* Approved Settings subpages. Existing roles and module write paths are unchanged. */
+const ssPages=Object.freeze({
+ sessions:['Security and sessions','الأمان والجلسات','Current device and sign-in','الجهاز الحالي وتسجيل الدخول',false],
+ access:['Accessibility','إمكانية الوصول','Text size, contrast and reduced motion','حجم النص والتباين وتقليل الحركة',false],
+ backup:['Backup and restore','النسخ الاحتياطي والاسترجاع','Latest backup and restore verification','آخر نسخة والتحقق من الاسترجاع',true],
+ audit:['Sensitive changes log','سجل التغييرات الحساسة','Permissions, rules, imports, deletes and exports','الصلاحيات والقواعد والاستيراد والحذف والتصدير',true],
+ notice:['Notifications','التنبيهات','Types, timing and channels by role','الأنواع والمواعيد وقنوات الإرسال حسب الدور',true],
+ status:['System status','حالة النظام','Version, database and last sync','الإصدار وقاعدة البيانات وآخر مزامنة',true],
+ import:['Smart Import','الاستيراد الذكي','Detect and review changes from one file','التعرّف على التغييرات ومراجعتها من ملف واحد',true]
+});
+function ssEntry(row,key){const [en,ar,desc,descAr]=ssPages[key];return row('sub-'+key,L(en,ar),L(desc,descAr))}
+const ssAccount=()=>session?.user?.id;
+function ssCan(key){const id=ssAccount(),page=Object.hasOwn(ssPages,key)&&ssPages[key];return !!(id&&page&&me?.id===id&&(me.approved||isAdm(me.role))&&!window.__instOn&&(!page[4]||(P.owner&&me.role==='owner'&&!window.__instP&&AS.profile===id)))}
+function ssNode(parent, tag, text='', cl=''){const n=document.createElement(tag);if(cl)n.className=cl;if(text!==''&&text!=null)n.textContent=text;if(parent)parent.append(n);return n}
+function ssCard(p,title){const n=ssNode(p,'section','','ss-card');ssNode(n,'h2',title);return n}
+function ssRow(p,title,sub='',tag='',tone=''){const r=ssNode(p,'div','','ss-row'),text=ssNode(r,'div');ssNode(text,'b',title);if(sub)ssNode(text,'small',sub);if(tag)ssPill(r,tag,tone);return r}
+function ssPill(p,txt,tone=''){const n=ssNode(p,'span',txt,'ss-pill');if(tone)n.dataset.tone=tone;return n}
+function ssButton(p,label,fn,opt={}){const b=ssNode(p,'button',label,opt.primary?'ss-primary':'');b.type='button';b.disabled=!!opt.disabled;if(fn)b.onclick=fn;return b}
+const ssNote=(p,text)=>ssNode(p,'div',text,'ss-note');
+const ssActions=p=>ssNode(p,'div','','ss-actions');
+const ssChoice=(p,name,fn,v)=>{const b=ssButton(p,name,fn);b.setAttribute('aria-pressed',String(!!v));return b};
+const ssThemes={a:['Luxe Black & Gold','الأسود والذهبي'],b:['Navy & Gold','الكحلي والذهبي'],c:['Ivory & Emerald','العاجي والزمردي'],d:['Burgundy & Champagne','العنابي والشامبين'],e:['Graphite & Aqua','الجرافيت والأزرق المائي'],f:['Stone & Terracotta','الحجري والطيني'],1:['Regal Navy','الكحلي الملكي'],2:['Emerald Court','الأخضر الزمردي'],3:['Burgundy Signature','العنابي'],4:['Iris Observatory','البنفسجي']};
+const ssPrefKey='hrmgr.ui.settingsAccessibility.v1';
+function ssPref(){try{const p=JSON.parse(localStorage.getItem(ssPrefKey))||{};return {size:['standard','large','extra'].includes(p.size)?p.size:'standard',contrast:p.contrast===true,motion:p.motion===true}}catch(_){return {size:'standard',contrast:false,motion:false}}}
+function ssTheme(d,meta,key,prefs){const html=document.documentElement,owner=ssPages[key][4],ownerKey=html.dataset.ownerWorkspaceTheme;const root=html.dataset.th;let selected=['a','d','e','f'].includes(root)?root:(html.classList.contains('dark')||(!html.classList.contains('light')&&matchMedia('(prefers-color-scheme: dark)').matches)?'b':'c');
+ if(owner){let saved='';try{saved=localStorage.getItem('hrmgr.ui.ownerHomeTheme.v1')||''}catch(_){}selected=/^[1-4]$/.test(ownerKey||'')?ownerKey:/^[1-4]$/.test(saved)?saved:'1';}
+ d.dataset.themeFamily=owner?'owner':'regular';d.dataset.theme=selected;d.dataset.text=prefs.size;d.dataset.contrast=prefs.contrast;d.dataset.motion=prefs.motion;meta.textContent=L(owner?'Owner tools':'Settings',owner?'أدوات المالك':'الإعدادات')+' · '+L(...ssThemes[selected]);}
+const ssStamp=value=>{try{if(!value||!Number.isFinite(new Date(value).getTime()))return '';return new Intl.DateTimeFormat(document.documentElement.lang==='ar'?'ar-KW':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuwait'}).format(new Date(value))+' · '+L('Kuwait','الكويت')}catch(_){return ''}};
+function ssOpen(key,from,closeOverview=()=>{}){
+ if(!ssCan(key)||!from?.isConnected||document.getElementById('settings-detail'))return;
+ const account=ssAccount(),epoch=AS.epoch,lang=document.documentElement.lang,prefs=ssPref();
+ const d=ssNode(document.body,'dialog');d.id='settings-detail';d.dataset.page=key;d.setAttribute('aria-labelledby','ss-title');d.setAttribute('data-nt','');
+ const header=ssNode(d,'div','','ss-bar'),bar=ssNode(header,'div'),h=ssNode(bar,'h1',L(...ssPages[key].slice(0,2)));h.id='ss-title';
+ const main=ssNode(d,'div','','ss-main'),meta=ssNode(main,'div','','ss-meta'),chip=ssNode(meta,'span'),body=ssNode(main,'div','','ss-main-body');
+ const status=ssNode(main,'div','','ss-note');status.setAttribute('role','status');
+ const good=()=>d.open&&d.isConnected&&from.isConnected&&ssAccount()===account&&AS.epoch===epoch&&document.documentElement.lang===lang&&ssCan(key);
+ let release=()=>{},hasDraft=()=>false,isApplying=()=>false;
+ const close=()=>{if(!d.open)return;release();d.close();d.remove()};
+ const goBack=()=>{if(isApplying())return;if(!hasDraft()||!good()||window.confirm(L('Discard this draft? No records will be changed.','هل تريد تجاهل هذه المسودة؟ لن تتغير أي سجلات.')))close()};
+ const back=ssButton(bar,L('Back','رجوع'),goBack);back.autofocus=true;
+ const repaint=()=>ssTheme(d,chip,key,prefs);repaint();
+ d.addEventListener('cancel',e=>{e.preventDefault();goBack()});
+ try{d.showModal()}catch(_){d.remove();return}
+ const observer=new MutationObserver(()=>{if(good())repaint();else close()});observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-th','data-owner-workspace-theme','lang']});
+ const timer=setInterval(()=>{if(!good())close()},125);const expire=()=>close();addEventListener('pagehide',expire,{once:true});
+ d.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();removeEventListener('pagehide',expire);release();d.remove();if(from.isConnected&&ssAccount()===account)from.focus({preventScroll:true})},{once:true});
+ const ctx={d,body,prefs,good,repaint,status,leaveRoute:()=>{close();closeOverview();}};
+ if(key==='sessions')ssSessions(ctx);else if(key==='access')ssAccess(ctx);else if(key==='backup')ssBackup(ctx);else if(key==='audit')void ssAudit(ctx);else if(key==='notice')ssNotice(ctx);else if(key==='status')ssStatus(ctx);
+ else if(key==='import'){const draft=ssImport(ctx);release=draft.clear;hasDraft=draft.hasDraft;isApplying=draft.isApplying}
+}
+function ssPlace(body){body.style.display='grid';body.style.gap='11px'}
+function ssBackup({body}){
+ ssPlace(body);
+ let c=ssCard(body,L('Latest backup','آخر نسخة احتياطية'));
+ ssRow(c,L('Recovery point','نقطة الاسترجاع'),L('No verified full backup reported in this app.','التطبيق لا يعرض نسخة كاملة تم التحقق منها.'),L('Not reported','غير متاح'));
+ ssRow(c,L('Coverage','النطاق'),L('Full recovery must cover the database, accounts, uploaded files and permissions.','الاسترجاع الكامل لازم يشمل قاعدة البيانات والحسابات والملفات المرفوعة والصلاحيات.'));
+ c=ssCard(body,L('Restore verification','التحقق من الاسترجاع'));
+ ssRow(c,L('Last restore test','آخر اختبار استرجاع'),L('No verified restore test is connected to this screen.','لا توجد نتيجة اختبار استرجاع موثّقة مرتبطة بهذه الشاشة.'));
+ ssRow(c,L('Next test','الاختبار القادم'),L('No test schedule is shown in HRMgr.','لا يظهر جدول اختبارات في HRMgr.'));
+ ssNote(body,L('Excel exports are data copies, not full backups. Restore tests stay separate from live HRMgr.','تصدير Excel نسخة من البيانات وليس نسخة احتياطية كاملة. اختبارات الاسترجاع منفصلة عن HRMgr الفعلي.'));
+}
+function ssSessions({body,good,status}){
+ ssPlace(body);
+ const c=ssCard(body,L('Sign-in security','أمان تسجيل الدخول'));
+ const signed=ssStamp(session.user.last_sign_in_at);
+ ssRow(c,L('Last account sign-in','آخر تسجيل دخول للحساب'),signed||L('Not reported for this account.','غير متاح لهذا الحساب.'));
+ const bio=bioGet()?.uid===ssAccount();
+ ssRow(c,L('Biometric unlock','فتح القفل بالبصمة'),L('Local to this device; manage it from My account.','خاص بهذا الجهاز، والإدارة من حسابي.'),bio?L('Set up','تم الإعداد'):L('Not set up','غير مفعّل'),bio?'ready':'');
+ const devices=ssCard(body,L('Sessions and devices','الجلسات والأجهزة'));
+ const nativeSessionInventoryEnabled=true;
+ const browserOnly=ssRow(devices,L('Current browser','المتصفح الحالي'),L('Only this browser is verified on this screen.','المتحقق منه على هذه الشاشة هو المتصفح الحالي فقط.'),L('This device','هذا الجهاز'));
+ if(nativeSessionInventoryEnabled&&good()&&sb?.rpc){
+  const inv=ssNode(devices,'div');ssNote(inv,L('Checking your active sign-ins…','جارٍ التحقق من جلسات تسجيل الدخول النشطة…'));
+  (async()=>{try{
+   const r=await sb.rpc('hrmgr_my_sessions_v1');if(!good())return;
+   const ds=r.data?.sessions;const kinds={phone:['Phone','هاتف'],tablet:['Tablet','جهاز لوحي'],computer:['Computer','كمبيوتر'],unknown:['Browser or device not identified','متصفح أو جهاز غير محدد']};
+   if(r.error||r.data?.version!==1||!Array.isArray(ds)||ds.length>20||ds.filter(x=>x?.current_session===true).length!==1||ds.some(x=>!x||typeof x.current_session!=='boolean'||!Object.hasOwn(kinds,x.type)||!ssStamp(x.started_at)||!(x.last_refresh_at===null||ssStamp(x.last_refresh_at))))throw Error();
+   inv.replaceChildren();browserOnly.remove();
+   for(const x of ds){const when=x.last_refresh_at?L('Last refreshed: ','آخر تجديد: ')+ssStamp(x.last_refresh_at):L('Signed in: ','تسجيل الدخول: ')+ssStamp(x.started_at);ssRow(inv,L(...kinds[x.type]),when,x.current_session?L('Current session','الجلسة الحالية'):'');}
+   ssNote(inv,L('These are sign-in sessions, not registered hardware. This list is limited to 20.','هذه جلسات تسجيل دخول وليست أجهزة مسجلة. القائمة محدودة بعشرين جلسة.'));
+  }catch(_){if(good()){inv.replaceChildren();ssNote(inv,L('Other sessions could not be verified.','تعذّر التحقق من الجلسات الأخرى.'));}}})();
+ }
+ const ctl=ssCard(body,L('Session controls','التحكم في الجلسات'));
+ ssNote(ctl,L('This signs out this account on all browsers and devices. Other devices may retain access until their current access token expires. You cannot end a single remote session from this screen.','ينهي جلسات هذا الحساب على كل المتصفحات والأجهزة. قد يستمر وصول الأجهزة الأخرى حتى تنتهي صلاحية رمز الدخول الحالي. لا يمكن إنهاء جلسة أخرى بعينها من هذه الشاشة.'));
+ if(!good())return;
+ let signing=false;
+ const action=ssButton(ssActions(ctl),L('Sign out all sessions','تسجيل الخروج من كل الجلسات'),async()=>{
+  if(!good()||signing||!sb?.auth?.signOut)return;
+  if(Object.keys(timers).some(k=>timers[k])||Object.keys(pushing).some(k=>pushing[k])){status.textContent=L('A save is still syncing. Wait for it to finish first.','هناك حفظ قيد المزامنة. انتظر اكتماله أولاً.');return;}
+  if(!window.confirm(L('Sign out this account on every device, including this one?','تسجيل خروج هذا الحساب على كل الأجهزة، بما فيها هذا الجهاز؟'))||!good())return;
+  const account=ssAccount();signing=true;action.disabled=true;
+  try{
+   const r=await sb.auth.signOut({scope:'global'});
+   if(r.error)throw r.error;
+   if(ssAccount()===account){ivClear();asResetSession();wipeLocal();location.reload();}
+  }catch(_){if(good())status.textContent=L('Sign-out across devices could not be confirmed. Try again.','تعذّر تأكيد تسجيل الخروج عبر الأجهزة. حاول مرة أخرى.');}
+  finally{signing=false;if(good())action.disabled=false;}
+ },{disabled:!sb?.auth?.signOut});
+}
+function ssAccess({body,prefs,repaint,status,good}){
+ ssPlace(body);
+ const save=()=>{if(!good())return;repaint();try{localStorage.setItem(ssPrefKey,JSON.stringify(prefs));status.textContent=L('Saved on this device for Settings subpages.','تم الحفظ على هذا الجهاز لصفحات الإعدادات الفرعية.')}catch(_){status.textContent=L('Applied here, but this browser could not save it.','تم التطبيق هنا، لكن المتصفح لم يتمكن من الحفظ.')}};
+ const c=ssCard(body,L('Text size','حجم النص')),r=ssNode(c,'div','','ss-tags');
+ for(const [k,en,ar] of [['standard','Standard','عادي'],['large','Large','كبير'],['extra','Extra large','كبير جداً']])ssChoice(r,L(en,ar),()=>{if(!good())return;prefs.size=k;for(const b of r.children)b.setAttribute('aria-pressed',String(b.dataset.size===k));save()},prefs.size===k).dataset.size=k;
+ const sample=ssNode(c,'div','','ss-sample');ssNode(sample,'b',L('Employee record','سجل الموظف'));ssNode(sample,'div',L('Project and contact details','تفاصيل المشروع والتواصل'));
+ const opt=ssCard(body,L('Display preferences','تفضيلات العرض'));
+ for(const [k,en,ar,sub,subAr] of [['contrast','High contrast','تباين عالٍ','Stronger text and borders','نص وحدود أوضح'],['motion','Reduced motion','تقليل الحركة','Fewer animations and transitions','حركة وانتقالات أقل']]){const l=ssNode(opt,'label','','ss-toggle ss-row'),words=ssNode(l,'div');ssNode(words,'b',L(en,ar));ssNode(words,'small',L(sub,subAr));const ch=ssNode(l,'input');ch.type='checkbox';ch.checked=prefs[k];ch.onchange=()=>{if(good()){prefs[k]=ch.checked;save()}}}
+ ssNote(body,L('These preferences change the new Settings pages on this device. They do not change the rest of HRMgr or another user’s account.','التفضيلات تخص صفحات الإعدادات الجديدة على هذا الجهاز فقط. لا تغيّر باقي HRMgr أو حساب مستخدم آخر.'));
+}
+const nativeInAppDocRulesEnabled=true;
+let ssDocCache=null;
+const ssDocKey=()=>ssAccount()&&me?.id===ssAccount()&&(P.owner||me?.can_hr)&&P.edit?JSON.stringify([ssAccount(),AS.epoch,AC.epoch,!!P.owner,!!me.can_hr]):'';
+const ssDocWindow=()=>{const k=ssDocKey();return nativeInAppDocRulesEnabled&&k&&ssDocCache?.key===k&&ssDocCache.session===session?ssDocCache.days:30;};
+async function ssReadDocWindow(){
+ if(!nativeInAppDocRulesEnabled||tab!==5||document.hidden||!allow(5)||!allow(0)||!acSession())return;
+ const key=ssDocKey();if(!key||(ssDocCache?.key===key&&ssDocCache.session===session))return;
+ const q={key,session,days:30};ssDocCache=q;
+ try{const r=await sb.rpc('hrmgr_my_doc_window_v1');if(ssDocCache!==q||key!==ssDocKey()||q.session!==session||r.error||r.data?.version!==1||![30,60,90].includes(r.data.lookahead_days))return;
+  q.days=r.data.lookahead_days;if(tab===5)acPaint();
+ }catch(_){}
+}
+function ssNotice({body,good,status}){
+ ssPlace(body);
+ let current='all';const f=ssCard(body,L('Filter by role','التصفية حسب الدور')),buttons=ssNode(f,'div','','ss-tags');
+ const rules=ssCard(body,L('Alert rules','قواعد التنبيه')),channels=ssCard(body,L('Delivery channels','قنوات الإرسال'));
+ const rulesShown=[
+  ['Civil ID expiry','انتهاء البطاقة المدنية',['owner','hr'],'The standard notice uses a 30-day window, including already expired IDs. The optional Action Center window is separate.','التنبيه العادي يستخدم فترة ٣٠ يوماً ويشمل البطاقات المنتهية. فترة مركز الإجراءات الاختيارية منفصلة.'],
+  ['Leave approvals','الموافقة على الإجازات',['owner','hr'],'Pending requests appear in Action Center within the account’s verified approval scope.','تظهر الطلبات المعلّقة في مركز الإجراءات ضمن نطاق الموافقة المتحقق منه للحساب.'],
+  ['Missing punches','البصمات الناقصة',['attendance'],'The Attendance day view flags incomplete punches after the day’s data loads. No email timing is verified here.','تعرض شاشة الحضور اليومية البصمات غير المكتملة بعد تحميل البيانات. توقيت البريد غير متحقق هنا.']
+ ];
+ const draw=()=>{while(rules.children.length>1)rules.lastChild.remove();for(const [en,ar,roles,desc,descAr] of rulesShown)if(current==='all'||roles.includes(current))ssRow(rules,L(en,ar),L(desc,descAr));};
+ for(const [key,en,ar] of [['all','All roles','كل الأدوار'],['owner','Owner','المالك'],['hr','HR','الموارد البشرية'],['attendance','Attendance','الحضور']])ssChoice(buttons,L(en,ar),()=>{if(!good())return;current=key;for(const b of buttons.children)b.setAttribute('aria-pressed',String(b.dataset.roleFilter===key));draw()},key===current).dataset.roleFilter=key;
+ draw();ssRow(channels,L('Verified in-app behavior','السلوك المتحقق منه داخل التطبيق'),L('Filters describe existing alerts; they do not grant access or change who receives them. Nothing here sends push or email.','التصفية توضح التنبيهات الحالية ولا تمنح صلاحيات أو تغيّر المستلمين. لا تُرسل هذه الشاشة إشعارات خارجية أو بريداً.'));
+ let edit=null,rows=[],busy=false,canEdit=false;
+ const keys={owner:[L('Owner','المالك')],hr:[L('HR','الموارد البشرية')]};
+ const windowOk=x=>x&&Object.hasOwn(keys,x.bucket)&&[30,60,90].includes(x.lookahead_days)&&/^[1-9][0-9]{0,17}$/.test(x.revision||'');
+ const btn=ssButton(ssActions(channels),L('Edit rules by role','تعديل القواعد حسب الدور'),()=>{if(good()&&!busy&&canEdit){if(rows.length)renderEdit();else void loadEdit();}}, {disabled:true});
+ if(nativeInAppDocRulesEnabled&&good())void (async()=>{try{const r=await sb.rpc('hrmgr_notification_settings_v1');if(!good()||r.error||r.data?.version!==1||!Array.isArray(r.data.rules)||r.data.rules.length!==2||r.data.rules.some(x=>!windowOk(x))||new Set(r.data.rules.map(x=>x.bucket)).size!==2)return;rows=r.data.rules;canEdit=true;btn.disabled=false;}catch(_){}})();
+ async function loadEdit(){
+  busy=true;btn.disabled=true;edit?.remove();edit=null;status.textContent=L('Checking editable in-app rules…','جارٍ التحقق من القواعد القابلة للتعديل داخل التطبيق…');
+  try{const r=await sb.rpc('hrmgr_notification_settings_v1');if(!good())return;
+   if(r.error||r.data?.version!==1||!Array.isArray(r.data.rules)||r.data.rules.length!==2||r.data.rules.some(x=>!windowOk(x))||new Set(r.data.rules.map(x=>x.bucket)).size!==2)throw Error();
+   rows=r.data.rules;status.textContent='';renderEdit();
+  }catch(_){if(good())status.textContent=L('Editable in-app rules are not available.','القواعد القابلة للتعديل داخل التطبيق غير متاحة.');}
+  finally{busy=false;if(good())btn.disabled=false;}
+ }
+ function renderEdit(){
+  edit?.remove();edit=ssCard(body,L('Civil ID display window','فترة عرض انتهاء البطاقة المدنية'));
+  ssNote(edit,L('Only changes when existing eligible Civil ID items appear in the in-app Action Center. Access, standard notices, push, email and schedules stay the same.','يغيّر فقط توقيت ظهور البطاقات المدنية المؤهلة في مركز الإجراءات داخل التطبيق. لا يغيّر الصلاحيات أو التنبيهات العادية أو الإشعارات الخارجية أو البريد أو الجداول.'));
+  for(const saved of rows){const a=ssActions(edit),lbl=ssNode(a,'label',keys[saved.bucket][0]);const pick=ssNode(lbl,'select');pick.setAttribute('aria-label',keys[saved.bucket][0]+L(' display window',' فترة العرض'));
+   for(const n of [30,60,90])ssNode(pick,'option',L(n+' days',n+' يوم')).value=String(n);pick.value=String(saved.lookahead_days);
+   const save=ssButton(a,L('Save in-app rule','احفظ قاعدة العرض داخل التطبيق'),async()=>{
+    const aim=Number(pick.value);if(!good()||busy||aim===saved.lookahead_days||![30,60,90].includes(aim))return;
+    if(!window.confirm(L('Change the '+keys[saved.bucket][0]+' Action Center display window to '+aim+' days? No notification will be sent.','تغيير فترة العرض لفئة '+keys[saved.bucket][0]+' في مركز الإجراءات إلى '+aim+' يوم؟ لن يُرسل إشعار.'))||!good())return;
+    busy=true;save.disabled=true;pick.disabled=true;status.textContent=L('Saving in-app rule…','جارٍ حفظ قاعدة العرض…');
+    try{const r=await sb.rpc('hrmgr_set_doc_window_v1',{p_bucket:saved.bucket,p_days:aim,p_revision:saved.revision});if(!good())return;
+     if(r.error||!windowOk(r.data)||r.data.bucket!==saved.bucket||r.data.lookahead_days!==aim||BigInt(r.data.revision)!==BigInt(saved.revision)+1n)throw Error();
+     rows=rows.map(x=>x.bucket===saved.bucket?r.data:x);ssDocCache=null;renderEdit();status.textContent=L('In-app rule saved. No notification was sent.','تم حفظ قاعدة العرض داخل التطبيق. لم يُرسل إشعار.');
+    }catch(_){if(good()){rows=[];status.textContent=L('Could not confirm the save. Open Edit rules again to check the current rule.','تعذّر تأكيد الحفظ. افتح التعديل مرة أخرى للتحقق من القاعدة الحالية.');}}
+    finally{busy=false;if(good()){pick.disabled=false;save.disabled=true;}}
+   },{disabled:true});pick.onchange=()=>{save.disabled=busy||Number(pick.value)===saved.lookahead_days;};
+  }
+ }
+}
+function ssStatus({body,good,status}){
+ ssPlace(body);
+ const c=ssCard(body,L('Operational status','حالة التشغيل'));
+ const sync=AS.sources.employees;
+ const latest=sync?.account===ssAccount()&&sync.epoch===AS.epoch?ssStamp(sync.loadedAt):'';
+ const online=navigator.onLine;
+ const connection=ssRow(c,L('Database connection','الاتصال بقاعدة البيانات'),online?L('You can check the Employees endpoint without reading any employee records.','يمكنك التحقق من اتصال شاشة الموظفين من غير قراءة سجلات الموظفين.'):L('This device reports it is offline.','الجهاز غير متصل بالإنترنت.'),online?L('Not verified','غير متحقق'):L('Offline','غير متصل'));
+ ssRow(c,L('Last successful Employees read','آخر قراءة ناجحة للموظفين'),latest||L('No successful read recorded in this session.','لم تُسجّل قراءة ناجحة في هذه الجلسة.'));
+ let checking=false,lastCheck=0;
+ const check=ssButton(ssActions(c),L('Check connection','تحقّق من الاتصال'),async()=>{
+  if(!good()||checking||Date.now()-lastCheck<10000||!navigator.onLine)return;
+  checking=true;lastCheck=Date.now();check.disabled=true;
+  try{
+   const result=await sb.from('employees').select('id',{head:true}).limit(1);
+   if(!good())return;if(result.error||result.status!==200||result.data!==null)throw Error();
+   connection.querySelector('small').textContent=L('Employees connection verified at ','تم التحقق من الاتصال بالموظفين في ')+ssStamp(Date.now());
+   connection.querySelector('.ss-pill').textContent=L('Verified','تم التحقق');
+   status.textContent=L('Only the Employees connection was checked, not overall service health. No records were returned.','تم التحقق من اتصال الموظفين فقط، وليس حالة الخدمة بالكامل. لم يتم إرجاع سجلات.');
+  }catch(_){if(good()){connection.querySelector('.ss-pill').textContent=L('Not verified','غير متحقق');connection.querySelector('small').textContent=L('Employees connection could not be verified now.','تعذّر التحقق من اتصال الموظفين الآن.');status.textContent=L('The last successful read above has not changed.','آخر قراءة ناجحة بالأعلى لم تتغير.');}}
+  finally{checking=false;if(good())setTimeout(()=>{if(good())check.disabled=false;},10000);}
+ },{disabled:!online});
+ const r=ssCard(body,L('Release information','معلومات الإصدار'));
+ const release=document.querySelector('meta[name=hrmgr-release]')?.content;
+ ssRow(r,L('App release','إصدار التطبيق'),/^\d+$/.test(release||'')?'v'+release:L('Not reported','غير متاح'));
+ ssRow(r,L('Last deploy','آخر نشر'),L('Deploy timestamp is not reported by this build.','توقيت النشر غير متاح في هذا الإصدار.'));
+}
+function ssAuditKind(r){if(r.action==='delete'||r.action==='wipe'||r.action==='delete_failed')return 'delete';if(r.action==='export'||r.action==='import')return r.action;if(r.action==='edit'&&r.entity==='user')return 'role';if(r.action==='edit'&&['payroll','shift','notification'].includes(r.entity))return 'rule';return ''}
+async function ssAudit({body,good,status}){
+ ssPlace(body);const f=ssCard(body,L('Activity filters','تصفية النشاط')),bar=ssNode(f,'div','','ss-tags'),list=ssCard(body,L('Recent changes','آخر التغييرات'));
+ const entries={all:[L('All events','كل الأحداث'),L('All events','كل الأحداث')],delete:[L('Deletes','الحذف'),L('Delete event','حدث حذف')],import:[L('Imports','الاستيراد'),L('Import event','حدث استيراد')],export:[L('Exports','التصدير'),L('Export event','حدث تصدير')],role:[L('Roles','الأدوار'),L('User or permissions change','تغيير مستخدم أو صلاحيات')],rule:[L('Rules','القواعد'),L('Rule or settings change','تغيير قاعدة أو إعداد')]};
+ let rs=[],action='all';
+ const draw=()=>{while(list.children.length>1)list.lastChild.remove();const chosen=rs.filter(({r,k})=>action==='all'||action===k);
+  if(!chosen.length){ssNote(list,L('No matching events in the loaded history.','لا توجد أحداث مطابقة في السجل المحمّل.'));return}
+  for(const {r,k} of chosen){const sub=[ssStamp(r.ts),String(r.actor||'').slice(0,160)].filter(Boolean).join(' · ');const item=ssRow(list,entries[k][1],sub,entries[k][0]);const details=ssNode(item.firstChild,'details');ssNode(details,'summary',L('View details','عرض التفاصيل'));ssNote(details,String(actLbl(r)||r.label||'').slice(0,300));}
+ };
+ for(const [k,labels] of Object.entries(entries))ssChoice(bar,labels[0],()=>{if(!good())return;action=k;for(const n of bar.children)n.setAttribute('aria-pressed',String(n.dataset.action===k));draw()},k===action).dataset.action=k;
+ const date=ssNode(f,'input');date.type='date';date.setAttribute('aria-label',L('Event date in Kuwait','تاريخ الحدث بتوقيت الكويت'));
+ const nativeSensitiveAuditEnabled=true;
+ const protectedCard=nativeSensitiveAuditEnabled?ssCard(body,L('Protected audit summary','ملخص التدقيق المحمي')):null;
+ const casts={employee_edit:['Employee edit','تعديل موظف'],employee_assignment:['Employee assignment','تعيين موظف'],employee_create:['Employee record created','إنشاء سجل موظف'],employee_recovery:['Employee edit restored','استرجاع تعديل موظف'],leave_edit:['Leave edit','تعديل إجازة'],leave_return:['Leave return change','تعديل عودة من إجازة'],in_app_alert_rule:['In-app alert display rule','قاعدة عرض تنبيه داخل التطبيق']};
+ let protectedSeq=0;
+ async function loadProtected(){if(!protectedCard||!good())return;const current=++protectedSeq;
+  while(protectedCard.children.length>1)protectedCard.lastChild.remove();ssNote(protectedCard,L('Checking protected audit…','جارٍ التحقق من سجل التدقيق المحمي…'));
+  try{const r=await sb.rpc('hrmgr_sensitive_audit_summary_v1',{p_day:ssiDate(date.value)||null});if(!good()||current!==protectedSeq)return;
+   const a=r.data?.events;if(r.error||r.data?.version!==1||!Array.isArray(a)||a.length>60||a.some(e=>!e||Object.keys(e).length!==2||!ssStamp(e.event_at)||!Object.hasOwn(casts,e.category)))throw Error();
+   while(protectedCard.children.length>1)protectedCard.lastChild.remove();
+   if(!a.length)ssNote(protectedCard,L('No covered audit events were returned.','لم يتم إرجاع أحداث من أنواع التدقيق المضمّنة.'));
+   for(const e of a)ssRow(protectedCard,L(...casts[e.category]),ssStamp(e.event_at));
+   ssNote(protectedCard,L('Up to 60 covered Employee, Leave and in-app rule events. This summary does not list people or record values. The activity filters above apply to the separate Activity list.','حتى ٦٠ حدثاً من أنواع محددة للموظفين والإجازات وقواعد العرض داخل التطبيق. الملخص لا يعرض الأشخاص أو قيم السجلات. فلاتر النشاط بالأعلى تخص قائمة النشاط المنفصلة.'));
+  }catch(_){if(good()&&current===protectedSeq){while(protectedCard.children.length>1)protectedCard.lastChild.remove();ssNote(protectedCard,L('Protected audit summary is not available.','ملخص التدقيق المحمي غير متاح.'));}}
+ }
+ date.onchange=()=>{if(good()){void load();void loadProtected();}};void loadProtected();
+ ssNote(body,L('Read-only subset of the existing Activity log. It does not prove that all sensitive actions were logged.','عرض للقراءة فقط لجزء من سجل النشاط الحالي. لا يعني أن كل التغييرات الحساسة مسجّلة.'));
+ let sequence=0;
+ async function load(){if(!good())return;const current=++sequence;rs=[];draw();status.textContent=L('Loading the Activity log…','جارٍ تحميل سجل النشاط…');
+  try{let q=sb.from('activity_log').select('actor,action,entity,label,details,ts');
+   if(date.value&&ssiDate(date.value)){const start=Date.parse(date.value+'T00:00:00+03:00');q=q.gte('ts',new Date(start).toISOString()).lt('ts',new Date(start+86400000).toISOString());}
+   const res=await q.order('ts',{ascending:false}).limit(200);if(!good()||current!==sequence)return;if(res.error||!Array.isArray(res.data))throw Error();
+   const hidden=data.filter(attEx).flatMap(e=>['('+String(e.no).trim()+')',String(e.en||'').trim().toLowerCase()]).filter(x=>x.length>3);
+   rs=res.data.filter(r=>!hidden.some(x=>((r.label||'')+' '+(r.details||'')).toLowerCase().includes(x))).flatMap(r=>{const k=ssAuditKind(r);return k?[{r,k}]:[]});
+   draw();status.textContent=L('Showing matching entries from up to 200 recent events.','يتم عرض الأحداث المطابقة من آخر ٢٠٠ حدث كحد أقصى.');
+  }catch(_){if(good()&&current===sequence)status.textContent=L('Could not read the Activity log.','تعذّر قراءة سجل النشاط.');}
+ }
+ await load();
+}
+/* File inspection runs locally. Workbook parsing is bounded and isolated in a cancellable worker. */
+const ssiMaxBytes=8*1024*1024,ssiMaxRows=500;
+const ssiNo=v=>/^\d{1,12}$/.test(String(v??'').trim())?String(v).trim().replace(/^0+(?=\d)/,''):'';
+function ssiDate(v){const s=String(v??'').trim();if(!/^(20\d\d)-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(s))return '';try{return new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s?s:''}catch(_){return ''}}
+function ssiBookWorker(){
+ // ZIP32 only. Limit entry count and declared expansion before loading SheetJS.
+ function checkZip(b){
+  const v=new DataView(b),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true),n=b.byteLength;
+  if(n<22||u32(0)!==0x04034b50)throw Error();
+  let e=n-22;for(;e>=Math.max(0,n-65557);e--)if(u32(e)===0x06054b50&&e+22+u16(e+20)===n)break;
+  if(e<Math.max(0,n-65557)||u16(e+4)||u16(e+6)||u16(e+8)!==u16(e+10)||u16(e+10)>128)throw Error();
+  const size=u32(e+12),start=u32(e+16);if(start+size!==e)throw Error();let i=start,sum=0,xml=false;
+  for(let c=0;c<u16(e+10);c++){
+   if(i+46>e||u32(i)!==0x02014b50||(u16(i+8)&1)||![0,8].includes(u16(i+10)))throw Error();
+   const z=u32(i+20),un=u32(i+24),len=u16(i+28),ext=u16(i+30),comment=u16(i+32),local=u32(i+42);
+   if(i+46+len+ext+comment>e||local+30>start||u32(local)!==0x04034b50||local+30+u16(local+26)+u16(local+28)+z>start)throw Error();
+   const name=new TextDecoder().decode(new Uint8Array(b,i+46,len));
+   if(!/^[\w\-.[\]/]+$/.test(name)||name.includes('..')||/vbaproject|embeddings|externallinks/i.test(name))throw Error();
+   if(name==='xl/workbook.xml')xml=true;
+   sum+=un;if(sum>20*1024*1024||un>10*1024*1024)throw Error();i+=46+len+ext+comment;
+  }
+  if(i!==e||!xml)throw Error();
+ }
+ self.onmessage=async e=>{try{const b=await e.data.file.arrayBuffer();checkZip(b);importScripts(e.data.xlsxURL);const w=XLSX.read(b,{type:'array',cellFormula:true,cellDates:false,bookVBA:false,sheetRows:522});
+  if(!w.SheetNames.length||w.SheetNames.length>12)throw Error();
+  const get=(s,cell)=>{const c=s[cell];if(c?.f||c?.F||c?.t==='e')return {bad:true};const x=c?.v;if(typeof x==='number'&&Number.isFinite(x))return x;if(typeof x==='string')return x.length>120?{bad:true}:x;return ''};
+  const out=w.SheetNames.map((name,i)=>{const s=w.Sheets[name];if(!s||w.Workbook?.Sheets?.[i]?.Hidden)return null;
+   const range=XLSX.utils.decode_range(s['!fullref']||s['!ref']||'A1');if(range.e.r>=521||range.e.c>=30)throw Error();const rows=[];for(let row=range.s.r;row<=range.e.r;row++){const rr=[];for(let col=range.s.c;col<=range.e.c;col++)rr.push(get(s,XLSX.utils.encode_cell({r:row,c:col})));rows.push(rr)}
+   return {name:name.slice(0,60),first:range.s.r+1,rows};
+  }).filter(Boolean);
+  postMessage({sheets:out,epoch1904:!!w.Workbook?.WBProps?.date1904});
+ }catch(_){postMessage({bad:true})}}
+}
+function ssiReadWorkbook(file,onStop){const url=URL.createObjectURL(new Blob(['('+ssiBookWorker.toString()+')()'],{type:'text/javascript'}));return new Promise((resolve,reject)=>{
+ let worker,timer,done=false;
+ const finish=(payload,error)=>{if(done)return;done=true;clearTimeout(timer);worker?.terminate();URL.revokeObjectURL(url);if(error)reject(error);else resolve(payload)};
+ try{worker=new Worker(url);onStop(()=>finish(null,Error()));worker.onmessage=e=>e.data?.bad?finish(null,Error()):finish(e.data);worker.onerror=()=>finish(null,Error());timer=setTimeout(()=>finish(null,Error()),6000);worker.postMessage({file,xlsxURL:new URL('./xlsx.full.min.js',location.href).href});}catch(e){finish(null,e)}
+ })}
+const ssiColumns={no:['employee number','employee no','employee id','emp no','emp_no','رقم الموظف'],project:['project','المشروع'],leaveStart:['leave start date','leave from','بداية الإجازة'],leaveEnd:['leave end date','leave to','نهاية الإجازة'],leaveType:['leave type','نوع الإجازة'],leaveReturn:['leave return date','planned return date','تاريخ العودة من الإجازة'],attDay:['attendance date','punch date','تاريخ الحضور'],attIn:['check in time','check-in time','punch in','بصمة الدخول'],newName:['new employee name','اسم الموظف الجديد'],newStatus:['new employee status','حالة الموظف الجديد']};
+const ssiTypes={leave_new:['New Leave proposal','مسودة إجازة جديدة','Leave › existing review','الإجازات ‹ المراجعة الحالية','leaves'],leave:['Leave','الإجازات','Leave › Planned return date','الإجازات ‹ تاريخ العودة المخطط','leave'],attendance:['Attendance','الحضور','Attendance › Check-in','الحضور ‹ وقت الدخول','att'],employee:['New employee','موظف جديد','Employees › New record','الموظفون ‹ سجل جديد','employees'],civil:['Civil ID expiry','انتهاء البطاقة المدنية','Employee record › Documents','سجل الموظف ‹ المستندات','employees'],document:['Document unclear','مستند غير واضح','Awaiting Owner clarification','بانتظار توضيح المالك','employees']};
+const ssiErrors={leave_ambiguous:['Both a planned end and a return were supplied; choose the intended Leave action manually.','الملف فيه نهاية مخططة وعودة؛ اختر الإجراء المقصود يدويًا في الإجازات.'],leave_manual:['Needs review in the existing Leave workflow.','يحتاج مراجعة في قسم الإجازات الحالي.'],leave_date:['Dates are in the past or cross a leave year.','التواريخ مضت أو تمتد بين سنتين.'],unknown:['No exact employee or project match.','لم يتم العثور على مطابقة دقيقة للموظف أو المشروع.'],stale:['Required app records were not verified in this session.','لم يتم التحقق من سجلات التطبيق اللازمة في هذه الجلسة.'],dup:['Conflicting rows for the same change.','سطور متعارضة لنفس التغيير.'],format:['Fields missing or not in the supported format.','الحقول ناقصة أو بتنسيق غير مدعوم.'],changed:['No change, or there is already a value that needs review in the original module.','لا يوجد تغيير، أو توجد قيمة لازم تتراجع في القسم الأصلي.'],pending:['Needs an Owner reply.','يحتاج رد المالك.'],ambiguous:['A header appears more than once; this tab was not read.','عنوان عمود متكرر؛ لم تتم قراءة هذه الورقة.'],nomatch:['Could not match one approved leave by its start date.','لم تتم مطابقة إجازة معتمدة واحدة بتاريخ البدء.'],unsupported:['No recognized headers in this sheet.','لم يتم التعرّف على أعمدة مدعومة في هذه الورقة.']};
+function ssiReadSheet(imported,snapshot){
+ const result=[],skips=[];let seenRows=0;
+ const clean=v=>typeof v==='string'?v.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '):'';
+ const kindCols={leave_new:['leaveStart','leaveEnd','leaveType'],leave:['leaveStart','leaveReturn'],attendance:['attDay','attIn'],employee:['newName']};
+ const date=v=>typeof v==='number'&&Number.isInteger(v)&&v>=36526&&v<=77000&&!imported.epoch1904?ssiDate(new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10)):ssiDate(v);
+ const time=v=>{if(typeof v==='number'&&v>=0&&v<1){const mins=Math.round(v*1440);return mins<=1439&&Math.abs(v*1440-mins)<.0001?String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0'):''}return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(v).trim())?String(v).trim():''};
+ for(const s of imported.sheets){
+  let cols,types,header=-1,ambiguous=false;
+  for(let i=0;i<Math.min(s.rows.length,20);i++){
+   const canonical=s.name==='Leaves'&&i<6,values=s.rows[i].map(clean),fields=Object.fromEntries(Object.entries(ssiColumns).map(([id,names])=>[id,values.flatMap((x,k)=>(names.includes(x)||(canonical&&({leaveStart:'start',leaveEnd:'end'})[id]===x))?[k]:[])]));
+   if(!fields.no.length)continue;
+   const found=Object.entries(kindCols).filter(([,set])=>set.every(x=>fields[x].length)).map(([k])=>k);if(!found.length)continue;
+   if(Object.values(fields).some(xs=>xs.length>1)){ambiguous=true;break}
+   cols=Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,x[0]]));types=found;header=i;break;
+  }
+  if(header<0){skips.push({sheet:s.name,why:ambiguous?'ambiguous':'unsupported'});continue}
+  for(let i=header+1;i<s.rows.length;i++){
+   const raw=s.rows[i],g=k=>raw[cols[k]]??'',no=ssiNo(g('no'));
+   if(!raw.some(x=>x!==''))continue;
+   if(++seenRows>ssiMaxRows||result.length>=ssiMaxRows)throw Error();
+   const project=typeof g('project')==='string'?g('project').trim():'',matches=no?(snapshot.people.get(no)||[]):[];
+   for(const k of types){
+    if(result.length>=ssiMaxRows)throw Error();
+    if(!kindCols[k].some(x=>g(x)!==''))continue;
+    if(k==='leave'&&types.includes('leave_new')&&(!g('leaveReturn')||g('leaveEnd')!==''))continue;
+    let row={k,no,project,sheet:s.name,row:i+s.first,why:'',prior:'',after:'',ref:'',target:''};
+    if(k==='leave'&&g('leaveEnd')!==''&&g('leaveReturn')!=='')row.why='leave_ambiguous';
+    else if(kindCols[k].some(x=>typeof g(x)==='object')||!no||typeof g('project')==='object')row.why='format';
+    else if(!snapshot.ready('employees')||(['leave','leave_new'].includes(k)&&!snapshot.ready('leaves'))||(k==='attendance'&&!snapshot.ready('attendance')))row.why='stale';
+    else if(k==='employee'){
+     const val=g('newName');row.after=typeof val==='string'?val.trim():'';
+     if(!row.after||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(row.after))row.why='format';
+     else if(matches.length||(project&&!snapshot.projects.has(project)))row.why='unknown';
+     row.target=no;row.confirmedEmployeeNumber=String(g('no')).trim();row.explicitStatus=['active','نشط'].includes(clean(g('newStatus')))?'Active':'';
+    }else if(matches.length!==1||(project&&matches[0].dept!==project))row.why='unknown';
+    else{
+     const emp=matches[0];row.project=emp.dept;row.target=emp.id;row.confirmedEmployeeNumber=emp.number;
+     if(k==='leave_new'){
+      row.ref=date(g('leaveStart'));row.after=date(g('leaveEnd'));row.leaveType=clean(g('leaveType'));row.currentStatus=emp.status;row.employeeName=emp.name;row.confirmedEmployeeNumber=emp.number;row.source='excel_workbook';
+      if(g('leaveReturn')!=='')row.why='leave_ambiguous';
+      else if(!row.ref||!row.after||row.after<row.ref)row.why='format';
+      else if(row.after<ssiKuwaitToday()||row.after.slice(0,4)!==row.ref.slice(0,4))row.why='leave_date';
+      else if(!['annual','سنوية','سنوي'].includes(row.leaveType)||row.currentStatus!=='Active')row.why='leave_manual';
+      else if(snapshot.leaves.some(l=>l.emp===emp.id&&l.status!=='Rejected'&&l.from&&l.to&&l.from<=row.after&&l.to>=row.ref))row.why='leave_manual';
+      else row.leaveType='annual';
+     }else if(k==='attendance'){
+      row.ref=date(g('attDay'));row.after=time(g('attIn'));row.prior=snapshot.attendance[row.ref]?.[emp.id]?.in||'';
+      if(!row.ref||!row.after)row.why='format';else if(row.prior)row.why='changed';
+     }else{
+      row.ref=date(g('leaveStart'));row.after=date(g('leaveReturn'));
+      const x=snapshot.leaves.filter(l=>l.emp===emp.id&&l.from===row.ref&&l.status==='Approved'&&ssiDate(l.to));
+      if(!row.ref||!row.after||row.after<=row.ref)row.why='format';else if(x.length!==1)row.why='nomatch';else{row.target=x[0].id;row.prior=nextWork(x[0].to);if(row.after<=row.prior)row.why='changed';}
+     }
+    }
+    result.push(row);
+   }
+  }
+ }
+ const dedup=new Map(),out=[];
+ for(const r of result){if(r.why){out.push(r);continue}const key=JSON.stringify([r.k,r.target,r.ref]);const v=dedup.get(key);if(v){if(v.after!==r.after||v.leaveType!==r.leaveType){v.why='dup';r.why='dup';out.push(r)}}else{dedup.set(key,r);out.push(r)}}
+ return {rows:out,skips};
+}
+function ssiState(){
+ const people=new Map(),projects=new Set(),ac=ssAccount(),epoch=AS.epoch;
+ for(const e of data){const no=ssiNo(e.no),dept=String(e.dept||'').trim();if(dept)projects.add(dept);if(no){const list=people.get(no)||[];list.push({id:e.id,dept,civilExp:e.civilExp||'',name:e.en||e.ar||'',status:e.status||'',number:String(e.no||'').trim()});people.set(no,list)}}
+ return {people,projects,leaves,attendance:att,ready:k=>{const x=AS.sources[k];return !!(x&&x.account===ac&&x.epoch===epoch&&Date.now()-x.loadedAt<=90000)}};
+}
+function ssiKuwaitToday(){const d=new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Kuwait'}).formatToParts(new Date());const p=Object.fromEntries(d.map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
+/* Staged data only, for a future verified canonical Leave review. No callable import/save path here. */
+function ssiLeaveDraft(r){
+ if(r.k!=='leave_new'||r.why||r.source!=='excel_workbook'||!ssiNo(r.no)||ssiNo(r.confirmedEmployeeNumber)!==r.no||!r.target||r.currentStatus!=='Active'||r.leaveType!=='annual'||!ssiDate(r.ref)||!ssiDate(r.after)||r.after<r.ref||r.after<ssiKuwaitToday()||r.ref.slice(0,4)!==r.after.slice(0,4))return null;
+ return Object.freeze({employee_id:r.target,employee_number:r.confirmedEmployeeNumber,current_status:r.currentStatus,leave_type:r.leaveType,start_date:r.ref,end_date:r.after});
+}
+async function ssiDocumentSignature(file,ext){const raw=new Uint8Array(await file.slice(0,12).arrayBuffer()),at=(i,...x)=>x.every((v,j)=>raw[i+j]===v);return ext==='pdf'?at(0,37,80,68,70,45):ext==='png'?at(0,137,80,78,71,13,10,26,10):ext==='webp'?at(0,82,73,70,70)&&at(8,87,69,66,80):at(0,255,216,255)}
+/* Civil ID adapter review exercises the exact server-returned patch. Default is off. */
+function ssCivilServer({good,status,refresh}){
+ const nativeCivilEnabled = true;
+ const nativeOtherImportEnabled = true;
+ let ready=[],token=0,preview=null,busy='',reviewed=false,receipt=null,uncertain=false,projectState=null,projectLoading=false;
+ const tell=(en,ar)=>{status.textContent=L(en,ar)};
+ const call=(method,body)=>sb.rpc('hrmgr_smart_import_'+method+'_v1',body);
+ const reset=(discard=true)=>{const prev=preview,committed=receipt;token++;preview=null;reviewed=false;receipt=null;busy='';uncertain=false;
+  if(discard&&prev&&!committed&&good())void call('discard',{p_preview_id:prev.preview_id}).catch(()=>{});
+ };
+ const type=r=>({civil:'civil_expiry',attendance:'attendance_checkin',employee:'employee_create'})[r?.k];
+ const applicable=r=>!!r&&!r.why&&ready.includes(type(r))&&(r.k==='civil'?nativeCivilEnabled:nativeOtherImportEnabled)&&(r.k!=='employee'||r.explicitStatus==='Active');
+ async function probe(){if((!nativeCivilEnabled&&!nativeOtherImportEnabled)||!good())return;try{const res=await call('state',{});if(!good()||res.error)return;
+  if(res.data?.version===1&&res.data.raw_files===false&&Array.isArray(res.data.available_routes)){ready=res.data.available_routes;refresh();}}catch(_){}}
+ function nomination(r){
+  if(r.k==='attendance')return {kind:type(r),employee_number:r.confirmedEmployeeNumber,expected_employee_id:r.target,expected_project:r.project,day:r.ref,check_in:r.after};
+  if(r.k==='employee')return {kind:type(r),employee_number:r.confirmedEmployeeNumber,project:r.reviewedProject,display_name:r.after,explicit_status:'Active'};
+  return {kind:type(r),employee_number:r.no,expected_employee_id:r.target,expected_project:r.project,expiry:r.after};
+ }
+ const knownId=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+ function valid(res,r){
+  const x=res?.items?.[0];
+  if(res?.version!==1||!knownId(res.preview_id)||!Array.isArray(res.items)||res.items.length!==1||x?.index!==1||x.kind!==type(r)||x.project!==(r.k==='employee'?r.reviewedProject:r.project)||!Number.isFinite(Date.parse(res.expires_at)))return false;
+  if(r.k==='employee')return x.employee_number===r.confirmedEmployeeNumber&&x.display_name===r.after&&x.explicit_status==='Active'&&Object.keys(x).length===6;
+  if(r.k==='attendance')return x.employee_id===r.target&&x.employee_number===r.confirmedEmployeeNumber&&x.day===r.ref&&x.after===r.after&&Number.isFinite(Date.parse(x.employee_version))&&(x.before===null||(x.before&&['',null].includes(x.before.check_in)&&['',null].includes(x.before.check_out)&&x.before.out_next===false&&Number.isFinite(Date.parse(x.before.version))));
+  return x.employee_id===r.target&&ssiNo(x.employee_number)===r.no&&x.after===r.after&&typeof x.before==='string'&&x.before.length<=40&&Number.isFinite(Date.parse(x.version));
+ }
+ async function prepare(r){if(!good()||!applicable(r)||busy||(r.k==='employee'&&!(Array.isArray(projectState)&&projectState.includes(r.reviewedProject))))return;reset();const now=token;busy='preview';refresh();tell('Checking the exact record on the server…','جارٍ التحقق من السجل بالضبط على الخادم…');
+  try{const x=await call('preview',{p_items:[nomination(r)]});
+   if(!good()||now!==token)return;if(x.error||!valid(x.data,r))throw Error();preview=x.data;tell('Server preview ready. No change has been applied.','المراجعة من الخادم جاهزة. لم يتم تطبيق تغيير.');}
+  catch(_){if(good()&&now===token)tell('Could not verify this exact record. Refresh the source before trying again.','تعذر التحقق من السجل بالضبط. حدّث المصدر قبل المحاولة مرة أخرى.');}
+  finally{if(good()&&now===token){busy='';refresh('verified')}}
+ }
+ async function apply(){if(!good()||!preview||!reviewed||busy)return;const now=token,exact=preview;busy='apply';refresh();tell('Waiting for confirmation from the server…','في انتظار تأكيد الخادم…');
+  try{const x=await call('apply',{p_preview_id:exact.preview_id,p_selected:[1],p_confirmed:true});if(!good()||now!==token)return;
+   if(x.error){if(['PT409','22023','42501','55000','55P03','40001'].includes(x.error.code)){reviewed=false;busy='';preview=null;uncertain=false;refresh();tell('The server rejected this change. Verify the current record again.','رفض الخادم التغيير. تحقّق من السجل الحالي مرة أخرى.');return}throw Error();}
+   const a=x.data,change=a?.changes?.[0],item=exact.items[0];
+   if(a?.version!==1||a.receipt_id!==exact.preview_id||!Array.isArray(a.changes)||a.changes.length!==1||change?.index!==1||change.kind!==item.kind||!Number.isFinite(Date.parse(change.version)))throw Error();
+   if((item.kind==='civil_expiry'&&!/^\d{1,19}$/.test(change.module_recovery_id||''))||
+      (item.kind==='attendance_checkin'&&(change.employee_id!==item.employee_id||!knownId(change.audit_id)))||
+      (item.kind==='employee_create'&&(!/^e-[0-9a-f-]{36}$/.test(change.employee_id||'')||!/^\d{1,19}$/.test(change.audit_id||''))))throw Error();
+   receipt=a;uncertain=false;
+   if(item.kind==='civil_expiry')tell('Civil ID expiry was applied and recorded.','تم تطبيق وتسجيل تاريخ انتهاء البطاقة المدنية.');
+   else tell('The server confirmed this reviewed change and its audit receipt.','أكّد الخادم التغيير الذي راجعته وإيصال التدقيق.');}
+  catch(_){if(good()&&now===token){reviewed=false;uncertain=true;tell('Could not confirm the result. Recheck and retry the same approval to retrieve its receipt.','تعذر تأكيد النتيجة. راجع وأعد نفس الاعتماد لاسترجاع الإيصال.');}}
+  finally{if(good()&&now===token){busy='';refresh(receipt?'receipt':'verified')}}
+ }
+ function render(parent,r){
+  if(receipt){const c=ssCard(parent,L('Audit receipt','إيصال التدقيق')),r=receipt.changes[0];c.id='ss-civil-receipt';
+   if(r.kind==='civil_expiry'){ssRow(c,L('Civil ID expiry applied','تم تحديث انتهاء البطاقة المدنية'),ssStamp(receipt.approved_at));ssRow(c,L('Recovery reference','مرجع الاسترجاع'),r.module_recovery_id);}
+   else{ssRow(c,r.kind==='attendance_checkin'?L('Check-in recorded','تم تسجيل الدخول'):L('Employee record created','تم إنشاء سجل الموظف'),ssStamp(receipt.approved_at));ssRow(c,L('Audit reference','مرجع التدقيق'),r.audit_id);}
+   return}
+  if(!preview){ssNote(parent,r.k==='civil'?L('Confirm the record on the server before approving; only the employee reference and expiry are sent, never the file.','تحقّق من السجل على الخادم قبل الاعتماد؛ لا يُرسل إلا مرجع الموظف وتاريخ الانتهاء، وليس الملف.'):L('Only the fields needed to verify this change are sent. The workbook stays on this device.','تُرسل فقط الحقول اللازمة للتحقق من هذا التغيير. ملف Excel يبقى على هذا الجهاز.'));
+   const controls=ssActions(parent);
+   if(r.k==='employee'){
+    if(!projectState&&!projectLoading){projectLoading=true;void (async()=>{try{const v=await sb.rpc('hrmgr_employee_import_projects_v1');if(!good())return;
+     if(v.error||v.data?.version!==1||!Array.isArray(v.data.projects)||v.data.projects.length>80||new Set(v.data.projects).size!==v.data.projects.length||v.data.projects.some(x=>typeof x!=='string'||x.length<1||x.length>160||x.trim()!==x))throw Error();
+     projectState=v.data.projects;
+    }catch(_){if(good())projectState=[];}finally{projectLoading=false;if(good())refresh();}})();}
+    if(projectLoading)ssNote(parent,L('Checking available existing projects…','جارٍ التحقق من المشاريع القائمة المتاحة…'));
+    if(projectState?.length){const pick=ssNode(controls,'select');pick.setAttribute('aria-label',L('Confirm existing project','أكّد المشروع القائم'));
+     ssNode(pick,'option',L('Choose an existing project','اختر مشروعاً قائماً')).value='';
+     for(const project of projectState)ssNode(pick,'option',project).value=project;
+     pick.value=projectState.includes(r.reviewedProject)?r.reviewedProject:'';
+     pick.onchange=()=>{if(!good())return;r.reviewedProject=pick.value;check.disabled=!!busy||!r.reviewedProject;};
+     if(r.project)ssNote(parent,L('Workbook suggestion: ','اقتراح ملف Excel: ')+r.project);
+    }else if(!projectLoading)ssNote(parent,L('No eligible project could be verified. Use the existing Employees workflow.','تعذّر التحقق من مشروع مؤهل. استخدم مسار الموظفين الحالي.'));
+   }
+   const check=ssButton(controls,L('Verify this change on the server','تحقّق من هذا التغيير على الخادم'),()=>void prepare(r),{primary:true,disabled:!!busy||(r.k==='employee'&&!(projectState?.includes(r.reviewedProject)))});return;}
+  const x=preview.items[0],c=ssCard(parent,L('Verified change','التغيير المتحقَّق منه'));c.id='ss-civil-verified';
+  ssRow(c,L('Employee','الموظف')+' '+x.employee_number,x.project);
+  if(x.kind==='civil_expiry')ssRow(c,L('Current expiry → proposed expiry','الانتهاء الحالي ← الانتهاء المقترح'),`${x.before||L('No value','بدون قيمة')} → ${x.after}`);
+  else if(x.kind==='attendance_checkin'){ssRow(c,L('Day','اليوم'),x.day);ssRow(c,L('Current → proposed check-in','الدخول الحالي ← المقترح'),L('Missing','غير مسجل')+' → '+x.after);ssNote(c,L('No check-out, shift or Leave change is included.','لا يشمل التغيير الخروج أو الوردية أو الإجازات.'));}
+  else{ssRow(c,L('New record name','اسم السجل الجديد'),x.display_name);ssRow(c,L('Starting status','الحالة عند الإنشاء'),L('Active','نشط'));ssNote(c,L('Existing users allowed to see this project can see the new card. This does not create a login, role or team assignment.','يظهر السجل الجديد للمستخدمين المسموح لهم بالفعل برؤية هذا المشروع. لا ينشئ حساب دخول أو صلاحية أو تعييناً لفريق.'));}
+  ssNote(c,L('Review the exact values before applying.','راجع القيم بالضبط قبل التطبيق.'));
+  const l=ssNode(c,'label','','ss-pick'),box=ssNode(l,'input');box.type='checkbox';box.checked=reviewed;box.disabled=!!busy;ssNode(l,'span',x.kind==='civil_expiry'?L('I approve this exact Civil ID expiry change.','أعتمد هذا التغيير بالضبط لتاريخ انتهاء البطاقة المدنية.'):L('I approve this exact change.','أعتمد هذا التغيير بالضبط.'));
+  const b=ssButton(ssActions(c),L('Approve and apply','اعتمد وطبّق'),()=>void apply(),{primary:true,disabled:!reviewed||!!busy});
+  box.onchange=()=>{reviewed=box.checked;b.disabled=!reviewed||!!busy};
+ }
+ return {probe,applicable,reset,render,applying:()=>busy==='apply'||uncertain,verified:()=>!!preview,done:()=>!!receipt};
+}
+function ssiSameLeaveReview(expected,rows){
+ const a=x=>JSON.stringify([x.employee_id,x.employee_number,x.current_status,x.leave_type,x.start_date,x.end_date]);
+ const b=({checked:x})=>a({employee_id:x.employee_id,employee_number:x.employee_no,current_status:x.employee_status,leave_type:x.leave_type,start_date:x.start,end_date:x.end});
+ const got=rows.map(b).sort();return got.length===expected.length&&got.length>0&&expected.map(a).sort().every((x,i)=>x===got[i]);
+}
+function ssImport({d,body,good,status,leaveRoute}){
+ // No verified v20 server contract for approving a mixed batch. A private test copy injects a fictional adapter here only.
+ const applyToWorkspace = null;
+ let stage=1,filename='',rows=[],skips=[],busy=false,stopped=()=>{},seq=0,reply='',finished=false,ack=false;
+ let leaveFile=null;
+ const chosen=new Set();
+ const civil=ssCivilServer({good,status,refresh:(section)=>{draw();if(section){const n=d.querySelector(section==='receipt'?'#ss-civil-receipt h2':'#ss-civil-verified h2');if(n){n.tabIndex=-1;n.focus()}}}});
+ const clear=()=>{++seq;stopped();civil.reset();leaveFile=null;filename='';rows=[];skips=[];chosen.clear();reply='';stage=1;busy=false;ack=false;finished=false};
+ const say=(en,ar)=>{status.textContent=L(en,ar)};
+ const route=r=>L(...ssiTypes[r.k].slice(2,4));
+ const reason=r=>r.why?L(...ssiErrors[r.why]):L('Ready for review','جاهز للمراجعة');
+ const short=x=>String(x||'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,120);
+ const focus=()=>{const h=body.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}d.scrollTop=0};
+ const rowPreview=(r,c)=>{
+  const headline=L(...ssiTypes[r.k].slice(0,2))+(r.no?' · '+(r.confirmedEmployeeNumber||r.no):'');
+  const detail=[r.project&&short(r.project),r.ref&&short(r.ref),r.after?`${short(r.prior)||L('No value','بدون قيمة')} → ${short(r.after)}`:'',r.sheet?`${short(r.sheet)} · ${L('row','السطر')} ${r.row}`:''].filter(Boolean).join(' · ');
+  if(r.k==='leave_new'){const ds=[r.employeeName,r.currentStatus,r.ref&&r.after?`${r.ref} → ${r.after}`:'',r.leaveType==='annual'?L('Annual','سنوية'):''].filter(Boolean).join(' · ');return ssRow(c,headline,ds||route(r),r.why?reason(r):L('Proposal only','مسودة فقط'));}
+  return ssRow(c,headline,detail||route(r),reason(r),r.why?'':'ready');
+ };
+ function detachDraft(){clear();say('Draft discarded. No records were changed.','تم تجاهل المسودة. لم تتغير أي سجلات.');draw();focus()}
+ function pickFile(file){
+  if(!good()||!file||busy)return;
+  clear();status.textContent='';busy=true;const token=seq;filename=short(file.name);draw();say('Reading this file on this device…','جارٍ قراءة الملف على هذا الجهاز…');
+  (async()=>{try{
+   if(!file.size||file.size>ssiMaxBytes)throw Error();
+   const ext=String(file.name).split('.').pop().toLowerCase();
+   if(ext==='xlsx'){
+    const parsed=await ssiReadWorkbook(file,fn=>{stopped=fn});if(!good()||seq!==token)return;({rows,skips}=ssiReadSheet(parsed,ssiState()));
+    if(typeof liOpen==='function'&&file.size<=5242880&&!skips.length&&rows.length>0&&rows.length<=40&&rows.every(r=>r.sheet==='Leaves'&&ssiLeaveDraft(r)))leaveFile=file;
+   }else if(['pdf','png','jpg','jpeg','webp'].includes(ext)){
+    if(!await ssiDocumentSignature(file,ext))throw Error();if(!good()||seq!==token)return;
+    const no=ssiNo(String(file.name).replace(/\.[^.]+$/, ''));
+    rows=[{k:'document',no,why:'pending',project:'',prior:'',after:'',target:'',ref:''}];
+   }else throw Error();
+   say('File read locally. No records were changed.','تمت قراءة الملف محلياً. لم تتغير أي سجلات.');
+  }catch(_){if(!good()||seq!==token)return;filename='';say('Could not read this file. Use a supported file, up to 8 MB; Excel is limited to 12 sheets and 500 candidate rows.','تعذّر قراءة الملف. استخدم ملفاً مدعوماً لا يتجاوز ٨ ميغابايت؛ وExcel لحد ١٢ ورقة و٥٠٠ سطر مرشح.');}
+  finally{if(good()&&seq===token){busy=false;draw();focus()}}})();
+ }
+ function reviewDocument(c,r){
+  const msg=ssNode(c,'div','','ss-message');ssNode(msg,'strong',L('HRMgr · In this import','HRMgr · داخل هذا الاستيراد'));ssNode(msg,'div',L('Which document is this, and which exact employee should it be routed to? The filename is a suggestion, not a match.','ما نوع المستند وما رقم الموظف بالضبط؟ اسم الملف مجرد اقتراح وليس مطابقة.'));
+  if(reply){const answer=ssNode(c,'div','','ss-message');ssNode(answer,'strong',L('Owner · In-app reply','المالك · رد داخل التطبيق'));ssNode(answer,'div',reply);ssNote(c,L('Draft updated, not saved.','تم تحديث المسودة، ولم تُحفظ البيانات.'));return}
+  const fields=ssActions(c),kind=ssNode(fields,'select');kind.setAttribute('aria-label',L('Document type','نوع المستند'));
+  for(const [v,en,ar] of [['','Choose document type','اختر نوع المستند'],['civil','Civil ID','بطاقة مدنية'],['other','Other document','مستند آخر']])ssNode(kind,'option',L(en,ar)).value=v;
+  const num=ssNode(fields,'input');num.type='text';num.inputMode='numeric';num.maxLength=12;num.autocomplete='off';num.placeholder=r.no||L('Employee number','رقم الموظف');num.setAttribute('aria-label',L('Confirmed employee number','رقم الموظف المؤكد'));
+  const date=ssNode(fields,'input');date.type='date';date.hidden=true;date.setAttribute('aria-label',L('Confirmed expiry date','تاريخ الانتهاء المؤكد'));kind.onchange=()=>{date.hidden=kind.value!=='civil';date.value=''};
+  ssButton(ssActions(c),L('Send reply','إرسال الرد'),()=>{
+   if(!good())return;const no=ssiNo(num.value),snap=ssiState(),emp=snap.people.get(no)||[];
+   if(!snap.ready('employees')){say(...ssiErrors.stale);return}
+   if(!no||emp.length!==1){say(...ssiErrors.unknown);return}
+   if(!kind.value||(kind.value==='civil'&&!ssiDate(date.value))){say('Confirm the document type, employee and required fields.','أكد نوع المستند والموظف والحقول المطلوبة.');return}
+   r.no=no;r.project=emp[0].dept;r.target=emp[0].id;
+   if(kind.value==='civil'){r.k='civil';r.prior=emp[0].civilExp;r.after=ssiDate(date.value);r.why=r.prior===r.after?'changed':'';reply=L('Civil ID · Employee ','بطاقة مدنية · الموظف ')+no+' · '+r.after;}
+   else{reply=L('Other document · Employee ','مستند آخر · الموظف ')+no;r.why='pending';}
+   say('Reply recorded in this draft only. Nothing was applied.','تم تسجيل الرد في المسودة فقط. لم يتم تطبيق أي شيء.');draw();focus();
+  });
+ }
+ function draw(){
+  body.replaceChildren();ssPlace(body);
+  const steps=ssNode(body,'div','','ss-tags');for(const [n,en,ar] of [[1,'1 · Detect & route','١ · التعرّف والتوجيه'],[2,'2 · Review & apply','٢ · المراجعة والتطبيق']]){const s=ssPill(steps,L(en,ar),stage===n?'ready':'');if(stage===n)s.setAttribute('aria-current','step');}
+  if(stage===1){
+   const c=ssCard(body,L('Upload one file','ارفع ملفاً واحداً')),drop=ssNode(c,'div','','ss-drop');
+   const upload=ssNode(drop,'input');upload.type='file';upload.accept='.xlsx,.pdf,.png,.jpg,.jpeg,.webp';upload.hidden=true;
+   upload.onchange=()=>{const file=upload.files[0];if(file)pickFile(file);upload.value=''};
+   ssButton(drop,filename?L('Choose a different file','اختر ملفاً مختلفاً'):L('Choose a file','اختر ملفاً'),()=>{if(!good())return;if(!filename||window.confirm(L('Replace this draft? No records will be changed.','هل تريد استبدال المسودة؟ لن تتغير أي سجلات.')))upload.click()},{disabled:busy});
+   ssNote(drop,L('Excel (.xlsx), PDF or image. No type to select. Files stay on this device.','Excel (.xlsx) أو PDF أو صورة. لا تحتاج لاختيار النوع. الملفات تبقى على هذا الجهاز.'));
+   if(filename){const proposed=ssCard(body,filename);for(const r of rows)rowPreview(r,proposed);for(const x of skips)ssRow(proposed,short(x.sheet),L(...ssiErrors[x.why]));if(!rows.length&&!skips.length&&!busy)ssNote(proposed,L('No supported candidate changes.','لا توجد تغييرات مقترحة مدعومة.'));}
+   ssButton(ssActions(body),L('Review proposed changes','راجع التغييرات المقترحة'),()=>{if(!good()||!rows.length)return;stage=2;status.textContent='';draw();focus()},{primary:true,disabled:busy||!rows.length});
+   ssNote(body,L('Destinations are suggestions for Owner review. They are not shared with other roles and no records have been changed.','الوجهات اقتراحات لمراجعة المالك. لا تتم مشاركتها مع أدوار أخرى ولم تتغير أي سجلات.'));return;
+  }
+  if(finished){const done=ssCard(body,L('Fictional audit receipt','إيصال تدقيق تجريبي'));ssNote(done,`${chosen.size} · ${ssStamp(Date.now())}`);ssNote(done,L('Only fictional fixture records were applied.','تم التطبيق على السجلات التجريبية فقط.'));ssButton(ssActions(done),L('Start over','ابدأ من جديد'),()=>{clear();status.textContent='';draw();focus()});return}
+  const doc=rows.find(r=>r.k==='document'||r.k==='civil');if(doc&&!civil.done()){const c=ssCard(body,L('Owner clarification','توضيح المالك')+' · '+filename);reviewDocument(c,doc);}
+  const confirm=ssCard(body,L('Confirm changes','أكد التغييرات')),items=ssNode(confirm,'div','','ss-changes');
+  const target=doc||(rows.length===1&&!skips.length?rows[0]:null);
+  if(civil.applicable(target)){
+   if(!civil.done()){if(!civil.verified()){rowPreview(target,items);}ssNote(items,L('Destination: ','الوجهة: ')+route(target));}
+   civil.render(confirm,target);
+   if(civil.done())ssButton(ssActions(confirm),L('Start over','ابدأ من جديد'),()=>{clear();status.textContent='';draw();focus()});
+   else {ssButton(ssActions(confirm),L('Reject draft','ارفض المسودة'),()=>{if(good()&&!civil.applying()&&window.confirm(L('Reject this draft?','هل تريد رفض المسودة؟')))detachDraft()},{disabled:civil.applying()});
+    ssButton(ssActions(confirm),L('Back to detection','ارجع للتعرّف'),()=>{if(good()&&!civil.applying()){civil.reset();stage=1;draw();focus()}},{disabled:civil.applying()});}
+   return;
+  }
+  let primary;
+  const paint=()=>{if(primary)primary.disabled=!applyToWorkspace||!chosen.size||!ack};
+  rows.forEach((r,i)=>{
+   const item=ssNode(items,'section');rowPreview(r,item);ssNote(item,L('Destination: ','الوجهة: ')+route(r));
+   if(r.k==='leave_new'){const draft=ssiLeaveDraft(r);if(draft)ssNote(item,L('Excel workbook · Proposed only. Open the existing Leave review for the signed form and balance checks. Nothing will be registered here.','ملف Excel · مسودة فقط. راجع قسم الإجازات الحالي للتحقق من النموذج الموقع والرصيد. لن تُسجل إجازة هنا.'));return;}
+   if(!r.why){const lab=ssNode(item,'label','','ss-pick'),box=ssNode(lab,'input');box.type='checkbox';box.checked=chosen.has(i);ssNode(lab,'span',L('Select change for ','اختر التغيير لـ ')+r.no);box.onchange=()=>{if(!good())return;box.checked?chosen.add(i):chosen.delete(i);paint()};}
+  });
+  if(rows.length&&rows.every(r=>r.k==='leave_new')){
+   const a=ssActions(confirm);
+   if(leaveFile)ssButton(a,L('Open existing Leave review','افتح مراجعة الإجازات الحالية'),async()=>{
+    if(!good()||busy||!leaveFile||!liOwner()||document.getElementById('li-sheet'))return;
+    const expected=rows.map(ssiLeaveDraft),file=leaveFile,who=ssAccount(),epoch=AS.epoch,token=seq;
+    busy=true;draw();say('Checking access to the existing Leave review…','جارٍ التحقق من إتاحة مراجعة الإجازات الحالية…');
+    try{
+     const r=await sb.rpc('hrmgr_leave_intake_available');
+     if(!good()||seq!==token||!liOwner()||ssAccount()!==who||AS.epoch!==epoch)return;
+     if(r.error||r.data!==true||document.getElementById('li-sheet')){say('Existing Leave review is not available for this account. Nothing was sent or registered.','مراجعة الإجازات الحالية غير متاحة لهذا الحساب. لم يُرسل أو يُسجّل شيء.');return;}
+     liReady=true;liWho=who;liLastCheck=Date.now();
+     leaveRoute();liOpen({file,expected,epoch});
+    }catch(_){if(good()&&seq===token)say('Could not verify Leave access. Nothing was sent or registered.','تعذّر التحقق من إتاحة الإجازات. لم يُرسل أو يُسجّل شيء.');}
+    finally{if(good()&&seq===token){busy=false;draw();}}
+   },{primary:true,disabled:busy});
+   ssButton(a,L('Reject draft','ارفض المسودة'),()=>{if(good()&&window.confirm(L('Reject this draft? No records will be changed.','هل تريد رفض المسودة؟ لن تتغير أي سجلات.')))detachDraft()});
+   ssButton(a,L('Back to detection','ارجع للتعرّف'),()=>{if(good()){stage=1;draw();focus()}});
+   ssNote(body,leaveFile?L('The original workbook will be read again on this device by the existing Leave review. Opening review does not register anything.','ستقرأ المراجعة الحالية ملف Excel الأصلي من جديد على هذا الجهاز. فتح المراجعة لا يسجّل شيئاً.'):L('No proposal has been sent to Leave or registered. Use the existing Leave review to continue.','لم تُرسل مسودة ولم تُسجّل إجازة. تابع من المراجعة الحالية في قسم الإجازات.'));
+   return;
+  }
+  ssRow(confirm,L('Audit receipt','إيصال التدقيق'),applyToWorkspace?L('Fictional test only: records which proposed changes were selected.','اختبار تجريبي فقط: يسجل التغييرات المقترحة التي اخترتها.'):L('No live apply service is connected. No audit receipt will be created.','لا توجد خدمة تطبيق فعلية متصلة. لن يُنشأ إيصال تدقيق.'));
+  if(applyToWorkspace){const lab=ssNode(confirm,'label','','ss-pick'),box=ssNode(lab,'input');box.type='checkbox';box.checked=ack;ssNode(lab,'span',L('I reviewed these fictional changes.','راجعت هذه التغييرات التجريبية.'));box.onchange=()=>{ack=box.checked;paint()};}
+  const a=ssActions(confirm);
+  primary=ssButton(a,L('Approve and apply','اعتمد وطبّق'),()=>{
+   if(!good()||!applyToWorkspace||!chosen.size||!ack||busy)return;
+   const picked=[...chosen].map(i=>rows[i]).filter(r=>r&&!r.why);if(picked.length!==chosen.size)return;
+   busy=true;primary.disabled=true;
+   try{applyToWorkspace(picked.map(r=>Object.freeze({kind:r.k,record:r.target,employee:r.no,project:r.project,ref:r.ref,before:r.prior,after:r.after})));finished=true;ack=false;say('Fictional changes applied.','تم تطبيق التغييرات التجريبية.');draw();focus();}
+   catch(_){say('Nothing applied: retry after reviewing fresh data.','لم يتم تطبيق أي شيء؛ راجع البيانات المحدثة وحاول مرة أخرى.');}finally{busy=false}
+  },{primary:true,disabled:true});paint();
+  ssButton(a,L('Reject draft','ارفض المسودة'),()=>{if(good()&&window.confirm(L('Reject this draft? No records will be changed.','هل تريد رفض المسودة؟ لن تتغير أي سجلات.')))detachDraft()});
+  ssButton(a,L('Back to detection','ارجع للتعرّف'),()=>{if(good()){stage=1;draw();focus()}});
+  ssNote(body,L('Only selected, ready changes could apply. Unanswered rows stay pending.','فقط التغييرات الجاهزة والمختارة يمكن تطبيقها. السطور غير المردود عليها تظل معلقة.'));
+ }
+ draw();void civil.probe();return {clear,hasDraft:()=>!finished&&!civil.done()&&!!filename,isApplying:civil.applying};
+}
+
 function stgOpen(){
  const old=document.getElementById('stgov');if(old){old.remove();return}
  const o=document.createElement('div');o.id='stgov';o.setAttribute('aria-labelledby','stg-title');o.setAttribute('role','region');
@@ -7860,14 +8474,14 @@ function stgOpen(){
  const np=pwPending().length;
  const hb=()=>{try{return !!localStorage.getItem('hrmgr.bio')}catch(e){return false}};
  o.innerHTML=`<div class="stgh"><div><h1 id="stg-title">Settings</h1><button type="button" data-s="close">Back</button></div></div><div class="stg-body">`
- +section('My account',row('chpw','Password','Change my password')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.'))+'<span id="stgbio"></span>'+pending('Sessions and devices','Registered devices and session controls'))
- +section('App',`<div class="stgr stg-appearance">${text('Language and theme',P.owner?'English or Arabic, six themes and Owner themes':'English or Arabic, six themes')}<div class="stg-choices"><button type="button" data-s="lang">Language</button><button type="button" data-s="theme">Theme</button></div></div>`+(P.owner?pending('Notifications','Types, timing and channels by role'):'')+pending('Accessibility','Font size, contrast, reduced motion'))
+ +section('My account',row('chpw','Password','Change my password')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.'))+'<span id="stgbio"></span>'+ssEntry(row,'sessions'))
+ +section('App',`<div class="stgr stg-appearance">${text('Language and theme',P.owner?'English or Arabic, six themes and Owner themes':'English or Arabic, six themes')}<div class="stg-choices"><button type="button" data-s="lang">Language</button><button type="button" data-s="theme">Theme</button></div></div>`+(P.owner?ssEntry(row,'notice'):'')+ssEntry(row,'access'))
  +section('System administration',(P.owner?row('usr','Users and permissions','Roles, invites and Danger zone')+(np?row('pwr','Password reset requests','Open the Users screen',String(np)):''):'')
   +(P.owner||P.payroll?`<div class="stgr stg-appearance">${text('Business rules','Open the existing settings')}<div class="stg-choices">${P.owner?'<button type="button" data-s="lv">Leave balances and defaults</button>':''}${P.payroll?'<button type="button" data-s="pay">Payroll rules</button>':''}</div></div>`:'')
-  +(hrRolePreviewAllowed()?'<span id="stg-review-slot"></span>':'')+(P.owner?pending('System status','Version, last deploy, database, last sync'):''))
+  +(hrRolePreviewAllowed()?'<span id="stg-review-slot"></span>':'')+(P.owner?ssEntry(row,'status'):''))
  +(P.owner?section('Owner test tools',pending('Demo data mode','Sample data only, Owner only')+(hrRolePreviewAllowed()?row('role-preview','View as Role (demo)','Read-only simulation with sample data.'):'')+row('bph','Bulk photo upload','ZIP or images named by employee number')):'')
- +(P.owner?section('Data and backup',row('exp','Export data to Excel','A data copy, not a full backup','Export')+row('imp','Replace data from file','Separate Owner action. Requires confirmation.','Import')+pending('Backup and restore status','Last backup and last restore test')+row('ap','Import / Export','Existing tool for leave, appraisal and overtime')+pending('Smart Import','New workflow for routing files')):'')
- +(P.owner?section('Security',pending('Sensitive changes log','Permissions, rules, imports, deletes, exports')):'')
+ +(P.owner?section('Data and backup',row('exp','Export data to Excel','A data copy, not a full backup','Export')+row('imp','Replace data from file','Separate Owner action. Requires confirmation.','Import')+ssEntry(row,'backup')+row('ap','Import / Export','Existing tool for leave, appraisal and overtime')+ssEntry(row,'import')):'')
+ +(P.owner?section('Security',ssEntry(row,'audit')):'')
  +'</div><input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>';
  document.body.appendChild(o);
  o.querySelector('[data-s="close"]').focus({preventScroll:true});
@@ -7879,6 +8493,7 @@ function stgOpen(){
  o.addEventListener('change',e=>{if(P.owner&&e.target.id==='stgimp'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';o.remove();importData(f)}});
  o.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;
   if(k==='close'){close(true);return}
+  if(k.startsWith('sub-')){ssOpen(k.slice(4),b,close);return}
   if(k==='lang'){o.remove();langPick();return}
   if(k==='theme'){o.remove();$('#dmt').click();return}
   if(k==='chpw'){stgPw();return}
