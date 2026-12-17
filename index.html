@@ -1076,6 +1076,11 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
 </style><style>
 .li-box{width:min(100%,520px);padding:17px;max-height:90vh;overflow:auto}.li-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.li-head h3{margin:0;font:750 19px/1.3 system-ui,sans-serif}.li-head button{min-height:44px;width:44px;border:1px solid var(--line);border-radius:8px;font-size:20px;background:var(--soft);color:inherit}.li-box p{line-height:1.5}.li-label{display:block;margin-top:9px;font-weight:700}.li-box #li-file{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}.li-box #li-status{font-weight:650}.li-rows>div{display:grid;gap:4px;background:var(--soft);padding:10px;border-radius:8px;margin:8px 0}.li-rows small{line-height:1.35}.li-agree{display:flex;align-items:center;gap:8px;margin:10px 0}.li-agree input{height:21px;width:21px;flex:none}.li-box #li-save{width:100%;min-height:44px}#li-save:disabled{opacity:.45}
 </style><link rel="stylesheet" href="staff-ops/ui.css">
+<link rel="stylesheet" href="./ui-batches/shared.css">
+<script src="./ui-batches/shared.js"></script>
+<link rel="stylesheet" href="./package-02/style.css">
+<script src="./package-02/model.js"></script>
+<script src="./package-02/screen.js"></script>
 </head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
@@ -1844,7 +1849,15 @@ const kHas=(c,k)=>!!c&&c!=='all'&&String(c).split(',').includes(k);
 const kAny=(c,fn)=>!c||c==='all'||String(c).split(',').some(fn);
 const kTog=(c,k,none)=>{if(!k||k==='all')return none;let a=(!c||c==='all')?[]:String(c).split(',');a=a.includes(k)?a.filter(x=>x!==k):a.concat(k);return a.length?a.join(','):none};
 let __lt=null;
-function render(){try{carryLoad()}catch(_c){}
+function render(){
+ if(window.HRP02?.allowed()&&session){
+  const fictionalTabs=[[12,'Accommodation','السكن'],[4,'Tasks','المهام'],[15,'Assistant','المساعد'],[16,'Inventory','المخازن']];
+  if(!fictionalTabs.some(x=>x[0]===tab))tab=12;
+  if(window.HRP02.mount({container:$('#main'),tab,lang:document.documentElement.lang})){
+   const n=$('#nav');n.innerHTML=fictionalTabs.map(([i,en,ar])=>`<button type="button" class="${i===tab?'on':''}" data-i="${i}"${i===tab?' aria-current="page"':''}><svg viewBox="0 0 24 24">${tabs[i][1]}</svg>${L(en,ar)}</button>`).join('');return;
+  }
+ }
+ document.body.classList.remove('p02-local');try{carryLoad()}catch(_c){}
  if(hrpgState&&(!hrpgIsTab(tab)||!hrpgAccess(tab)))hrpgClear();
  if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
