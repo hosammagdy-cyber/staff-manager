@@ -1,0 +1,41 @@
+/* Styles are loaded only for the isolated, fictional loopback rehearsal. */
+body.p04-local{background:#ebf1f7;color:#14213a}
+body.p04-local>header{background:#fff;color:#14213a;border-bottom:1px solid #cbd7e6;flex-wrap:nowrap}
+body.p04-local>header :is(.ht,h1){color:#14213a}
+body.p04-local>header .hbtns>button:not(#p04-more),body.p04-local :is(#tqwrap,#qwrap,#pqwrap,#resbanner){display:none!important}
+body.p04-local>nav#nav[hidden]{display:none!important}
+body.p04-local #p04-more{display:inline-flex;padding:10px 13px;background:#eef3fa;color:#14213a;border:1px solid #cbd7e6;border-radius:10px;font-weight:750}
+#p04-work{--ink:#162b49;--line:#c9d7e9;--muted:#48617e;color:var(--ink);max-width:1100px;margin:10px auto 90px;padding:0 12px}
+#p04-work,#p04-work *{box-sizing:border-box}
+#p04-work .p04-title{border-radius:14px;background:var(--ink);color:white;padding:14px 16px;margin-bottom:12px}
+#p04-work .p04-title h2{color:white;font-size:1.45rem;margin:4px 0}
+#p04-work .p04-title p{margin:5px 0}
+#p04-work .p04-stamp{color:#ffda78;font-size:.8rem}
+#p04-work .p04-scope{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem}
+#p04-work .p04-scope div{display:flex;gap:5px;flex-wrap:wrap}#p04-work .p04-scope dd{margin:0}#p04-work .p04-scope dt{color:#ffda78;font-weight:750}
+#p04-work .p04-panel,#p04-dialog{background:white;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0}
+#p04-work .p04-attention{border-inline-start:4px solid #bd8b35}
+#p04-work :is(h3,h4),#p04-dialog h3{margin:0 0 8px;font-weight:750}#p04-work h3{font-size:1.03rem}
+#p04-work .p04-muted,#p04-dialog .p04-muted{color:var(--muted);font-size:.82rem}
+#p04-work .p04-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+#p04-work .p04-kpi{border:1px solid var(--line);border-radius:10px;background:#fffaee;color:var(--ink);display:grid;gap:3px;min-height:64px;text-align:start;padding:10px;white-space:normal}
+#p04-work .p04-kpi[aria-pressed=true]{background:#e1edff;border-color:#537baf}#p04-work .p04-kpi b{font-size:1.13rem}
+#p04-work .p04-filters,#p04-work .p04-grid,#p04-dialog .p04-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#p04-work .p04-field,#p04-dialog .p04-field{display:grid;gap:4px;min-width:0;margin:4px 0}
+#p04-work :is(input,select),#p04-dialog :is(input:not([type=checkbox]),textarea,select){width:100%;max-width:100%;min-height:39px;border:1px solid var(--line);color:var(--ink);background:#fff;border-radius:8px;padding:6px;font:inherit}
+#p04-work .p04-record{border:1px solid var(--line);border-radius:9px;padding:9px;margin:7px 0;overflow-wrap:anywhere}#p04-work .p04-record p{margin:3px 0}
+#p04-work .p04-actions,#p04-dialog .p04-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#p04-work button.p04-btn,#p04-dialog button.p04-btn{border:1px solid #b8c9df;border-radius:8px;color:var(--ink);background:#f5f8fc;padding:8px;text-align:start;white-space:normal;font:inherit}
+#p04-work .p04-warn,#p04-dialog .p04-warn{color:#674400;background:#fff4d8;border-radius:8px;padding:8px}
+#p04-dialog{--ink:#162b49;--line:#c9d7e9;--muted:#48617e;width:min(calc(100vw - 22px),640px);max-height:82dvh;overflow:auto;margin:auto}
+#p04-dialog::backdrop{background:#172b48aa}#p04-dialog :is(pre,summary){white-space:pre-wrap;overflow-wrap:anywhere}#p04-dialog[open]{display:block}#p04-dialog:not([open]){display:none}
+body.p04-local.p04-night>header,body.p04-local.p04-night{background:#152640;color:#e6f0ff}body.p04-local.p04-night>header :is(h1,.ht){color:#e6f0ff}
+
+body.p04-local :is(#fab,#bell,#sub,#owner-theme-control,#toast,.toast,#asb2,#wdg){display:none!important}
+body.p04-local #main:has(>#p04-work){display:block!important;max-width:none!important}
+body.p04-local #main:has(>#p04-work)>:not(#p04-work){display:none!important}
+body.p04-local>nav#nav{background:#fff;border-color:#cdd7e6;gap:0}
+body.p04-local>nav#nav button{color:#394b68}
+body.p04-local>nav#nav button.on{color:#2b4c82;box-shadow:inset 0 3px 0 #2b4c82}
+
+#p04-work .p04-report-filters>label:has(#p04-search){grid-column:1/-1}
