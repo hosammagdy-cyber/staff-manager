@@ -986,6 +986,35 @@ html:not(.dark):not([data-th="a"]):not([data-th="d"]):not([data-th="e"]):not([da
 }
 .ll-work .ll-menu .lvpop button.ub.pri{background:var(--ll-navy);color:#fff;border-color:var(--ll-navy)}
 </style>
+<style id="stg-overview-css">
+#stgov{--stg-quiet:var(--hint-ink,var(--mute));--stg-accent:var(--pri-d,var(--pri));position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom,0px)}
+html[data-owner-workspace-theme] #stgov{--stg-quiet:var(--mute);--onpri:#fff}
+#stgov .stgh{background:var(--pri);color:var(--onpri,#fff);padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+#stgov .stgh>div{max-width:876px;margin:auto;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#stgov h1,#stgov h2{font-family:Georgia,serif;line-height:1.2;margin:0}
+#stgov h1{font-size:23px;color:inherit}
+#stgov .stg-body{box-sizing:border-box;width:100%;max-width:900px;margin:auto;padding:14px max(12px,env(safe-area-inset-right,0px)) 14px max(12px,env(safe-area-inset-left,0px));display:grid;align-items:start;gap:10px}
+#stgov .stgs{box-sizing:border-box;width:100%;margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;min-width:0}
+#stgov h2{color:var(--stg-accent);font-size:18px;margin-bottom:7px}
+#stgov .stgr{box-sizing:border-box;width:100%;background:none;border:0;border-block-start:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:0;padding:7px 0;min-height:44px;color:var(--ink);font:inherit;text-align:start}
+#stgov .stgt{min-width:0;overflow-wrap:anywhere}
+#stgov .stgt b,#stgov .stgt small{display:block}
+#stgov .stgt b{font-size:14px;font-weight:500;line-height:1.2}
+#stgov .stgt small{font-size:12px;line-height:1.25;color:var(--stg-quiet);margin-top:2px}
+#stgov .stg-badge{color:var(--stg-accent);background:var(--soft);border-radius:30px;padding:2px 7px;font-size:11px;line-height:1.2;flex:none}
+#stgov .stg-arrow{color:var(--stg-accent);font-size:21px;line-height:1}
+html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
+#stgov .stg-appearance{flex-wrap:wrap}
+#stgov .stg-choices{display:flex;flex-wrap:wrap;gap:6px}
+#stgov button{cursor:pointer}
+#stgov :is(.stgh button,.stg-choices button){border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:44px;font:inherit;font-size:12px;color:var(--ink);background:var(--soft)}
+#stgov .stgh button{border-color:currentColor;background:transparent;color:inherit;margin-block:3px}
+#stgov button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#stgov .stgh button:focus-visible{outline-offset:-4px}
+#stgov button.stgr:hover{background:var(--soft)}
+@media(min-width:760px){#stgov .stg-body{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}}
+@media print{#stgov{display:none!important}}
+</style>
 </head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
@@ -7682,28 +7711,36 @@ const pwPending=()=>Object.keys(PWREQ).filter(k=>PWREQ[k]&&PWREQ[k].at);
 function pwCard(){const l=pwPending();if(!P.owner||!l.length)return '';return '<div class="arow" style="border-left:5px solid #e0a800"><b>Password reset requests ('+l.length+')</b>'+l.map(k=>{const r=PWREQ[k];return '<small class="bl">'+esc(r.n||r.e||k)+(r.no?' ('+esc(r.no)+')':'')+' \u00b7 '+esc(String(r.at).slice(0,10))+'</small><div class="row lrow"><button type="button" data-pwd="'+esc(k)+'">Dismiss</button></div>'}).join('')+'<small class="bl">Reset the password from the user\'s card below, then tap Dismiss.</small></div>'}
 function stgOpen(){
  const old=document.getElementById('stgov');if(old){old.remove();return}
- const o=document.createElement('div');o.id='stgov';
- o.style.cssText='position:fixed;inset:0;z-index:60;background:var(--bg,#f6f2ea);color:var(--ink,#14181d);overflow:auto;padding:0 0 40px';
- const row=(id,t,s,a)=>'<button type="button" class="stgr" data-s="'+id+'"><span><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</span><i>'+(a||'Open')+' \u203a</i></button>';
- const sec=(t,inner)=>inner?'<div class="stgs"><h3>'+t+'</h3>'+inner+'</div>':'';
+ const o=document.createElement('div');o.id='stgov';o.setAttribute('aria-labelledby','stg-title');o.setAttribute('role','region');
+ const origin=document.activeElement;
+ const close=(restore=false)=>{o.remove();if(restore&&origin?.isConnected)origin.focus({preventScroll:true});};
+ const arrow='<span class="stg-arrow" aria-hidden="true">›</span>';
+ const text=(t,s)=>`<span class="stgt"><b>${t}</b>${s?`<small>${s}</small>`:''}</span>`;
+ const row=(id,t,s,a)=>`<button type="button" class="stgr" data-s="${id}">${text(t,s)}${a?`<span class="stg-badge">${a}</span>`:arrow}</button>`;
+ const pending=(t,s)=>`<div class="stgr stg-pending">${text(t,s)}<span class="stg-badge">Not available yet</span></div>`;
+ const section=(t,inner)=>inner?`<section class="stgs"><h2>${t}</h2>${inner}</section>`:'';
  const np=pwPending().length;
  const hb=()=>{try{return !!localStorage.getItem('hrmgr.bio')}catch(e){return false}};
- o.innerHTML='<style>.stgs{margin:12px;background:var(--card,#fff);border:1px solid var(--line,#e3dccb);border-radius:14px;padding:6px 12px}.stgs h3{margin:8px 0 2px;font-size:12px;color:var(--mute,#6b7280);text-transform:uppercase;letter-spacing:.5px}.stgr{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line,#eee);padding:12px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}.stgr:first-of-type{border-top:0}.stgr small{display:block;color:var(--mute,#6b7280);font-size:12px;font-weight:400}.stgr i{font-style:normal;color:var(--pri,#0f6b57);font-weight:700;white-space:nowrap;margin-left:10px}.stgh{display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--pri,#0f6b57);color:#fff}.stgh b{font:700 20px Georgia,serif}.stgh button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:7px 12px;font-size:14px}</style>'
- +'<div class="stgh"><button type="button" data-s="close">‹ Back</button><b>Settings</b><span style="width:64px"></span></div>'
- +sec('Appearance',row('lang','Language','English or Arabic. Saved on this device.','Change')+row('theme','Theme','Day, Night and other colour themes. Saved on this device.','Change'))
- +sec('Account',row('chpw','Change my password','','Change')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.','Request'))+'<span id="stgbio"></span>')
- +(hrRolePreviewAllowed()?sec('Preview \u00b7 owner only','<span id="stg-review-slot"></span>'+row('role-preview','View as Role (demo)','Read-only simulation with sample data.','Open')):'')
- +(P.owner?sec('Data \u00b7 owner only',row('exp','Backup: Export data','All data in one Excel file','Export')+row('imp','Backup: Import data','Replaces current data. A full backup is downloaded first.','Import')+row('bph','Bulk photo upload','ZIP or images named by employee number','Open')):'')
- +(P.owner?sec('App settings \u00b7 owner only',(np?row('pwr','Password reset requests ('+np+')','Open the Users screen','Open'):'')+row('usr','Users and permissions','Roles, invites and Danger zone','Open')+row('lv','Leave balances and defaults','','Open')+row('ap','Import / Export','Smart import for leave, appraisal and overtime files, owner only','Open')+(P.payroll?row('pay','Payroll rules','','Open'):'')):((P.payroll&&!P.owner)?sec('Payroll',row('pay','Payroll rules','','Open')):''))
- +'<input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">';
+ o.innerHTML=`<div class="stgh"><div><h1 id="stg-title">Settings</h1><button type="button" data-s="close">Back</button></div></div><div class="stg-body">`
+ +section('My account',row('chpw','Password','Change my password')+(P.owner?'':row('reqpw','Request password reset from the owner','The owner is notified. Only the owner can reset it.'))+'<span id="stgbio"></span>'+pending('Sessions and devices','Registered devices and session controls'))
+ +section('App',`<div class="stgr stg-appearance">${text('Language and theme',P.owner?'English or Arabic, six themes and Owner themes':'English or Arabic, six themes')}<div class="stg-choices"><button type="button" data-s="lang">Language</button><button type="button" data-s="theme">Theme</button></div></div>`+(P.owner?pending('Notifications','Types, timing and channels by role'):'')+pending('Accessibility','Font size, contrast, reduced motion'))
+ +section('System administration',(P.owner?row('usr','Users and permissions','Roles, invites and Danger zone')+(np?row('pwr','Password reset requests','Open the Users screen',String(np)):''):'')
+  +(P.owner||P.payroll?`<div class="stgr stg-appearance">${text('Business rules','Open the existing settings')}<div class="stg-choices">${P.owner?'<button type="button" data-s="lv">Leave balances and defaults</button>':''}${P.payroll?'<button type="button" data-s="pay">Payroll rules</button>':''}</div></div>`:'')
+  +(hrRolePreviewAllowed()?'<span id="stg-review-slot"></span>':'')+(P.owner?pending('System status','Version, last deploy, database, last sync'):''))
+ +(P.owner?section('Owner test tools',pending('Demo data mode','Sample data only, Owner only')+(hrRolePreviewAllowed()?row('role-preview','View as Role (demo)','Read-only simulation with sample data.'):'')+row('bph','Bulk photo upload','ZIP or images named by employee number')):'')
+ +(P.owner?section('Data and backup',row('exp','Export data to Excel','A data copy, not a full backup','Export')+row('imp','Replace data from file','Separate Owner action. Requires confirmation.','Import')+pending('Backup and restore status','Last backup and last restore test')+row('ap','Import / Export','Existing tool for leave, appraisal and overtime')+pending('Smart Import','New workflow for routing files')):'')
+ +(P.owner?section('Security',pending('Sensitive changes log','Permissions, rules, imports, deletes, exports')):'')
+ +'</div><input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>';
  document.body.appendChild(o);
+ o.querySelector('[data-s="close"]').focus({preventScroll:true});
+ o.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close(true)}});
  const reviewSlot=o.querySelector('#stg-review-slot');
- if(reviewSlot)void hrEffectiveMount(reviewSlot,()=>row('role-effective','View as Role','Read-only Employees access review.','Open'));
- (async()=>{try{if(await bioAvail()){const s=document.getElementById('stgbio');if(s)s.outerHTML=row('bio','Face ID / fingerprint unlock','This phone only','').replace('<i> \u203a</i>','<i>'+(hb()?'On':'Set up')+' \u203a</i>')}}catch(e){}})();
+ if(reviewSlot)void hrEffectiveMount(reviewSlot,()=>row('role-effective','Review as another role','Read-only Employees access review.'));
+ (async()=>{try{if(await bioAvail()){const s=o.querySelector('#stgbio');if(s?.isConnected)s.outerHTML=row('bio','Biometric unlock','This phone only',hb()?'On':'Set up')}}catch(e){}})();
  const go=t=>{o.remove();tab=t;resOnly=false;render();stgBack()};
- o.addEventListener('change',e=>{if(e.target.id==='stgimp'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';o.remove();importData(f)}});
+ o.addEventListener('change',e=>{if(P.owner&&e.target.id==='stgimp'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';o.remove();importData(f)}});
  o.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;
-  if(k==='close'){o.remove();return}
+  if(k==='close'){close(true);return}
   if(k==='lang'){o.remove();langPick();return}
   if(k==='theme'){o.remove();$('#dmt').click();return}
   if(k==='chpw'){stgPw();return}
@@ -9914,6 +9951,7 @@ addEventListener('afterprint',()=>{if(I18N.hold){const l=I18N.hold;I18N.hold=fal
 try{i18nLoad();if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"Search records":"بحث السجلات","Search employee details":"ابحث في بيانات الموظفين","Attendance date":"تاريخ الحضور","Attendance month":"شهر الحضور","Missing punches":"تسجيلات ناقصة","Missing check-outs":"خروج غير مسجل","Date options":"خيارات التاريخ","Choose a date":"اختر تاريخاً","Attendance settings":"إعدادات الحضور","Attendance tools":"أدوات الحضور","Attendance records":"سجلات الحضور","Attendance files":"ملفات الحضور","Monthly totals":"الإجماليات الشهرية","Selected day":"اليوم المحدد","Last 14 days":"آخر ١٤ يوماً","Edit punches":"تعديل تسجيل الحضور","Check-in mode":"طريقة تسجيل الدخول","Check-out mode":"طريقة تسجيل الخروج","App settings":"إعدادات التطبيق","Details":"التفاصيل","Review":"مراجعة","Filters":"عوامل التصفية","Files":"الملفات","In":"دخول","Out":"خروج","Worked":"مدة العمل"});if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"F-09 Leave Request & Return Advice":"F-09 طلب إجازة وإشعار بالعودة","F-17 Time Permission":"F-17 إذن مغادرة","F-20 Salary Certificate Request (soon)":"F-20 طلب شهادة راتب (قريباً)","F-26 End of Employment Checklist (soon)":"F-26 قائمة إجراءات انتهاء الخدمة (قريباً)","LFD/F-02 Vehicle Receipt (soon)":"LFD/F-02 استلام مركبة (قريباً)","LFD/F-06 Vehicle Return (soon)":"LFD/F-06 إعادة مركبة (قريباً)","LFD/F-07 Declaration of Acceptance (soon)":"LFD/F-07 إقرار بالاستلام (قريباً)","Report filters":"عوامل تصفية التقرير","Search filter options":"البحث في خيارات التصفية","No matching options.":"لا توجد خيارات مطابقة.","Visible employees":"الموظفون الظاهرون","Active filters":"عوامل التصفية النشطة","No filters applied":"لم تُطبق أي عوامل تصفية","Preview / Save PDF":"معاينة / حفظ PDF","Preview or save this report as PDF":"معاينة هذا التقرير أو حفظه بصيغة PDF","Share current report":"مشاركة التقرير الحالي","Print current report":"طباعة التقرير الحالي","Exporting…":"جارٍ التصدير…","Saving…":"جارٍ الحفظ…","Preparing…":"جارٍ التجهيز…"});const mo=new MutationObserver(ms=>{if(I18N.cur==='en')return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>i18nQueue(n));else if(m.type==='characterData')i18nQueue(m.target);else i18nQueue(m.target)}});
 try{i18nLoad();if(I18N.dict.ar)for(const [k,v] of Object.entries({"Main navigation":"القائمة الرئيسية","Check-ins, last 7 days":"تسجيل الحضور خلال آخر ٧ أيام","Recorded check-ins only":"تسجيلات الحضور فقط","Headcount":"عدد الموظفين","Pending leave approvals":"طلبات إجازة بانتظار الموافقة","Review leave":"مراجعة الإجازات","Add employee":"إضافة موظف","Preview report":"معاينة التقرير","Leave ending soon":"إجازات تنتهي قريباً","Quick actions":"إجراءات سريعة"})){if(!Object.hasOwn(I18N.dict.ar,k))I18N.dict.ar[k]=v}}catch(_e){}
 if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"Reason for organizational change":"سبب التغيير التنظيمي","Enter a reason of at least 5 characters for changes to the Employee ID, Department / project, or team.":"أدخل سببًا من خمسة أحرف على الأقل لتغيير الرقم الوظيفي أو القسم / المشروع أو الفريق.","Enter a Department / project before saving this transfer.":"أدخل القسم / المشروع قبل حفظ هذا النقل."});if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"F-09 Leave Request & Return Advice":"F-09 طلب إجازة وإشعار بالعودة","F-17 Time Permission":"F-17 إذن مغادرة","F-20 Salary Certificate Request (soon)":"F-20 طلب شهادة راتب (قريباً)","F-26 End of Employment Checklist (soon)":"F-26 قائمة إجراءات انتهاء الخدمة (قريباً)","LFD/F-02 Vehicle Receipt (soon)":"LFD/F-02 استلام مركبة (قريباً)","LFD/F-06 Vehicle Return (soon)":"LFD/F-06 إعادة مركبة (قريباً)","LFD/F-07 Declaration of Acceptance (soon)":"LFD/F-07 إقرار بالاستلام (قريباً)","Report filters":"عوامل تصفية التقرير","Search filter options":"البحث في خيارات التصفية","No matching options.":"لا توجد خيارات مطابقة.","Visible employees":"الموظفون الظاهرون","Active filters":"عوامل التصفية النشطة","No filters applied":"لم تُطبق أي عوامل تصفية","Preview / Save PDF":"معاينة / حفظ PDF","Preview or save this report as PDF":"معاينة هذا التقرير أو حفظه بصيغة PDF","Share current report":"مشاركة التقرير الحالي","Print current report":"طباعة التقرير الحالي","Exporting…":"جارٍ التصدير…","Saving…":"جارٍ الحفظ…","Preparing…":"جارٍ التجهيز…"});
+ if(I18N.dict.ar)Object.assign(I18N.dict.ar,{"My account":"حسابي","Biometric unlock":"فتح القفل بالبصمة","Sessions and devices":"الجلسات والأجهزة","Registered devices and session controls":"الأجهزة المسجّلة وإدارة الجلسات","Language and theme":"اللغة والمظهر","English or Arabic, six themes and Owner themes":"الإنجليزية أو العربية، وستة مظاهر ومظاهر خاصة بالمالك","English or Arabic, six themes":"الإنجليزية أو العربية وستة مظاهر","Types, timing and channels by role":"الأنواع والمواعيد والقنوات حسب الدور","Accessibility":"إمكانية الوصول","Font size, contrast, reduced motion":"حجم الخط والتباين وتقليل الحركة","System administration":"إدارة النظام","Business rules":"قواعد العمل","Open the existing settings":"فتح الإعدادات الحالية","Review as another role":"المراجعة بدور آخر","System status":"حالة النظام","Version, last deploy, database, last sync":"الإصدار وآخر نشر وقاعدة البيانات وآخر مزامنة","Owner test tools":"أدوات اختبار المالك","Demo data mode":"وضع البيانات التجريبية","Sample data only, Owner only":"بيانات تجريبية فقط، للمالك فقط","Data and backup":"البيانات والنسخ الاحتياطي","Export data to Excel":"تصدير البيانات إلى Excel","A data copy, not a full backup":"نسخة من البيانات وليست نسخة احتياطية كاملة","Replace data from file":"استبدال البيانات من ملف","Separate Owner action. Requires confirmation.":"إجراء منفصل للمالك يتطلب التأكيد.","Backup and restore status":"حالة النسخ والاستعادة","Last backup and last restore test":"آخر نسخة احتياطية وآخر اختبار استعادة","Smart Import":"الاستيراد الذكي","Existing tool for leave, appraisal and overtime":"الأداة الحالية للإجازات والتقييم والعمل الإضافي","New workflow for routing files":"مسار جديد لتوجيه الملفات","Sensitive changes log":"سجل التغييرات الحساسة","Permissions, rules, imports, deletes, exports":"الصلاحيات والقواعد والاستيراد والحذف والتصدير","Read-only Employees access review.":"مراجعة صلاحيات الاطّلاع على الموظفين للقراءة فقط.","Read-only simulation with sample data.":"محاكاة للقراءة فقط ببيانات تجريبية.","Not available yet":"غير متاح بعد"});
  mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_AT});
  let sv='en';try{sv=localStorage.getItem('hrmgr.lang')||'en'}catch(e){}if(sv!=='en')setLang(sv,true)}catch(e){console.warn('i18n init',e)}
 /* Cash Voucher uses the existing project route; the server gate controls availability. */
