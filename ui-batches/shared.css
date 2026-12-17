@@ -1,0 +1,6 @@
+/* New selectors only; existing styles remain available when this asset is not loaded. */
+.hr-batch-metric{min-height:44px;min-width:44px;white-space:normal;cursor:pointer;touch-action:manipulation}
+.hr-batch-metric[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+.hr-batch-metric:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.hr-batch-hint{display:block;margin:4px 0 9px;color:var(--mut,#4c5e72);font-size:.81rem;line-height:1.55;overflow-wrap:anywhere}
+#dsum .hr-batch-hint{margin-block:7px 3px}

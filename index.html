@@ -1076,6 +1076,9 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
 </style><style>
 .li-box{width:min(100%,520px);padding:17px;max-height:90vh;overflow:auto}.li-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.li-head h3{margin:0;font:750 19px/1.3 system-ui,sans-serif}.li-head button{min-height:44px;width:44px;border:1px solid var(--line);border-radius:8px;font-size:20px;background:var(--soft);color:inherit}.li-box p{line-height:1.5}.li-label{display:block;margin-top:9px;font-weight:700}.li-box #li-file{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}.li-box #li-status{font-weight:650}.li-rows>div{display:grid;gap:4px;background:var(--soft);padding:10px;border-radius:8px;margin:8px 0}.li-rows small{line-height:1.35}.li-agree{display:flex;align-items:center;gap:8px;margin:10px 0}.li-agree input{height:21px;width:21px;flex:none}.li-box #li-save{width:100%;min-height:44px}#li-save:disabled{opacity:.45}
 </style><link rel="stylesheet" href="staff-ops/ui.css">
+<link rel="stylesheet" href="./ui-batches/shared.css">
+<script src="./ui-batches/shared.js"></script>
+<script>if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).get('hrmgr-private-package')==='04'&&window.__HRMGR_P04_FIXTURE?.fictional===true){const css=document.createElement('link');css.rel='stylesheet';css.href='./package-04/style.css';document.head.append(css);import('./package-04/screen.mjs').then(()=>window.dispatchEvent(new Event('hrmgr-p04-ready')));}</script>
 </head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
@@ -1844,7 +1847,12 @@ const kHas=(c,k)=>!!c&&c!=='all'&&String(c).split(',').includes(k);
 const kAny=(c,fn)=>!c||c==='all'||String(c).split(',').some(fn);
 const kTog=(c,k,none)=>{if(!k||k==='all')return none;let a=(!c||c==='all')?[]:String(c).split(',');a=a.includes(k)?a.filter(x=>x!==k):a.concat(k);return a.length?a.join(','):none};
 let __lt=null;
-function render(){try{carryLoad()}catch(_c){}
+const p04Tabs=[[5,'reports','Reports','التقارير'],[6,'planning','Planning','التخطيط'],[7,'activity','Activity','النشاط']];
+function p04Shell(page,lang,permitted){const nav=$('#nav'),ar=lang==='ar';nav.hidden=!permitted.length;nav.innerHTML=p04Tabs.filter(([,k])=>permitted.includes(k)).map(([i,k,en,a])=>`<button type="button" data-i="${i}" ${k===page?'class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${tabs[i][1]}</svg>${ar?a:en}</button>`).join('');const h=document.querySelector('body>header .hbtns');if(!h)return;let more=$('#p04-more');if(!more){more=document.createElement('button');more.id='p04-more';more.type='button';more.onclick=()=>window.HRP04?.more();h.append(more);}more.textContent=ar?'المزيد':'More';}
+window.addEventListener('hrmgr-p04-ready',()=>{if(session)render();});
+function render(){
+ if(window.HRP04?.allowed()&&session){document.body.classList.add('p04-local');if(!p04Tabs.some(x=>x[0]===tab))tab=5;if(window.HRP04.mount($('#main'),p04Shell))return;}
+ if(document.body.classList.contains('p04-local'))$('#nav').hidden=false;document.body.classList.remove('p04-local');try{carryLoad()}catch(_c){}
  if(hrpgState&&(!hrpgIsTab(tab)||!hrpgAccess(tab)))hrpgClear();
  if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
@@ -1896,7 +1904,7 @@ function render(){try{carryLoad()}catch(_c){}
  const _as=$('#apfsel');if(_as)_as.onchange=()=>{window.apFilt=_as.value;elLim=60;render()};const _ia=$('#idall');if(_ia)_ia.onclick=()=>idPicker();const _em=$('#elmore');if(_em)_em.onclick=()=>{elLim+=60;render()};
 }
 document.getElementById('main').addEventListener('change',e=>{if(tab!==0)return;if(e.target.id==='es-nat'){esNationality=e.target.value;render()}if(e.target.id==='es-job'){esJob=e.target.value;render()}});
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.more){openMore();return}if(b){tab=+b.dataset.i;if(tab!==0)resOnly=false;render()}};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.more){openMore();return}if(b){tab=+b.dataset.i;if(window.HRP04?.select(tab))return;if(tab!==0)resOnly=false;render()}};
 $('#main').onclick=e=>{
  const wb=e.target.closest('[data-wipe]');if(wb){openWipe();return}
  const mc=e.target.closest('[data-mycard]');if(mc){const m=myEmp();if(m)openCard(m.id);return}
@@ -2610,7 +2618,7 @@ let tqLast=-1;
  new MutationObserver(apply).observe(m,{childList:true});
  $('#tq').addEventListener('input',e=>{TQ[tab]=e.target.value;apply()});
  window.syncSearch=()=>{
-  const on=TQP[tab]!==undefined;w.style.display=on?'':'none';
+  const on=!document.body.classList.contains('p04-local')&&TQP[tab]!==undefined;w.style.display=on?'':'none';
   if(on){const i=$('#tq');i.placeholder=tab===1?'Search records':TQP[tab];if(tab===1)i.setAttribute('aria-label','Search employee details');else i.removeAttribute('aria-label');if(typeof i18nWalk==='function')i18nWalk(i);if(tqLast!==tab)i.value=TQ[tab]||'';tqLast=tab;apply()}else tqLast=tab;
  };
  const r0=render;render=function(){r0.apply(this,arguments);window.syncSearch()};
