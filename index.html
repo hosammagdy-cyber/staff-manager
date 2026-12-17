@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="24">
+<meta name="hrmgr-release" content="25">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -1075,7 +1075,8 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
 .lb-box{width:min(100%,500px);padding:18px}.lb-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.lb-top h3{margin:0;font:750 19px/1.3 system-ui,sans-serif;letter-spacing:-.02em}.lb-top button{flex:none;width:44px;min-height:44px;font-size:22px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:inherit}.lb-box p{line-height:1.5}.lb-count{padding:10px;border-radius:8px;background:var(--soft);margin:12px 0}.lb-count strong{font-size:21px}.lb-count small{display:block;margin-top:4px}.lb-remove,.lb-recover button{display:block;width:100%;min-height:44px;margin-top:10px;border:1px solid var(--line);border-radius:8px;font:650 14px system-ui,sans-serif}.lb-remove{background:#8e2736;color:white;font-weight:700}.lb-notice{font-weight:650}.lb-recover{margin-top:12px}
 </style><style>
 .li-box{width:min(100%,520px);padding:17px;max-height:90vh;overflow:auto}.li-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.li-head h3{margin:0;font:750 19px/1.3 system-ui,sans-serif}.li-head button{min-height:44px;width:44px;border:1px solid var(--line);border-radius:8px;font-size:20px;background:var(--soft);color:inherit}.li-box p{line-height:1.5}.li-label{display:block;margin-top:9px;font-weight:700}.li-box #li-file{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}.li-box #li-status{font-weight:650}.li-rows>div{display:grid;gap:4px;background:var(--soft);padding:10px;border-radius:8px;margin:8px 0}.li-rows small{line-height:1.35}.li-agree{display:flex;align-items:center;gap:8px;margin:10px 0}.li-agree input{height:21px;width:21px;flex:none}.li-box #li-save{width:100%;min-height:44px}#li-save:disabled{opacity:.45}
-</style></head>
+</style><link rel="stylesheet" href="staff-ops/ui.css">
+</head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
 <div class="hrp-quote" hidden dir="ltr"><span class="q-label" lang="en">TODAY’S QUOTE</span><span class="q-label-ar" lang="ar" dir="rtl">حكمة اليوم</span><span class="q-diamond" aria-hidden="true">◆</span><span class="q-en" lang="en" dir="ltr"></span><span class="q-ar" lang="ar" dir="rtl"></span></div>
@@ -1392,15 +1393,80 @@ async function ivRefresh(){
   if(tab===16)render();else nav();
  }
 }
-const allow=i=>i==16?ivMaySee():i==14?!!P.owner:i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
+/* Optional v20 staff operations hook. No provider or network calls in this preparation. */
+const HRPG_CHAPTERS=Object.freeze({17:'documents',18:'checklists',19:'training'});
+let hrpgBound=null,hrpgTask=null,hrpgLast=0,hrpgEpoch=0;
+function hrpgIdentity(){
+ const account=session?.user?.id;
+ return account&&me?.id===account&&(me.approved===true||me.role==='owner')&&!me.disabled&&!me.rejected&&!me.suspended&&!me.must_change_pw&&!window.__instOn&&!window.__instP?account:null;
+}
+const HRPG_PROVIDER=Object.freeze({grant:()=>hrpgBound?.grant(),prepare:o=>hrpgBound?.prepare(o)});
+function hrpgDisconnect(){hrpgEpoch++;hrpgTask=null;hrpgLast=0;hrpgBound?.clear();hrpgBound=null;hrpgClear();}
+async function hrpgConnectFromApp(update=false){
+ const account=hrpgIdentity(),client=sb, e=hrpgEpoch;
+ if(!account||!client){hrpgDisconnect();return false;}
+ if(hrpgTask)return hrpgTask;
+ if(update&&(document.hidden||Date.now()-hrpgLast<60000))return false;
+ hrpgLast=Date.now();
+ const job=(async()=>{
+  try{
+   if(!hrpgBound){const {createAuthenticatedStaffProvider}=await import('./staff-ops/provider.mjs');if(e!==hrpgEpoch||client!==sb||account!==hrpgIdentity())return false;hrpgBound=createAuthenticatedStaffProvider({client,currentAccount:hrpgIdentity});}
+   if(e!==hrpgEpoch||client!==sb||account!==hrpgIdentity())return false;
+   const old=hrpgBound.grant();const ready=await hrpgBound.connect();
+   if(e!==hrpgEpoch||client!==sb||account!==hrpgIdentity())return false;
+   if(update&&old!==hrpgBound.grant()){if(hrpgIsTab(tab)&&!hrpgAccess(tab)){tab=0;resOnly=false;}render();}
+   return ready;
+  }catch(_){if(e===hrpgEpoch)hrpgDisconnect();return false;}
+ })();hrpgTask=job;
+ try{return await job;}finally{if(hrpgTask===job)hrpgTask=null;}
+}
+
+let hrpgState=null;
+const hrpgIsTab=i=>Object.hasOwn(HRPG_CHAPTERS,i);
+function hrpgAccess(i){
+ if(!HRPG_PROVIDER||!hrpgIsTab(i)||!session?.user?.id||!me||window.__instOn||window.__instP||me.disabled||me.rejected||me.suspended||me.must_change_pw||!(me.approved===true||me.role==='owner'))return null;
+ try{
+  const account=session.user.id,area=HRPG_CHAPTERS[i],a=HRPG_PROVIDER.grant();
+  if(a?.account!==account||!Number.isFinite(a.until)||a.until<=Date.now()||!Array.isArray(a.areas)||!a.areas.includes(area))return null;
+  return {account,area,session,profile:me,lease:a};
+ }catch(_){return null}
+}
+function hrpgClear(){
+ const p=hrpgState;hrpgState=null;if(!p)return;
+ p.cancel.abort();clearTimeout(p.timer);try{p.cleanup?.()}catch(_){}p.root.replaceChildren();p.root.remove();
+}
+function hrpgRender(i){
+ const a=hrpgAccess(i),main=$('#main');
+ for(const id of ['prn','shr','fab','undo']){const el=document.getElementById(id);if(el)el.style.display='none';}
+ if(!a){hrpgClear();main.textContent='This screen is not available.';return;}
+ if(hrpgState?.root.isConnected&&hrpgState.tab===i&&hrpgState.access.session===a.session&&hrpgState.access.profile===a.profile&&hrpgState.access.lease===a.lease)return;
+ hrpgClear();$('#sub').textContent=tabs[i][0];const root=document.createElement('section');root.className='hr-proposals-surface';root.textContent='Loading…';main.replaceChildren(root);
+ const p={tab:i,root,cancel:new AbortController(),access:a,cleanup:null,timer:null};hrpgState=p;
+ const active=()=>{
+  const b=hrpgAccess(i);
+  return !p.cancel.signal.aborted&&p===hrpgState&&tab===i&&p.root.isConnected&&b?.session===a.session&&b?.profile===a.profile&&b?.lease===a.lease;
+ };
+ const leaseCheck=()=>{if(p!==hrpgState)return;const left=a.lease.until-Date.now();if(left>0){p.timer=setTimeout(leaseCheck,left);return;}hrpgClear();document.querySelector('[data-gw-more-close]')?.click();if(!hrpgAccess(tab))tab=0;render();void hrpgConnectFromApp(true);};
+ p.timer=setTimeout(leaseCheck,Math.max(0,a.lease.until-Date.now()));
+ Promise.resolve().then(()=>active()?HRPG_PROVIDER.prepare({account:a.account,area:a.area,signal:p.cancel.signal}):null).then(mount=>{
+  if(!active())return;
+  if(typeof mount!=='function'){p.root.textContent='This screen is not available.';return;}
+  p.cleanup=mount(p.root,{active});
+ }).catch(()=>{if(active())p.root.textContent='Could not open this screen.';});
+}
+
+const allow=i=>i===20?false:hrpgIsTab(i)?!!hrpgAccess(i):i==16?ivMaySee():i==14?!!P.owner:i==12?!!P.hs:i==13?!!P.fl:(P.permit&&!P.admin&&!P.payroll&&!P.edit)?(i==0||i==9):i==11?(P.edit&&!P.self):i==9?P.gp:i==10?(P.owner||CU_MINE):i==3?(P.payroll||P.payslip):i==8?P.owner:i==6?(P.admin||isPlan()):i==7?P.admin:i==5?!(P.self&&!P.edit):true;
 tabs[15]=['Assistant','<path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 014 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4"/>'];
 tabs[16]=['Inventory','<path d="M4 7h16v13H4zM4 7l3-3h10l3 3M9 11h6"/>'];
-const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,16,6,7,8,15],NAVPIN=[11,0,2,5];let lastNavHtml=null;
+tabs[17]=['Documents','<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>'];
+tabs[18]=['Onboarding & Exit','<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 11 2 2 5-5m-7 8h8"/>'];
+tabs[19]=['Training & Certificates','<path d="m3 9 9-5 9 5-9 5zM6 11v6l6 3 6-3v-6"/>'];
+const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,16,17,18,19,6,7,8,15],NAVPIN=[11,0,2,5];let lastNavHtml=null;
 const sidebarMode=matchMedia("(min-width:1000px), (min-width:700px) and (min-height:561px), (min-width:700px) and (pointer:fine)");
 function navBadge(i,pl,cpn){const b=n=>` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>`;return (i==2&&pl?b(pl):'')+(i==10&&cpn?b(cpn):'')}
 function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuErr)cuLoad();const cpn=cuPendAll().length;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length:0;
  const al=NAVORD.filter(i=>allow(i));let pin=al,rest=[];
- if(al.length>5&&!sidebarMode.matches){pin=NAVPIN.filter(i=>al.includes(i));for(const i of al){if(pin.length>=4)break;if(!pin.includes(i))pin.push(i)}pin=al.filter(i=>pin.includes(i)&&true).sort((a,b)=>{const pa=NAVPIN.indexOf(a),pb=NAVPIN.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||al.indexOf(a)-al.indexOf(b)});rest=al.filter(i=>!pin.includes(i))}
+ if((al.length>5||al.some(hrpgIsTab))&&!sidebarMode.matches){pin=NAVPIN.filter(i=>al.includes(i));for(const i of al){if(pin.length>=4)break;if(!pin.includes(i)&&!hrpgIsTab(i))pin.push(i)}pin=al.filter(i=>pin.includes(i)&&true).sort((a,b)=>{const pa=NAVPIN.indexOf(a),pb=NAVPIN.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||al.indexOf(a)-al.indexOf(b)});rest=al.filter(i=>!pin.includes(i))}
  const lab=i=>i===11&&sidebarMode.matches?'Dashboard':i==10&&!P.owner?'My petty cash':tabs[i][0];
  const btn=i=>`<button class="${i==tab?'on':''}" data-i="${i}"${i==tab?' aria-current="page"':''}><svg viewBox="0 0 24 24">${tabs[i][1]}</svg>${lab(i)}${navBadge(i,pl,cpn)}</button>`;
  let h=(sidebarMode.matches?'<div class="p1brand"><span aria-hidden="true">HM</span><b>HRMgr</b></div>':'')+pin.map(btn).join('');
@@ -1414,7 +1480,7 @@ function openMore(){
  const rest=window.__navRest||[],w=document.createElement('div');w.id='morebk';
  const sys=[6,7,8],group=(label,ids)=>ids.length?`<section class="gw-more-group"><h3>${label}</h3><div class="mgrid">${ids.map(i=>`<button type="button" class="mit${i==tab?' on':''}" data-mi="${i}"><span class="mic"><svg viewBox="0 0 24 24">${tabs[i][1]}</svg></span>${i==10&&!P.owner?'My petty cash':tabs[i][0]}${window.__navBadge(i)}</button>`).join('')}</div></section>`:'';
  const bell=$('#bell');
- w.innerHTML=`<div class="mshd"><div class="gw-more-head"><div><h2>More</h2><p>Role-scoped directory</p></div><button type="button" data-gw-more-close>Close</button></div>${bell&&bell.style.display!=='none'?'<section class="gw-more-group"><h3>Quick access</h3><div class="mgrid"><button type="button" class="mit" data-gw-more-bell>Notifications</button></div></section>':''}${group('Operations',rest.filter(i=>!sys.includes(i)))}${group('System',rest.filter(i=>sys.includes(i)))}</div>`;
+ w.innerHTML=`<div class="mshd"><div class="gw-more-head"><div><h2>More</h2><p>Role-scoped directory</p></div><button type="button" data-gw-more-close>Close</button></div>${bell&&bell.style.display!=='none'?'<section class="gw-more-group"><h3>Quick access</h3><div class="mgrid"><button type="button" class="mit" data-gw-more-bell>Notifications</button></div></section>':''}${group('Operations',rest.filter(i=>!sys.includes(i)&&!hrpgIsTab(i)))}${group('Staff operations',rest.filter(hrpgIsTab))}${group('System',rest.filter(i=>sys.includes(i)))}</div>`;
  w.onclick=ev=>{if(ev.target.closest('[data-gw-more-close]')){w.remove();return}if(ev.target.closest('[data-gw-more-bell]')){w.remove();bell.click();return}const b=ev.target.closest('[data-mi]');if(b){tab=+b.dataset.mi;resOnly=false;w.remove();render();return}if(ev.target===w)w.remove()};
  document.body.appendChild(w)}
 {const st=document.createElement('style');st.textContent='#morebk{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35)}.mshd{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom,0px));width:100%;max-width:560px;background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px 12px;box-shadow:0 -6px 24px rgba(0,0,0,.2)}.mshd>b{display:block;margin-bottom:10px;font-size:15px}.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mit{border:0;background:none;color:var(--ink);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0;position:relative}.mit.on{color:var(--pri);font-weight:700}.mic{width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--pri)}.mic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}';document.head.appendChild(st)}
@@ -1425,6 +1491,7 @@ function resAlerts(maxDays=30){
  return out.sort((a,b)=>a.days-b.days)
 }
 function resBanner(){
+ if(hrpgIsTab(tab)){document.getElementById("rban")?.remove();return;}
  const a=resAlerts();let b=$('#rban');
  if(a.length&&P.edit){
   if(!b){b=document.createElement('div');b.id='rban';b.className='rban'}
@@ -1778,6 +1845,7 @@ const kAny=(c,fn)=>!c||c==='all'||String(c).split(',').some(fn);
 const kTog=(c,k,none)=>{if(!k||k==='all')return none;let a=(!c||c==='all')?[]:String(c).split(',');a=a.includes(k)?a.filter(x=>x!==k):a.concat(k);return a.length?a.join(','):none};
 let __lt=null;
 function render(){try{carryLoad()}catch(_c){}
+ if(hrpgState&&(!hrpgIsTab(tab)||!hrpgAccess(tab)))hrpgClear();
  if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
  try{beatIf()}catch(_e){}
@@ -1798,6 +1866,7 @@ function render(){try{carryLoad()}catch(_c){}
  if(tab==12){renderHousing();return}
  if(tab==13){renderFleet();return}
  if(tab==16){ivRender();return}
+ if(hrpgIsTab(tab)){hrpgRender(tab);return}
  if(tab==14){renderForms();return}
  if(tab==15){renderAssistant();return}
  const k=nrm(q),words=searchTokens(k);
@@ -7344,7 +7413,7 @@ $('#main').addEventListener('change',e=>{
 /* ===== Cloud sync + sign-in ===== */
 const SUPA_URL='https://grwptanungnqllvpqeag.supabase.co';
 const SUPA_KEY='sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb';
-function wipeLocal(){ivClear();asResetSession();try{Object.keys(localStorage).forEach(k=>{if((k.indexOf('staffmanager.')===0&&k!=='staffmanager.theme'&&k!=='staffmanager.th')||k.indexOf('sm.notif.')===0||k.indexOf('ovnotif:')===0||k.indexOf('resnotif:')===0)localStorage.removeItem(k)})}catch(e){}}
+function wipeLocal(){hrpgDisconnect();ivClear();asResetSession();try{Object.keys(localStorage).forEach(k=>{if((k.indexOf('staffmanager.')===0&&k!=='staffmanager.theme'&&k!=='staffmanager.th')||k.indexOf('sm.notif.')===0||k.indexOf('ovnotif:')===0||k.indexOf('resnotif:')===0)localStorage.removeItem(k)})}catch(e){}}
 
 /* Biometric unlock (trial): Face ID / fingerprint as a lock on this device for the saved session. Nothing biometric leaves the phone; the app only learns pass or fail. Falls back to the password. */
 const BIO_K='hrmgr.bio',BIO_NO='hrmgr.bio.no';
@@ -7385,7 +7454,7 @@ function bioLock(){
   o.querySelector('#bio_p').onclick=async()=>{localStorage.removeItem(BIO_K);try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(BIO_K)}catch(e){}wipeLocal();location.reload()};
  });
 }
-async function doSignOut(){ivClear();if(tab===16){tab=0;render()}asResetSession();for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
+async function doSignOut(){hrpgDisconnect();ivClear();if(tab===16||hrpgIsTab(tab)){tab=0;render()}asResetSession();for(let i=0;i<10;i++){if(!Object.keys(timers).some(k=>timers[k])&&!Object.keys(pushing).some(k=>pushing[k]))break;await new Promise(r=>setTimeout(r,300))}try{await sb.auth.signOut()}catch(e){}wipeLocal();location.reload()}
 const isAdm=r=>r==='admin'||r==='owner';
 /* ===== Home section Share/Print: every Home card gets a title bar with Share + Print, permission-gated; print/share contain only that section with the standard header/footer ===== */
 function homeSecTools(){try{
@@ -8775,7 +8844,7 @@ function forcePwChange(){return new Promise(res=>{
   }catch(e){er.textContent='Connection problem. Try again.';g.disabled=false}
  }})}
 async function enterApp0(s){
- ivClear();session=s;
+ hrpgDisconnect();ivClear();session=s;
  try{await sb.rpc('claim_admin')}catch(e){}
  await pullMe();snapMeSave();window.__instP=false;if(window.__instOn)setP();
  if(me&&me.must_change_pw){await forcePwChange();await pullMe()}
@@ -8786,14 +8855,14 @@ async function enterApp0(s){
  if(P.admin&&!count)await pushAll();
  await Promise.all([(P.gp&&!GP?gpLoad():0),(P.hs&&!HB?hbLoad():0),(P.owner&&!CU?cuLoad():0),pullTable('employees'),pullAttendanceRecent(),pullTable('leaves'),pullTable('settings'),pullTable('leave_balances'),pullTable('payroll'),pullTable('tasks'),pullHist(),tcLoad(),pullAev(),invLoad()]);
  undoStack.length=0;lastSnap=snap();
- hideAuth();tab=P.edit&&!P.self?11:0;window.__first=1;render();applyGo();hrPulse.finish($('header h1'));attBackfill();phLoad();wdgRender();notifyRes();notifyOverdue();
+ hideAuth();tab=P.edit&&!P.self?11:0;window.__first=1;render();applyGo();hrPulse.finish($('header h1'));attBackfill();phLoad();wdgRender();notifyRes();notifyOverdue();void hrpgConnectFromApp(true);
  setTimeout(()=>askEmpNo(false),400);
  checkPending();
  subscribe();
  let refreshBusy=false;
  setInterval(async()=>{
   if(!session||document.hidden||refreshBusy)return;
-  void ivRefresh();
+  void ivRefresh();void hrpgConnectFromApp(true);
   refreshBusy=true;
   try{
    if(document.querySelector('.sheet.show')){if(employeeProfileCanRefresh())await pullTable('employees');return}
