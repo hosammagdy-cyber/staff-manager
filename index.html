@@ -1076,6 +1076,11 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
 </style><style>
 .li-box{width:min(100%,520px);padding:17px;max-height:90vh;overflow:auto}.li-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.li-head h3{margin:0;font:750 19px/1.3 system-ui,sans-serif}.li-head button{min-height:44px;width:44px;border:1px solid var(--line);border-radius:8px;font-size:20px;background:var(--soft);color:inherit}.li-box p{line-height:1.5}.li-label{display:block;margin-top:9px;font-weight:700}.li-box #li-file{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}.li-box #li-status{font-weight:650}.li-rows>div{display:grid;gap:4px;background:var(--soft);padding:10px;border-radius:8px;margin:8px 0}.li-rows small{line-height:1.35}.li-agree{display:flex;align-items:center;gap:8px;margin:10px 0}.li-agree input{height:21px;width:21px;flex:none}.li-box #li-save{width:100%;min-height:44px}#li-save:disabled{opacity:.45}
 </style><link rel="stylesheet" href="staff-ops/ui.css">
+<link rel="stylesheet" href="./ui-batches/shared.css">
+<script src="./ui-batches/shared.js"></script>
+<link rel="stylesheet" href="./package-01/style.css">
+<script src="./package-01/model.js"></script>
+<script src="./package-01/screen.js"></script>
 </head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
@@ -1465,8 +1470,8 @@ const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,16,17,18,19,6,7,8,15],NAVPIN=[11,0,2,
 const sidebarMode=matchMedia("(min-width:1000px), (min-width:700px) and (min-height:561px), (min-width:700px) and (pointer:fine)");
 function navBadge(i,pl,cpn){const b=n=>` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>`;return (i==2&&pl?b(pl):'')+(i==10&&cpn?b(cpn):'')}
 function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuErr)cuLoad();const cpn=cuPendAll().length;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length:0;
- const al=NAVORD.filter(i=>allow(i));let pin=al,rest=[];
- if((al.length>5||al.some(hrpgIsTab))&&!sidebarMode.matches){pin=NAVPIN.filter(i=>al.includes(i));for(const i of al){if(pin.length>=4)break;if(!pin.includes(i)&&!hrpgIsTab(i))pin.push(i)}pin=al.filter(i=>pin.includes(i)&&true).sort((a,b)=>{const pa=NAVPIN.indexOf(a),pb=NAVPIN.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||al.indexOf(a)-al.indexOf(b)});rest=al.filter(i=>!pin.includes(i))}
+ const al=NAVORD.filter(i=>allow(i)),pins=window.HRP01?.allowed()?[11,0,1,2]:NAVPIN;let pin=al,rest=[];
+ if((al.length>5||al.some(hrpgIsTab))&&!sidebarMode.matches){pin=pins.filter(i=>al.includes(i));for(const i of al){if(pin.length>=4)break;if(!pin.includes(i)&&!hrpgIsTab(i))pin.push(i)}pin=al.filter(i=>pin.includes(i)&&true).sort((a,b)=>{const pa=pins.indexOf(a),pb=pins.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||al.indexOf(a)-al.indexOf(b)});rest=al.filter(i=>!pin.includes(i))}
  const lab=i=>i===11&&sidebarMode.matches?'Dashboard':i==10&&!P.owner?'My petty cash':tabs[i][0];
  const btn=i=>`<button class="${i==tab?'on':''}" data-i="${i}"${i==tab?' aria-current="page"':''}><svg viewBox="0 0 24 24">${tabs[i][1]}</svg>${lab(i)}${navBadge(i,pl,cpn)}</button>`;
  let h=(sidebarMode.matches?'<div class="p1brand"><span aria-hidden="true">HM</span><b>HRMgr</b></div>':'')+pin.map(btn).join('');
@@ -1844,7 +1849,10 @@ const kHas=(c,k)=>!!c&&c!=='all'&&String(c).split(',').includes(k);
 const kAny=(c,fn)=>!c||c==='all'||String(c).split(',').some(fn);
 const kTog=(c,k,none)=>{if(!k||k==='all')return none;let a=(!c||c==='all')?[]:String(c).split(',');a=a.includes(k)?a.filter(x=>x!==k):a.concat(k);return a.length?a.join(','):none};
 let __lt=null;
-function render(){try{carryLoad()}catch(_c){}
+function render(){
+ if(window.HRP01?.allowed()&&session&&window.HRP01.mount({container:$('#main'),tab,lang:document.documentElement.lang,onNavigate:i=>{tab=i;render()}})){nav();return;}
+ document.body.classList.remove('p01-local');
+ try{carryLoad()}catch(_c){}
  if(hrpgState&&(!hrpgIsTab(tab)||!hrpgAccess(tab)))hrpgClear();
  if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
