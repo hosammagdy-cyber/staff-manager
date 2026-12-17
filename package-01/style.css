@@ -12,3 +12,4 @@ body.p01-local #main:has(>#p01w)>:not(#p01w),body.p01-local #owner-theme-control
 #p01w .p01-metric small:last-child{unicode-bidi:plaintext}
 /* Don't mix retained native-shell counts with the separate fictional snapshot. */
 body.p01-local .toast,body.p01-local #nav button>b,body.p01-local #bell,body.p01-local #sub{display:none!important}
+#p01w .p01-scope{margin:9px 0 0;display:flex;flex-wrap:wrap;gap:5px 16px;color:#fff;font-size:.81rem;line-height:1.43}#p01w .p01-scope div{display:flex;flex-wrap:wrap;gap:4px;max-width:100%}#p01w .p01-scope dt{color:#f5d988;font-weight:600}#p01w .p01-scope dt::after{content:':'}#p01w .p01-scope dd{margin:0;overflow-wrap:anywhere}#p01w .p01-metric{min-height:83px}#p01w .p01-metric small{font-size:.79rem}#p01w .p01-note{font-size:.84rem;border-inline-start:3px solid #a96d17;background:#fff8e9;border-radius:8px;padding:9px 10px;margin:9px 0}#p01w .p01-attention button[aria-pressed=true]{background:var(--pn);color:#fff}

@@ -1470,8 +1470,8 @@ const NAVORD=[11,0,1,2,14,3,4,5,9,10,12,13,16,17,18,19,6,7,8,15],NAVPIN=[11,0,2,
 const sidebarMode=matchMedia("(min-width:1000px), (min-width:700px) and (min-height:561px), (min-width:700px) and (pointer:fine)");
 function navBadge(i,pl,cpn){const b=n=>` <b style="background:#d0342c;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>`;return (i==2&&pl?b(pl):'')+(i==10&&cpn?b(cpn):'')}
 function nav(){if(!allow(tab))tab=0;if((P.owner||CU_MINE)&&!CU&&!cuLoading&&!cuErr)cuLoad();const cpn=cuPendAll().length;const pl=(typeof leaves!=='undefined'&&P.approve)?leaves.filter(l=>l.status==='Pending'&&!hidIds().has(l.emp)).length:0;
- const al=NAVORD.filter(i=>allow(i));let pin=al,rest=[];
- if((al.length>5||al.some(hrpgIsTab))&&!sidebarMode.matches){pin=NAVPIN.filter(i=>al.includes(i));for(const i of al){if(pin.length>=4)break;if(!pin.includes(i)&&!hrpgIsTab(i))pin.push(i)}pin=al.filter(i=>pin.includes(i)&&true).sort((a,b)=>{const pa=NAVPIN.indexOf(a),pb=NAVPIN.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||al.indexOf(a)-al.indexOf(b)});rest=al.filter(i=>!pin.includes(i))}
+ const al=NAVORD.filter(i=>allow(i)),pins=window.HRP01?.allowed()?[11,0,1,2]:NAVPIN;let pin=al,rest=[];
+ if((al.length>5||al.some(hrpgIsTab))&&!sidebarMode.matches){pin=pins.filter(i=>al.includes(i));for(const i of al){if(pin.length>=4)break;if(!pin.includes(i)&&!hrpgIsTab(i))pin.push(i)}pin=al.filter(i=>pin.includes(i)&&true).sort((a,b)=>{const pa=pins.indexOf(a),pb=pins.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||al.indexOf(a)-al.indexOf(b)});rest=al.filter(i=>!pin.includes(i))}
  const lab=i=>i===11&&sidebarMode.matches?'Dashboard':i==10&&!P.owner?'My petty cash':tabs[i][0];
  const btn=i=>`<button class="${i==tab?'on':''}" data-i="${i}"${i==tab?' aria-current="page"':''}><svg viewBox="0 0 24 24">${tabs[i][1]}</svg>${lab(i)}${navBadge(i,pl,cpn)}</button>`;
  let h=(sidebarMode.matches?'<div class="p1brand"><span aria-hidden="true">HM</span><b>HRMgr</b></div>':'')+pin.map(btn).join('');
