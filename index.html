@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="21">
+<meta name="hrmgr-release" content="22">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -1017,6 +1017,8 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
 </style>
 <style>
 .lb-box{width:min(100%,500px);padding:18px}.lb-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.lb-top h3{margin:0;font:750 19px/1.3 system-ui,sans-serif;letter-spacing:-.02em}.lb-top button{flex:none;width:44px;min-height:44px;font-size:22px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:inherit}.lb-box p{line-height:1.5}.lb-count{padding:10px;border-radius:8px;background:var(--soft);margin:12px 0}.lb-count strong{font-size:21px}.lb-count small{display:block;margin-top:4px}.lb-remove,.lb-recover button{display:block;width:100%;min-height:44px;margin-top:10px;border:1px solid var(--line);border-radius:8px;font:650 14px system-ui,sans-serif}.lb-remove{background:#8e2736;color:white;font-weight:700}.lb-notice{font-weight:650}.lb-recover{margin-top:12px}
+</style><style>
+.li-box{width:min(100%,520px);padding:17px;max-height:90vh;overflow:auto}.li-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.li-head h3{margin:0;font:750 19px/1.3 system-ui,sans-serif}.li-head button{min-height:44px;width:44px;border:1px solid var(--line);border-radius:8px;font-size:20px;background:var(--soft);color:inherit}.li-box p{line-height:1.5}.li-label{display:block;margin-top:9px;font-weight:700}.li-box #li-file{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}.li-box #li-status{font-weight:650}.li-rows>div{display:grid;gap:4px;background:var(--soft);padding:10px;border-radius:8px;margin:8px 0}.li-rows small{line-height:1.35}.li-agree{display:flex;align-items:center;gap:8px;margin:10px 0}.li-agree input{height:21px;width:21px;flex:none}.li-box #li-save{width:100%;min-height:44px}#li-save:disabled{opacity:.45}
 </style></head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
@@ -4926,9 +4928,76 @@ async function lbManage(){
 }
 $('#main').addEventListener('click',e=>{if(e.target.closest?.('[data-lb-manage]'))void lbManage()});
 
+let liWho=null,liReady=false,liCheck=false,liLastCheck=0;
+const liOwner=()=>!!(P.owner&&session?.user?.id&&lfMayAccess());
+const liEntry=()=>liOwner()&&liReady&&liWho===session.user.id?`<button type="button" data-li-manage="1">${L('Read leave PDF or Excel','قراءة PDF أو Excel للإجازات')}</button>`:'';
+async function liProbe(){
+ if(!liOwner()){liWho=null;liReady=false;return}
+ const who=session.user.id;if(who!==liWho){liWho=who;liReady=false;liLastCheck=0}
+ if(liCheck||Date.now()-liLastCheck<12000)return;liCheck=true;liLastCheck=Date.now();
+ try{const r=await sb.rpc('hrmgr_leave_intake_available'); if(!liOwner()||session.user.id!==who)return;const next=!r.error&&r.data===true;if(next!==liReady){liReady=next;if(tab===2&&!document.getElementById('li-sheet'))renderLeave()}}catch(_){}finally{liCheck=false}
+}
+function liOpen(){
+ if(!liOwner()||!liReady||document.querySelector('#li-sheet'))return;
+ const who=session.user.id,valid=()=>liOwner()&&session.user.id===who;
+ const section=document.createElement('div');section.id='li-sheet';section.className='sheet show';document.body.appendChild(section);
+ section.innerHTML=`<section class="lc li-box" role="dialog" aria-modal="true" aria-labelledby="li-title"><div class="li-head"><h3 id="li-title">${L('Read leave PDF or Excel','قراءة PDF أو Excel للإجازات')}</h3><button type="button" data-li-close aria-label="${L('Close','إغلاق')}">×</button></div><p>${L('Files are read on this device. Review the matched employee and leave dates before saving.','تُقرأ الملفات على هذا الجهاز. راجع الموظف المطابق وتواريخ الإجازة قبل الحفظ.')}</p><label class="li-label" for="li-file">${L('Choose a PDF or XLSX','اختر PDF أو XLSX')}</label><input id="li-file" type="file" accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div id="li-preview"></div><p id="li-status" aria-live="polite"></p></section>`;
+ const f=section.querySelector('#li-file'),preview=section.querySelector('#li-preview'),notify=section.querySelector('#li-status');
+ let snapshot=null,held=null,selected=null,request=null,busy=false,readAbort=null;
+ const msg=s=>{notify.textContent=s};
+ const release=()=>{if(held?.byteLength)new Uint8Array(held).fill(0);held=null;selected=null;f.value=''};
+ const clear=()=>{release();snapshot=null;request=null;preview.replaceChildren()};
+ const close=()=>{if(busy&&!readAbort)return;if(readAbort)readAbort.abort();clear();section.remove()};
+ const Review={title:L('Review before saving','مراجعة قبل الحفظ'), attests:L('I verified the Direct Manager signed for these dates.','تحققت من توقيع المدير المباشر لهذه التواريخ.'), save:L('Register reviewed leave','حفظ الإجازات بعد المراجعة')};
+ const renderDraft=(from,rows)=>{snapshot={from,rows};request=crypto.randomUUID();
+  preview.innerHTML=`<h4>${Review.title}</h4><div class="li-rows">${rows.map(x=>`<div><b>${esc(x.name)} (${esc(x.checked.employee_no)})</b><small>${esc(TYPES[x.checked.leave_type]||x.checked.leave_type)} · ${esc(x.checked.start)} → ${esc(x.checked.end)}</small><small>${L('Current employee status:','الحالة الحالية للموظف:')} ${esc(x.checked.employee_status)}</small></div>`).join('')}</div><label class="li-agree"><input type="checkbox" id="li-signed">${Review.attests}</label><button type="button" class="save" id="li-save" disabled>${Review.save}</button>`;
+  preview.querySelector('#li-signed').onchange=e=>preview.querySelector('#li-save').disabled=!e.target.checked;
+ };
+ f.onchange=async()=>{
+  if(busy||!valid())return;
+  let input=f.files[0];if(!input)return;if(held?.byteLength)new Uint8Array(held).fill(0);held=null;selected=input;input=null;snapshot=null;request=null;preview.replaceChildren();
+  let timer=null;
+  try{
+   if(selected.size<1||selected.size>5242880)throw Error(L('Choose a file up to 5 MB.','اختر ملفاً حتى ٥ ميجابايت.'));
+   const src=/\.pdf$/i.test(selected.name)?'pdf':/\.xlsx$/i.test(selected.name)?'xlsx':null;
+   if(!src)throw Error(L('Choose PDF or XLSX.','اختر PDF أو XLSX.'));
+   busy=true;readAbort=new AbortController();timer=setTimeout(()=>readAbort?.abort(Error(L('File reading timed out.','انتهت مهلة قراءة الملف.'))),45000);f.disabled=true;msg(L('Reading on this device…','تتم القراءة على هذا الجهاز…'));
+   held=await selected.arrayBuffer();
+   const reader=await import('./leave-intake-assets/intake_browser_core.js');
+   if(src==='pdf'&&typeof Tesseract==='undefined')await new Promise((res,rej)=>{const s=document.createElement('script');s.src='./leave-intake-assets/tesseract.min.js';s.onload=res;s.onerror=rej;document.head.append(s)});
+   if(src==='xlsx')await loadXLSX();
+   let matches;
+   if(src==='pdf'){const signal=readAbort.signal;const stopped=new Promise((_,rej)=>signal.addEventListener('abort',()=>rej(signal.reason),{once:true}));matches=await Promise.race([reader.parsePDF(held,msg,signal),stopped]);}
+   else matches=reader.parseWorkbook(held);
+   if(!valid()){release();section.remove();return}
+   const rows=matches.map(row=>{const eligible=data.filter(e=>String(e.no)===row.employee_no);if(eligible.length!==1)throw Error(L('An employee number did not match exactly one record.','أحد الأرقام الوظيفية لم يطابق سجلاً واحداً.'));const emp=eligible[0];if(!emp.id)throw Error(L('Employee record is incomplete.','سجل الموظف غير مكتمل.'));return{checked:{...row,employee_id:String(emp.id),employee_status:String(emp.status||'')},name:emp.en||''}});
+   release();msg('');renderDraft(src,rows);
+  }catch(e){clear();msg(e?.message||L('Could not read this file.','تعذّرت قراءة الملف.'))}
+  finally{if(timer)clearTimeout(timer);readAbort=null;busy=false;f.disabled=false}
+ };
+ section.addEventListener('click',async e=>{
+  if(e.target===section||e.target.closest?.('[data-li-close]')){close();return}
+  if(!e.target.closest?.('#li-save')||busy||!snapshot||!valid()||!preview.querySelector('#li-signed')?.checked)return;
+  busy=true;f.disabled=true;preview.querySelector('#li-save').disabled=true;
+  try{
+   const b=await sb.rpc('hrmgr_leave_intake_commit',{p_request:request,p_source:snapshot.from,p_reviewed:snapshot.rows.map(x=>x.checked),p_signed:true});
+   if(!valid()){clear();section.remove();return}
+   if(b.error||!Array.isArray(b.data)||b.data.length!==snapshot.rows.length){release();msg(L('Save not confirmed. Review the result before trying again. No temporary file was kept.','لم يتأكد الحفظ. راجع النتيجة قبل المحاولة مرة أخرى. لم يُحتفظ بملف مؤقت.'));return}
+   const added=b.data.filter(x=>x.outcome==='registered').length,existing=b.data.length-added,result=b.data;clear();
+   await Promise.allSettled([pullTable('employees'),pullTable('leaves')]);
+   if(!valid()){section.remove();return}
+   const reloaded=result.every(v=>leaves.some(l=>l.id===v.leave_id)&&(!v.employee_status||data.some(e=>String(e.no)===v.employee_no&&e.status===v.employee_status)));
+   if(tab===2)renderLeave();
+   msg(L(added+' registered · '+existing+' already recorded. Temporary file cleared.'+(reloaded?'':' Reopen Leave to refresh its view.'),'تم حفظ '+added+'، و '+existing+' مسجّلة من قبل. أزيل الملف المؤقت.'+(reloaded?'':' افتح الإجازات من جديد لتحديث العرض.')));
+  }catch(_){release();msg(L('Save not confirmed. Temporary file cleared.','لم يتأكد الحفظ. أزيل الملف المؤقت.'))}
+  finally{busy=false;f.disabled=false}
+ });
+}
+$('#main').addEventListener('click',e=>{if(e.target.closest?.('[data-li-manage]'))liOpen()});
+
 function lvPeriodBar(split=false){
  const canNew=!!(P.edit||myEmp()),canXl=!!(P.edit||P.approve);
- const items=(P.owner?`<button type="button" data-limp="1">Import leave (Excel)</button>`:'')+(LFC&&LFC.owner&&lfCanUpload()&&P.owner?`<button type="button" data-lfb="1">Bulk attach signed forms</button>`:'')+(prmEntry()?`<button type="button" data-perm="1">Time permissions</button>`:'')+lbEntry();
+ const items=(P.owner?`<button type="button" data-limp="1">Import leave (Excel)</button>`:'')+(LFC&&LFC.owner&&lfCanUpload()&&P.owner?`<button type="button" data-lfb="1">Bulk attach signed forms</button>`:'')+(prmEntry()?`<button type="button" data-perm="1">Time permissions</button>`:'')+lbEntry()+liEntry();
  const period=`<div class="dnav" style="margin:0;flex:1;min-width:150px"><button data-ly="-1" aria-label="Previous year">\u2039</button><input value="${lYear}" readonly><button data-ly="1" aria-label="Next year">\u203a</button></div><select data-lmosel="1" aria-label="Month" class="lvmo"><option value="0"${lov.m===0?' selected':''}>Whole year</option>${LVMON.map((n,i)=>`<option value="${i+1}"${lov.m===i+1?' selected':''}>${n}</option>`).join('')}</select>`;
  const actions=`${canNew?`<button type="button" class="ub pri" data-lnew="1">+ New leave</button>`:''}${canXl?`<button type="button" class="ub" data-lxl="1"${lvXlsxBusy?' disabled':''}>${lvXlsxBusy?'Exporting…':'Export leave report (Excel)'}</button>`:''}`;
  if(split)return {period,actions,items};
@@ -5040,6 +5109,7 @@ document.addEventListener('click',e=>{if(tab!==2)return;const n=e.target.closest
  if(mb){const pop=mb.parentElement.querySelector('.lvpop');const was=pop&&!pop.hidden;all.forEach(x=>x.hidden=true);if(pop)pop.hidden=was;return}
  all.forEach(x=>{if(!x.hidden)x.hidden=true})});
 function renderLeave(){
+ void liProbe();
  void lbProbe();
  if(!lfTried)lfLoad();
  const emps=Object.fromEntries(data.map(e=>[e.id,e]));
