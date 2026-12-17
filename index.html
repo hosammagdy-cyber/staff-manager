@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="25">
+<meta name="hrmgr-release" content="26">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -8547,7 +8547,7 @@ function stgOpen(){
  +section('App',`<div class="stgr stg-appearance">${text('Language and theme',P.owner?'English or Arabic, six themes and Owner themes':'English or Arabic, six themes')}<div class="stg-choices"><button type="button" data-s="lang">Language</button><button type="button" data-s="theme">Theme</button></div></div>`+(P.owner?ssEntry(row,'notice'):'')+ssEntry(row,'access'))
  +section('System administration',(P.owner?row('usr','Users and permissions','Roles, invites and Danger zone')+(np?row('pwr','Password reset requests','Open the Users screen',String(np)):''):'')
   +(P.owner||P.payroll?`<div class="stgr stg-appearance">${text('Business rules','Open the existing settings')}<div class="stg-choices">${P.owner?'<button type="button" data-s="lv">Leave balances and defaults</button>':''}${P.payroll?'<button type="button" data-s="pay">Payroll rules</button>':''}</div></div>`:'')
-  +(hrRolePreviewAllowed()?'<span id="stg-review-slot"></span>':'')+(P.owner?ssEntry(row,'status'):''))
+  +(hrRolePreviewAllowed()?'<span id="stg-review-slot"></span><span id="stg-role-pilot-slot"></span>':'')+(P.owner?ssEntry(row,'status'):''))
  +(P.owner?section('Owner test tools',pending('Demo data mode','Sample data only, Owner only')+(hrRolePreviewAllowed()?row('role-preview','View as Role (demo)','Read-only simulation with sample data.'):'')+row('bph','Bulk photo upload','ZIP or images named by employee number')):'')
  +(P.owner?section('Data and backup',row('exp','Export data to Excel','A data copy, not a full backup','Export')+row('imp','Replace data from file','Separate Owner action. Requires confirmation.','Import')+ssEntry(row,'backup')+row('ap','Import / Export','Existing tool for leave, appraisal and overtime')+ssEntry(row,'import')):'')
  +(P.owner?section('Security',ssEntry(row,'audit')):'')
@@ -8557,6 +8557,7 @@ function stgOpen(){
  o.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close(true)}});
  const reviewSlot=o.querySelector('#stg-review-slot');
  if(reviewSlot)void hrEffectiveMount(reviewSlot,()=>row('role-effective','Review as another role','Read-only Employees access review.'));
+ const rolePilotSlot=o.querySelector('#stg-role-pilot-slot');if(rolePilotSlot)void hrRolePilotAttach(rolePilotSlot,()=>row('role-pilot',L('View as Role','معاينة حسب الدور'),L('Read-only pilot. Choose a role, not an account.','معاينة للقراءة فقط. اختر الدور بدلًا من الحساب.')));
  (async()=>{try{if(await bioAvail()){const s=o.querySelector('#stgbio');if(s?.isConnected)s.outerHTML=row('bio','Biometric unlock','This phone only',hb()?'On':'Set up')}}catch(e){}})();
  const go=t=>{o.remove();tab=t;resOnly=false;render();stgBack()};
  o.addEventListener('change',e=>{if(P.owner&&e.target.id==='stgimp'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';o.remove();importData(f)}});
@@ -8569,6 +8570,7 @@ function stgOpen(){
   if(k==='reqpw'){if(!session){return}if(!(await UIC('Send a password reset request to the owner?')))return;const u=session.user||{},em=myEmp&&myEmp();let ok=false;try{const rr=await sb.rpc('request_pw_reset');if(rr&&rr.error){alert('Could not send the request: '+rr.error.message)}else ok=true}catch(x){alert('Could not send the request.')}if(ok)toast('Request sent to the owner');return}
   if(k==='bio'){if(hb()){toast('Unlock is on for this phone');return}try{await bioEnable(session);toast('Biometric unlock is on for this phone');o.remove()}catch(x){toast('Could not turn it on')}return}
   if(k==='role-effective'){void hrEffectiveOpen(b);return}
+  if(k==='role-pilot'){void hrRolePilotOpen(b);return}
   if(k==='role-preview'){hrRolePreviewOpen(b);return}
   if(k==='exp'){if(!P.owner)return;exportData();return}
   if(k==='imp'){if(!P.owner)return;const f=document.getElementById('stgimp');if(f)f.click();return}
@@ -11586,6 +11588,26 @@ async function hrEffectiveOpen(from){
  };
  try{const r=await sb.rpc('hrmgr_employee_review_accounts');if(!live())return;if(r.error||!Array.isArray(r.data)){status.textContent='Access review is unavailable.';return}for(const a of r.data)option(a.id,a.label);if(!r.data.length)status.textContent='There are no accounts to review.';}
  catch(_){if(live())status.textContent='Access review is unavailable.';}
+}
+
+/* Owner role-picker pilot. No account impersonation, auth material or cached records are passed to the panel. */
+function hrRolePilotSession(){
+ if(!hrRolePreviewAllowed()||!sb||me?.disabled||me?.rejected||me?.must_change_pw)return null;
+ try{const midd=session.access_token.split('.')[1],o=JSON.parse(atob(midd.replace(/-/g,'+').replace(/_/g,'/')));return typeof o.session_id==='string'&&session.user?.id?session.user.id+':'+o.session_id:null;}catch(_){return null;}
+}
+async function hrRolePilotCanOpen(){
+ const id=hrRolePilotSession();if(!id)return false;
+ try{const r=await sb.rpc('hrmgr_prospective_role_read',{p_request:{role:'employee',scope:null,screen:'Employees'}});return hrRolePilotSession()===id&&!r.error&&r.data?.role==='employee'&&r.data?.scope===null&&r.data?.screen==='Employees'&&r.data?.status==='person-required'&&r.data?.page===null&&Array.isArray(r.data.rows)&&r.data.rows.length===0;}catch(_){return false;}
+}
+async function hrRolePilotAttach(slot,row){if(await hrRolePilotCanOpen()&&slot.isConnected)slot.outerHTML=row();}
+async function hrRolePilotOpen(origin){
+ const id=hrRolePilotSession();if(!id||!origin?.isConnected||document.getElementById('hr-role-pilot'))return;
+ try{if(!await hrRolePilotCanOpen()||hrRolePilotSession()!==id||!origin.isConnected)return;
+  const {openOwnerRolePilot}=await import('./role-pilot/owner-entry.mjs');if(hrRolePilotSession()!==id||!origin.isConnected)return;
+  if(!document.getElementById('hr-role-pilot-css')){const s=document.createElement('link');s.id='hr-role-pilot-css';s.rel='stylesheet';s.href='role-pilot/ui.css';document.head.append(s);}
+  const labels=k=>Object.keys(ORG?.[k]||{}).filter(v=>typeof v==='string'&&v===v.trim()&&v.length>0&&v.length<=160&&!/[\u0000-\u001f\u007f]/.test(v)).sort((a,b)=>a.localeCompare(b));
+  openOwnerRolePilot({client:sb,currentSession:hrRolePilotSession,scopeCatalog:{project:labels('proj'),division:labels('div')},origin});
+ }catch(_){toast(L('Role review is not available.','معاينة الدور غير متاحة.'));}
 }
 
 /* View as Role: local sample UI in an opaque-origin frame, never a real role switch. */
