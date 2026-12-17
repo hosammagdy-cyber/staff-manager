@@ -1078,6 +1078,9 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
 </style><link rel="stylesheet" href="staff-ops/ui.css">
 <link rel="stylesheet" href="./ui-batches/shared.css">
 <script src="./ui-batches/shared.js"></script>
+<link rel="stylesheet" href="./package-01/style.css">
+<script src="./package-01/model.js"></script>
+<script src="./package-01/screen.js"></script>
 </head>
 <body><div id="hrpulse" data-nt="1" aria-label="HRMgr">
  <div class="hrp-brand" aria-hidden="true"><bdi>HRMgr / TEAM WORKSPACE</bdi></div>
@@ -1846,7 +1849,10 @@ const kHas=(c,k)=>!!c&&c!=='all'&&String(c).split(',').includes(k);
 const kAny=(c,fn)=>!c||c==='all'||String(c).split(',').some(fn);
 const kTog=(c,k,none)=>{if(!k||k==='all')return none;let a=(!c||c==='all')?[]:String(c).split(',');a=a.includes(k)?a.filter(x=>x!==k):a.concat(k);return a.length?a.join(','):none};
 let __lt=null;
-function render(){try{carryLoad()}catch(_c){}
+function render(){
+ if(window.HRP01?.allowed()&&session&&window.HRP01.mount({container:$('#main'),tab,lang:document.documentElement.lang,onNavigate:i=>{tab=i;render()}})){nav();return;}
+ document.body.classList.remove('p01-local');
+ try{carryLoad()}catch(_c){}
  if(hrpgState&&(!hrpgIsTab(tab)||!hrpgAccess(tab)))hrpgClear();
  if(__lt!==null&&__lt!==tab){const t=__lt;if(t===12)hbF='all';else if(t===13)fvF='all';else if(t===9)gpF='all';else if(t===0)stFilter='';else if(t===5)rList='';else if(t===2)lsT='all'}__lt=tab;
  if(tab!==8&&typeof usrLock==='function')usrLock(true);
