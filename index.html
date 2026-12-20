@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="26">
+<meta name="hrmgr-release" content="27">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -10830,13 +10830,22 @@ window.HRMGR_CASH_VOUCHER=Object.freeze({origin:new URL("/functions/v1/",SUPA_UR
 const CVState={entry:null};
 function cvRenderMount(){
  const mount=document.getElementById('cv-mount'),cfg=window.HRMGR_CASH_VOUCHER;
- const token=session?.access_token,subject=session?.user?.id;
- if(!mount||!token||!subject||!P.owner||!cfg?.origin)return;
+ const subject=session?.user?.id, client=sb;
+ if(!mount||!subject||!P.owner||!client?.auth||!cfg?.origin)return;
  const endpoint=new URL(cfg.origin);if(endpoint.origin!==new URL(SUPA_URL).origin&&!(cfg.synthetic===true&&endpoint.hostname==='127.0.0.1'))return;
- const active=()=>mount.isConnected&&tab===14&&P.owner&&session?.user?.id===subject&&session?.access_token===token;
+ const active=()=>mount.isConnected&&tab===14&&P.owner&&session?.user?.id===subject&&sb===client;
+ async function currentVoucherSession(){
+  if(!active())throw Error('Voucher closed');
+  const result=await client.auth.getSession(),current=result?.data?.session;
+  if(!active()||result?.error||current?.user?.id!==subject||typeof current.access_token!=='string'||!current.access_token||
+     !Number.isFinite(current.expires_at)||current.expires_at<=Date.now()/1000)throw Error('Voucher session unavailable');
+  return current.access_token;
+ }
  async function call(route,body={}){
+  const token=await currentVoucherSession();
   if(!active())throw Error('Voucher closed');
   const r=await fetch(new URL('official-cash-voucher/'+route,endpoint),{method:'POST',cache:'no-store',redirect:'error',headers:{'Authorization':'Bearer '+token,'apikey':SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  await currentVoucherSession();
   if(!active())throw Error('Voucher closed');return r;
  }
  function bind(){
