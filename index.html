@@ -23,7 +23,7 @@
 .hrp-copy{top:calc(50% + var(--pulse-width)*.32);gap:8px}
 .hrp-pipe,.hrp-node{animation:none;opacity:1;stroke-dashoffset:0}
 .hrp-sparks circle,.hrp-orbit,.hrp-relay{opacity:0}
-.hrp-quote{position:absolute;z-index:1;bottom:calc(50% + var(--pulse-width)*.3125 + clamp(8px,2.4dvh,20px));inset-inline:18px;display:grid;gap:3px;justify-items:center;opacity:0;animation:hrp-quote-in 1.2s ease 1s both;pointer-events:none;line-height:1.25}
+.hrp-quote{position:absolute;z-index:1;bottom:calc(50% + var(--pulse-width)*.3125 + clamp(8px,2.4dvh,20px));inset-inline:18px;display:grid;gap:3px;justify-items:center;opacity:1;pointer-events:none;line-height:1.25}
 .hrp-quote [hidden],.hrp-quote[hidden],.hrp-tagline[hidden]{display:none!important}
 .hrp-quote .q-label{color:#e3bd63;font-size:clamp(8px,2.1vw,12px);font-weight:650;letter-spacing:.25em}
 .hrp-quote .q-label-ar{color:#e3bd63;font-size:clamp(9px,2.2vw,12px)}
@@ -32,10 +32,8 @@
 .hrp-quote .q-en{color:#fff0d3;font-size:clamp(15px,3.55vw,22px);font-weight:650;max-width:32ch;text-wrap:balance;overflow-wrap:anywhere}
 .hrp-quote .q-ar{color:#b8c6dd;font-size:clamp(13px,2.9vw,18px);line-height:1.35;overflow-wrap:anywhere}
 .hrp-tagline{font-size:12px;color:#c7d2e6}
-@keyframes hrp-quote-in{to{opacity:1}}
 @media(max-height:490px){.hrp-brand{top:max(10px,env(safe-area-inset-top));font-size:9px}.hrp-quote{gap:2px}.hrp-quote .q-en{font-size:14px}.hrp-quote .q-ar{font-size:12px}}
-@media(max-height:365px) and (orientation:landscape){#hrpulse{--pulse-width:min(94vw,52dvh,430px)}.hrp-quote .q-en{max-width:45ch}.hrp-quote .q-label{font-size:9px}.hrp-quote .q-label-ar{font-size:10px}}
-@media(prefers-reduced-motion:reduce){.hrp-quote{animation:none;opacity:1}}
+@media(max-height:365px) and (orientation:landscape){#hrpulse{--pulse-width:min(94vw,52dvh,430px)}.hrp-quote{bottom:calc(50% + var(--mark-size)*.5 + 8px)}.hrp-quote .q-en{max-width:45ch}.hrp-quote .q-label{font-size:9px}.hrp-quote .q-label-ar{font-size:10px}}
 </style>
 <script>
 (() => {
@@ -46,7 +44,7 @@
  const paint=()=>{const el=document.getElementById('hrpulse');if(!el||state==='done')return;const t=lang(),i=state==='failed'?4:state==='slow'?2:0;el.dir=t===copy.ar?'rtl':'ltr';el.lang=t===copy.ar?'ar':'en';el.querySelector('[data-hrpulse-status]').textContent=t[i];el.querySelector('[data-hrpulse-detail]').textContent=t[i+1];const tag=el.querySelector('.hrp-tagline');tag.hidden=state!=='slow';tag.textContent=t[1];const b=el.querySelector('button');b.textContent=t[6];b.hidden=state!=='failed'};
  const slow=setTimeout(()=>{if(state==='opening'){state='slow';paint()}},1300);
  const deadline=setTimeout(()=>{if(state!=='done'){state='failed';paint()}},12000);
- window.hrPulse={phase:()=>state,paint,copy:lang,fail(){if(state==='done')return;state='failed';paint()},finish(target){
+ window.hrPulse={phase:()=>state,paint,copy:lang,quoteHandoffReady(){clearTimeout(slow);if(state==='slow'){state='opening';paint()}},fail(){if(state==='done')return;state='failed';paint()},finish(target){
   if(state==='done')return;state='done';clearTimeout(slow);clearTimeout(deadline);const el=document.getElementById('hrpulse');document.documentElement.classList.remove('hrp-start');if(!el)return;
   el.setAttribute('aria-hidden','true');el.inert=true;el.classList.add('hrp-done');const im=el.querySelector('.hrp-mark');
   if(!target||!im.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){el.hidden=true;return}
@@ -1096,8 +1094,9 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
   const quote = pulse.querySelector('.hrp-quote');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const svg = pulse.querySelector('.hrp-graphic svg');
-  const quoteEpoch=performance.now();
   let latest = [], quoteKey = '', quoteDay = '', frame = 0, phase = '', epoch = null;
+  const quoteReadMs=1250, quoteWaitMs=650, quoteHoldMaxMs=2000;
+  let lookupReady=false, finishArgs=null, holdTimer=0, finishAt=0, paintedAt=null, paintFrame=0;
   const opts = {timeZone:'Asia/Kuwait',year:'numeric',month:'2-digit',day:'2-digit'};
   const fmt = new Intl.DateTimeFormat('en-GB-u-ca-gregory-nu-latn',opts);
   function dayAt(now) {
@@ -1115,14 +1114,14 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
         quote.hidden = true; quoteKey = ''; quoteDay = ''; return;
       }
       const key = JSON.stringify([q.day,q.en,q.ar]);
-      if (quoteKey===key && !quote.hidden) return;
       quote.querySelector('.q-en').textContent = q.en;
       quote.querySelector('.q-ar').textContent = q.ar;
-      quote.style.animationDelay=`${1000-(performance.now()-quoteEpoch)}ms`;
+      const changed=quoteKey!==key||quote.hidden;
       quoteKey = key; quoteDay = today; quote.hidden = false;
       // Never overlap the logo/brand even for later, longer approved text in a small viewport.
       if (quote.getBoundingClientRect().top < pulse.querySelector('.hrp-brand').getBoundingClientRect().bottom+4) quote.hidden = true;
-    } catch (_) { quote.hidden = true; }
+      if(quote.hidden)clearQuotePaint();else if(changed)noteQuotePaint();
+    } catch (_) { quote.hidden = true;clearQuotePaint(); }
   }
   function el(type, attrs, parent=svg) {
     const e=document.createElementNS('http://www.w3.org/2000/svg',type);
@@ -1173,22 +1172,54 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
   function sync(){stop(); if (!reduced.matches && !document.hidden && ['opening','slow'].includes(controller.phase())) frame=requestAnimationFrame(step);}
   const observer = new MutationObserver(()=>{
     const p=controller.phase();
-    if(p==='failed' || p==='done'){ stop();cancelQuoteLookup();quote.hidden=true;observer.disconnect(); }
+    if(p==='failed' || p==='done'){ clearHandoff();observer.disconnect(); }
   });
   observer.observe(pulse,{attributes:true,subtree:true,attributeFilter:['class','hidden']});
-  // Defensive wrapper: stop the repeating effects synchronously before the existing handoff/failure.
-  for (const k of ['finish','fail']) {
-    const original=controller[k];
-    controller[k]=function(...args){stop();cancelQuoteLookup();quote.hidden=true;return original.apply(this,args);};
+  // Briefly defer only a ready foreground sign-in/workspace, never auth itself.
+  const finishStartup=controller.finish.bind(controller), failStartup=controller.fail.bind(controller);
+  function clearQuotePaint(){if(paintFrame)cancelAnimationFrame(paintFrame);paintFrame=0;paintedAt=null;}
+  function noteQuotePaint(){
+    clearQuotePaint();
+    if(document.hidden)return;
+    paintFrame=requestAnimationFrame(()=>{paintFrame=requestAnimationFrame((now)=>{
+      paintFrame=0;
+      if(!document.hidden&&!quote.hidden&&quoteDay===dayAt(new Date()))paintedAt=now;
+      advanceHandoff();
+    });});
   }
+  function clearHandoff(){clearTimeout(holdTimer);holdTimer=0;finishArgs=null;clearQuotePaint();stop();cancelQuoteLookup();quote.hidden=true;}
+  function handoffNow(){const args=finishArgs;clearHandoff();if(args)return finishStartup(...args);}
+  function advanceHandoff(){
+    if(!finishArgs)return;
+    clearTimeout(holdTimer);holdTimer=0;
+    const now=performance.now(),elapsed=now-finishAt;
+    if(document.hidden||!['opening','slow'].includes(controller.phase())||elapsed>=quoteHoldMaxMs)return handoffNow();
+    if(quote.hidden||quoteDay!==dayAt(new Date())){
+      if(lookupReady||elapsed>=quoteWaitMs)return handoffNow();
+      holdTimer=setTimeout(advanceHandoff,Math.ceil(quoteWaitMs-elapsed));return;
+    }
+    const left=paintedAt===null?quoteHoldMaxMs-elapsed:quoteReadMs-(now-paintedAt);
+    if(left<=0)return handoffNow();
+    holdTimer=setTimeout(advanceHandoff,Math.ceil(Math.min(left,quoteHoldMaxMs-elapsed)));
+  }
+  controller.finish=function(...args){
+    if(!args[0]||document.hidden||!['opening','slow'].includes(controller.phase())){clearHandoff();return finishStartup(...args);}
+    if(!finishArgs){finishArgs=args;finishAt=performance.now();controller.quoteHandoffReady();}
+    advanceHandoff();
+  };
+  controller.fail=function(...args){clearHandoff();return failStartup(...args);};
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){clearQuotePaint();advanceHandoff();}
+    else if(!quote.hidden)noteQuotePaint();
+  });
   reduced.addEventListener?.('change',sync);
   document.addEventListener('visibilitychange',sync);
   // The loader normally ends in <=12 s. This timer only guards a date rollover while it is already visible.
   const dateCheck=setInterval(()=>{
     if (['failed','done'].includes(controller.phase())) {clearInterval(dateCheck);return;}
-    if (quoteDay && dayAt(new Date())!==quoteDay){quote.hidden=true;quoteDay='';quoteKey='';}
+    if (quoteDay && dayAt(new Date())!==quoteDay){quote.hidden=true;quoteDay='';quoteKey='';clearQuotePaint();advanceHandoff();}
   },250);
-  addEventListener('resize',()=>showToday(latest));
+  addEventListener('resize',()=>{showToday(latest);advanceHandoff();});
   sync();
   // At most one best-effort anonymous lookup. Never use the session client or persist the result.
   let lookup = null;
@@ -1209,7 +1240,7 @@ html[dir=rtl] #stgov .stg-arrow{transform:scaleX(-1)}
     finally {clearTimeout(limit);lookup=null;}
   }
 
-  Promise.resolve().then(readToday).then(rows=>{latest=rows;showToday(rows);}).catch(()=>{});
+  Promise.resolve().then(readToday).then(rows=>{latest=rows;showToday(rows);}).catch(()=>{}).finally(()=>{lookupReady=true;advanceHandoff();});
 })();
 
 } catch (_) { /* Optional artwork cannot prevent existing startup. */ }</script>
