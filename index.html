@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="27">
+<meta name="hrmgr-release" content="28">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -10953,7 +10953,16 @@ function cvRenderMount(){
   sync();
   CVState.entry={mount,active};
  }
- call('catalog').then(async r=>{if(!r.ok||!active())return;const res=await r.json();if(active()&&res.title==='Cash Voucher'){const sec=document.createElement('section');sec.className='arow';sec.setAttribute('aria-labelledby','cv-section-title');sec.style.cssText='margin:0 0 10px;padding:14px';const title=document.createElement('h2');title.id='cv-section-title';title.textContent='Cash Vouchers';title.style.cssText='margin:0 0 10px;font-size:18px;line-height:1.25;color:var(--ink,#18324f)';const content=document.createElement('div');content.dataset.cvContent='';const b=document.createElement('button');b.type='button';b.textContent='Cash Voucher';b.style.cssText='min-height:44px;padding:8px 14px;border:1px solid var(--pri,#173c63);border-radius:10px;background:var(--pri,#173c63);color:var(--onpri,#fff);font:inherit;font-weight:750;cursor:pointer';b.onclick=bind;content.append(b);sec.append(title,content);mount.replaceChildren(sec)}}).catch(()=>{});
+ // Reserve the final card's space before the library paints, but keep its controls inert until the server allows them.
+ const sec=document.createElement('section');sec.className='arow';sec.setAttribute('aria-labelledby','cv-section-title');sec.style.cssText='margin:0 0 10px;padding:14px';const title=document.createElement('h2');title.id='cv-section-title';title.textContent='Cash Vouchers';title.style.cssText='margin:0 0 10px;font-size:18px;line-height:1.25;color:var(--ink,#18324f)';const content=document.createElement('div');content.dataset.cvContent='';const b=document.createElement('button');b.type='button';b.textContent='Cash Voucher';b.style.cssText='min-height:44px;padding:8px 14px;border:1px solid var(--pri,#173c63);border-radius:10px;background:var(--pri,#173c63);color:var(--onpri,#fff);font:inherit;font-weight:750;cursor:pointer';
+ sec.style.visibility='hidden';sec.inert=true;sec.setAttribute('aria-hidden','true');b.disabled=true;
+ content.append(b);sec.append(title,content);mount.replaceChildren(sec);
+ call('catalog').then(async r=>{
+  if(!r.ok||!active())return;
+  const res=await r.json();if(!active()||res?.title!=='Cash Voucher')return;
+  b.onclick=()=>{if(active())bind()};b.disabled=false;
+  sec.inert=false;sec.removeAttribute('aria-hidden');sec.style.removeProperty('visibility');
+ }).catch(()=>{});
 }
 
 /* Operations first-project candidate. Inputs remain local until the user's explicit preview request. */
