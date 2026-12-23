@@ -8022,6 +8022,7 @@ const ssPages=Object.freeze({
  audit:['Sensitive changes log','سجل التغييرات الحساسة','Permissions, rules, imports, deletes and exports','الصلاحيات والقواعد والاستيراد والحذف والتصدير',true],
  notice:['Notifications','التنبيهات','Types, timing and channels by role','الأنواع والمواعيد وقنوات الإرسال حسب الدور',true],
  status:['System status','حالة النظام','Version, database and last sync','الإصدار وقاعدة البيانات وآخر مزامنة',true],
+ beyond:['Beyond title approval','موافقة تعديل المسمى من Beyond','Approve or stop one job-title edit from Beyond','وافق أو أوقف تعديل مسمى وظيفي واحد من Beyond',true],
  import:['Smart Import','الاستيراد الذكي','Detect and review changes from one file','التعرّف على التغييرات ومراجعتها من ملف واحد',true]
 });
 function ssEntry(row,key){const [en,ar,desc,descAr]=ssPages[key];return row('sub-'+key,L(en,ar),L(desc,descAr))}
@@ -8061,10 +8062,50 @@ function ssOpen(key,from,closeOverview=()=>{}){
  const timer=setInterval(()=>{if(!good())close()},125);const expire=()=>close();addEventListener('pagehide',expire,{once:true});
  d.addEventListener('close',()=>{clearInterval(timer);observer.disconnect();removeEventListener('pagehide',expire);release();d.remove();if(from.isConnected&&ssAccount()===account)from.focus({preventScroll:true})},{once:true});
  const ctx={d,body,prefs,good,repaint,status,leaveRoute:()=>{close();closeOverview();}};
- if(key==='sessions')ssSessions(ctx);else if(key==='access')ssAccess(ctx);else if(key==='backup')ssBackup(ctx);else if(key==='audit')void ssAudit(ctx);else if(key==='notice')ssNotice(ctx);else if(key==='status')ssStatus(ctx);
+ if(key==='sessions')ssSessions(ctx);else if(key==='access')ssAccess(ctx);else if(key==='backup')ssBackup(ctx);else if(key==='audit')void ssAudit(ctx);else if(key==='notice')ssNotice(ctx);else if(key==='status')ssStatus(ctx);else if(key==='beyond')ssBeyond(ctx);
  else if(key==='import'){const draft=ssImport(ctx);release=draft.clear;hasDraft=draft.hasDraft;isApplying=draft.isApplying}
 }
 function ssPlace(body){body.style.display='grid';body.style.gap='11px'}
+function ssBeyond({body,good,status}){
+ ssPlace(body);
+ const card=ssCard(body,L('Request from Beyond','طلب من Beyond')),out=ssNode(card,'div'),stop=ssCard(body,L('Stop access','إيقاف الصلاحية'));
+ let busy=false;
+ const rpc=async(name,args)=>{const r=await sb.rpc(name,args);if(r.error)throw r.error;return r.data};
+ const say=t=>{if(good())status.textContent=t};
+ ssNote(stop,L('Stops the current Beyond title access right away. Nothing already saved is changed.','يوقف صلاحية Beyond الحالية فورًا. أي تعديل اتحفظ قبل كده لا يتغير.'));
+ ssButton(ssActions(stop),L('Stop access now','أوقف الصلاحية الآن'),async()=>{
+  if(!good()||busy)return;busy=true;
+  try{const r=await rpc('hrmgr_title_grant_revoke_v1');say(r?.revoked>0?L('Access stopped.','تم إيقاف الصلاحية.'):L('No active access was found.','لا توجد صلاحية فعالة.'));}
+  catch(_){say(L('Could not confirm. Try again.','تعذّر التأكيد. حاول مرة أخرى.'))}finally{busy=false}
+ });
+ async function decide(id,approve,number,version){
+  if(!good()||busy)return;busy=true;
+  try{const r=await rpc('hrmgr_title_grant_decide_v1',{p_request:id,p_approve:approve,p_number:approve?number:null,p_version:approve?version:null});
+   if(!good())return;out.replaceChildren();
+   if(approve&&r?.approved===true&&ssStamp(r.valid_until))ssNote(out,L('Approved. Beyond can change only this job title until ','تمت الموافقة. Beyond يقدر يغيّر المسمى الوظيفي فقط حتى ')+ssStamp(r.valid_until)+'.');
+   else if(!approve&&r?.approved===false)ssNote(out,L('Declined. Nothing changed.','تم الرفض. لم يتغير شيء.'));
+   else throw Error();
+  }catch(_){if(good()){busy=false;say(L('Not approved. Nothing changed. Check the request and try again.','لم تتم الموافقة ولم يتغير شيء. راجع الطلب وحاول مرة أخرى.'));return}}
+  busy=false;
+ }
+ async function load(){
+  if(!good()||busy)return;out.replaceChildren();ssNote(out,L('Checking…','جارٍ التحقق…'));
+  try{const v=await rpc('hrmgr_title_grant_preview_v1');if(!good())return;out.replaceChildren();
+   if(!v||v.pending!==true||typeof v.request!=='string'){ssNote(out,L('No request is waiting. Ask for one from Beyond first. A request stays open for 15 minutes.','لا يوجد طلب بانتظارك. اطلب واحدًا من Beyond أولًا، ويبقى الطلب مفتوحًا ١٥ دقيقة.'));ssButton(ssActions(out),L('Check again','تحقق مرة أخرى'),load);return}
+   if(v.eligible!==true){ssNote(out,L('That request is not allowed for the employee it names. Decline it.','الطلب ده غير مسموح للموظف المذكور فيه. ارفضه.'));ssButton(ssActions(out),L('Decline','رفض'),()=>decide(v.request,false));return}
+   const name=(document.documentElement.lang==='ar'?(v.ar||v.en):(v.en||v.ar)),number=String(v.number||''),version=String(v.version||'');
+   if(!name||!/^[0-9]{1,32}$/.test(number)||!ssStamp(version)||v.hours!==24||v.scope!=='title only')throw Error();
+   ssRow(out,L('Employee','الموظف'),name+' · '+number);
+   ssRow(out,L('Current job title','المسمى الحالي'),v.title||L('Not recorded','غير مسجّل'));
+   ssNote(out,L('If you approve, Beyond can change only this employee\'s job title, for 24 hours, until you stop it. No other field, person or permission is affected.','لو وافقت، Beyond يقدر يغيّر المسمى الوظيفي لهذا الموظف فقط، لمدة ٢٤ ساعة أو حتى توقفها. لا يتأثر أي حقل آخر أو شخص آخر أو صلاحية.'));
+   const lab=ssNode(out,'label',L('Type the employee number to approve','اكتب رقم الموظف للموافقة'));const input=ssNode(lab,'input');input.inputMode='numeric';input.autocomplete='off';input.setAttribute('aria-label',L('Employee number','رقم الموظف'));
+   const act=ssActions(out),yes=ssButton(act,L('Approve for 24 hours','وافق لمدة ٢٤ ساعة'),()=>{if(input.value.trim()===number)decide(v.request,true,number,version)},{primary:true,disabled:true});
+   input.oninput=()=>{yes.disabled=input.value.trim()!==number};
+   ssButton(act,L('Decline','رفض'),()=>decide(v.request,false));
+  }catch(_){if(good()){out.replaceChildren();ssNote(out,L('Could not read the request. Nothing changed.','تعذّرت قراءة الطلب. لم يتغير شيء.'));ssButton(ssActions(out),L('Check again','تحقق مرة أخرى'),load)}}
+ }
+ void load();
+}
 function ssBackup({body}){
  ssPlace(body);
  let c=ssCard(body,L('Latest backup','آخر نسخة احتياطية'));
@@ -8589,7 +8630,7 @@ function stgOpen(){
   +(hrRolePreviewAllowed()?'<span id="stg-review-slot"></span><span id="stg-role-pilot-slot"></span>':'')+(P.owner?ssEntry(row,'status'):''))
  +(P.owner?section('Owner test tools',pending('Demo data mode','Sample data only, Owner only')+(hrRolePreviewAllowed()?row('role-preview','View as Role (demo)','Read-only simulation with sample data.'):'')+row('bph','Bulk photo upload','ZIP or images named by employee number')):'')
  +(P.owner?section('Data and backup',row('exp','Export data to Excel','A data copy, not a full backup','Export')+row('imp','Replace data from file','Separate Owner action. Requires confirmation.','Import')+ssEntry(row,'backup')+row('ap','Import / Export','Existing tool for leave, appraisal and overtime')+ssEntry(row,'import')):'')
- +(P.owner?section('Security',ssEntry(row,'audit')):'')
+ +(P.owner?section('Security',ssEntry(row,'audit')+ssEntry(row,'beyond')):'')
  +'</div><input type="file" id="stgimp" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>';
  document.body.appendChild(o);
  o.querySelector('[data-s="close"]').focus({preventScroll:true});
