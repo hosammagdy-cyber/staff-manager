@@ -6,7 +6,7 @@
 <title>HRMgr</title>
 <!-- build: team-354 -->
 <!-- Keep the legacy build marker fixed: still-open old tabs compare it to decide whether to reload. -->
-<meta name="hrmgr-release" content="27">
+<meta name="hrmgr-release" content="29">
 <style>
 /* Team Pulse: inline first paint, no extra network request or wait for the animation. */
 #hrpulse{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#243553,#101a2d 52%,#0d1525);color:#fff0d3;font-family:system-ui,sans-serif;isolation:isolate;text-align:center}
@@ -10127,6 +10127,82 @@ function lvImpPreview(d,res,fname){
 const _rBnr=render;render=function(){const x=_rBnr.apply(this,arguments);try{resBanner()}catch(_e){}return x};
 (function(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuwait',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});const t=()=>{const c=document.getElementById('dclk');if(c&&innerWidth>=1000)c.textContent='\u{1F552} '+f.format(new Date())};t();setInterval(t,1000)})();
 
+/* Versioned writer shared by Accommodation and Fleet. */
+const HC={
+ area(t){if(t==='housing_beds')return 'housing';if(t==='fleet_vehicles')return 'fleet';throw new Error('Unknown shared-save area');},
+ key(table,row){return table==='housing_beds'?[row.seq]:[row.kind,row.seq]},
+ validVersion(row){return !!row&&typeof row.id==='string'&&/^[1-9][0-9]*$/.test(row.id)&&typeof row._compat_revision==='string'&&row._compat_revision.length>0;},
+ async rows(table){
+  const r=await sb.rpc('hrmgr_hf_current_rows_v1',{area:this.area(table)});
+  if(r.error)throw new Error(r.error.message);
+  if(!Array.isArray(r.data)||r.data.some(x=>!this.validVersion(x))||new Set(r.data.map(x=>x.id)).size!==r.data.length)throw new Error('The editable list could not be verified. Refresh and try again.');
+  return r.data;
+ },
+ // Current displays NULL text as ''. Do not change an untouched NULL to ''.
+ patch(before,wanted){const p={};for(const [k,v] of Object.entries(wanted)){
+  if(k==='updated_at')continue;
+  if(before==null||!(before[k]===v||(before[k]==null&&v==='')))p[k]=v;
+ }return p},
+ ref(row){if(!this.validVersion(row))throw new Error('Refresh this list before saving.');return {rowId:row.id,expectedVersion:row._compat_revision};},
+ op(table,kind,before,wanted){const p=this.patch(before,wanted||{});return {kind,key:this.key(table,before||p),before:before?this.ref(before):null,patch:p};},
+ feedback(_panel,before,error){alert(before+' '+(error.message||String(error)));},
+ importNotice(error){
+  const prior=document.getElementById('rutoast');if(prior)prior.style.display='none';
+  if(typeof toastEl!=='undefined'&&toastEl)toastEl.classList.remove('show');
+  alert('Import stopped: '+(error.message||String(error)));
+ },
+ pending:new Map(),
+ async send(transport,fields){
+  const shared=transport==='hrmgr_hf_commit_assignment_v1';
+  const account=(await sb.auth.getUser()).data?.user?.id;if(!account)throw new Error('Sign in again before saving.');
+  const key=JSON.stringify([account,transport,fields]);let item=this.pending.get(key);
+  const retry=!!item;
+  if(!item){if(this.pending.size>=100)throw new Error('Check the pending saves before trying another change.');item={intentId:crypto.randomUUID(),...fields};this.pending.set(key,item);}
+  const args=shared?{p_command:item}:{p_request:item};
+  const check=async()=>shared?sb.rpc('hrmgr_hf_assignment_receipt_v1',{p_intent:item.intentId}):sb.rpc('hrmgr_hf_current_receipt_v1',{intent_id:item.intentId});
+  let r;
+  if(!retry)try{r=await sb.rpc(transport,args);}catch(_e){}
+  const terminal={40001:'This record changed. Reload and review before saving.',42501:'This change is not available for your account.',23505:'This change conflicts with an existing record.',22023:'This change is not available.',55000:'Shared saving is paused.'};
+  if(r?.error&&terminal[r.error.code]){this.pending.delete(key);throw new Error(terminal[r.error.code]);}
+  if(!r||r.error)try{r=await check();}catch(_e){}
+  const d=r&&!r.error?r.data:null;
+  if(d&&d.ok===false&&['stale','denied','invalid','protected','reused'].includes(d.code)){this.pending.delete(key);throw new Error(d.message||d.code);}
+  if(!d||(!shared&&d.ok!==true)||(shared&&(d.intentId!==item.intentId||d.area!==item.area||d.action!==item.action||d.rowId!==item.rowId||typeof d.version!=='string'))||typeof d.receiptId!=='string')throw new Error('Save not confirmed. Refresh the list and check the change before trying again. No automatic second write.');
+  this.pending.delete(key);return {...d,receipt:d.receiptId,transport,original:shared?fields:null};
+ },
+ async write(table,mode,ops,guard={}){
+  if(!ops.length||ops.every(o=>o.kind==='update'&&!Object.keys(o.patch).length))return {error:null,receipt:null};
+  try{return {...await this.send('hrmgr_hf_current_plan_v1',{area:this.area(table),mode,ops,...guard,snapshot:guard.snapshot?.map(r=>this.ref(r))}),error:null}}catch(error){return {error}}
+ },
+ shared(table,before,wanted){
+  const p=this.patch(before,wanted),keys=Object.keys(p);
+  if(!before?._compat_shared||!keys.length)return null;
+  if(table==='fleet_vehicles'&&before.kind==='vehicle'&&keys.length===1&&keys[0]==='emp_no')return {action:p.emp_no?'assign-driver':'clear-driver',reason:'Current Fleet edit',...(p.emp_no?{employeeNumber:p.emp_no}:{})};
+  if(table!=='housing_beds'||!Object.hasOwn(p,'emp_no'))return null;
+  if(p.emp_no&&keys.length===1&&String(before.remarks||'').trim().toUpperCase()!=='SINGLE')return {action:'assign-bed',reason:'Current Accommodation edit',employeeNumber:p.emp_no};
+  // Paired v1 (full-field vacate, not the older employee-only prototype).
+  const clear=['sheet_name','sheet_designation','sheet_nat','sheet_status','out_date','in_date','remarks'];
+  if(before.emp_no&&p.emp_no===null&&String(before.remarks||'').trim().toUpperCase()!=='SINGLE'&&clear.every(k=>wanted[k]==='')&&keys.every(k=>k==='emp_no'||clear.includes(k)))return {action:'vacate-bed',reason:'Current Accommodation remove person'};
+  return null;
+ },
+ async row(table,before,wanted){try{
+  const command=this.shared(table,before,wanted);
+  if(command)return {...await this.send('hrmgr_hf_commit_assignment_v1',{...command,area:this.area(table),...this.ref(before)}),error:null};
+  return this.write(table,'row',[this.op(table,before?'update':'insert',before,wanted)]);
+ }catch(error){return {error}}},
+ async drop(table,before){try{return this.write(table,'row',[this.op(table,'delete',before)]);}catch(error){return {error}}},
+ async import(table,prev,updates,prune,scope){try{
+  const prevByKey=new Map(prev.map(row=>[JSON.stringify(this.key(table,row)),row]));
+  const ops=updates.map(w=>{const b=prevByKey.get(JSON.stringify(this.key(table,w)));return this.op(table,b?'update':'insert',b,w)});
+  ops.push(...prune.map(b=>this.op(table,'delete',b)));
+  return this.write(table,'import',ops,{snapshot:prev.filter(r=>!scope.buildings||scope.buildings.includes(String(r.building).trim())),scope});
+ }catch(error){return {error}}},
+ async undo(table,o,redo){try{
+  const p=o.transport==='hrmgr_hf_commit_assignment_v1'?(redo?{...o.original,expectedVersion:o.version}:{action:'undo-edit',rowId:o.rowId,expectedVersion:o.version,receiptId:o.receipt,reason:'Current Undo'}):{mode:'undo',receiptId:o.receipt};
+  return {...await this.send(o.transport,{...p,area:this.area(table)}),error:null};
+ }catch(error){return {error}}}
+};
+
 /* ===== Housing (tab 12) and Fleet (tab 13): tables housing_beds / fleet_vehicles, keyed by employee number ===== */
 const HF_LEFT=/^(Resigned|Terminated|Inactive)$/;
 const hfNo=v=>String(v==null?'':v).replace(/\.0+$/,'').trim().replace(/^0+(?=\d)/,'');
@@ -10159,7 +10235,7 @@ function hfSave(name,aoa,cols,extra){const ws=XLSX.utils.aoa_to_sheet(aoa,{cellD
 let hbSingleOpen=false;
 let HB=null,hbErr='',hbLoading=false,hbQ='',hbB='',hbP='',hbF='all';
 async function hbLoad(force){if(hbLoading||(HB&&!force))return;hbLoading=true;hbErr='';
- try{const all=[],seen=new Set();for(let offset=0;;){const r=await sb.from('housing_beds').select('*').order('seq',{ascending:true}).order('id').range(offset,offset+999);if(r.error)throw r.error;const page=r.data||[];if(!page.length)break;for(const b of page){if(b.id==null||seen.has(b.id))throw new Error('Accommodation list changed while loading. Refresh and try again.');seen.add(b.id);all.push(b)}offset+=page.length}HB=all}catch(e){hbErr=e.message||String(e);HB=HB||[]}
+ try{if(P.hsEdit)HB=await HC.rows('housing_beds');else{const all=[],seen=new Set();for(let offset=0;;){const r=await sb.from('housing_beds').select('*').order('seq',{ascending:true}).order('id').range(offset,offset+999);if(r.error)throw r.error;const page=r.data||[];if(!page.length)break;for(const b of page){if(b.id==null||seen.has(b.id))throw new Error('Accommodation list changed while loading. Refresh and try again.');seen.add(b.id);all.push(b)}offset+=page.length}HB=all}}catch(e){hbErr=e.message||String(e);HB=HB||[]}
  hbLoading=false;if(tab===12||tab===11)render()}
 function hbRows(){return (HB||[]).filter(b=>!hfHid(b.emp_no)).map(b=>{const e=b.emp_no?hfEmp(b.emp_no):null;return{b,e,left:hfLeft(e),single:hbIsSingle(b),empty:!b.emp_no&&!hbIsSingle(b),miss:!!b.emp_no&&!e}})}
 const hbRoomKey=b=>[b.building,b.flat,b.room].join('\u0001');
@@ -10334,15 +10410,15 @@ ${isNew?'':`<label>Bed type</label><div id="hbe_bt" style="display:flex;border:1
     if(bt==='EMPTY'&&!rec.emp_no&&b.emp_no)Object.assign(rec,{sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:''})}}
   const bt=o.querySelector('#hbe_s');bt.disabled=true;
   if(isNew){rec.seq=Math.max(0,...(HB||[]).map(x=>x.seq||0))+1}
-  const r=isNew?await sb.from('housing_beds').insert(rec).select('id'):await sb.from('housing_beds').update(rec).eq('id',b.id);
-  if(r.error){bt.disabled=false;alert('Could not save: '+r.error.message);return}
-  try{const lb='B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room;if(isNew){const nid=r.data&&r.data[0]&&r.data[0].id;if(nid)ruPush({tbl:'housing_beds',id:nid,label:lb,msg:'Bed added',undo:{op:'delete'},redo:{op:'insert',row:rec}})}else{const old=ruStrip(b),nw=Object.assign({},rec);ruPush({tbl:'housing_beds',id:b.id,label:lb,msg:'Bed saved',undo:{op:'update',row:old},redo:{op:'update',row:nw}})}}catch(_e){}
+  const r=await HC.row('housing_beds',isNew?null:b,rec);
+  if(r.error){bt.disabled=false;HC.feedback(o,'Could not save:',r.error);return}
+  try{if(r.receipt)ruPush({tbl:'housing_beds',receipt:r.receipt,transport:r.transport,rowId:r.rowId,version:r.version,original:r.original,label:'B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room,msg:isNew?'Bed added':'Bed saved'})}catch(_e){}
   try{logAct(isNew?'add':'edit','housing',(e?NM(e):(no||'free bed'))+' \u00b7 B'+rec.building+' F'+rec.floor+' Flat '+rec.flat+' '+rec.room,isNew?'bed assigned':'bed changed')}catch(_e){}
   o.remove();await hbLoad(true);render();toast('Saved')};
- const pf=o.querySelector('#hbe_pf');if(pf)pf.onclick=async()=>{const pv=o.querySelector('#hbe_p').value;const fl=(HB||[]).filter(x=>x.building===b.building&&x.floor===b.floor&&x.flat===b.flat);if(!(await UIC((pv?'Set the Accommodation project of all '+fl.length+' beds in this flat to '+pv+'?':'Make all '+fl.length+' beds in this flat follow their employees again?')+'\n\nEmployee records are not changed.')))return;pf.disabled=true;let bad=null;for(const x of fl){const rec=pv?{proj_override:pv,proj_override_base:hbBaseFor(x,x.emp_no||''),updated_at:new Date().toISOString()}:{proj_override:null,proj_override_base:null,updated_at:new Date().toISOString()};const r=await sb.from('housing_beds').update(rec).eq('id',x.id);if(r.error){bad=r.error.message;break}}
-  if(bad){pf.disabled=false;alert('Could not save: '+bad);return}try{logAct('edit','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat,pv?'housing project of the whole flat set to '+pv:'housing project of the whole flat back to the employees')}catch(_e){}o.remove();await hbLoad(true);render();toast(pv?'Flat updated':'Flat follows the employees')};
- const rmb=o.querySelector('#hbe_rm');if(rmb)rmb.onclick=async()=>{if(!(await UIC('Remove the person and keep the bed as an Empty Bed?')))return;const rec={emp_no:null,sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:'',updated_at:new Date().toISOString()};if(String(b.remarks||'').trim().toUpperCase()!=='SINGLE')rec.remarks='';const r=await sb.from('housing_beds').update(rec).eq('id',b.id);if(r.error){alert('Could not save: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Person removed',undo:{op:'update',row:ruStrip(b)},redo:{op:'update',row:rec}})}catch(_e){}try{logAct('edit','housing',NM(hfEmp(b.emp_no))+' \u00b7 B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'person removed, bed kept as Empty Bed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Person removed. The bed is now empty.')};
- const d=o.querySelector('#hbe_d');if(d)d.onclick=async()=>{if(!(await UIC('Delete this bed slot permanently?\n\nThe room will have one bed less. To only take the person out and keep the bed, use Remove person instead.')))return;if(!(await UIC('Are you sure? Delete the bed slot of '+roomLbl(b.room)+', Flat '+b.flat+'?')))return;const r=await sb.from('housing_beds').delete().eq('id',b.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'housing_beds',id:b.id,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Deleted',undo:{op:'insert',row:ruStrip(b)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'bed removed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Deleted')}}
+ const pf=o.querySelector('#hbe_pf');if(pf)pf.onclick=async()=>{const pv=o.querySelector('#hbe_p').value;const fl=(HB||[]).filter(x=>x.building===b.building&&x.floor===b.floor&&x.flat===b.flat);if(!(await UIC((pv?'Set the Accommodation project of all '+fl.length+' beds in this flat to '+pv+'?':'Make all '+fl.length+' beds in this flat follow their employees again?')+'\n\nEmployee records are not changed.')))return;pf.disabled=true;const ops=fl.map(x=>HC.op('housing_beds','update',x,pv?{proj_override:pv,proj_override_base:hbBaseFor(x,x.emp_no||'')}:{proj_override:null,proj_override_base:null}));const scoped=await HC.write('housing_beds','flat',ops,{snapshot:fl,scope:{building:b.building,floor:b.floor,flat:b.flat}});const bad=scoped.error&&scoped.error.message;if(scoped.receipt)try{ruPush({tbl:'housing_beds',receipt:scoped.receipt,transport:scoped.transport,rowId:scoped.rowId,version:scoped.version,original:scoped.original,label:'Flat '+b.flat,msg:'Flat project updated'})}catch(_e){}
+  if(bad){pf.disabled=false;HC.feedback(o,'Could not save:',scoped.error);return}try{logAct('edit','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat,pv?'housing project of the whole flat set to '+pv:'housing project of the whole flat back to the employees')}catch(_e){}o.remove();await hbLoad(true);render();toast(pv?'Flat updated':'Flat follows the employees')};
+ const rmb=o.querySelector('#hbe_rm');if(rmb)rmb.onclick=async()=>{if(!(await UIC('Remove the person and keep the bed as an Empty Bed?')))return;const rec={emp_no:null,sheet_name:'',sheet_designation:'',sheet_nat:'',sheet_status:'',out_date:'',in_date:'',updated_at:new Date().toISOString()};if(String(b.remarks||'').trim().toUpperCase()!=='SINGLE')rec.remarks='';const r=await HC.row('housing_beds',b,rec);if(r.error){HC.feedback(o,'Could not save:',r.error);return}try{if(r.receipt)ruPush({tbl:'housing_beds',receipt:r.receipt,transport:r.transport,rowId:r.rowId,version:r.version,original:r.original,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Person removed'})}catch(_e){}try{logAct('edit','housing',NM(hfEmp(b.emp_no))+' \u00b7 B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'person removed, bed kept as Empty Bed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Person removed. The bed is now empty.')};
+ const d=o.querySelector('#hbe_d');if(d)d.onclick=async()=>{if(!(await UIC('Delete this bed slot permanently?\n\nThe room will have one bed less. To only take the person out and keep the bed, use Remove person instead.')))return;if(!(await UIC('Are you sure? Delete the bed slot of '+roomLbl(b.room)+', Flat '+b.flat+'?')))return;const r=await HC.drop('housing_beds',b);if(r.error){HC.feedback(o,'Could not delete:',r.error);return}try{if(r.receipt)ruPush({tbl:'housing_beds',receipt:r.receipt,transport:r.transport,rowId:r.rowId,version:r.version,original:r.original,label:'B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,msg:'Deleted'})}catch(_e){}try{logAct('delete','housing','B'+b.building+' F'+b.floor+' Flat '+b.flat+' '+b.room,'bed removed')}catch(_e){}o.remove();await hbLoad(true);render();toast('Deleted')}}
 
 /* ===== Row undo (Housing + Fleet): last 10 changes, 10-second Undo toast, Ctrl+Z / Ctrl+Y on desktop ===== */
 const RU={u:[],r:[],cfg:{housing_beds:{tab:12,can:()=>P.hsEdit,load:()=>hbLoad(true)},fleet_vehicles:{tab:13,can:()=>P.flEdit,load:()=>fvLoad(true)}}};
@@ -10350,18 +10426,14 @@ function ruPush(o){RU.u.push(o);if(RU.u.length>10)RU.u.shift();RU.r.length=0;ruT
 function ruToast(o){let t=document.getElementById('rutoast');if(!t){t=document.createElement('div');t.id='rutoast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99999;background:#1c2530;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.35)';document.body.appendChild(t)}
  t.innerHTML='<span>'+esc(o.msg)+'</span><button type="button" style="background:#fff;color:#1c2530;border:0;border-radius:8px;padding:5px 12px;font-weight:700">Undo</button>';t.style.display='flex';
  t.querySelector('button').onclick=()=>{t.style.display='none';ruApply(false)};clearTimeout(RU.tm);RU.tm=setTimeout(()=>{t.style.display='none'},10000)}
-const ruStrip=r=>{const c=Object.assign({},r);delete c.id;return c};
 async function ruApply(redo){
+ if(RU.busy)return;
  const from=redo?RU.r:RU.u,o=from[from.length-1];if(!o)return;
  const c=RU.cfg[o.tbl];if(!c||!c.can()){toast('You do not have permission to undo that change');return}
- let err=null,kind=redo?o.redo:o.undo;
- try{
-  if(kind.op==='update'){const r=await sb.from(o.tbl).update(kind.row).eq('id',o.id);err=r.error}
-  else if(kind.op==='delete'){const r=await sb.from(o.tbl).delete().eq('id',o.id);err=r.error}
-  else if(kind.op==='insert'){let r=await sb.from(o.tbl).insert(Object.assign({id:o.id},kind.row));if(r.error){r=await sb.from(o.tbl).insert(kind.row).select('id');if(!r.error&&r.data&&r.data[0])o.id=r.data[0].id}err=r.error}
- }catch(x){err=x}
- if(err){alert('Could not '+(redo?'redo':'undo')+': '+(err.message||err));return}
- from.pop();(redo?RU.u:RU.r).push(o);
+ RU.busy=true;const result=await HC.undo(o.tbl,o,redo);RU.busy=false;
+ if(result.error){alert('Could not '+(redo?'redo':'undo')+': '+result.error.message);return}
+ const at=from.indexOf(o);if(at>=0)from.splice(at,1);
+ (redo?RU.u:RU.r).push({...o,receipt:result.receipt,transport:result.transport,rowId:result.rowId,version:result.version});
  try{logAct('edit',o.tbl==='housing_beds'?'housing':'fleet',o.label,(redo?'redo: ':'undo: ')+o.msg)}catch(_e){}
  tab=c.tab;await c.load();render();toast((redo?'Redone: ':'Undone: ')+o.msg)}
 document.addEventListener('keydown',e=>{
@@ -10455,23 +10527,22 @@ function hbParseForm(wb){const L=[],bad=[],blds=new Set(),H=(HB||[]).filter(b=>b
  return{rows:out,bad,sn:'building sheets',blds}}
 function hbParse(wb){if(wb.SheetNames.some(n=>/all employees/i.test(n)))return hbParseOld(wb);if(wb.SheetNames.some(n=>accBld(n)))return hbParseForm(wb);return hbParseOld(wb)}
 async function hbImport(){if(!P.hsEdit)return;await hbLoad(true);
- hfPickFile(async(wb,fname)=>{let p;try{p=hbParse(wb)}catch(e){alert(e.message);return}
-  const cur=new Map((HB||[]).map(b=>[b.seq,b])),nw=p.rows.filter(r=>!cur.has(r.seq)),chg=[],same=[];
+ hfPickFile(async(wb,fname)=>{const reviewed=structuredClone(HB||[]);let p;try{p=hbParse(wb)}catch(e){alert(e.message);return}
+  const cur=new Map(reviewed.map(b=>[b.seq,b])),nw=p.rows.filter(r=>!cur.has(r.seq)),chg=[],same=[];
   p.rows.forEach(r=>{const c=cur.get(r.seq);if(!c)return;const k=['building','floor','flat','room','emp_no','out_date','in_date','remarks','sheet_name','sheet_designation','sheet_nat','sheet_project','sheet_status'];(k.some(x=>String(c[x]||'')!==String(r[x]||''))?chg:same).push(r)});
-  const seqs=new Set(p.rows.map(r=>r.seq)),gone=(HB||[]).filter(b=>b.seq!=null&&!seqs.has(b.seq)&&(!p.blds||p.blds.has(String(b.building).trim())));
+  const seqs=new Set(p.rows.map(r=>r.seq)),gone=reviewed.filter(b=>b.seq!=null&&!seqs.has(b.seq)&&(!p.blds||p.blds.has(String(b.building).trim())));
   const occ=p.rows.filter(r=>r.emp_no),mt=occ.filter(r=>hfEmp(r.emp_no)),miss=occ.filter(r=>!hfEmp(r.emp_no)),left=mt.filter(r=>hfLeft(hfEmp(r.emp_no)));
   const msg='Import accommodation from "'+fname+'" (sheet '+p.sn+')?\n\nBeds in file: '+p.rows.length+' ('+occ.length+' occupied, '+(p.rows.length-occ.length)+' empty)\nMatched to the staff list: '+mt.length+'\nNot in the staff list: '+miss.length+(miss.length?' ('+miss.map(r=>r.emp_no).join(', ')+')':'')+'\nLeft in the app but still has a bed: '+left.length+'\n\nNew beds: '+nw.length+'\nChanged: '+chg.length+'\nUnchanged: '+same.length+'\nBeds in the app that are not in the file (removed): '+gone.length+(p.bad.length?'\nSkipped: '+p.bad.join('; '):'')+'\n\nOnly the accommodation list changes. Employees, payroll and all other data stay untouched.';
   if(!(await UIC(msg)))return;
   const up=p.rows.filter(r=>!cur.has(r.seq)||chg.includes(r)).map(r=>Object.assign({},r,{updated_at:new Date().toISOString()}));
-  try{if(up.length){const r=await sb.from('housing_beds').upsert(up,{onConflict:'seq'});if(r.error)throw r.error}
-   if(gone.length){const r=await sb.from('housing_beds').delete().in('id',gone.map(b=>b.id));if(r.error)throw r.error}
+  try{const r=await HC.import('housing_beds',reviewed,up,gone,{buildings:p.blds?[...p.blds].sort():null});if(r.error)throw r.error;if(r.receipt)try{ruPush({tbl:'housing_beds',receipt:r.receipt,transport:r.transport,rowId:r.rowId,version:r.version,original:r.original,label:fname,msg:'Accommodation imported'})}catch(_e){}
    try{logAct('import','housing',fname,'Excel import: '+nw.length+' new, '+chg.length+' changed, '+gone.length+' removed, '+p.rows.length+' beds')}catch(_e){}
-   await hbLoad(true);render();toast('Accommodation imported: '+p.rows.length+' beds')}catch(e){alert('Import stopped: '+(e.message||e)+'. Nothing else was changed.')}})}
+   await hbLoad(true);render();toast('Accommodation imported: '+p.rows.length+' beds')}catch(e){HC.importNotice(e)}})}
 
 /* ---------- Fleet ---------- */
 let FV=null,fvErr='',fvLoading=false,fvQ='',fvC='',fvF='all',fvIdentity='';
 async function fvLoad(force){if(fvLoading||(FV&&!force&&fvIdentity===fleetExportIdentity()))return;fvLoading=true;fvErr='';const account=fleetExportIdentity();
- try{const r=await sb.from('fleet_vehicles').select('*').order('kind').order('seq').order('id');if(r.error)throw r.error;if(account!==fleetExportIdentity()){FV=null;fvIdentity=''}else{FV=r.data||[];fvIdentity=account}}catch(e){fvErr=e.message||String(e);FV=FV||[]}
+ try{const r=P.flEdit?{data:await HC.rows('fleet_vehicles')}:await sb.from('fleet_vehicles').select('*').order('kind').order('seq').order('id');if(r.error)throw r.error;if(account!==fleetExportIdentity()){FV=null;fvIdentity=''}else{FV=r.data||[];fvIdentity=account}}catch(e){fvErr=e.message||String(e);FV=FV||[]}
  fvLoading=false;if(tab===13)render();else if(typeof profId!=='undefined'&&profId&&document.getElementById('pback')){try{openProf(profId)}catch(_e){}}}
 function fvRows(kind){return (FV||[]).filter(v=>v.kind===kind&&!hfHid(v.emp_no)).map(v=>{const e=v.emp_no?hfEmp(v.emp_no):null,rd=hfDays(v.reg_expiry),cd=hfDays(v.contract_expiry);return{v,e,left:hfLeft(e),pool:!v.emp_no,rd,cd,rexp:rd!=null&&rd<0,rsoon:rd!=null&&rd>=0&&rd<=30,cexp:cd!=null&&cd<0,csoon:cd!=null&&cd>=0&&cd<=30}})}
 
@@ -10600,12 +10671,12 @@ function fvEdit(id){if(!P.flEdit)return;const isNew=id==null,v=isNew?{kind:'vehi
  o.querySelector('#fve_s').onclick=async()=>{const n=o.querySelector('#fve_n').value.trim(),e=n?hfEmp(n):null;if(n&&!e&&!(await UIC('Employee ID '+n+' is not in the staff list. Save anyway?')))return;
   const rec={emp_no:n?(e?e.no:hfNo(n)):null,assigned_to:o.querySelector('#fve_a').value.trim(),updated_at:new Date().toISOString()};o.querySelectorAll('[data-f]').forEach(i=>rec[i.dataset.f]=i.value.trim());
   const bt=o.querySelector('#fve_s');bt.disabled=true;if(isNew){rec.kind='vehicle';rec.seq=Math.max(0,...(FV||[]).filter(x=>x.kind==='vehicle').map(x=>x.seq||0))+1}
-  const r=isNew?await sb.from('fleet_vehicles').insert(rec).select('id'):await sb.from('fleet_vehicles').update(rec).eq('id',v.id);
-  if(r.error){bt.disabled=false;alert('Could not save: '+r.error.message);return}
-  try{const lb=rec.kt_no||v.kt_no||'vehicle';if(isNew){const nid=r.data&&r.data[0]&&r.data[0].id;if(nid)ruPush({tbl:'fleet_vehicles',id:nid,label:lb,msg:'Vehicle added',undo:{op:'delete'},redo:{op:'insert',row:rec}})}else ruPush({tbl:'fleet_vehicles',id:v.id,label:lb,msg:'Vehicle saved',undo:{op:'update',row:ruStrip(v)},redo:{op:'update',row:Object.assign({},rec)}})}catch(_e){}
+  const r=await HC.row('fleet_vehicles',isNew?null:v,rec);
+  if(r.error){bt.disabled=false;HC.feedback(o,'Could not save:',r.error);return}
+  try{if(r.receipt)ruPush({tbl:'fleet_vehicles',receipt:r.receipt,transport:r.transport,rowId:r.rowId,version:r.version,original:r.original,label:rec.kt_no||v.kt_no||'vehicle',msg:isNew?'Vehicle added':'Vehicle saved'})}catch(_e){}
   try{logAct(isNew?'add':'edit','fleet',(rec.kt_no||v.kt_no||'vehicle')+' \u00b7 '+(e?NM(e):(n||'pool')),isNew?'vehicle added':'vehicle changed')}catch(_e){}
   o.remove();await fvLoad(true);render();toast('Saved')};
- const d=o.querySelector('#fve_d');if(d)d.onclick=async()=>{if(!(await UIC('Delete this record from the fleet list?')))return;const r=await sb.from('fleet_vehicles').delete().eq('id',v.id);if(r.error){alert('Could not delete: '+r.error.message);return}try{ruPush({tbl:'fleet_vehicles',id:v.id,label:v.kt_no||v.alfa_tap||'record',msg:'Deleted',undo:{op:'insert',row:ruStrip(v)},redo:{op:'delete'}})}catch(_e){}try{logAct('delete','fleet',v.kt_no||v.alfa_tap||'record','removed')}catch(_e){}o.remove();await fvLoad(true);render();toast('Deleted')}}
+ const d=o.querySelector('#fve_d');if(d)d.onclick=async()=>{if(!(await UIC('Delete this record from the fleet list?')))return;const r=await HC.drop('fleet_vehicles',v);if(r.error){HC.feedback(o,'Could not delete:',r.error);return}try{if(r.receipt)ruPush({tbl:'fleet_vehicles',receipt:r.receipt,transport:r.transport,rowId:r.rowId,version:r.version,original:r.original,label:v.kt_no||v.alfa_tap||'record',msg:'Deleted'})}catch(_e){}try{logAct('delete','fleet',v.kt_no||v.alfa_tap||'record','removed')}catch(_e){}o.remove();await fvLoad(true);render();toast('Deleted')}}
 const FV_H1=['','Vehicle\nKT#','Sticker#','Alfa Tap#','Fuel Card\n Amount \n(Ltr.)','Vehicle Type','Vehicle Year','Vehicle Reg.\n Expiry Date','Company','Received\n Date','Monthly \nRental','Rental Contract Expiry Date','Vehicle Assigned To','Emp. \nID#','Project /\n Dept No.','IVMS Status'];
 const FV_H2=['','','','Fuel Card #','Fuel Card\n Amount \n(Ltr.)','Vehicle Assigned To','Emp. \nID#','Project /\n Dept No.'];
 const fvToD=s=>{const d=hfIso(s);return d?new Date(d+'T00:00:00'):(s||'')};
@@ -10625,17 +10696,16 @@ function fvParse(wb){const rows=hfSheetRows(wb.Sheets[wb.SheetNames[0]]),norm=s=
  const ss=new Set(),dup=[];veh.forEach(v=>{if(ss.has(v.seq))dup.push(v.seq);ss.add(v.seq)});if(dup.length)veh.forEach((v,k)=>v.seq=k+1);
  return{rows:veh.concat(fuel),veh,fuel}}
 async function fvImport(){if(!P.flEdit)return;await fvLoad(true);
- hfPickFile(async(wb,fname)=>{let p;try{p=fvParse(wb)}catch(e){alert(e.message);return}
-  const key=r=>r.kind+'|'+r.seq,cur=new Map((FV||[]).map(v=>[key(v),v])),K=['kt_no','sticker_no','alfa_tap','fuel_card','vehicle_type','vehicle_year','reg_expiry','company','received_date','monthly_rental','contract_expiry','assigned_to','emp_no','project','ivms_status'];
-  const nw=p.rows.filter(r=>!cur.has(key(r))),chg=p.rows.filter(r=>{const c=cur.get(key(r));return c&&K.some(x=>String(c[x]||'')!==String(r[x]||''))}),ks=new Set(p.rows.map(key)),gone=(FV||[]).filter(v=>!ks.has(key(v)));
+ hfPickFile(async(wb,fname)=>{const reviewed=structuredClone(FV||[]);let p;try{p=fvParse(wb)}catch(e){alert(e.message);return}
+  const key=r=>r.kind+'|'+r.seq,cur=new Map(reviewed.map(v=>[key(v),v])),K=['kt_no','sticker_no','alfa_tap','fuel_card','vehicle_type','vehicle_year','reg_expiry','company','received_date','monthly_rental','contract_expiry','assigned_to','emp_no','project','ivms_status'];
+  const nw=p.rows.filter(r=>!cur.has(key(r))),chg=p.rows.filter(r=>{const c=cur.get(key(r));return c&&K.some(x=>String(c[x]||'')!==String(r[x]||''))}),ks=new Set(p.rows.map(key)),gone=reviewed.filter(v=>!ks.has(key(v)));
   const occ=p.rows.filter(r=>r.emp_no),mt=occ.filter(r=>hfEmp(r.emp_no)),miss=occ.filter(r=>!hfEmp(r.emp_no)),left=mt.filter(r=>hfLeft(hfEmp(r.emp_no))&&r.kind==='vehicle');
   const msg='Import fleet from "'+fname+'"?\n\nVehicles in file: '+p.veh.length+'\nExtra fuel cards in file: '+p.fuel.length+'\nMatched to the staff list: '+mt.length+' of '+occ.length+(miss.length?'\nNot in the staff list: '+miss.map(r=>r.emp_no).join(', '):'')+'\nPool (no employee): '+p.veh.filter(r=>!r.emp_no).length+'\nLeft in the app but still has a vehicle: '+left.length+'\n\nNew: '+nw.length+'\nChanged: '+chg.length+'\nNot in the file (removed): '+gone.length+'\n\nOnly the fleet list changes. Employees, payroll and all other data stay untouched.';
   if(!(await UIC(msg)))return;
   const up=p.rows.filter(r=>!cur.has(key(r))||chg.includes(r)).map(r=>Object.assign({},r,{updated_at:new Date().toISOString()}));
-  try{if(up.length){const r=await sb.from('fleet_vehicles').upsert(up,{onConflict:'kind,seq'});if(r.error)throw r.error}
-   if(gone.length){const r=await sb.from('fleet_vehicles').delete().in('id',gone.map(v=>v.id));if(r.error)throw r.error}
+  try{const r=await HC.import('fleet_vehicles',reviewed,up,gone,{});if(r.error)throw r.error;if(r.receipt)try{ruPush({tbl:'fleet_vehicles',receipt:r.receipt,transport:r.transport,rowId:r.rowId,version:r.version,original:r.original,label:fname,msg:'Fleet imported'})}catch(_e){}
    try{logAct('import','fleet',fname,'Excel import: '+nw.length+' new, '+chg.length+' changed, '+gone.length+' removed, '+p.veh.length+' vehicles, '+p.fuel.length+' fuel cards')}catch(_e){}
-   await fvLoad(true);render();toast('Fleet imported: '+p.veh.length+' vehicles')}catch(e){alert('Import stopped: '+(e.message||e)+'. Nothing else was changed.')}})}
+   await fvLoad(true);render();toast('Fleet imported: '+p.veh.length+' vehicles')}catch(e){HC.importNotice(e)}})}
 document.addEventListener('click',e=>{if(tab!==12&&tab!==13)return;const t=e.target;if(!t.closest||t.closest('[data-pe]'))return;
  const b=t.closest('[data-hbsingle],[data-hbalerts],[data-hbclear],[data-hbreport],[data-hbf],[data-hbadd],[data-hbed],[data-hbimp],[data-hbxls],[data-fvf],[data-fvadd],[data-fved],[data-fvimp],[data-fvxls]');if(!b)return;e.preventDefault();e.stopPropagation();const d=b.dataset;
  if(d.hbsingle){const panel=$('#hbd-single-rooms');if(panel){hbSingleOpen=!hbSingleOpen;panel.hidden=!hbSingleOpen;b.setAttribute('aria-expanded',String(hbSingleOpen))}}else if(d.hbalerts){hbAlertPanel()}else if(d.hbclear){hbB='';hbP='';hbQ='';hbF='all';render()}else if(d.hbreport){hbOpenReport(false)}else if(d.hbf==='handover'){hbHandoverModal()}else if(d.hbf!=null){hbF=kTog(hbF,d.hbf,'all');render()}else if(d.hbadd)hbEdit(null);else if(d.hbed)hbEdit(d.hbed);else if(d.hbimp)hbImport();else if(d.hbxls)hbExpXls();
